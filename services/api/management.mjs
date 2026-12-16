@@ -1,3 +1,4 @@
+import {financeFilter} from '../finance/filters.mjs';
 import {summaryCsv} from '../finance/summary-csv.mjs';
 import {hash} from './auth.mjs';
 export async function manage(req,db,user){
@@ -15,7 +16,9 @@ export async function manage(req,db,user){
  const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
  if(user?.role!=='admin')return reply({error:'Acesso negado'},403);
  if(req.method!=='GET')return reply({error:'Método não permitido'},405);
- const totals=await db.prepare("SELECT COUNT(*) AS orders,COALESCE(SUM(received_cents),0) AS received_cents,COALESCE(SUM(refunded_cents),0) AS refunded_cents,COALESCE(SUM(net_cents),0) AS net_cents FROM financial_reconciliation").first();
+ let filter;try{filter=financeFilter(req.url)}catch{return reply({error:"Filtro inválido"},400)}
+ const query=db.prepare("SELECT COUNT(*) AS orders,COALESCE(SUM(received_cents),0) AS received_cents,COALESCE(SUM(refunded_cents),0) AS refunded_cents,COALESCE(SUM(net_cents),0) AS net_cents FROM financial_reconciliation"+filter.where);
+ const totals=await (filter.values.length?query.bind(...filter.values):query).first();
  if(path.endsWith('.csv'))return new Response(summaryCsv(totals),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="nexo-financeiro.csv"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
  return reply({totals});
  }
