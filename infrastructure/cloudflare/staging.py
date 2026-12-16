@@ -140,7 +140,7 @@ def check_version(revision):
     for attempt in range(12):
         health = api('health')
         if health.get('revision') == revision and health.get('status') == 'ok':
-            for asset in ['gestao.js', 'student.js']:
+            for asset in ['gestao.js', 'student.js', 'certificado.js']:
                 status, _, data = http(SITE + '/' + asset + '?qa=' + revision, {'Cache-Control': 'no-cache'})
                 if status != 200 or data != (Path('apps/public') / asset).read_bytes():
                     break
@@ -215,17 +215,44 @@ def smoke(db_id):
         print('Sessões e convites de QA encerrados. Administrador temporário desativado. Histórico preservado')
 
 
+def verify_upgrade(db_id):
+    # Reaproveita as evidências anteriores sem criar sessões ou novos dados de QA.
+    marker = query(db_id, """
+        SELECT 1 AS ok FROM users a JOIN users s ON s.email='aluno-'||a.id||'@example.invalid'
+        JOIN courses c ON c.title='QA de homologação '||substr(a.id,1,8)
+        JOIN course_versions v ON v.course_id=c.id AND v.status='draft'
+        WHERE a.email='qa-'||a.id||'@example.invalid' AND a.role='student' AND s.role='student'
+        AND NOT EXISTS (SELECT 1 FROM sessions WHERE user_id IN (a.id,s.id) AND revoked_at IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM login_invites WHERE user_id IN (a.id,s.id) AND used_at IS NULL)
+        LIMIT 1
+    """)
+    require(marker == [{'ok': 1}], 'Histórico da homologação anterior não confirmado')
+    print('D1 preservou aluno e curso de QA. Acesso temporário continua encerrado')
+    api('certificates', 401)
+    unknown = 'certificates/' + str(uuid.uuid4())
+    api(unknown + '/pdf', 401)
+    data = api(unknown + '/verify', 404)
+    require(data.get('error') == 'Documento não encontrado', 'Rota de verificação ausente')
+    require(not query(db_id, 'SELECT 1 FROM certificates UNION ALL SELECT 1 FROM certificate_keys LIMIT 1'),
+            'Existem certificados ou chaves inesperados no preview')
+    query(db_id, 'SELECT 1 FROM certificate_eligibility LIMIT 1')
+    print('Consulta pública de UUID ausente HTTP 404, lista e PDF sem sessão HTTP 401. Sem chaves ou emissões')
+
+
 def main():
     mode = sys.argv[1]
     revision = os.environ['QA_REVISION']
     db_id, applied = check_resources(revision)
     if mode == 'preflight':
         configure(db_id, revision)
-    elif mode == 'verify':
+    elif mode in ('verify', 'verify-upgrade'):
         require(applied == MIGRATIONS, 'Migrações incompletas')
         require(not query(db_id, 'PRAGMA foreign_key_check'), 'Falha de integridade referencial')
         check_version(revision)
-        smoke(db_id)
+        if mode == 'verify':
+            smoke(db_id)
+        else:
+            verify_upgrade(db_id)
     else:
         raise RuntimeError('Modo inválido')
 

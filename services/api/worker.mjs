@@ -1,3 +1,4 @@
+import { certificateRoute } from '../education/certificates.mjs';
 import { qaCheckout, checkoutOrder, pixWebhook } from '../finance/qa-checkout.mjs';
 import { login, logout, hash as digest } from './auth.mjs';
 import { manage } from './management.mjs';
@@ -24,6 +25,8 @@ export default {
           JOIN course_versions v ON v.course_id=c.id WHERE v.status='published' ORDER BY c.title LIMIT 100`).all();
         return json({ items: rows.results });
       }
+      if (/^\/api\/v1\/certificates\/[a-f0-9-]{36}\/verify$/.test(pathname))
+        return await certificateRoute(req, env.DB);
       if (pathname === '/api/v1/login') return await login(req, env.DB);
       if (pathname === '/api/v1/pix/webhook/pix') return await pixWebhook(req, env);
       const token = req.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43,128})$/)?.[1] ||
@@ -34,6 +37,8 @@ export default {
       if (!user) return json({ error: 'Sessão inválida' }, 401);
       if (pathname === '/api/v1/logout' && req.method === 'POST') return await logout(env.DB, token);
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
+      if (pathname === '/api/v1/certificates' || pathname.startsWith('/api/v1/certificates/'))
+        return await certificateRoute(req, env.DB, user);
       if (pathname.startsWith('/api/v1/admin/learning/')) return await academicAdmin(req, env.DB, user);
       const enrollment = pathname.match(/^\/api\/v1\/learning\/([a-zA-Z0-9_-]{1,100})$/)?.[1];
       if (enrollment) {

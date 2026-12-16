@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Verificar certificado | NeXo Cursos</title>
+  <style>
+    body{font:17px/1.55 system-ui;margin:0;background:#f4f8fc;color:#143b63}
+    header{padding:1.2rem;background:#143b63;color:white;font-size:1.25rem;font-weight:650}
+    main{max-width:38rem;margin:6vh auto;padding:1.6rem;background:white;border-top:5px solid #087877}
+    h1{font-size:clamp(1.6rem,5vw,2.2rem);line-height:1.2;margin:.3em 0}
+    code{display:block;overflow-wrap:anywhere;color:#33505d}
+    #status{font-weight:600}
+    #status[data-kind=success]{color:#006351}
+    #status[data-kind=error]{color:#99270d}
+    input{display:block;margin:.7rem 0;max-width:100%;font:inherit}
+    small{color:#596c7e}
+  </style>
+</head>
+<body>
+<header>NeXo Cursos</header>
+<main>
+  <h1>Verificar certificado</h1>
+  <code id="identifier"></code>
+  <p id="status" role="status">Consultando o registro…</p>
+  <div id="comparison" hidden>
+    <label>Comparar PDF com o registro <input type="file" accept="application/pdf" id="file"></label>
+    <p>O arquivo fica no seu dispositivo. O navegador calcula o SHA-256 localmente.</p>
+  </div>
+  <small>Homologação com documentos fictícios. A assinatura experimental Ed25519 não equivale à certificação ICP-Brasil.</small>
+</main>
+<script src="/certificado.js" defer></script>
+</body></html>

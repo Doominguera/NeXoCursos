@@ -34,6 +34,8 @@ function clearCheckout() {
 function lock() {
   session++;
   clearCheckout();
+  $('myCertificates').replaceChildren();
+  $('certificateStatus').textContent = 'Entre para consultar os seus certificados.';
   $('myEnrollments').replaceChildren();
   $('lesson').replaceChildren();
   $('lesson').hidden = true;
@@ -170,6 +172,27 @@ async function displayOrder(title, path, body, source) {
     if (epoch === session) $('qaResult').textContent = error.message;
   } finally { busy(false); }
 }
+async function certificates(epoch) {
+  try {
+    const { items } = await api('certificates');
+    if (epoch !== session) return;
+    $('certificateStatus').textContent = items.length ? 'Ambiente de testes. Documentos sem validade institucional.' :
+      'Nenhum certificado emitido.';
+    $('myCertificates').replaceChildren(...items.map(item => {
+      const li = element('li', item.title + ' · ');
+      if (item.revoked_at !== null) { li.append('Revogado'); return li; }
+      for (const [label, path] of [['Baixar PDF', 'pdf'], ['Manifesto', 'manifest'], ['Verificar', 'verify']]) {
+        const a = element('a', label);
+        a.href = path === 'verify' ? '/certificado?id=' + item.id : '/api/v1/certificates/' + item.id + '/' + path;
+        li.append(a, ' ');
+      }
+      return li;
+    }));
+  } catch {
+    if (epoch === session) $('certificateStatus').textContent = 'Consulta de certificados indisponível.';
+  }
+}
+
 async function refresh() {
   const epoch = ++session;
   const me = await api('me');
@@ -179,6 +202,7 @@ async function refresh() {
   $('studentLogin').hidden = true;
   $('studentLogout').hidden = false;
   $('sessionStatus').textContent = 'Sessão ativa';
+  void certificates(epoch);
   clearCheckout();
   try {
     const { mode, items } = await api('qa/checkout');

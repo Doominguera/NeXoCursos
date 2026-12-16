@@ -1,5 +1,6 @@
 import datetime as dt
 import os
+import sqlite3
 import unittest
 from unittest.mock import patch
 import staging
@@ -41,6 +42,33 @@ class GuardTests(unittest.TestCase):
     def test_history(self):
         with self.assertRaisesRegex(RuntimeError, 'Histórico D1'):
             self.check(bad_history=True)
+
+    def test_read_only_upgrade_requires_old_records_and_expired_access(self):
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.row_factory = sqlite3.Row
+        for migration in staging.MIGRATIONS:
+            db.executescript((staging.Path('database/migrations') / migration).read_text(encoding='utf8'))
+        admin = str(staging.uuid.uuid4())
+        db.execute("INSERT INTO users VALUES (?,?,'student'),('pupil',?,'student')",
+                   (admin, 'qa-' + admin + '@example.invalid', 'aluno-' + admin + '@example.invalid'))
+        db.execute("INSERT INTO courses VALUES ('test',?)", ('QA de homologação ' + admin[:8],))
+        db.execute("INSERT INTO course_versions VALUES ('v1','test',1,'draft')")
+        db.execute("INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,'pupil',unixepoch()+60)",
+                   ('a' * 64,))
+
+        def local_query(_, sql):
+            return [dict(row) for row in db.execute(sql)]
+
+        with patch.object(staging, 'query', side_effect=local_query), patch('builtins.print'), \
+                patch.object(staging, 'api', return_value={'error': 'Documento não encontrado'}) as api:
+            with self.assertRaisesRegex(RuntimeError, 'Histórico'):
+                staging.verify_upgrade('local')
+            api.assert_not_called()
+            db.execute("UPDATE login_invites SET used_at=unixepoch()")
+            db.execute("PRAGMA query_only=ON")
+            staging.verify_upgrade('local')
+            self.assertEqual([c.args[1] for c in api.call_args_list], [401, 401, 404])
 
 
 if __name__ == '__main__':

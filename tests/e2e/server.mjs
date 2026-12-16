@@ -1,32 +1,16 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
-import QRCode from 'qrcode-terminal/vendor/QRCode/index.js';
-import levels from 'qrcode-terminal/vendor/QRCode/QRErrorCorrectLevel.js';
+import { image } from '../../services/education/qr.mjs';
 import pages from '../../apps/public/_worker.js';
 import worker from '../../services/api/worker.mjs';
 import { database } from '../support/database.mjs';
 import { simulatedPix } from '../support/pix-provider.mjs';
 
-function image(payload) {
-  const qr = new QRCode(-1, levels.M);
-  qr.addData(payload);
-  qr.make();
-  const size = qr.getModuleCount();
-  let path = '';
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    if (qr.isDark(y, x)) path += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z';
-  }
-  const side = size + 8;
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + side + ' ' + side +
-    '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="' + path + '"/></svg>';
-  return 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
-}
-
 const assets = {
   fetch(req) {
     const pathname = new URL(req.url).pathname;
-    if (!/^\/(gestao|student)(\.js|\.html)?$/.test(pathname)) return new Response(null, { status: 404 });
+    if (!/^\/(gestao|student|certificado)(\.js|\.html)?$/.test(pathname)) return new Response(null, { status: 404 });
     const file = pathname.includes('.') ? pathname : pathname + '.html';
     const bytes = readFileSync(new URL('../../apps/public' + file, import.meta.url));
     return new Response(bytes, { headers: {
@@ -68,7 +52,7 @@ export async function start() {
   await once(server, 'listening');
   origin = 'http://127.0.0.1:' + server.address().port;
   return {
-    origin, admin, student, sql, offer, identity,
+    origin, admin, student, sql, offer, identity, DB,
     // Recursos internos do processo de testes. Nenhum endpoint de simulação adicional.
     async signal(ref, change = {}, signed = true) {
       const charge = pix.charges.get(ref);
