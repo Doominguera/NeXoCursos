@@ -1,0 +1,27 @@
+name: CI fundação
+on:
+  push:
+    branches: [dev/fundacao-01]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/*.test.mjs
+      - name: Validar migration SQLite
+        run: |
+          python3 - <<'PY'
+          import sqlite3,pathlib
+          db=sqlite3.connect(':memory:')
+          db.executescript(pathlib.Path('database/migrations/0001_foundation.sql').read_text())
+          assert db.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
+          assert db.execute('PRAGMA foreign_key_check').fetchall()==[]
+          assert db.execute('PRAGMA foreign_keys').fetchone()[0]==1
+          assert len(db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall())==6
+          print('Migration inicial SQLite validada')
+          PY
