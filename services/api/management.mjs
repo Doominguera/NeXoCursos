@@ -6,13 +6,19 @@ export async function manage(req,db,user){
  const respond=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
  if(user?.role!=='admin')return respond({error:'Acesso negado'},403);
  if(path.endsWith('/invites')){
- if(req.method!=='POST')return respond({error:'Método não permitido'},405);
+ if(!['POST','DELETE'].includes(req.method))return respond({error:'Método não permitido'},405);
  if(!req.headers.get('content-type')?.startsWith('application/json'))return respond({error:'Formato inválido'},415);
  const raw=await req.text();if(raw.length>1024)return respond({error:'Dados inválidos'},400);
  let id;try{id=JSON.parse(raw)?.userId}catch{return respond({error:'Dados inválidos'},400)}
  if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))return respond({error:'Dados inválidos'},400);
  const target=await db.prepare("SELECT id FROM users WHERE id=? AND role='student'").bind(id).first();
  if(!target)return respond({error:'Aluno não encontrado'},404);
+ if(req.method==='DELETE'){
+ const results=await db.batch([
+ db.prepare("UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL AND expires_at>unixepoch()").bind(id),
+ db.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'invite.revoke',?)").bind(crypto.randomUUID(),user.id,id)]);
+ return respond({revoked:results[0].meta.changes});
+ }
  const code=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
  await db.batch([db.prepare("UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL").bind(id),db.prepare("INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,?,unixepoch()+600)").bind(await hash(code),id),db.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'invite.create',?)").bind(crypto.randomUUID(),user.id,id)]);
  return respond({code,expiresIn:600},201);
