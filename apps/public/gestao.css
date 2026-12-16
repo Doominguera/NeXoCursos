@@ -1,0 +1,96 @@
+/* NeXo Cursos — gestão. Mesmos tokens do site e da área do aluno, com densidade maior para o trabalho operacional. */
+@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 200 800; font-display: swap; src: url('/fonts/bricolage-grotesque.woff2') format('woff2'); }
+@font-face { font-family: 'Source Sans 3'; font-style: normal; font-weight: 200 900; font-display: swap; src: url('/fonts/source-sans-3.woff2') format('woff2'); }
+:root { --ink: #0f2b4a; --navy: #143b63; --cyan: #18a9be; --cyan-text: #0b6f7e; --paper: #f4f7fb; --surface: #fff; --line: #d3dde8; --muted: #4a5f76; --display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 16px/1.5 'Source Sans 3', 'Segoe UI', system-ui, sans-serif; color: var(--ink); background: var(--paper); overflow-x: hidden; font-variant-numeric: tabular-nums; }
+h1, h2, h3, summary { font-family: var(--display); color: var(--navy); letter-spacing: -0.015em; line-height: 1.15; }
+h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); margin: 0 0 4px; }
+h2 { font-size: 1.3rem; margin: 0 0 6px; }
+h3 { font-size: 1.08rem; margin: 18px 0 8px; }
+a { color: var(--cyan-text); }
+:focus-visible { outline: 3px solid var(--cyan-text); outline-offset: 2px; border-radius: 4px; }
+.skip { position: absolute; left: -999px; top: 8px; background: #fff; padding: 8px 14px; z-index: 10; }
+.skip:focus { left: 16px; }
+.lead { color: var(--muted); margin: 0 0 12px; font-size: .95rem; }
+
+button { font-family: inherit; font-size: .95rem; font-weight: 650; min-height: 40px; padding: 6px 14px; margin: 0; border-radius: 6px; border: 2px solid var(--navy); background: var(--navy); color: #fff; cursor: pointer; max-width: 100%; }
+button:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); }
+button:disabled { opacity: .55; cursor: wait; }
+button.ghost { background: transparent; color: var(--navy); }
+button.ghost:hover:not(:disabled) { background: var(--navy); color: #fff; }
+input, select, textarea { font: inherit; min-height: 40px; padding: 6px 10px; margin: 0; border: 1px solid #8a9db1; border-radius: 6px; background: #fff; color: var(--ink); max-width: 100%; }
+input[type=checkbox] { min-height: 0; accent-color: var(--navy); }
+label { font-weight: 600; font-size: .94rem; }
+
+/* Barra superior */
+.topbar { display: flex; align-items: center; gap: 16px; padding: 0 max(16px, calc((100% - 1400px) / 2)); min-height: 60px; background: var(--ink); position: sticky; top: 0; z-index: 5; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--display); font-weight: 700; font-size: 1.15rem; color: #fff; white-space: nowrap; }
+.brand svg { width: 30px; height: 30px; }
+.brand svg rect { fill: #1d4f80; }
+.brand em { font-style: normal; font-weight: 500; color: #9fc0d2; margin-left: 4px; }
+.toplinks { display: flex; gap: 18px; margin-left: auto; }
+.toplinks a { color: #dcebf2; font-weight: 600; text-decoration: none; }
+.toplinks a:hover { color: #fff; text-decoration: underline; }
+#logout { min-height: 36px; padding: 4px 14px; border-color: #5d7f9f; background: transparent; color: #fff; }
+#logout:hover { background: #fff; color: var(--ink); }
+@media (max-width: 640px) { .toplinks { display: none; } #logout { margin-left: auto; } }
+
+/* Estrutura */
+.admin { width: min(1400px, calc(100% - 32px)); margin: 0 auto; padding: 22px 0 64px; }
+.pagehead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; margin-bottom: 16px; }
+#status { margin: 0; color: var(--muted); }
+.signin { background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--cyan); border-radius: 10px; padding: 24px; max-width: 620px; }
+.signin:has(#login[hidden]) { display: none; }
+.signin p { margin: 0 0 14px; color: var(--muted); }
+.signin form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.signin label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 260px; }
+.workspace { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; }
+.side { position: sticky; top: 76px; align-self: start; display: flex; flex-direction: column; gap: 1px; }
+.side p { margin: 14px 0 4px 12px; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.side p:first-child { margin-top: 0; }
+.side a { text-decoration: none; color: var(--navy); font-weight: 600; padding: 7px 12px; border-radius: 6px; border-left: 3px solid transparent; }
+.side a:hover { background: #fff; border-left-color: var(--cyan); }
+@media (max-width: 960px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 6px; }
+  .side p { display: none; }
+  .side a { white-space: nowrap; background: #fff; border: 1px solid var(--line); padding: 6px 12px; }
+}
+.content { display: grid; gap: 18px; min-width: 0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } }
+.panel, #overview, #commDesk, .content > section { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin: 0; scroll-margin-top: 76px; overflow-wrap: anywhere; min-width: 0; }
+#overview { border-bottom: 1px solid var(--line); }
+
+/* Formulários de cadastro em linha */
+#courses, #students, #financeFilters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; }
+#courses label, #students label, #financeFilters label { display: flex; flex-direction: column; gap: 5px; flex: 1 1 200px; }
+
+/* Listas operacionais */
+#courseList, #studentList, #enrollmentList { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); max-height: 26rem; overflow: auto; }
+#courseList li, #studentList li, #enrollmentList li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+#studentList li { font-weight: 600; }
+#studentList li button:first-of-type { margin-left: auto; }
+#studentList li button + button { background: transparent; color: var(--navy); }
+#studentList li input[readonly] { flex: 1 1 100%; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+#courseList:empty::before, #studentList:empty::before, #enrollmentList:empty::before { content: 'Nenhum registro.'; display: block; padding: 12px 2px; color: var(--muted); }
+
+/* Planos e atividades */
+#academic summary { cursor: pointer; font-size: 1.3rem; }
+#academic form { display: grid; gap: 10px; max-width: 640px; }
+#academic label { display: flex; flex-direction: column; gap: 5px; }
+#academic label:has(input[type=checkbox]) { flex-direction: row; align-items: center; font-weight: 500; }
+#academic select, #academic input:not([type=checkbox]) { width: 100%; }
+#academic button { justify-self: start; }
+#academicStatus { font-weight: 600; }
+
+/* Financeiro */
+#financeTotals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 14px 0; border-top: 1px solid var(--line); }
+#financeTotals dt { grid-row: 1; padding: 12px 12px 0 0; color: var(--muted); font-size: .9rem; }
+#financeTotals dd { grid-row: 2; margin: 0; padding: 2px 12px 12px 0; font-family: var(--display); font-weight: 700; font-size: 1.45rem; color: var(--navy); }
+@media (max-width: 640px) { #financeTotals { grid-template-columns: 1fr 1fr; } #financeTotals dt, #financeTotals dd { grid-row: auto; } }
+#financeStatus { color: var(--muted); margin: 0; }
+#financeExport { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: 2px solid var(--navy); border-radius: 6px; font-weight: 650; color: var(--navy); text-decoration: none; }
+#financeExport:hover { background: var(--navy); color: #fff; }

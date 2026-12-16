@@ -18,6 +18,18 @@ As páginas são geradas por `python3 scripts/build-public.py` e versionadas. N�
 
 A página do curso traz "Antes de começar" e "Este curso não é para". A página inicial tem "Por onde começar?", indicação determinística sem coleta de dados. Ver [benchmarking](benchmarking.md).
 
+## Gestão
+
+`gestao.html` usa `gestao.css`: barra superior escura, navegação lateral por áreas (Operação, Acadêmico, Relacionamento), painéis para indicadores, cursos e alunos lado a lado, matrículas, planos, comunicação, atendimento e financeiro. Os IDs, os rótulos usados nos testes e o comportamento de `gestao.js` e `painel.js` foram preservados.
+
+## Capas e página de erro
+
+As capas são SVG gerados em `nexo.js` a partir do curso: rede para IA, degraus para Carreira e grade para Excel; o nível define a densidade. `404.html` é servida pelo Pages para endereços inexistentes.
+
+## Acessibilidade e navegadores
+
+`tests/e2e/a11y.spec.mjs` roda o axe-core (WCAG 2.0, 2.1 e 2.2 A/AA) em 13 páginas e nas sessões do aluno e da gestão, e falha com qualquer violação séria ou crítica. Na última leitura completa só restava a regra moderada `region` no aviso de homologação, já corrigida. A CI roda as páginas públicas e a acessibilidade também no Firefox e no WebKit. O teste de larguras confere a ausência de rolagem horizontal de 320 px a 1920 px.
+
 ## Design system
 
 - **Arquivos:** `nexo.css` (páginas públicas) e `app.css` (camada comum da área do aluno, gestão, painel demonstrativo e verificação, carregada depois dos estilos de cada página).

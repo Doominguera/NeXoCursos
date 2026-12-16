@@ -5,7 +5,7 @@ import { Script, createContext } from 'node:vm';
 
 const dir = new URL('../apps/public/', import.meta.url);
 const read = name => readFileSync(new URL(name, dir), 'utf8');
-const publicPages = ['index', 'cursos', 'curso', 'sobre', 'faq', 'contato', 'privacidade', 'termos'];
+const publicPages = ['index', 'cursos', 'curso', 'sobre', 'faq', 'contato', 'privacidade', 'termos', '404'];
 
 test('Páginas públicas têm metadados, bloqueio de indexação e nenhum script ou estilo inline', () => {
   const titles = new Set();
@@ -27,7 +27,7 @@ test('Cabeçalhos de segurança aplicam CSP restrita às páginas públicas e no
   const headers = read('_headers');
   assert.match(headers, /^\/\*\n(?:  .+\n)*  X-Robots-Tag: noindex, nofollow/m);
   assert.match(headers, /X-Frame-Options: DENY/);
-  for (const name of publicPages) {
+  for (const name of publicPages.filter(n => n !== '404')) {
     const path = name === 'index' ? '/' : '/' + name;
     const block = headers.split(/\n\n/).find(b => b.startsWith(path + '\n'));
     assert.ok(block, 'Sem regra para ' + path);

@@ -9,7 +9,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }], ['junit', { outputFile: 'test-results/e2e.xml' }]],
   use: {
-    browserName: 'chromium',
+    browserName: process.env.PW_BROWSER || 'chromium',
     ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}),
     locale: 'pt-BR',
     serviceWorkers: 'block',

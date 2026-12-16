@@ -17,7 +17,8 @@ const assets = {
     if (!/^\/(?:fonts\/)?[a-z0-9][a-z0-9-]*(?:\.(?:js|css|html|svg|woff2|txt))?$/.test(pathname)) return new Response(null, { status: 404 });
     const file = pathname.includes('.') ? pathname : pathname + '.html';
     const url = new URL('../../apps/public' + file, import.meta.url);
-    if (!existsSync(url)) return new Response(null, { status: 404 });
+    if (!existsSync(url)) return new Response(readFileSync(new URL('../../apps/public/404.html', import.meta.url)), {
+      status: 404, headers: { 'Content-Type': types.html, 'Cache-Control': 'no-store' } });
     return new Response(readFileSync(url), { headers: {
       'Content-Type': types[file.split('.').pop()], 'Cache-Control': 'no-store'
     } });

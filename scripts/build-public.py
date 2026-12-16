@@ -54,7 +54,7 @@ def head(title, description, path):
 </head>
 <body>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<div class="env"><div class="wrap"><strong>Ambiente de homologação.</strong> Os cursos estão em preparação e nenhuma cobrança real é feita neste site.</div></div>
+<div class="env" role="region" aria-label="Aviso de homologação"><div class="wrap"><strong>Ambiente de homologação.</strong> Os cursos estão em preparação e nenhuma cobrança real é feita neste site.</div></div>
 <header class="site-header">
 <div class="wrap">
 <a class="brand" href="/">{LOGO}NeXo Cursos</a>
@@ -192,7 +192,8 @@ page('cursos', 'Catálogo de cursos | NeXo Cursos',
 
 # Página do curso ------------------------------------------------------------
 page('curso', 'Curso | NeXo Cursos', 'Detalhes do curso livre NeXo: público, conteúdo prático, avaliação e certificado.', '',
-     '''<div class="page-head"><div class="wrap">
+     '''<div class="pending" id="course-page">
+<div class="page-head"><div class="wrap">
 <p class="crumbs"><a href="/cursos">Cursos</a> / <a id="course-cat" href="/cursos">Área</a></p>
 <h1 id="course-title">Carregando curso</h1>
 <p id="course-summary"></p>
@@ -209,6 +210,7 @@ page('curso', 'Curso | NeXo Cursos', 'Detalhes do curso livre NeXo: público, co
 <h2>Outros cursos da área</h2><ul id="related"></ul>
 </div>
 <aside class="aside" id="course-aside" aria-label="Resumo do curso">
+<div class="aside-cover" id="course-cover"></div>
 <p class="status">Em preparação</p>
 <p>As matrículas ainda não estão abertas.</p>
 <dl>
@@ -221,6 +223,7 @@ page('curso', 'Curso | NeXo Cursos', 'Detalhes do curso livre NeXo: público, co
 <a class="btn btn-line" href="/cursos">Ver outros cursos</a>
 </aside>
 </div></section>
+</div>
 ''', CATALOG_SCRIPTS)
 
 # Sobre ----------------------------------------------------------------------
@@ -304,6 +307,12 @@ page('termos', 'Termos de uso | NeXo Cursos', 'Condições de uso da plataforma 
 <h2>Direitos autorais</h2>
 <p>O conteúdo dos cursos é protegido. É proibido copiar, redistribuir ou revender aulas e materiais.</p>
 </div></section>
+''')
+
+# Página não encontrada (o Cloudflare Pages serve 404.html com status 404) ---------
+page('404', 'Página não encontrada | NeXo Cursos', 'O endereço acessado não existe na NeXo Cursos.', '',
+     '''<div class="page-head"><div class="wrap"><h1>Página não encontrada</h1><p>O endereço pode ter mudado ou estar incompleto. Confira o link ou siga por um destes caminhos.</p>
+<div class="actions-row"><a class="btn btn-solid" href="/cursos">Ver o catálogo</a><a class="btn btn-line" href="/">Ir para o início</a><a class="btn btn-line" href="/student">Área do aluno</a></div></div></div>
 ''')
 
 print('Páginas geradas em', OUT)

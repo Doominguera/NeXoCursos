@@ -103,3 +103,18 @@ A validação local passou em 158 testes Node.js, 43 cenários Playwright (Chrom
 ## Benchmarking, área do aluno e indicação de cursos · 16/12/2026
 
 Publicado em homologação o commit `f976776` (CI 49861690890; publicação 49862000934). Em seguida, [benchmarking](docs/benchmarking.md) com fontes lidas e não acessadas. Dele saíram três mudanças: "Por onde começar?" na página inicial, requisitos e "não é para" na página do curso e o redesenho da área do aluno (painel com dados reais e "Continuar estudando"). Validação local com 158 testes Node.js, 45 Playwright (o cenário de perda de autorização da gestão falhou uma vez sob carga e passou em três execuções seguintes), 7 Python, 12 interfaces e 16 migrações. Próximo: redesenho da gestão, cadastro com senha e recuperação, checkout público e descontos, meta semanal, inspeção visual dos concorrentes.
+
+## Gestão, capas, 404 e acessibilidade · 16/12/2026
+
+Publicado `5f7ec8d` (CI 49865546707; homologação 49865921048). Este ciclo trouxe:
+
+- Redesenho da gestão (`gestao.css`, navegação por áreas, mesmos IDs e rótulos).
+- Capas vetoriais próprias por área.
+- Página 404.
+- axe-core em 13 páginas e nas sessões do aluno e da gestão, sem violações sérias.
+- Teste de larguras de 320 a 1920 px.
+- Job da CI com Firefox e WebKit.
+- Correção da causa da instabilidade do cenário de perda de autorização: a revogação acontecia antes do fim da carga inicial da gestão.
+- Inspeção das páginas iniciais de Alura, DIO e Coursera registrada no benchmarking.
+
+Localmente passaram 158 testes Node.js, 61 Playwright no Chromium, 7 Python, 13 interfaces e 16 migrações. No Lighthouse, as páginas públicas tiveram 100/100/100 e as áreas logadas 100/100/96. Próximo: cadastro com senha e recuperação de acesso, checkout público com descontos, ambiente de aulas com navegação entre módulos, preços aprovados e inspeção das demais referências.

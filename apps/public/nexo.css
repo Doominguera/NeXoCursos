@@ -214,3 +214,24 @@ input, select, textarea { font: inherit; width: 100%; min-height: 46px; padding:
 .guide-result h3 a { text-decoration: none; }
 .guide-result .small { color: var(--muted); font-size: .94rem; }
 @media (min-width: 640px) { .guide-form fieldset { grid-template-columns: repeat(3, 1fr); } .guide-form legend { grid-column: 1 / -1; } }
+
+/* Capas dos cursos */
+.course { padding-top: 0; overflow: hidden; border-top-width: 1px; }
+.course .cover { display: block; max-width: none; width: calc(100% + 40px); height: auto; aspect-ratio: 320 / 140; margin: 0 -20px 16px; border-bottom: 4px solid var(--cat); }
+.course { transition: transform .18s ease, box-shadow .18s ease; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .course:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -14px rgba(15, 43, 74, .45); }
+}
+.aside { padding-top: 0; overflow: hidden; }
+.aside-cover { margin: 0 -22px 18px; }
+.aside-cover .cover { display: block; width: 100%; height: auto; }
+.actions-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+@media (max-width: 360px) {
+  .site-header .wrap { width: calc(100% - 20px); gap: 6px; }
+  .brand { font-size: 1rem; gap: 6px; }
+  .brand svg { width: 26px; height: 26px; }
+  .nav-end { gap: 6px; }
+  .nav-end .btn { padding: 6px 8px; font-size: .9rem; }
+}
+.pending { visibility: hidden; animation: reveal 0s 2s forwards; }
+@keyframes reveal { to { visibility: visible; } }

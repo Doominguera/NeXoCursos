@@ -1,5 +1,50 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NeXo Cursos | Gestão</title><link rel="stylesheet" href="/atendimento.css"><link rel="stylesheet" href="/comunicacao.css"><link rel="stylesheet" href="/painel.css"><style>body{font:16px system-ui;background:#f4f8fc;color:#143b63;margin:24px auto;max-width:850px;padding:16px}section{background:white;padding:20px;margin:16px 0;border-radius:10px}input,button{font:inherit;padding:10px;margin:6px}button{background:#143b63;color:white;border:0;border-radius:5px}li{overflow-wrap:anywhere}summary{font-weight:650;cursor:pointer;color:#164369}details{border-block:1px solid #cee0ed;padding:16px 0}details form{display:grid;gap:10px;max-width:620px}details select,details input:not([type="checkbox"]){display:block;width:100%;padding:10px;margin:6px 0;box-sizing:border-box;font:inherit}details button{justify-self:start;margin:0}details p{line-height:1.5}#academicStatus{font-weight:600}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}</style><link rel="stylesheet" href="/app.css"><h1>NeXo Cursos — Gestão de homologação</h1><nav aria-label="Navegação da gestão"><a href="/">Portal</a> · <a href="/admin">Painel demonstrativo</a></nav><p id="status" role="status">Acesso restrito. Use apenas dados fictícios.</p><section><form id="login"><label>Convite descartável <input name="code" type="password" required pattern="[a-f0-9]{64}" autocomplete="off"></label><button>Entrar</button></form><button id="logout" hidden>Sair</button></section><section id="management" hidden><section id="overview" hidden aria-label="Indicadores e CRM"></section>
-<h2>Cursos</h2><form id="courses"><label>Título <input name="title" required maxlength="254"></label><button>Cadastrar rascunho</button></form><ul id="courseList"></ul><h2>Alunos</h2><form id="students"><label>E-mail <input name="email" type="email" required maxlength="254"></label><button>Cadastrar aluno</button></form><ul id="studentList"></ul><h2>Matrículas</h2><ul id="enrollmentList"></ul><details id="academic">
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>NeXo Cursos | Gestão</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/atendimento.css">
+<link rel="stylesheet" href="/comunicacao.css">
+<link rel="stylesheet" href="/painel.css">
+<link rel="stylesheet" href="/gestao.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header class="topbar">
+<a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg><span>NeXo <em>Gestão</em></span></a>
+<nav class="toplinks" aria-label="Navegação da gestão"><a href="/">Portal</a><a href="/admin">Painel demonstrativo</a></nav>
+<button id="logout" class="ghost" type="button" hidden>Sair</button>
+</header>
+<main id="conteudo" class="admin">
+<div class="pagehead"><h1>Gestão de homologação</h1><p id="status" role="status">Acesso restrito. Use apenas dados fictícios.</p></div>
+<section class="signin"><p>Entre com um convite administrativo. Cada convite vale uma única vez.</p><form id="login"><label>Convite descartável <input name="code" type="password" required pattern="[a-f0-9]{64}" autocomplete="off"></label><button>Entrar</button></form></section>
+<div id="management" class="workspace" hidden>
+<nav class="side" aria-label="Áreas da gestão">
+<p>Operação</p>
+<a href="#overview">Visão geral</a>
+<a href="#financeiro">Financeiro</a>
+<p>Acadêmico</p>
+<a href="#cursos">Cursos</a>
+<a href="#alunos">Alunos</a>
+<a href="#matriculas">Matrículas</a>
+<a href="#academic">Planos e atividades</a>
+<p>Relacionamento</p>
+<a href="#commDesk">Comunicação</a>
+<a href="#atendimento">Atendimento</a>
+</nav>
+<div class="content">
+<section id="overview" hidden aria-label="Indicadores e CRM"></section>
+<div class="cols">
+<section id="cursos" class="panel"><h2>Cursos</h2><p class="lead">Rascunhos não aparecem no catálogo até a publicação.</p><form id="courses"><label>Título <input name="title" required maxlength="254"></label><button>Cadastrar rascunho</button></form><ul id="courseList"></ul></section>
+<section id="alunos" class="panel"><h2>Alunos</h2><p class="lead">Emita convites de acesso de uso único, válidos por dez minutos.</p><form id="students"><label>E-mail <input name="email" type="email" required maxlength="254"></label><button>Cadastrar aluno</button></form><ul id="studentList"></ul></section>
+</div>
+<section id="matriculas" class="panel"><h2>Matrículas</h2><ul id="enrollmentList"></ul></section>
+<details id="academic" class="panel">
   <summary>Planos de ensino e atividades</summary>
   <h3>Registrar plano revisado</h3>
   <p>Selecione a versão do curso e o arquivo JSON com atividades, questões e referências dos pareceres. O plano fica vinculado à versão e não poderá ser substituído.</p>
@@ -20,5 +65,12 @@
   <p id="academicStatus" role="status"></p>
 </details>
 <section id="commDesk" hidden aria-label="Central de comunicação"></section>
-<h2>Atendimento e relacionamento</h2><div id="supportDesk" hidden></div>
-<h2>Financeiro — conciliação interna</h2><form id="financeFilters"><label>Status <select name="status"><option value="">Todos</option><option value="pending">Pendente</option><option value="confirmed">Confirmado</option><option value="cancelled">Cancelado</option></select></label><label>Provedor <input name="provider" maxlength="40" pattern="[A-Za-z0-9_\-]+"></label><button>Aplicar filtros</button></form><p id="financeStatus" role="status"></p><dl id="financeTotals"></dl><a id="financeExport" href="/api/v1/admin/finance.csv" download="nexo-financeiro.csv">Exportar resumo financeiro CSV</a></section><script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script></html>
+<section id="atendimento" class="panel"><h2>Atendimento e relacionamento</h2><div id="supportDesk" hidden></div>
+</section>
+<section id="financeiro" class="panel"><h2>Financeiro — conciliação interna</h2><form id="financeFilters"><label>Status <select name="status"><option value="">Todos</option><option value="pending">Pendente</option><option value="confirmed">Confirmado</option><option value="cancelled">Cancelado</option></select></label><label>Provedor <input name="provider" maxlength="40" pattern="[A-Za-z0-9_\-]+"></label><button>Aplicar filtros</button></form><p id="financeStatus" role="status"></p><dl id="financeTotals"></dl><a id="financeExport" href="/api/v1/admin/finance.csv" download="nexo-financeiro.csv">Exportar resumo financeiro CSV</a></section>
+</div>
+</div>
+</main>
+<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script>
+</body>
+</html>

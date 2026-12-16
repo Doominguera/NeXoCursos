@@ -100,3 +100,23 @@ test('Painel do aluno conta matrículas reais e retoma o curso pelo atalho', asy
   await expect(page.locator('#resume')).toBeHidden();
   await expect(page.getByLabel('Convite descartável')).toBeVisible();
 });
+
+test('Endereço inexistente responde 404 com caminhos de saída', async ({ page, app }) => {
+  const response = await page.goto(app.origin + '/pagina-que-nao-existe');
+  expect(response.status()).toBe(404);
+  await expect(page.locator('h1')).toHaveText('Página não encontrada');
+  await page.getByRole('link', { name: 'Ver o catálogo' }).click();
+  await expect(page.locator('#courses article')).toHaveCount(10);
+  await expect(page.locator('#courses article svg.cover')).toHaveCount(10);
+});
+
+test('Sem rolagem horizontal de 320 px a 1920 px nas páginas principais', async ({ page, app }) => {
+  for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/', '/cursos', '/curso?c=excel-avancado', '/student', '/gestao']) {
+      await page.goto(app.origin + path);
+      await expect(page.locator('h1')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} em ${width}px`).toBe(true);
+    }
+  }
+});

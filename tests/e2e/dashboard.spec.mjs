@@ -221,6 +221,8 @@ test('Um novo Pix confirmado após uma expiração aparece no painel e no CSV ag
 test('Perda de autorização ao atualizar remove da tela os dados privados da sessão',async ({ page,app }) => {
   await manage(page,app);
   await expect(panel(page)).toContainText('student@example.invalid');
+  // Revogar só depois que a carga inicial da gestão terminar; antes disso, a própria carga bloqueia a tela.
+  await expect(page.locator('#status')).toHaveText('Sessão administrativa ativa');
   app.sql.prepare('UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=?').run(app.admin.id);
   await button(page,'Atualizar indicadores').click();
   await expect(panel(page)).toBeEmpty();
