@@ -28,6 +28,10 @@ function fixture() {
         return Response.json(cob, { status: 201 });
       }
       if (call === 'GET /v2/cob/' + reference) return issued ? Response.json(cob) : new Response(null, { status: 404 });
+      if (call === 'GET /v2/loc') return Response.json({ loc: [
+        { tipoCob: 'cob', id: 9, txid: 'outro', location: cob.location },
+        { tipoCob: 'cob', id: 7, txid: reference, location: 'example.invalid/qa' }
+      ] });
       if (call === 'GET /v2/loc/7/qrcode') return Response.json({ qrcode: cob.pixCopiaECola, imagemQrcode: 'data:image/png;base64,AAAA' });
       if (call === 'GET /v2/pix/' + id) return Response.json(payment);
       throw Error('Operação não prevista');
@@ -82,4 +86,21 @@ test('Efí confere Pix recebido pelo endToEndId e importa só devoluções efeti
   payment.txid = 'outra';
   await assert.rejects(provider.lookup(reference));
   await assert.rejects(provider.lookup('../pedido'));
+});
+
+test('Efí sem loc.id exige a correspondência simultânea de location e txid', async () => {
+  const { create, cob, payment, provider, reference } = fixture();
+  delete cob.loc;
+  cob.location = 'example.invalid/qa';
+  assert.equal((await create()).copyPaste, cob.pixCopiaECola);
+  cob.location = 'example.invalid/outra';
+  await assert.rejects(provider.lookup(reference));
+  delete payment.chave;
+  Object.assign(cob, { status: 'CONCLUIDA', pix: [{ ...payment }] });
+  assert.equal((await provider.lookup(reference)).status, 'confirmed');
+  payment.chave = randomUUID();
+  await assert.rejects(provider.lookup(reference));
+  delete payment.chave;
+  delete cob.chave;
+  await assert.rejects(provider.lookup(reference));
 });

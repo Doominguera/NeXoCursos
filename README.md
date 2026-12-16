@@ -17,3 +17,5 @@ npm run test:e2e
 O teste de navegador inicia a aplicação em loopback e encerra o servidor e o SQLite em memória ao final de cada cenário. Para usar o Chrome local, defina `PW_CHANNEL=chrome`. Os relatórios ficam em `playwright-report/index.html` e `test-results/e2e.xml`. Os cenários usam convites temporários gerados em memória e um provedor fictício sem movimentação de dinheiro.
 
 Veja [Pix e homologação](docs/pix-qa.md) para contratos, restrições, evidências e próximos passos. O checkout fica desativado por padrão.
+
+A [progressão acadêmica](docs/academico.md) usa planos revisados, evidências de atividades, avaliações e recuperações por matrícula. As atividades e avaliações de testes são exclusivamente fictícias.

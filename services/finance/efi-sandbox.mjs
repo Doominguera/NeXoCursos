@@ -35,9 +35,27 @@ export function efiSandbox(env) {
       },
       body: data === undefined ? undefined : JSON.stringify(data)
     });
-    if (method === 'GET' && path.startsWith('/v2/cob/') && response.status === 404) return null;
+    if (method === 'GET' && path.startsWith('/v2/cob/')) {
+      if (response.status === 404) return null;
+      if (response.status === 400 && (await response.json()).nome === 'cobranca_nao_encontrada') return null;
+    }
     if (!response.ok) throw Error('Provedor indisponível');
     return response.json();
+  }
+
+  // Algumas respostas de consulta incluem só a URL da localização.
+  async function locationId(cob, issuedMs) {
+    if (cob.loc?.id !== undefined) return cob.loc.id;
+    requireValid(typeof cob.location === 'string' && cob.location.length > 0);
+    const params = new URLSearchParams({
+      inicio: new Date(issuedMs - 60000).toISOString(),
+      fim: new Date(issuedMs + 60000).toISOString()
+    });
+    const list = await request('/v2/loc?' + params);
+    const matches = list.loc.filter(loc => loc.tipoCob === 'cob' && loc.txid === cob.txid &&
+      loc.location === cob.location);
+    requireValid(matches.length === 1);
+    return matches[0].id;
   }
 
   async function lookup(reference) {
@@ -57,8 +75,9 @@ export function efiSandbox(env) {
     }
     if (cob.status === 'ATIVA') {
       if (Date.now() >= common.expiresMs) return { ...common, status: 'expired' };
-      requireValid(Number.isSafeInteger(cob.loc?.id) && cob.loc.id > 0);
-      const qr = await request('/v2/loc/' + cob.loc.id + '/qrcode');
+      const id = await locationId(cob, issuedMs);
+      requireValid(Number.isSafeInteger(id) && id > 0);
+      const qr = await request('/v2/loc/' + id + '/qrcode');
       requireValid(qr.qrcode === cob.pixCopiaECola && qr.qrcode?.startsWith('000201'));
       return { ...common, status: 'pending', copyPaste: qr.qrcode, qrImage: qr.imagemQrcode };
     }
@@ -67,9 +86,9 @@ export function efiSandbox(env) {
     requireValid(typeof eventId === 'string' && /^[A-Za-z0-9]{32}$/.test(eventId));
     const pix = await request('/v2/pix/' + eventId);
     requireValid(pix.endToEndId === eventId && pix.txid === reference &&
-      pix.chave === EFI_SANDBOX_KEY && cents(pix.valor) === common.amountCents &&
+      (pix.chave === undefined || pix.chave === EFI_SANDBOX_KEY) && cents(pix.valor) === common.amountCents &&
       cents(cob.pix[0].valor) === common.amountCents && cob.pix[0].txid === reference);
-    const refunds = (pix.devolucoes ?? []).filter(r => r.status === 'DEVOLVIDO')
+    const refunds = (pix.devolucoes ?? cob.pix[0].devolucoes ?? []).filter(r => r.status === 'DEVOLVIDO')
       .map(r => ({ id: r.id, amountCents: cents(r.valor) }));
     return { ...common, status: 'confirmed', eventId, paidMs: Date.parse(pix.horario), refunds };
   }

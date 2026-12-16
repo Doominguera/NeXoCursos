@@ -1,6 +1,7 @@
 import { qaCheckout, checkoutOrder, pixWebhook } from '../finance/qa-checkout.mjs';
 import { login, logout, hash as digest } from './auth.mjs';
 import { manage } from './management.mjs';
+import { learning, grade } from '../education/learning.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -30,6 +31,23 @@ export default {
       if (!user) return json({ error: 'Sessão inválida' }, 401);
       if (pathname === '/api/v1/logout' && req.method === 'POST') return await logout(env.DB, token);
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
+      const enrollment = pathname.match(/^\/api\/v1\/learning\/([a-zA-Z0-9_-]{1,100})$/)?.[1];
+      if (enrollment) {
+        if (user.role !== 'student') return json({ error: 'Acesso negado' }, 403);
+        if (req.method === 'GET') {
+          const progress = await learning(env.DB, user.id, enrollment);
+          return progress ? json(progress) : json({ error: 'Plano indisponível' }, 404);
+        }
+        if (req.method !== 'POST') return json({ error: 'Método não permitido' }, 405);
+        if (req.headers.get('content-type')?.split(';')[0].trim() !== 'application/json')
+          return json({ error: 'Formato inválido' }, 415);
+        const raw = await req.text();
+        if (raw.length > 2048) return json({ error: 'Dados inválidos' }, 400);
+        let input;
+        try { input = JSON.parse(raw); } catch { return json({ error: 'Dados inválidos' }, 400); }
+        const result = await grade(env.DB, user.id, enrollment, input);
+        return result ? json(result, 201) : json({ error: 'Tentativa indisponível' }, 409);
+      }
       if (pathname === '/api/v1/qa/checkout') return await qaCheckout(req, env, user);
       if (pathname.startsWith('/api/v1/pix/orders')) return await checkoutOrder(req, env, user);
       const managed = await manage(req, env.DB, user);

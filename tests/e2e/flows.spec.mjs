@@ -8,10 +8,12 @@ const test = base.extend({
     try {
       await use(app);
       if (info.status !== info.expectedStatus && !page.isClosed()) {
-        const body = await page.screenshot({
+        const path = info.outputPath('attachments', 'interface.png');
+        await page.screenshot({
+          path,
           fullPage: true, mask: [page.locator('input, #qr, #paymentCode')], timeout: 3000
         });
-        await info.attach('Falha de interface', { body, contentType: 'image/png' });
+        await info.attach('Falha de interface', { path, contentType: 'image/png' });
       }
     } finally { await app.close(); }
   }
@@ -99,4 +101,29 @@ test('Pix simulado passa pelo webhook, matricula e aparece nos filtros e no CSV'
   const csv = await download;
   expect(csv.suggestedFilename()).toBe('nexo-financeiro.csv');
   expect(await readFile(await csv.path(), 'utf8')).toContain('Saldo líquido (BRL);19,90');
+});
+
+test('Aluno só vê a avaliação após revisão e créditos, com aprovação persistente', async ({ page, app }) => {
+  await enter(page, app, 'student', app.student.code);
+  await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
+  await expect(page.locator('#qaResult')).toContainText('Aguardando confirmação');
+  expect((await app.confirm()).status).toBe(204);
+  await button(page, 'Consultar pagamento').click();
+  await button(page, 'Abrir curso').click();
+  await expect(page.locator('#lesson')).toContainText('Conteúdo ainda em revisão');
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await app.prepareCourse();
+  await button(page, 'Abrir curso').click();
+  await expect(page.locator('#lesson')).toContainText('4800 de 4800 minutos validados');
+  for (let i = 0; i < 10; i++) {
+    const correct = i % 2;
+    const exercise = page.getByRole('group', { name: 'Exercício ' + (i + 1) + ' de homologação', exact: true });
+    await exercise.getByRole('radio').nth(i < 7 ? correct : 1 - correct).check();
+  }
+  await button(page, 'Enviar respostas').click();
+  await expect(page.locator('#lesson')).toContainText('Ciclo concluído com aprovação.');
+  await page.reload();
+  await button(page, 'Abrir curso').click();
+  await expect(page.locator('#lesson')).toContainText('Tentativa 1 · Nota 7');
+  await expect(page.getByRole('radio')).toHaveCount(0);
 });

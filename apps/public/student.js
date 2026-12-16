@@ -11,6 +11,8 @@ async function api(path, body) {
   });
   if (!response.ok) {
     if (response.status === 401 && path !== 'login') lock();
+    if (path.startsWith('learning/') && response.status === 404) throw Error('Conteúdo ainda em revisão.');
+    if (path.startsWith('learning/') && response.status === 409) throw Error('Tentativa indisponível. Reabra o curso.');
     throw Error(response.status === 409 ? 'A oferta mudou. Atualize a página.' : 'Acesso ou operação indisponível');
   }
   return response.json();
@@ -33,6 +35,8 @@ function lock() {
   session++;
   clearCheckout();
   $('myEnrollments').replaceChildren();
+  $('lesson').replaceChildren();
+  $('lesson').hidden = true;
   $('myEnrollments').hidden = $('studentLogout').hidden = true;
   $('studentLogin').hidden = false;
   $('sessionStatus').textContent = '';
@@ -41,8 +45,86 @@ async function enrollments(epoch) {
   const { items } = await api('enrollments');
   if (epoch !== session) return;
   const labels = items.length ? items.map(x => x.title + ' — versão ' + x.version) : ['Nenhuma matrícula disponível'];
-  $('myEnrollments').replaceChildren(...labels.map(textContent => Object.assign(document.createElement('li'), { textContent })));
+  $('myEnrollments').replaceChildren(...labels.map((textContent, index) => {
+    const li = Object.assign(document.createElement('li'), { textContent });
+    if (items[index]) {
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Abrir curso' });
+      button.onclick = () => openCourse(items[index]);
+      li.append(' ', button);
+    }
+    return li;
+  }));
   $('myEnrollments').hidden = false;
+}
+
+const element = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
+let selected = 0;
+async function openCourse(item, feedback = '') {
+  const epoch = session, view = ++selected;
+  const panel = $('lesson');
+  panel.hidden = false;
+  panel.replaceChildren(element('h3', item.title));
+  const path = 'learning/' + item.id;
+  const active = () => session === epoch && view === selected;
+  try {
+    const result = await api(path);
+    if (!active()) return;
+    if (feedback) panel.append(element('p', feedback));
+    const progress = Object.assign(document.createElement('progress'), {
+      max: result.totalMinutes, value: result.minutes
+    });
+    progress.setAttribute('aria-label', 'Carga horária cumprida');
+    panel.append(element('p', 'Ciclo ' + result.cycle + ' · ' + result.minutes + ' de ' +
+      result.totalMinutes + ' minutos validados'), progress);
+    for (const a of result.activities) {
+      const detail = document.createElement('details');
+      detail.append(element('summary', a.title + ' · ' + a.minutes + ' min' + (a.complete ? ' · Concluída' : '')),
+        element('p', a.body));
+      panel.append(detail);
+    }
+    if (result.history.length) {
+      const history = element('ol', '');
+      for (const a of result.history) history.append(element('li', 'Ciclo ' + a.cycle + ' · Tentativa ' +
+        a.ordinal + ' · Nota ' + a.score.toLocaleString('pt-BR', { maximumFractionDigits: 2 })));
+      panel.append(element('h4', 'Histórico de avaliações'), history);
+    }
+    if (result.status === 'completed') panel.append(element('p', 'Ciclo concluído com aprovação.'));
+    if (!result.exam) return;
+    const { cycleId, ordinal, kind, questions } = result.exam;
+    const form = document.createElement('form');
+    form.append(element('h4', kind === 'recovery' ? 'Recuperação ' + (ordinal - 3) : 'Avaliação ' + ordinal));
+    questions.forEach((q, i) => {
+      const group = document.createElement('fieldset');
+      group.append(element('legend', q.prompt));
+      q.options.forEach((option, j) => {
+        const label = document.createElement('label');
+        label.append(Object.assign(document.createElement('input'), {
+          type: 'radio', name: 'q' + i, value: j, required: true
+        }), ' ' + option);
+        group.append(label);
+      });
+      form.append(group);
+    });
+    const submit = element('button', 'Enviar respostas');
+    const message = element('p', '');
+    message.setAttribute('role', 'status');
+    form.append(submit, message);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      submit.disabled = true;
+      const data = new FormData(form);
+      const answers = questions.map((_, i) => Number(data.get('q' + i)));
+      try {
+        const attempt = await api(path, { cycleId, ordinal, answers });
+        if (active()) await openCourse(item, attempt.outcome === 'restart'
+          ? 'Duas recuperações sem aprovação. Novo ciclo iniciado com o histórico preservado.'
+          : 'Respostas registradas.');
+      } catch (error) { message.textContent = error.message; submit.disabled = false; }
+    };
+    panel.append(form);
+  } catch (error) {
+    if (active()) panel.append(element('p', error.message));
+  }
 }
 function busy(disabled) {
   for (const button of $('qaCheckout').querySelectorAll('button')) button.disabled = disabled;
