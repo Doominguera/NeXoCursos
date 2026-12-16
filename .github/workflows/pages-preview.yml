@@ -1,0 +1,54 @@
+name: Homologação estática NeXo
+on:
+  push:
+    branches: [dev/fundacao-01]
+    paths: ['.github/workflows/pages-preview.yml']
+permissions:
+  contents: read
+concurrency:
+  group: nexo-pages-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar regras e arquivos
+        run: |
+          node --test tests/*.test.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ('index.html','admin.html','student.html'):
+              p=Path('apps/public')/name
+              assert p.is_file() and 'pt-BR' in p.read_text()
+          PY
+      - name: Criar projeto exclusivo se inexistente
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/pages/projects'
+          name='nexo-cursos-homologacao'
+          headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'}
+          def call(url,body=None):
+              req=urllib.request.Request(url,data=json.dumps(body).encode() if body else None,headers=headers)
+              try:
+                  with urllib.request.urlopen(req,timeout=30) as r: return r.status,json.load(r)
+              except urllib.error.HTTPError as e: return e.code,{}
+          status,data=call(base+'/'+name)
+          if status==404:
+              status,data=call(base,{'name':name,'production_branch':'production-reserved'})
+              if status not in (200,201) or not data.get('success'): raise SystemExit('Criação Pages falhou HTTP '+str(status))
+          elif status==200:
+              if data.get('result',{}).get('production_branch')!='production-reserved': raise SystemExit('Projeto existente incompatível; nenhuma alteração')
+          else: raise SystemExit('Consulta Pages falhou HTTP '+str(status))
+          print('Projeto exclusivo confirmado; branch de produção reservada')
+          PY
+      - name: Publicar somente preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.50.0 pages deploy apps/public --project-name=nexo-cursos-homologacao --branch=homologacao
