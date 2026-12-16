@@ -46,6 +46,7 @@ function lock() {
   $('studentLogin').hidden = false;
   $('sessionStatus').textContent = '';
   document.body.dataset.session = 'off';
+  $('greeting').hidden = true;
   $('dashCourses').textContent = $('dashCertificates').textContent = '0';
   $('resume').hidden = true;
 }
@@ -221,6 +222,9 @@ async function refresh() {
   document.body.dataset.session = 'on';
   $('studentLogout').hidden = false;
   $('sessionStatus').textContent = 'Sessão ativa';
+  const first = typeof me.name === 'string' ? me.name.split(' ')[0] : '';
+  $('greeting').textContent = first ? 'Olá, ' + first + '. Bom ver você de volta.' : '';
+  $('greeting').hidden = !first;
   globalThis.nexoMail?.start(me, lock);
   globalThis.nexoSupport?.start(me, lock);
   $('supportLogin').hidden = !!globalThis.nexoSupport;

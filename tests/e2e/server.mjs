@@ -31,7 +31,7 @@ export async function start() {
   const student = await identity('student');
   offer();
   const pix = simulatedPix(image);
-  const env = { NEXO_ENV: 'test', PIX_MODE: 'simulated', DB, TEST_PROVIDER: pix.provider };
+  const env = { NEXO_ENV: 'test', PIX_MODE: 'simulated', MAIL_MODE: 'simulated', DB, TEST_PROVIDER: pix.provider };
   const proxy = { ASSETS: assets, NEXO_API: { fetch: req => worker.fetch(req, env) } };
   let origin;
   const server = createServer(async (req, res) => {

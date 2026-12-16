@@ -32,9 +32,12 @@
     <p class="env">Ambiente de homologação. Use apenas dados fictícios.</p>
     <section id="painel" class="welcome" aria-labelledby="titulo">
       <h1 id="titulo">Minha aprendizagem</h1>
+      <p id="greeting" class="greeting" hidden></p>
       <p id="sessionStatus" role="status"></p>
       <div class="signin locked-only">
-        <p>Entre com o convite que você recebeu para acessar seus cursos, pagamentos e certificados.</p>
+        <p>Entre com a sua conta para acessar cursos, pagamentos e certificados.</p>
+        <p class="entry"><a class="primary" href="/entrar">Entrar com e-mail e senha</a> <a href="/cadastro">Criar conta</a></p>
+        <h2 class="subtle">Recebeu um convite da equipe?</h2>
         <form id="studentLogin"><label>Convite descartável <input name="code" type="password" required pattern="[a-f0-9]{64}" autocomplete="off"></label><button>Entrar</button></form>
         <p class="hint">O convite vale uma única vez. Se ele expirou, peça um novo à equipe.</p>
       </div>

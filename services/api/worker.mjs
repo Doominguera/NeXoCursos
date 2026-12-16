@@ -8,6 +8,7 @@ import { manage } from './management.mjs';
 import { learning, grade } from '../education/learning.mjs';
 import { academicAdmin } from './academic-admin.mjs';
 import { readBody } from './json-body.mjs';
+import { accounts, simulatedMail } from './accounts.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -34,15 +35,17 @@ export default {
       if (/^\/api\/v1\/certificates\/[a-f0-9-]{36}\/verify$/.test(pathname))
         return await certificateRoute(req, env.DB);
       if (pathname === '/api/v1/login') return await login(req, env.DB);
+      if (pathname.startsWith('/api/v1/account/')) return await accounts(req, env);
       if (pathname === '/api/v1/pix/webhook/pix') return await pixWebhook(req, env);
       const token = req.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43,128})$/)?.[1] ||
         req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-nexo=([a-f0-9]{64})(?:;|$)/)?.[1];
       if (!token) return json({ error: 'Autenticação necessária' }, 401);
-      const user = await env.DB.prepare(`SELECT u.id,u.role FROM sessions s JOIN users u ON u.id=s.user_id
-        WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>unixepoch()`).bind(await digest(token)).first();
+      const user = await env.DB.prepare(`SELECT u.id,u.role,c.display_name AS name FROM sessions s JOIN users u ON u.id=s.user_id
+        LEFT JOIN account_credentials c ON c.user_id=u.id WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>unixepoch()`).bind(await digest(token)).first();
       if (!user) return json({ error: 'Sessão inválida' }, 401);
       if (pathname === '/api/v1/logout' && req.method === 'POST') return await logout(env.DB, token);
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
+      if (pathname === '/api/v1/admin/mail') return await simulatedMail(req, env, user);
       if (/^\/api\/v1\/(?:admin\/)?communications(?:\/|$)/.test(pathname))
         return await communications(req, env, user);
       if (/^\/api\/v1\/admin\/(?:overview(?:\.csv)?|crm|queue(?:\/[^/]+)?)$/.test(pathname))

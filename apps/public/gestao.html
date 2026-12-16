@@ -36,6 +36,7 @@
 <p>Relacionamento</p>
 <a href="#commDesk">Comunicação</a>
 <a href="#atendimento">Atendimento</a>
+<a href="#outbox">Caixa simulada</a>
 </nav>
 <div class="content">
 <section id="overview" hidden aria-label="Indicadores e CRM"></section>
@@ -67,10 +68,11 @@
 <section id="commDesk" hidden aria-label="Central de comunicação"></section>
 <section id="atendimento" class="panel"><h2>Atendimento e relacionamento</h2><div id="supportDesk" hidden></div>
 </section>
+<section id="outbox" class="panel" aria-labelledby="outboxTitle"><div class="panel-head"><h2 id="outboxTitle">Caixa de saída simulada</h2><button id="outboxRefresh" class="ghost" type="button">Atualizar</button></div><p class="lead">E-mails de confirmação e de nova senha gerados na homologação. Em produção, eles vão direto para o aluno e não ficam visíveis aqui.</p><p id="outboxStatus" class="lead"></p><ul id="outboxList" class="outbox"></ul></section>
 <section id="financeiro" class="panel"><h2>Financeiro — conciliação interna</h2><form id="financeFilters"><label>Status <select name="status"><option value="">Todos</option><option value="pending">Pendente</option><option value="confirmed">Confirmado</option><option value="cancelled">Cancelado</option></select></label><label>Provedor <input name="provider" maxlength="40" pattern="[A-Za-z0-9_\-]+"></label><button>Aplicar filtros</button></form><p id="financeStatus" role="status"></p><dl id="financeTotals"></dl><a id="financeExport" href="/api/v1/admin/finance.csv" download="nexo-financeiro.csv">Exportar resumo financeiro CSV</a></section>
 </div>
 </div>
 </main>
-<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script>
+<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script>
 </body>
 </html>

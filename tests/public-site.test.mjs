@@ -5,7 +5,8 @@ import { Script, createContext } from 'node:vm';
 
 const dir = new URL('../apps/public/', import.meta.url);
 const read = name => readFileSync(new URL(name, dir), 'utf8');
-const publicPages = ['index', 'cursos', 'curso', 'sobre', 'faq', 'contato', 'privacidade', 'termos', '404'];
+const publicPages = ['index', 'cursos', 'curso', 'sobre', 'faq', 'contato', 'privacidade', 'termos', '404',
+  'entrar', 'cadastro', 'recuperar-senha', 'redefinir-senha', 'confirmar-email'];
 
 test('Páginas públicas têm metadados, bloqueio de indexação e nenhum script ou estilo inline', () => {
   const titles = new Set();

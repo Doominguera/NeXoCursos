@@ -94,3 +94,9 @@ label { font-weight: 600; font-size: .94rem; }
 #financeStatus { color: var(--muted); margin: 0; }
 #financeExport { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: 2px solid var(--navy); border-radius: 6px; font-weight: 650; color: var(--navy); text-decoration: none; }
 #financeExport:hover { background: var(--navy); color: #fff; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.outbox { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); max-height: 28rem; overflow: auto; }
+.outbox li { padding: 12px 2px; border-bottom: 1px solid var(--line); }
+.outbox li div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.outbox li span { color: var(--muted); font-size: .9rem; }
+.outbox li p { margin: 6px 0 0; white-space: pre-line; color: var(--ink); font-size: .95rem; }

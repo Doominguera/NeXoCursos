@@ -22,6 +22,10 @@ A página do curso traz "Antes de começar" e "Este curso não é para". A pági
 
 `gestao.html` usa `gestao.css`: barra superior escura, navegação lateral por áreas (Operação, Acadêmico, Relacionamento), painéis para indicadores, cursos e alunos lado a lado, matrículas, planos, comunicação, atendimento e financeiro. Os IDs, os rótulos usados nos testes e o comportamento de `gestao.js` e `painel.js` foram preservados.
 
+## Conta do aluno
+
+Páginas `/cadastro`, `/entrar`, `/recuperar-senha`, `/redefinir-senha` e `/confirmar-email`, geradas pelo mesmo script, com `conta.js`. Validação no navegador com mensagem por campo (`aria-invalid` e `aria-describedby`), foco no primeiro erro e botão de mostrar a senha. Ver [contas](contas.md).
+
 ## Capas e página de erro
 
 As capas são SVG gerados em `nexo.js` a partir do curso: rede para IA, degraus para Carreira e grade para Excel; o nível define a densidade. `404.html` é servida pelo Pages para endereços inexistentes.
@@ -73,6 +77,5 @@ O SEO 63 decorre apenas da auditoria `is-crawlable` (bloqueio intencional de ind
 
 - Redesenho da gestão (hoje só recebe a camada visual comum `app.css`).
 - Meta semanal de estudo com pausa permitida (depende de registrar a atividade diária no servidor).
-- Cadastro público com e-mail e senha, e recuperação de senha. Hoje o acesso usa convite descartável.
 - Página de checkout pública ligada ao catálogo, quando houver oferta publicada e preço aprovado.
 - Canal público de contato, CNPJ e revisão jurídica de privacidade e termos.

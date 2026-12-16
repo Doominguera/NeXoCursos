@@ -12,7 +12,7 @@ LOGO = ('<svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect wid
         '<path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
         '<circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg>')
 
-NAV = [('/cursos', 'Cursos'), ('/#como-funciona', 'Como funciona'), ('/faq', 'Perguntas frequentes'), ('/sobre', 'Sobre')]
+NAV = [('/cursos', 'Cursos'), ('/#como-funciona', 'Como funciona'), ('/faq', 'Perguntas frequentes'), ('/sobre', 'Sobre'), ('/entrar', 'Entrar')]
 
 FAQ = [
     ('Os cursos já estão à venda?',
@@ -308,6 +308,87 @@ page('termos', 'Termos de uso | NeXo Cursos', 'Condições de uso da plataforma 
 <p>O conteúdo dos cursos é protegido. É proibido copiar, redistribuir ou revender aulas e materiais.</p>
 </div></section>
 ''')
+
+
+# Conta: cadastro, entrada, recuperação e confirmação -------------------------
+AUTH_SCRIPTS = ('nexo.js', 'conta.js')
+PASSWORD_HINT = 'Mínimo de 10 caracteres, com letras e números.'
+
+def auth_page(name, title, description, heading, lead, form, aside=''):
+    page(name, title + ' | NeXo Cursos', description, '', f'''<section class="auth"><div class="wrap auth-grid">
+<div class="auth-card">
+<h1>{heading}</h1>
+<p class="lead">{lead}</p>
+{form}
+<p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+</div>
+<aside class="auth-aside" aria-label="Informações">{aside}</aside>
+</div></section>
+''', AUTH_SCRIPTS)
+
+def field(name, label, kind='text', auto='', hint='', extra=''):
+    hint_html = f'<span class="hint" id="{name}-hint">{hint}</span>' if hint else ''
+    described = f'{name}-hint {name}-error' if hint else f'{name}-error'
+    return (f'<div class="field"><label for="{name}">{label}</label>{hint_html}'
+            f'<input id="{name}" name="{name}" type="{kind}" autocomplete="{auto}" required aria-describedby="{described}" {extra}>'
+            f'<span class="field-error" id="{name}-error"></span></div>')
+
+def password_field(name, label, auto, hint=''):
+    hint_html = f'<span class="hint" id="{name}-hint">{hint}</span>' if hint else ''
+    described = f'{name}-hint {name}-error' if hint else f'{name}-error'
+    return (f'<div class="field"><label for="{name}">{label}</label>{hint_html}<div class="password">'
+            f'<input id="{name}" name="{name}" type="password" autocomplete="{auto}" required maxlength="128" aria-describedby="{described}">'
+            f'<button class="reveal" type="button" aria-controls="{name}" aria-pressed="false">Mostrar</button></div>'
+            f'<span class="field-error" id="{name}-error"></span></div>')
+
+BENEFITS = '''<h2>Com a sua conta</h2><ul class="checklist">
+<li>Acompanhe o progresso de cada curso e retome de onde parou</li>
+<li>Pague por Pix e tenha a matrícula liberada automaticamente</li>
+<li>Baixe certificados com código de verificação pública</li></ul>'''
+
+auth_page('cadastro', 'Criar conta', 'Crie sua conta de aluno na NeXo Cursos para estudar e emitir certificados.', 'Criar conta',
+  'Leva menos de um minuto. Depois, confirme o e-mail para ativar o acesso.',
+  '<form id="register-form" data-action="register" novalidate>' +
+  field('name', 'Nome', auto='name', extra='maxlength="80"') +
+  field('email', 'E-mail', 'email', 'email', extra='maxlength="254"') +
+  password_field('password', 'Senha', 'new-password', PASSWORD_HINT) +
+  '<div class="field check"><input id="acceptTerms" name="acceptTerms" type="checkbox" required aria-describedby="acceptTerms-error">'
+  '<label for="acceptTerms">Li e aceito os <a href="/termos">termos de uso</a> e a <a href="/privacidade">política de privacidade</a>.</label>'
+  '<span class="field-error" id="acceptTerms-error"></span></div>'
+  '<button class="btn btn-solid wide" type="submit">Criar conta</button></form>'
+  '<p class="switch">Já tem conta? <a href="/entrar">Entrar</a></p>', BENEFITS)
+
+auth_page('entrar', 'Entrar', 'Entre na sua conta de aluno da NeXo Cursos.', 'Entrar',
+  'Use o e-mail e a senha da sua conta.',
+  '<form id="login-form" data-action="login" novalidate>' +
+  field('email', 'E-mail', 'email', 'email', extra='maxlength="254"') +
+  password_field('password', 'Senha', 'current-password') +
+  '<p class="inline-link"><a href="/recuperar-senha">Esqueci a senha</a></p>'
+  '<button class="btn btn-solid wide" type="submit">Entrar</button></form>'
+  '<button class="btn btn-line wide" id="resend" type="button" hidden>Reenviar link de confirmação</button>'
+  '<p class="switch">Ainda não tem conta? <a href="/cadastro">Criar conta</a></p>'
+  '<p class="switch">Recebeu um convite da equipe? <a href="/student">Entrar com convite</a></p>', BENEFITS)
+
+auth_page('recuperar-senha', 'Recuperar acesso', 'Peça um link para redefinir a senha da sua conta.', 'Recuperar acesso',
+  'Informe o e-mail da conta. Se ele estiver cadastrado, enviaremos um link para criar uma nova senha.',
+  '<form id="forgot-form" data-action="forgot" novalidate>' +
+  field('email', 'E-mail', 'email', 'email', extra='maxlength="254"') +
+  '<button class="btn btn-solid wide" type="submit">Enviar link</button></form>'
+  '<p class="switch"><a href="/entrar">Voltar para entrar</a></p>',
+  '<h2>Como funciona</h2><p>O link vale por 30 minutos e só pode ser usado uma vez. Ao criar a nova senha, as sessões abertas em outros aparelhos são encerradas.</p>')
+
+auth_page('redefinir-senha', 'Nova senha', 'Crie uma nova senha para a sua conta de aluno na NeXo Cursos.', 'Criar nova senha',
+  'Escolha uma senha que você não use em outros sites.',
+  '<form id="reset-form" data-action="reset" novalidate>' +
+  password_field('password', 'Nova senha', 'new-password', PASSWORD_HINT) +
+  password_field('confirm', 'Repita a nova senha', 'new-password') +
+  '<button class="btn btn-solid wide" type="submit">Salvar nova senha</button></form>',
+  '<h2>Depois de salvar</h2><p>Você entra com a nova senha. Por segurança, as sessões abertas em outros aparelhos são encerradas.</p>')
+
+auth_page('confirmar-email', 'Confirmar e-mail', 'Confirmação do e-mail da conta NeXo Cursos.', 'Confirmar e-mail',
+  'Estamos conferindo o seu link.',
+  '<div id="verify-box" data-action="verify"><a class="btn btn-solid wide" id="verify-next" href="/entrar" hidden>Entrar</a></div>',
+  '<h2>Não recebeu ou expirou?</h2><p>Na página de entrada, informe e-mail e senha e use "Reenviar link de confirmação".</p>')
 
 # Página não encontrada (o Cloudflare Pages serve 404.html com status 404) ---------
 page('404', 'Página não encontrada | NeXo Cursos', 'O endereço acessado não existe na NeXo Cursos.', '',

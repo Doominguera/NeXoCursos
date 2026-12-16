@@ -118,3 +118,13 @@ Publicado `5f7ec8d` (CI 49865546707; homologação 49865921048). Este ciclo trou
 - Inspeção das páginas iniciais de Alura, DIO e Coursera registrada no benchmarking.
 
 Localmente passaram 158 testes Node.js, 61 Playwright no Chromium, 7 Python, 13 interfaces e 16 migrações. No Lighthouse, as páginas públicas tiveram 100/100/100 e as áreas logadas 100/100/96. Próximo: cadastro com senha e recuperação de acesso, checkout público com descontos, ambiente de aulas com navegação entre módulos, preços aprovados e inspeção das demais referências.
+
+## Contas de aluno · 16/12/2026
+
+Publicado `4b1ab88` em homologação (CI 49874639990 com Chromium, Firefox e WebKit; homologação 49876334678).
+
+A migração 0017 cria credenciais, links de uso único, limites de tentativa e a caixa de e-mail simulada. Cadastro, confirmação, entrada com senha, reenvio e redefinição estão em `services/api/accounts.mjs`, e as novas páginas são `/cadastro`, `/entrar`, `/recuperar-senha`, `/redefinir-senha` e `/confirmar-email`. A gestão ganhou a "Caixa de saída simulada" e a área do aluno, a saudação pelo nome. A homologação recebe `MAIL_MODE=simulated`. Ver [contas](docs/contas.md).
+
+Local: 166 testes Node.js, 68 Playwright no Chromium, 7 Python, 18 interfaces e 17 migrações.
+
+Próximo: checkout público com cupons, meta semanal e conquistas, ambiente de aulas com navegação entre módulos e inspeção visual de Udemy, MasterClass, Domestika, LinkedIn Learning, Duolingo e Hotmart.
