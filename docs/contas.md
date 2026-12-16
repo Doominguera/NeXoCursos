@@ -23,7 +23,7 @@ Os convites administrativos continuam funcionando em `/student` e `/gestao`.
 
 ## Segurança
 
-- Senha com PBKDF2-SHA-256, 100.000 iterações (limite do runtime de Workers) e sal de 16 bytes por conta. A comparação é feita em tempo constante.
+- Senha guardada por derivação de chave com hash e salt (PBKDF2-HMAC-SHA-256, 100.000 iterações, salt de 16 bytes por conta), com comparação em tempo constante. Ver [senhas e CPU](senhas-e-cpu.md).
 - Sem conta, a derivação é calculada do mesmo jeito, para o tempo de resposta não revelar se o e-mail existe.
 - Os tokens têm 256 bits e vão no fragmento da URL (`#`), que não chega ao servidor nem ao `Referer`. Só o SHA-256 do token fica no banco.
 - Limites por janela de 15 minutos: 5 senhas erradas por e-mail, 30 tentativas de entrada por IP, 10 cadastros por IP, 3 por e-mail, 10 pedidos de recuperação por IP, 3 por e-mail e 30 usos de link por IP.

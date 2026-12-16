@@ -3,7 +3,7 @@
 import { hash } from './auth.mjs';
 import { readBody } from './json-body.mjs';
 
-const ITERATIONS = 100000; // limite do PBKDF2 no runtime de Workers
+const ITERATIONS = 100000; // maior valor relatado como aceito pelo Workers (não documentado oficialmente); OWASP recomenda 600 mil. Ver docs/senhas-e-cpu.md
 const SESSION_SECONDS = 7200;
 const VERIFY_SECONDS = 86400, RESET_SECONDS = 1800;
 const WINDOW = 900;

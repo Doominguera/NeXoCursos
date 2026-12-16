@@ -141,3 +141,5 @@ A migração 0018 trouxe cupons, resgates e o Pix simulado da homologação, e f
 Ver [comercial](docs/comercial.md). Local: 172 testes Node.js e 74 Playwright no Chromium.
 
 Pendente: ambiente de aulas, metas semanais e conquistas, tabelas da gestão, HTTPS local para o WebKit e medição de CPU do PBKDF2.
+
+Acesso do proprietário registrado em 16/12/2026 às 16h38 (run 49886823659). Os dados demonstrativos e as três personas foram preparados pelo Pix simulado real. Avaliação de senhas e CPU em [senhas e CPU](docs/senhas-e-cpu.md): CPU P99 de 48,5 ms e máximo de 60,9 ms, sem `exceededCpu`, e 12 entradas simultâneas sem erro.
