@@ -1,0 +1,77 @@
+name: Atualização integrada homologação
+on:
+  push:
+    branches: [dev/fundacao-01]
+    paths: ['.github/workflows/backend-update.yml']
+permissions:
+  contents: read
+concurrency: nexo-pages-preview
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/*.test.mjs
+      - name: Verificar recursos e plano antes de atualizar
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,uuid
+          from datetime import datetime,timezone
+          from pathlib import Path
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']
+          def api(path):
+              req=urllib.request.Request(base+path,headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN']})
+              with urllib.request.urlopen(req,timeout=25) as r: d=json.load(r)
+              assert d['success']
+              return d['result']
+          subs=api('/subscriptions')
+          assert isinstance(subs,list)
+          plans=[str(x.get('rate_plan',{}).get('id','')).lower() for x in subs]
+          assert not any('workers' in p and p not in ('workers_free','workers-free') for p in plans)
+          assert any(p in ('workers_free','workers-free') for p in plans) or (not subs and datetime.now(timezone.utc)<datetime(2026,12,17,tzinfo=timezone.utc))
+          name='nexo-cursos-homologacao-db'
+          worker='nexo-cursos-homologacao-api'
+          dbs=[d for d in api('/d1/database?per_page=100') if d['name']==name]
+          assert len(dbs)==1
+          dbid=str(uuid.UUID(dbs[0]['uuid']))
+          settings=api('/workers/scripts/'+worker+'/settings')
+          assert any(b.get('name')=='DB' and b.get('id')==dbid for b in settings['bindings'])
+          sub=api('/workers/scripts/'+worker+'/subdomain')
+          assert sub['enabled'] is False and sub['previews_enabled'] is False
+          project=api('/pages/projects/nexo-cursos-homologacao')
+          assert project['production_branch']=='production-reserved'
+          assert project['deployment_configs']['preview']['services']['NEXO_API']['service']==worker
+          Path('wrangler.homologacao.json').write_text(json.dumps({'name':worker,'main':'services/api/worker.mjs','compatibility_date':'2026-12-01','workers_dev':False,'preview_urls':False,'d1_databases':[{'binding':'DB','database_name':name,'database_id':dbid,'migrations_dir':'database/migrations'}]}))
+          print('Recursos existentes e isolamento confirmados')
+          PY
+      - name: Aplicar migration e atualizar Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4.50.0 d1 migrations apply nexo-cursos-homologacao-db --remote --config wrangler.homologacao.json
+          npx --yes wrangler@4.50.0 deploy --config wrangler.homologacao.json
+      - name: Atualizar somente preview Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.50.0 pages deploy apps/public --project-name=nexo-cursos-homologacao --branch=homologacao
+      - name: Validar HTTPS e contrato JSON
+        run: |
+          set -eu
+          base=https://homologacao.nexo-cursos-homologacao.pages.dev
+          for pair in health:200 courses:200 admin/students:401; do
+            path=${pair%:*}
+            expected=${pair##*:}
+            code=$(curl -sS --location --proto '=https' --proto-redir '=https' --max-redirs 3 --max-time 25 -D /tmp/headers -o /tmp/body -w '%{http_code}' "$base/api/v1/$path")
+            echo "$path HTTP $code"
+            grep -i '^content-type:' /tmp/headers
+            test "$code" = "$expected"
+            python3 -c 'import json; assert isinstance(json.load(open("/tmp/body")),dict)'
+          done
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 25 "$base/gestao" | grep -q 'Gestão de homologação'
+          echo 'API e interface verificadas'
