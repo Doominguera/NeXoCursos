@@ -1,0 +1,58 @@
+name: Homologação integrada NeXo
+on:
+  push:
+    branches: [dev/qa-invites-revocation]
+    paths: ['.github/workflows/qa-stage.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency: nexo-pages-preview
+jobs:
+  preview:
+    if: github.repository == 'Doominguera/NeXoCursos' && github.event.before == 'cee5e21fa99329dd4136e44db98a0fd1294e68c1' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      QA_REVISION: cee5e21fa99329dd4136e44db98a0fd1294e68c1
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: cee5e21fa99329dd4136e44db98a0fd1294e68c1
+      - name: Conferir o SHA e o sucesso da CI antes da atualização
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$QA_REVISION"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$QA_REVISION&event=push" \
+            --jq '.workflow_runs[] | select(.path==".github/workflows/ci.yml" and .conclusion=="success") | .head_sha' | grep -Fxq "$QA_REVISION"
+          python3 -B infrastructure/cloudflare/test_staging.py -v
+      - name: Instalar a mesma versão da CLI do preview sem segredos
+        run: npm install --prefix "$RUNNER_TEMP/tools" --no-fund --no-audit wrangler@4.50.0
+      - name: Verificar plano, identidade dos recursos e histórico D1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 -B infrastructure/cloudflare/staging.py preflight
+      - name: Aplicar migrações pendentes e atualizar exclusivamente o Worker de QA
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          cli="$RUNNER_TEMP/tools/node_modules/.bin/wrangler"
+          "$cli" d1 migrations apply nexo-cursos-homologacao-db --remote --config wrangler.homologacao.json
+          "$cli" deploy --config wrangler.homologacao.json
+      - name: Publicar somente na branch de preview homologacao
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          "$RUNNER_TEMP/tools/node_modules/.bin/wrangler" pages deploy apps/public --project-name=nexo-cursos-homologacao --branch=homologacao --commit-hash="$QA_REVISION"
+      - name: Validar a revisão publicada, as sessões, os perfis e a persistência real
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 -B infrastructure/cloudflare/staging.py verify
