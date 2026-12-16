@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Dependências fixadas (o Worker gera o QR do Pix simulado), sem scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Sintaxe, interfaces e todas as migrações
         run: npm run check
       - run: node --test tests/*.test.mjs
