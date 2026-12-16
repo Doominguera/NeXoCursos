@@ -1,0 +1,22 @@
+name: Smoke test homologação
+on:
+  push:
+    branches: [dev/fundacao-01]
+    paths: ['.github/workflows/preview-smoke.yml']
+permissions: {}
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validar páginas publicadas
+        run: |
+          python3 - <<'PY'
+          import urllib.request
+          base='https://homologacao.nexo-cursos-homologacao.pages.dev'
+          for path,markers in [('/', ['NeXo Cursos','Catálogo em preparação','Excel Avançado']),('/admin.html',['Administração','Baixar Relatório CSV']),('/student.html',['Minha aprendizagem','Meus certificados'])]:
+              with urllib.request.urlopen(base+path,timeout=20) as r:
+                  body=r.read().decode('utf-8')
+                  assert r.status==200 and all(m in body for m in markers),path
+                  print(path,'HTTP',r.status,'conteúdo confirmado')
+          PY
