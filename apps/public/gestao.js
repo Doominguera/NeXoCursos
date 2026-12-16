@@ -1,0 +1,8 @@
+const $=id=>document.getElementById(id);
+async function api(path,body){const r=await fetch('/api/v1/'+path,{credentials:'same-origin',cache:'no-store',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});if(!r.headers.get('content-type')?.includes('application/json'))throw Error('API indisponível');const d=await r.json();if(!r.ok)throw Error(d.error||'Operação indisponível');return d}
+function locked(){ $('management').hidden=true;$('logout').hidden=true;$('login').hidden=false;$('courseList').replaceChildren();$('studentList').replaceChildren()}
+async function refresh(){const me=await api('me');if(me.role!=='admin')throw Error('Acesso restrito');for(const [path,id,key] of [['courses','courseList','title'],['students','studentList','email']]){const d=await api('admin/'+path);$(id).replaceChildren(...d.items.map(item=>{const li=document.createElement('li');li.textContent=item[key];return li}))}$('management').hidden=false;$('logout').hidden=false;$('login').hidden=true;$('status').textContent='Sessão administrativa ativa'}
+$('login').onsubmit=async e=>{e.preventDefault();try{await api('login',{code:e.target.elements.code.value});await refresh()}catch(err){locked();$('status').textContent=err.message}finally{e.target.reset()}};
+$('logout').onclick=async()=>{try{await api('logout',{});locked();$('status').textContent='Sessão encerrada'}catch(err){$('status').textContent=err.message}};
+for(const [id,key] of [['courses','title'],['students','email']])$(id).onsubmit=async e=>{e.preventDefault();try{await api('admin/'+id,{[key]:e.target.elements[key].value});e.target.reset();await refresh()}catch(err){$('status').textContent=err.message}};
+refresh().catch(()=>locked());
