@@ -45,7 +45,7 @@ export async function approvePlan(db, reviewerId, versionId, plan) {
 }
 
 // Apenas o serviço interno com evidência revisada pode conceder carga horária.
-export async function creditActivity(db, reviewerId, enrollmentId, activityId, evidenceId) {
+export async function creditActivity(db, reviewerId, enrollmentId, activityId, evidenceId, expectedCycle = null) {
   requireAcademic(text(evidenceId) && text(activityId, 100));
   const plan = await db.prepare(`SELECT activities_json FROM academic_plans p JOIN enrollments e
     ON e.version_id=p.version_id WHERE e.id=?`).bind(enrollmentId).first();
@@ -56,8 +56,9 @@ export async function creditActivity(db, reviewerId, enrollmentId, activityId, e
       SELECT ?,?,1,'active' WHERE NOT EXISTS(SELECT 1 FROM academic_cycles WHERE enrollment_id=?)`)
       .bind(crypto.randomUUID(), enrollmentId, enrollmentId),
     db.prepare(`INSERT INTO academic_credits(cycle_id,activity_id,minutes,reviewer_id,evidence_id)
-      VALUES ((SELECT id FROM academic_cycles WHERE enrollment_id=? AND status='active'),?,?,?,?)`)
-      .bind(enrollmentId, activityId, lesson.minutes, reviewerId, evidenceId),
+      VALUES ((SELECT id FROM academic_cycles WHERE enrollment_id=? AND status='active'
+        AND number=COALESCE(?,number)),?,?,?,?)`)
+      .bind(enrollmentId, expectedCycle, activityId, lesson.minutes, reviewerId, evidenceId),
     audit(db, reviewerId, 'academic.credit', enrollmentId)
   ]);
 }

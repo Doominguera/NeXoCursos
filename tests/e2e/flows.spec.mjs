@@ -1,6 +1,7 @@
 import { test as base, expect } from 'playwright/test';
 import { readFile } from 'node:fs/promises';
 import { start } from './server.mjs';
+import { curriculum } from '../support/curriculum.mjs';
 
 const test = base.extend({
   app: async ({ page }, use, info) => {
@@ -103,7 +104,7 @@ test('Pix simulado passa pelo webhook, matricula e aparece nos filtros e no CSV'
   expect(await readFile(await csv.path(), 'utf8')).toContain('Saldo líquido (BRL);19,90');
 });
 
-test('Aluno só vê a avaliação após revisão e créditos, com aprovação persistente', async ({ page, app }) => {
+test('Aluno só vê a avaliação após revisão e créditos, com aprovação persistente', async ({ page, app, browser }) => {
   await enter(page, app, 'student', app.student.code);
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#qaResult')).toContainText('Aguardando confirmação');
@@ -112,7 +113,30 @@ test('Aluno só vê a avaliação após revisão e créditos, com aprovação pe
   await button(page, 'Abrir curso').click();
   await expect(page.locator('#lesson')).toContainText('Conteúdo ainda em revisão');
   await expect(page.getByRole('radio')).toHaveCount(0);
-  await app.prepareCourse();
+  expect(await page.evaluate(async () => (await fetch('/api/v1/admin/learning/credits', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+  })).status)).toBe(403);
+  const admin = await browser.newPage();
+  try {
+    await enter(admin, app, 'gestao', app.admin.code);
+    await admin.getByText('Planos de ensino e atividades', { exact: true }).click();
+    await admin.locator('#plan select').selectOption({ index: 1 });
+    await admin.locator('#plan input[type=file]').setInputFiles({
+      name: 'plano-qa.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(curriculum()))
+    });
+    await expect(admin.locator('#planSummary')).toContainText('4800 minutos');
+    await admin.getByRole('checkbox').check();
+    await button(admin, 'Registrar plano').click();
+    await expect(admin.locator('#academicStatus')).toContainText('Plano registrado');
+    await admin.locator('#credit select[name=enrollmentId]').selectOption({ index: 1 });
+    for (const [id, evidence] of [['a0', 'registro-1'], ['a1', 'registro-2']]) {
+      await admin.locator('#credit select[name=activityId]').selectOption(id);
+      await admin.getByLabel('Referência da evidência').fill(evidence);
+      await button(admin, 'Validar atividade').click();
+      await expect(admin.locator('#credit option[value=' + id + ']')).toHaveCount(0);
+    }
+    await expect(admin.locator('#academicStatus')).toContainText('Todas as atividades do ciclo foram validadas');
+  } finally { await admin.close(); }
   await button(page, 'Abrir curso').click();
   await expect(page.locator('#lesson')).toContainText('4800 de 4800 minutos validados');
   for (let i = 0; i < 10; i++) {
@@ -126,4 +150,24 @@ test('Aluno só vê a avaliação após revisão e créditos, com aprovação pe
   await button(page, 'Abrir curso').click();
   await expect(page.locator('#lesson')).toContainText('Tentativa 1 · Nota 7');
   await expect(page.getByRole('radio')).toHaveCount(0);
+});
+
+test('Celular exibe o pedido sem rolagem horizontal e limpa Pix e sessão ao sair', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enter(page, app, 'student', app.student.code);
+  await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
+  await expect(page.locator('#paymentCode')).toBeVisible();
+  await expect(page.locator('#offers button')).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await button(page, 'Sair').click();
+  await expect(page.locator('#sessionStatus')).toHaveText('Sessão encerrada');
+  await expect(page.locator('#qaCheckout')).toBeHidden();
+  await expect(page.locator('#qr')).not.toHaveAttribute('src');
+  await expect(page.locator('#copyPaste')).toHaveValue('');
+  await expect(page.locator('#offers button')).toHaveCount(0);
+  expect(await page.evaluate(async () => (await fetch('/api/v1/qa/checkout')).status)).toBe(401);
+  await enter(page, app, 'gestao', app.admin.code);
+  await page.locator('#academic summary').click();
+  await expect(page.locator('#plan')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

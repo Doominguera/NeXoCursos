@@ -7,8 +7,6 @@ import pages from '../../apps/public/_worker.js';
 import worker from '../../services/api/worker.mjs';
 import { database } from '../support/database.mjs';
 import { simulatedPix } from '../support/pix-provider.mjs';
-import { curriculum } from '../support/curriculum.mjs';
-import { approvePlan, creditActivity } from '../../services/education/learning.mjs';
 
 function image(payload) {
   const qr = new QRCode(-1, levels.M);
@@ -42,7 +40,7 @@ export async function start() {
   const { DB, sql, identity, offer } = database();
   const admin = await identity('admin');
   const student = await identity('student');
-  const version = offer();
+  offer();
   const pix = simulatedPix(image);
   const env = { NEXO_ENV: 'test', PIX_MODE: 'simulated', DB, TEST_PROVIDER: pix.provider };
   const proxy = { ASSETS: assets, NEXO_API: { fetch: req => worker.fetch(req, env) } };
@@ -71,13 +69,6 @@ export async function start() {
   origin = 'http://127.0.0.1:' + server.address().port;
   return {
     origin, admin, student, sql,
-    async prepareCourse() {
-      await approvePlan(DB, admin.id, version, curriculum());
-      const { id } = sql.prepare('SELECT id FROM enrollments WHERE user_id=? AND version_id=?')
-        .get(student.id, version);
-      await creditActivity(DB, admin.id, id, 'a0', 'evidencia-1');
-      await creditActivity(DB, admin.id, id, 'a1', 'evidencia-2');
-    },
     async confirm() {
       if (pix.charges.size !== 1) throw Error('Esperada uma cobrança de teste');
       const [ref] = pix.charges.keys();

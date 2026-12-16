@@ -1,3 +1,4 @@
+import { readBody } from '../api/json-body.mjs';
 import { providerFor, offers, reserve, reconcile, ownedOrder, notifiedOrder } from './pix.mjs';
 
 const reply = (body, status = 200) => Response.json(body, {
@@ -6,21 +7,6 @@ const reply = (body, status = 200) => Response.json(body, {
 const missing = () => reply({ error: 'Não encontrado' }, 404);
 const invalid = () => reply({ error: 'Dados inválidos' }, 400);
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][0-9a-f]{3}-[a-f0-9]{12}$/;
-
-async function readBody(req, limit) {
-  if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json' ||
-      Number(req.headers.get('content-length')) > limit || !req.body) return null;
-  const reader = req.body.getReader();
-  const decoder = new TextDecoder();
-  let size = 0, text = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return text + decoder.decode();
-    size += value.length;
-    if (size > limit) { await reader.cancel(); return null; }
-    text += decoder.decode(value, { stream: true });
-  }
-}
 
 export async function qaCheckout(req, env, user) {
   const provider = providerFor(env);

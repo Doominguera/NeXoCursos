@@ -2,6 +2,8 @@ import { qaCheckout, checkoutOrder, pixWebhook } from '../finance/qa-checkout.mj
 import { login, logout, hash as digest } from './auth.mjs';
 import { manage } from './management.mjs';
 import { learning, grade } from '../education/learning.mjs';
+import { academicAdmin } from './academic-admin.mjs';
+import { readBody } from './json-body.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -31,6 +33,7 @@ export default {
       if (!user) return json({ error: 'Sessão inválida' }, 401);
       if (pathname === '/api/v1/logout' && req.method === 'POST') return await logout(env.DB, token);
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
+      if (pathname.startsWith('/api/v1/admin/learning/')) return await academicAdmin(req, env.DB, user);
       const enrollment = pathname.match(/^\/api\/v1\/learning\/([a-zA-Z0-9_-]{1,100})$/)?.[1];
       if (enrollment) {
         if (user.role !== 'student') return json({ error: 'Acesso negado' }, 403);
@@ -41,8 +44,8 @@ export default {
         if (req.method !== 'POST') return json({ error: 'Método não permitido' }, 405);
         if (req.headers.get('content-type')?.split(';')[0].trim() !== 'application/json')
           return json({ error: 'Formato inválido' }, 415);
-        const raw = await req.text();
-        if (raw.length > 2048) return json({ error: 'Dados inválidos' }, 400);
+        const raw = await readBody(req, 2048);
+        if (!raw) return json({ error: 'Dados inválidos' }, 400);
         let input;
         try { input = JSON.parse(raw); } catch { return json({ error: 'Dados inválidos' }, 400); }
         const result = await grade(env.DB, user.id, enrollment, input);

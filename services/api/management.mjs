@@ -46,7 +46,7 @@ export async function manage(req,db,user){
  }
  const course=path.endsWith('/courses');
  if(req.method==='GET'){
- const result=await db.prepare(course?"SELECT c.id,c.title,v.version,v.status FROM courses c JOIN course_versions v ON v.course_id=c.id ORDER BY c.title LIMIT 100":"SELECT id,email FROM users WHERE role='student' ORDER BY id LIMIT 100").all();
+ const result=await db.prepare(course?"SELECT c.id,c.title,v.id AS version_id,v.version,v.status FROM courses c JOIN course_versions v ON v.course_id=c.id ORDER BY c.title LIMIT 100":"SELECT id,email FROM users WHERE role='student' ORDER BY id LIMIT 100").all();
  return respond({items:result.results});
  }
  if(req.method!=='POST')return respond({error:'Método não permitido'},405);

@@ -129,7 +129,7 @@ async function openCourse(item, feedback = '') {
 function busy(disabled) {
   for (const button of $('qaCheckout').querySelectorAll('button')) button.disabled = disabled;
 }
-async function displayOrder(title, path, body) {
+async function displayOrder(title, path, body, source) {
   const epoch = session;
   busy(true);
   clearCode();
@@ -138,6 +138,15 @@ async function displayOrder(title, path, body) {
     const data = await api(path, body);
     if (epoch !== session) return;
     orderId = data.orderId;
+    if (source) {
+      source.dataset.order = data.orderId;
+      source.textContent = 'Retomar pedido — ' + title;
+      source.onclick = () => displayOrder(title, 'pix/orders/' + data.orderId + '/sync', {}, source);
+    }
+    for (const offer of $('offers').children) offer.hidden = offer.dataset.order === orderId;
+    if (data.status !== 'pending') {
+      for (const offer of [...$('offers').children]) if (offer.dataset.order === orderId) offer.remove();
+    }
     $('chargeTitle').textContent = title;
     $('charge').hidden = false;
     $('check').hidden = data.status !== 'pending';
@@ -181,8 +190,8 @@ async function refresh() {
       button.textContent = item.orderId ? 'Retomar pedido — ' + item.title :
         'Gerar Pix de teste — ' + item.title + ' · ' + money(item.amountCents) +
         (item.discountCents ? ' (desconto de ' + money(item.discountCents) + ')' : '');
-      button.onclick = () => item.orderId ? displayOrder(item.title, 'pix/orders/' + item.orderId + '/sync', {}) :
-        displayOrder(item.title, 'pix/orders', { versionId: item.versionId, quote: item.quote, requestId });
+      button.onclick = () => item.orderId ? displayOrder(item.title, 'pix/orders/' + item.orderId + '/sync', {}, button) :
+        displayOrder(item.title, 'pix/orders', { versionId: item.versionId, quote: item.quote, requestId }, button);
       $('offers').append(button);
     }
     $('qaCheckout').hidden = false;
