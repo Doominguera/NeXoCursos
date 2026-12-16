@@ -16,3 +16,6 @@ CI #66 (49726907806): 43/43 aprovados, zero falhas. Migration 0006 protege condi
 
 ## Ciclo de vida financeiro
 CI #71 (49727073680): 44/44 aprovados. Migration 0007 exige pedido inicialmente pendente e impede regressão de estados finais. Fixture de cancelamento adaptada para transição válida. Novo teste publicado; 45 testes esperados, ainda não confirmados. Estornos futuros exigem fluxo separado, sem reabrir pedido. Sem cobrança ou deploy.
+
+## Registros de estorno
+CI #77 (49727209535): 45/45 aprovados. Migration 0008 cria registros imutáveis de estornos parciais ou integrais, limitados ao saldo confirmado, com evento único por pedido. Teste adicional publicado; 46 testes esperados. Não executa devoluções externas nem altera matrícula; política de acesso após estorno ainda requer definição. Sem cobrança, estorno real ou deploy.
