@@ -1,0 +1,50 @@
+name: Integração Pages API homologação
+on:
+  push:
+    branches: [dev/fundacao-01]
+    paths: ['.github/workflows/pages-integrate.yml']
+permissions:
+  contents: read
+concurrency: nexo-pages-preview
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar somente binding de preview
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/pages/projects/nexo-cursos-homologacao'
+          def call(method,body=None):
+              req=urllib.request.Request(url,method=method,data=json.dumps(body).encode() if body else None,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=25) as r: d=json.load(r)
+              assert d['success']
+              return d['result']
+          project=call('GET')
+          assert project['production_branch']=='production-reserved'
+          preview=project['deployment_configs']['preview']
+          services=preview.get('services') or {}
+          assert not services or services=={'NEXO_API':{'service':'nexo-cursos-homologacao-api'}}
+          call('PATCH',{'deployment_configs':{'preview':{'services':{'NEXO_API':{'service':'nexo-cursos-homologacao-api'}}}}})
+          project=call('GET')
+          assert project['deployment_configs']['preview']['services']['NEXO_API']['service']=='nexo-cursos-homologacao-api'
+          print('Binding privado de preview confirmado')
+          PY
+      - name: Publicar preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.50.0 pages deploy apps/public --project-name=nexo-cursos-homologacao --branch=homologacao
+      - name: Testar API real
+        run: |
+          set -eu
+          base=https://homologacao.nexo-cursos-homologacao.pages.dev
+          curl -fsS --max-time 25 "$base/api/v1/health" | python3 -c 'import json,sys; assert json.load(sys.stdin)["status"]=="ok"'
+          curl -fsS --max-time 25 "$base/api/v1/courses" | python3 -c 'import json,sys; assert isinstance(json.load(sys.stdin)["items"],list)'
+          test "$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "$base/api/v1/admin/students")" = 401
+          echo 'API real: health, catálogo e bloqueio administrativo confirmados'
