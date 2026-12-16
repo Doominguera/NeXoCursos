@@ -128,3 +128,4 @@ A migração 0017 cria credenciais, links de uso único, limites de tentativa e 
 Local: 166 testes Node.js, 68 Playwright no Chromium, 7 Python, 18 interfaces e 17 migrações.
 
 Próximo: checkout público com cupons, meta semanal e conquistas, ambiente de aulas com navegação entre módulos e inspeção visual de Udemy, MasterClass, Domestika, LinkedIn Learning, Duolingo e Hotmart.
+Teste real na homologação de `3e8411b` (homologação 49878504441, migração 0017 aplicada): cadastro com e-mail fictício respondeu 202 em 1,8 s, a entrada antes da confirmação respondeu 403 `unverified` e a senha errada, 401. O PBKDF2 com 100 mil iterações rodou no Worker. Ainda é preciso monitorar o limite de CPU do plano gratuito. Na sequência vieram a pesquisa no cabeçalho e a segunda rodada de inspeção visual (Udemy, Domestika, MasterClass, Duolingo, Hotmart e LinkedIn Learning).

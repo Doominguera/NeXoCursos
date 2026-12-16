@@ -59,6 +59,7 @@ def head(title, description, path):
 <div class="wrap">
 <a class="brand" href="/">{LOGO}NeXo Cursos</a>
 <nav class="nav" id="site-nav" aria-label="Principal">
+<form class="nav-search" action="/cursos" role="search"><label class="sr-only" for="site-q">Pesquisar cursos</label><input id="site-q" name="q" type="search" placeholder="Pesquisar cursos" maxlength="80" autocomplete="off"></form>
 {''.join(f'<a href="{h}"' + (' aria-current="page"' if h == path else '') + f'>{t}</a>' for h, t in NAV)}
 </nav>
 <div class="nav-end"><a class="btn btn-solid" href="/student">Área do aluno</a> <button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>

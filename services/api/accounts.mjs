@@ -162,7 +162,7 @@ async function passwordLogin(req, env) {
     return reply({ error: 'E-mail ou senha incorretos.' }, 401);
   }
   if (!account.email_verified_at)
-    return reply({ error: 'Confirme seu e-mail antes de entrar. Se o link expirou, use "Reenviar confirmação".', code: 'unverified' }, 403);
+    return reply({ error: 'Confirme seu e-mail antes de entrar. Se o link expirou, use "Reenviar link de confirmação".', code: 'unverified' }, 403);
   const token = random(32);
   await env.DB.batch([
     env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES (?,?,unixepoch()+?)').bind(await hash(token), account.id, SESSION_SECONDS),

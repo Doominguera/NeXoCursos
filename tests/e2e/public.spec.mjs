@@ -122,3 +122,17 @@ test('Sem rolagem horizontal de 320 px a 1920 px nas páginas principais', async
     }
   }
 });
+
+test('Pesquisa do cabeçalho leva ao catálogo já filtrado e com endereço compartilhável', async ({ page, app }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto(app.origin + '/sobre');
+  await page.getByRole('searchbox', { name: 'Pesquisar cursos' }).fill('tabela dinamica');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(app.origin + '/cursos?q=tabela+dinamica');
+  await expect(page.locator('#search')).toHaveValue('tabela dinamica');
+  await expect(page.locator('#courses article')).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(app.origin + '/');
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.getByRole('searchbox', { name: 'Pesquisar cursos' })).toBeVisible();
+});

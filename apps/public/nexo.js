@@ -84,7 +84,7 @@
       const q = norm(search.value.trim());
       const list = catalog.filter(c => (!category.value || c.category === category.value) &&
         (!level || !level.value || c.level === level.value) &&
-        (!q || norm(c.title + ' ' + c.summary + ' ' + c.category).includes(q)));
+        (!q || q.split(/\s+/).every(term => norm(c.title + ' ' + c.summary + ' ' + c.category).includes(term))));
       grid.replaceChildren(...list.map(card));
       count.textContent = list.length === 1 ? '1 curso planejado' : list.length + ' cursos planejados';
       if (!list.length) {

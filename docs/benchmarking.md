@@ -28,12 +28,26 @@ Feita no navegador do proprietário, só com leitura da página inicial (sem cad
 
 Padrões comuns: prova social por números e parceiros, preço ou desconto logo no início e cartões com tipo de credencial. A NeXo adota a clareza (credencial, carga horária, nível e regras) e substitui a prova social inventada por regras verificáveis, até haver dados reais.
 
+
+### Segunda rodada de inspeção (16/12/2026, fim da tarde)
+
+| Referência | O que a página mostra | Leitura para a NeXo |
+| --- | --- | --- |
+| [Udemy](https://www.udemy.com/pt/) | Faixa "Restam 2 dias!", busca larga no cabeçalho, carrossel com preço promocional por curso e depoimento de aluno. | A busca no cabeçalho foi adotada. A faixa de prazo é pressão que a NeXo não usa. |
+| [Domestika](https://www.domestika.org/pt) | Contador regressivo em vermelho no topo, busca no cabeçalho, destaque com nota, número de alunos e de professores, e aviso de cookies. | A arte de cada curso é parte da identidade, o que reforça as capas próprias da NeXo. Contador e números não reais ficam de fora. |
+| [MasterClass](https://www.masterclass.com) | Fundo preto, tipografia condensada gigante, faixa de "50% off" com prazo e uma pergunta de objetivo ("o que traz você aqui?") com caixas de seleção. | A pergunta de objetivo confirma a escolha do "Por onde começar?". |
+| [Duolingo](https://www.duolingo.com) | Página mínima: ilustração de personagens, uma frase e dois botões ("começar" e "já tenho conta"). | Clareza de duas saídas. A NeXo separa "Entrar" e "Criar conta" no menu e na área do aluno. |
+| [Hotmart](https://hotmart.com/pt-br) | Faixa promocional de evento, formulário de cadastro no próprio topo (Google, Apple ou e-mail) e números de vendas. | O cadastro curto e visível inspirou o formulário de três campos com aceite. Login social ficou para avaliação futura. |
+| [LinkedIn Learning](https://www.linkedin.com/learning) | Busca de competências no cabeçalho, chamada para mês grátis e seção "Personalize sua aprendizagem" com avaliação de competências. | Personalização por objetivo é um caminho para a meta semanal e a avaliação inicial. |
+
+Padrão dominante: 5 de 9 páginas iniciais inspecionadas (Alura, DIO, Udemy, Domestika e MasterClass) usam faixa de prazo ou contador de oferta. A NeXo se diferencia por não usar pressão de tempo e por mostrar regras verificáveis no lugar de números de prova social.
+
 ## Fontes buscadas e não acessadas
 
 - Página da Alura no Reclame Aqui: erro do site na leitura. Nenhuma conclusão sobre a Alura foi registrada.
 - Central de ajuda da Hotmart ("já paguei e a compra não foi liberada"): só os metadados ficaram disponíveis, sem prazos por meio de pagamento.
 - Leitura automática bloqueada para Alura, DIO, Coursera e Domestika (a inspeção das três primeiras foi feita depois, no navegador).
-- Ainda não analisados: Udemy (interface), edX, LinkedIn Learning, Skillshare, Domestika, Khan Academy, MasterClass, Duolingo (interface), Rocketseat, Eduzz, Kiwify, Thinkific, Teachable, Moodle, Canvas e as referências de interface (Apple, Stripe, Linear, Notion, Figma, Vercel, Airbnb, Spotify, Netflix, Framer, Shopify, Raycast) e as bibliotecas de inspiração.
+- Ainda não analisados: edX, Skillshare, Khan Academy, Rocketseat, Eduzz, Kiwify, Thinkific, Teachable, Moodle, Canvas e as referências de interface (Apple, Stripe, Linear, Notion, Figma, Vercel, Airbnb, Spotify, Netflix, Framer, Shopify, Raycast) e as bibliotecas de inspiração.
 - [Checkout da Hotmart](https://hotmart.com/pt-br/checkout) foi lido como página de marketing: mais de 40 meios de pagamento, preenchimento inteligente, oferta complementar no checkout e recuperação de carrinho. As afirmações não foram verificadas.
 
 ## Conclusões e o que foi implementado
@@ -46,6 +60,7 @@ Padrões comuns: prova social por números e parceiros, preço ou desconto logo 
 | Retomar o estudo reduz atrito (MOOCs) | Painel do aluno com contagem real de cursos e certificados e atalho "Continuar estudando" | Implementado e testado |
 | Hábito com flexibilidade (Duolingo) | Meta semanal com pausa permitida, sem punição. Depende de registrar a atividade diária no servidor | Pendente |
 | Cartões sem imagem parecem lista técnica (comparação com Coursera e Alura) | Capas vetoriais próprias por área (rede para IA, degraus para Carreira, grade para Excel), densidade pelo nível, sem imagens externas | Implementado |
+| Busca no cabeçalho é padrão em Udemy, Domestika, MasterClass e LinkedIn Learning | Pesquisa no cabeçalho de todas as páginas públicas, por todas as palavras e sem acentos, levando a `/cursos?q=` | Implementado e testado |
 | Regras claras de aprovação | Regra "nota 7, 3 + 2 tentativas" visível na página inicial, na página do curso e no painel | Implementado |
 
 ## Próxima rodada
