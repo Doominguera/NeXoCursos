@@ -62,6 +62,28 @@
     render();
   }
 
+  // Indicação de ponto de partida: regra determinística sobre o catálogo, sem coleta de dados
+  const guide = byId('guide');
+  if (guide) {
+    const order = ['Iniciante', 'Intermediário', 'Avançado'];
+    guide.addEventListener('submit', event => {
+      event.preventDefault();
+      const data = new FormData(guide);
+      const area = data.get('goal'), wanted = order.indexOf(data.get('level'));
+      const options = catalog.filter(c => c.category === area)
+        .sort((a, b) => Math.abs(order.indexOf(a.level) - wanted) - Math.abs(order.indexOf(b.level) - wanted) ||
+          order.indexOf(a.level) - order.indexOf(b.level));
+      const pick = options[0];
+      const out = byId('guide-result');
+      out.replaceChildren(
+        el('p', { class: 'cat', text: 'Indicação para você' }),
+        el('h3', {}, el('a', { href: '/curso?c=' + pick.slug, text: pick.title })),
+        el('p', { text: pick.summary }),
+        el('p', { class: 'small', text: options.length > 1 ? 'Também na área: ' + options.slice(1).map(c => c.title).join('; ') + '.' : '' }));
+      out.focus?.();
+    });
+  }
+
   // Página do curso
   const root = byId('course-root');
   if (root) {
@@ -81,6 +103,8 @@
     byId('course-title').textContent = course.title;
     byId('course-summary').textContent = course.summary;
     byId('course-audience').textContent = course.audience;
+    byId('course-requirements').textContent = course.requirements;
+    byId('course-notfor').textContent = course.notFor;
     byId('course-practice').replaceChildren(...course.practice.map(p => el('li', { text: p })));
     byId('course-level').textContent = course.level;
     byId('course-area').textContent = course.category;

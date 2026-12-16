@@ -126,6 +126,25 @@ page('index', 'NeXo Cursos | Cursos livres de IA, carreira e Excel',
 </aside>
 </div>
 </section>
+<section class="section guide-wrap" aria-labelledby="guia-titulo">
+<div class="wrap guide">
+<div><h2 id="guia-titulo">Por onde começar?</h2><p>Responda duas perguntas e veja o curso indicado para o seu momento. Nada é salvo ou enviado.</p></div>
+<form id="guide" class="guide-form">
+<fieldset><legend>O que você quer agora?</legend>
+<label><input type="radio" name="goal" value="Inteligência artificial" required> Usar IA no meu trabalho</label>
+<label><input type="radio" name="goal" value="Carreira"> Mudar ou crescer na carreira</label>
+<label><input type="radio" name="goal" value="Excel"> Dominar planilhas</label>
+</fieldset>
+<fieldset><legend>Quanto você já sabe sobre isso?</legend>
+<label><input type="radio" name="level" value="Iniciante" required> Estou começando</label>
+<label><input type="radio" name="level" value="Intermediário"> Já uso no dia a dia</label>
+<label><input type="radio" name="level" value="Avançado"> Quero ir além do que já faço</label>
+</fieldset>
+<button class="btn btn-solid" type="submit">Ver indicação</button>
+<div id="guide-result" class="guide-result" aria-live="polite"></div>
+</form>
+</div>
+</section>
 <section class="section" id="catalogo" aria-labelledby="catalogo-titulo">
 <div class="wrap">
 <div class="section-head"><h2 id="catalogo-titulo">Catálogo</h2><p>Dez cursos em preparação, em três áreas.</p></div>
@@ -182,6 +201,8 @@ page('curso', 'Curso | NeXo Cursos', 'Detalhes do curso livre NeXo: público, co
 <div class="prose" id="course-root">
 <h2>Para quem é</h2><p id="course-audience"></p>
 <h2>O que você vai praticar</h2><ul class="checklist" id="course-practice"></ul>
+<h2>Antes de começar</h2><p id="course-requirements"></p>
+<h2>Este curso não é para</h2><p id="course-notfor"></p>
 <p class="note">Proposta de conteúdo em revisão pedagógica. A ementa completa, com módulos e aulas, será publicada quando as matrículas abrirem.</p>
 <h2>Avaliação e certificado</h2>
 <p>A avaliação final exige nota mínima 7. São três tentativas regulares e, se necessário, duas recuperações com dez questões. Ao concluir as horas e ser aprovado, você recebe um certificado de curso livre com código de verificação.</p>

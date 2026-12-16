@@ -1,16 +1,96 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NeXo Cursos | Aluno</title><link rel="stylesheet" href="/atendimento.css"><link rel="stylesheet" href="/comunicacao.css"><style>body{margin:0;font:16px system-ui;background:#f4f8fc;color:#143b63}header,nav{background:#143b63;color:white;padding:20px}a{color:inherit}main{max-width:960px;margin:auto;padding:24px}section{background:white;border-radius:12px;padding:24px;margin-bottom:16px}progress{width:100%;accent-color:#18a9be}button,input{font:inherit;padding:10px;border:1px solid #93aabd;border-radius:6px;margin:4px 0;max-width:100%;box-sizing:border-box}button{background:#143b63;color:white;cursor:pointer;border-color:#143b63}button:disabled{opacity:.65;cursor:wait}#qaCheckout{border-top:4px solid #168699}#qaPixStatus{color:#824318}#qr{display:block;max-width:100%;height:auto}#copyPaste{display:block;width:100%}#offers button:not([hidden]){display:block;text-align:left}#qr{margin:16px auto}#qaCheckout h2,#cursos h2{margin-top:0}#myEnrollments{list-style:none;padding:0}#myEnrollments li{margin:10px 0}#studentLogout{margin-bottom:14px}#charge{border-top:1px solid #d1dfec}#chargeTitle{margin-bottom:6px}#amount{font-size:1.35rem;font-weight:700;margin:4px 0 12px}#lesson{border-top:1px solid #d1dfec}#qaCheckout{overflow-wrap:anywhere}#check{background:white;color:#143b63}#qaResult{font-weight:600}#lesson{overflow-wrap:anywhere}#lesson summary{cursor:pointer;padding:10px 0}#lesson details p{white-space:pre-line}#lesson fieldset{margin:12px 0;border:1px solid #93aabd;border-radius:6px}#lesson label{display:block;padding:6px}#lesson legend{font-weight:bold}#myCertificates a{display:inline-block;margin:4px;color:#07636a}</style><link rel="stylesheet" href="/app.css"><header><strong>NeXo Cursos | Ambiente do aluno</strong></header><nav><a href="/">Portal público</a> · <a href="/admin">Administração demonstrativa</a> · <a href="#cursos">Meus cursos</a> · <a href="#certificados">Certificados</a> · <a href="/certificado">Consultar certificado por código</a> · <a href="#suporte">Suporte</a></nav><main><p>Ambiente de homologação. Use apenas dados fictícios.</p><h1>Minha aprendizagem</h1><p id="sessionStatus" role="status"></p><form id="studentLogin"><label>Convite descartável <input name="code" type="password" required pattern="[a-f0-9]{64}" autocomplete="off"></label><button>Entrar</button></form><button id="studentLogout" hidden>Sair</button><section id="cursos"><h2>Meus cursos</h2><ul id="myEnrollments" hidden></ul><div id="lesson" hidden aria-live="polite"></div><p>As avaliações terão três tentativas regulares e duas recuperações, com nota mínima 7.</p></section><section id="qaCheckout" hidden aria-labelledby="pixTitle">
-  <h2 id="pixTitle">Pix de homologação</h2>
-  <p id="qaPixStatus"></p>
-  <div id="offers"></div>
-  <div id="charge" hidden>
-    <h3 id="chargeTitle"></h3>
-    <p id="amount"></p>
-    <div id="paymentCode" hidden>
-      <img id="qr" alt="QR Code exclusivo de teste" width="196" height="196">
-      <label>Pix Copia e Cola de teste <input id="copyPaste" readonly></label>
-      <button id="copy" type="button">Copiar código</button>
-    </div>
-    <button id="check" type="button">Consultar pagamento</button>
-  </div>
-  <p id="qaResult" role="status"></p>
-</section><section id="certificados"><h2>Meus certificados</h2><p id="certificateStatus">Entre para consultar os seus certificados.</p><ul id="myCertificates"></ul></section><section id="commDesk" hidden aria-label="Central de comunicação"></section><section id="suporte"><h2>Falar com o Suporte</h2><p id="supportLogin">Entre para abrir ou acompanhar um chamado.</p><div id="supportDesk" hidden></div></section></main><script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/student.js" defer></script></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Área do aluno | NeXo Cursos</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/atendimento.css">
+<link rel="stylesheet" href="/comunicacao.css">
+<link rel="stylesheet" href="/aluno.css">
+</head>
+<body data-session="off">
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header class="topbar">
+  <a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg><span>NeXo <em>Área do aluno</em></span></a>
+  <nav class="toplinks" aria-label="Links gerais"><a href="/cursos">Catálogo</a><a href="/certificado">Consultar certificado por código</a></nav>
+  <button id="studentLogout" class="ghost" type="button" hidden>Sair</button>
+</header>
+<div class="shell">
+  <nav class="side app-only" aria-label="Seções da área do aluno">
+    <a href="#painel">Painel</a>
+    <a href="#cursos">Meus cursos</a>
+    <a href="#qaCheckout">Pagamentos</a>
+    <a href="#certificados">Certificados</a>
+    <a href="#mensagens">Mensagens</a>
+    <a href="#suporte">Suporte</a>
+  </nav>
+  <main id="conteudo">
+    <p class="env">Ambiente de homologação. Use apenas dados fictícios.</p>
+    <section id="painel" class="welcome" aria-labelledby="titulo">
+      <h1 id="titulo">Minha aprendizagem</h1>
+      <p id="sessionStatus" role="status"></p>
+      <div class="signin locked-only">
+        <p>Entre com o convite que você recebeu para acessar seus cursos, pagamentos e certificados.</p>
+        <form id="studentLogin"><label>Convite descartável <input name="code" type="password" required pattern="[a-f0-9]{64}" autocomplete="off"></label><button>Entrar</button></form>
+        <p class="hint">O convite vale uma única vez. Se ele expirou, peça um novo à equipe.</p>
+      </div>
+      <div class="dash app-only">
+        <dl class="stats">
+          <div><dt>Cursos ativos</dt><dd id="dashCourses">0</dd></div>
+          <div><dt>Certificados</dt><dd id="dashCertificates">0</dd></div>
+          <div><dt>Regra de aprovação</dt><dd class="rule">Nota 7 · 3 + 2 tentativas</dd></div>
+        </dl>
+        <div class="resume" id="resume" hidden>
+          <p>Retome de onde parou</p>
+          <strong id="resumeTitle"></strong>
+          <button id="continueStudy" type="button">Continuar estudando</button>
+        </div>
+      </div>
+    </section>
+    <section id="cursos" class="app-only" aria-labelledby="cursosTitulo">
+      <h2 id="cursosTitulo">Meus cursos</h2>
+      <ul id="myEnrollments" class="enrollments" hidden></ul>
+      <div id="lesson" class="lesson" hidden aria-live="polite"></div>
+      <p class="muted">As avaliações terão três tentativas regulares e duas recuperações, com nota mínima 7.</p>
+    </section>
+    <section id="qaCheckout" class="checkout" hidden aria-labelledby="pixTitle">
+      <h2 id="pixTitle">Pix de homologação</h2>
+      <p id="qaPixStatus" class="warn"></p>
+      <div id="offers" class="offers"></div>
+      <div id="charge" class="charge" hidden>
+        <h3 id="chargeTitle"></h3>
+        <p id="amount"></p>
+        <div id="paymentCode" class="code" hidden>
+          <img id="qr" alt="QR Code exclusivo de teste" width="196" height="196">
+          <div>
+            <label>Pix Copia e Cola de teste <input id="copyPaste" readonly></label>
+            <button id="copy" type="button">Copiar código</button>
+            <p class="muted">A matrícula é liberada sozinha quando o banco confirma o pagamento. Não é preciso enviar comprovante.</p>
+          </div>
+        </div>
+        <button id="check" class="ghost" type="button">Consultar pagamento</button>
+      </div>
+      <p id="qaResult" role="status"></p>
+    </section>
+    <section id="certificados" class="app-only" aria-labelledby="certTitulo">
+      <h2 id="certTitulo">Meus certificados</h2>
+      <p id="certificateStatus" class="muted">Entre para consultar os seus certificados.</p>
+      <ul id="myCertificates" class="certs"></ul>
+    </section>
+    <div id="mensagens"><section id="commDesk" hidden aria-label="Central de comunicação"></section></div>
+    <section id="suporte" aria-labelledby="suporteTitulo">
+      <h2 id="suporteTitulo">Falar com o Suporte</h2>
+      <p id="supportLogin" class="muted">Entre para abrir ou acompanhar um chamado.</p>
+      <div id="supportDesk" hidden></div>
+    </section>
+  </main>
+</div>
+<script src="/comunicacao.js" defer></script>
+<script src="/atendimento.js" defer></script>
+<script src="/student.js" defer></script>
+</body>
+</html>

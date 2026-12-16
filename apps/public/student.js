@@ -45,6 +45,9 @@ function lock() {
   $('myEnrollments').hidden = $('studentLogout').hidden = true;
   $('studentLogin').hidden = false;
   $('sessionStatus').textContent = '';
+  document.body.dataset.session = 'off';
+  $('dashCourses').textContent = $('dashCertificates').textContent = '0';
+  $('resume').hidden = true;
 }
 async function enrollments(epoch) {
   const { items } = await api('enrollments');
@@ -60,6 +63,12 @@ async function enrollments(epoch) {
     return li;
   }));
   $('myEnrollments').hidden = false;
+  $('dashCourses').textContent = String(items.length);
+  $('resume').hidden = !items.length;
+  if (items.length) {
+    $('resumeTitle').textContent = items[0].title;
+    $('continueStudy').onclick = () => { openCourse(items[0]); $('cursos').scrollIntoView({ block: 'start' }); };
+  }
 }
 
 const element = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
@@ -79,10 +88,14 @@ async function openCourse(item, feedback = '') {
       max: result.totalMinutes, value: result.minutes
     });
     progress.setAttribute('aria-label', 'Carga horária cumprida');
-    panel.append(element('p', 'Ciclo ' + result.cycle + ' · ' + result.minutes + ' de ' +
+    const pct = result.totalMinutes ? Math.floor(result.minutes * 100 / result.totalMinutes) : 0;
+    const pctText = element('p', pct + '% da carga horária');
+    pctText.className = 'pct';
+    panel.append(pctText, element('p', 'Ciclo ' + result.cycle + ' · ' + result.minutes + ' de ' +
       result.totalMinutes + ' minutos validados'), progress);
     for (const a of result.activities) {
       const detail = document.createElement('details');
+      detail.dataset.complete = String(!!a.complete);
       detail.append(element('summary', a.title + ' · ' + a.minutes + ' min' + (a.complete ? ' · Concluída' : '')),
         element('p', a.body));
       panel.append(detail);
@@ -180,6 +193,7 @@ async function certificates(epoch) {
   try {
     const { items } = await api('certificates');
     if (epoch !== session) return;
+    $('dashCertificates').textContent = String(items.filter(item => item.revoked_at === null).length);
     $('certificateStatus').textContent = items.length ? 'Ambiente de testes. Documentos sem validade institucional.' :
       'Nenhum certificado emitido.';
     $('myCertificates').replaceChildren(...items.map(item => {
@@ -204,6 +218,7 @@ async function refresh() {
   await enrollments(epoch);
   if (session !== epoch) return;
   $('studentLogin').hidden = true;
+  document.body.dataset.session = 'on';
   $('studentLogout').hidden = false;
   $('sessionStatus').textContent = 'Sessão ativa';
   globalThis.nexoMail?.start(me, lock);

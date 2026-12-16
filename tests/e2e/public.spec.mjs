@@ -1,4 +1,4 @@
-import { test, expect } from './fixture.mjs';
+import { test, expect, enter } from './fixture.mjs';
 
 const pages = ['/', '/cursos', '/curso?c=ia-do-zero-na-pratica', '/sobre', '/faq', '/contato', '/privacidade', '/termos'];
 
@@ -66,4 +66,37 @@ test('Endereço de curso inválido mostra orientação e não injeta conteúdo',
   await expect(page.locator('h1')).toHaveText('Curso não encontrado');
   await expect(page.getByRole('link', { name: 'Ver o catálogo' })).toBeVisible();
   expect(await page.locator('img').count()).toBe(0);
+});
+
+test('Indicação de ponto de partida escolhe o curso da área no nível mais próximo', async ({ page, app }) => {
+  await page.goto(app.origin);
+  const guide = page.locator('#guide');
+  await guide.getByText('Dominar planilhas').click();
+  await guide.getByText('Quero ir além do que já faço').click();
+  await guide.getByRole('button', { name: 'Ver indicação' }).click();
+  await expect(page.locator('#guide-result h3')).toHaveText(/^Excel Avançado/);
+  await guide.getByText('Usar IA no meu trabalho').click();
+  await guide.getByRole('button', { name: 'Ver indicação' }).click();
+  await expect(page.locator('#guide-result h3')).toHaveText('Automações Sem Código (No-Code)');
+  await page.locator('#guide-result h3 a').click();
+  await expect(page.locator('#course-requirements')).not.toBeEmpty();
+  await expect(page.locator('#course-notfor')).toContainText('programação');
+});
+
+test('Painel do aluno conta matrículas reais e retoma o curso pelo atalho', async ({ page, app }) => {
+  await enter(page, app, 'student', app.student.code);
+  await expect(page.locator('#dashCourses')).toHaveText('0');
+  await expect(page.locator('#resume')).toBeHidden();
+  await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
+  await expect(page.locator('#paymentCode')).toBeVisible();
+  expect((await app.confirm()).status).toBe(204);
+  await page.getByRole('button', { name: 'Consultar pagamento', exact: true }).click();
+  await expect(page.locator('#dashCourses')).toHaveText('1');
+  await expect(page.locator('#resumeTitle')).toHaveText('Planilhas para o trabalho');
+  await page.getByRole('button', { name: 'Continuar estudando' }).click();
+  await expect(page.locator('#lesson')).toBeVisible();
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page.locator('#sessionStatus')).toHaveText('Sessão encerrada');
+  await expect(page.locator('#resume')).toBeHidden();
+  await expect(page.getByLabel('Convite descartável')).toBeVisible();
 });

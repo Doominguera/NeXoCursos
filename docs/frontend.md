@@ -12,6 +12,12 @@
 
 As páginas são geradas por `python3 scripts/build-public.py` e versionadas. Não há etapa de build no deploy. Para alterar textos ou estrutura, edite o script e gere de novo. Para alterar cursos, edite `apps/public/catalogo-data.js` (fonte única de home, catálogo e página do curso).
 
+## Área do aluno
+
+`student.html` usa `aluno.css` (mesmos tokens e fontes). Sem sessão, mostra só a entrada por convite e o suporte. Com sessão (`body[data-session=on]`), mostra navegação lateral (vira faixa rolável no celular), painel com contagem real de cursos e certificados, regra de aprovação e o atalho "Continuar estudando", que abre o curso mais recente. A aula mostra o percentual da carga horária e marca atividades concluídas. O pagamento informa que a matrícula é liberada automaticamente, sem comprovante. Todos os IDs anteriores foram preservados.
+
+A página do curso traz "Antes de começar" e "Este curso não é para". A página inicial tem "Por onde começar?", indicação determinística sem coleta de dados. Ver [benchmarking](benchmarking.md).
+
 ## Design system
 
 - **Arquivos:** `nexo.css` (páginas públicas) e `app.css` (camada comum da área do aluno, gestão, painel demonstrativo e verificação, carregada depois dos estilos de cada página).
@@ -47,11 +53,14 @@ Lighthouse 12, Chromium 1243, servidor local de testes (sem CDN), 16/12/2026:
 | `/faq` | móvel | 100 | 100 | 100 | 63 | 1,4 s | 0 | 0 ms |
 | `/faq` | desktop | 100 | 100 | 100 | 63 | 0,3 s | 0 | 0 ms |
 
+Área do aluno (16/12/2026, mesma condição): desempenho 100, acessibilidade 100, boas práticas 96 (o console registra o 401 esperado de `/api/v1/me` sem sessão).
+
 O SEO 63 decorre apenas da auditoria `is-crawlable` (bloqueio intencional de indexação na homologação). Repetir a medição no preview HTTPS da Cloudflare e, depois, em produção.
 
 ## Pendências
 
-- Redesenho completo da área do aluno e da gestão (hoje só recebem a camada visual comum `app.css`).
+- Redesenho da gestão (hoje só recebe a camada visual comum `app.css`).
+- Meta semanal de estudo com pausa permitida (depende de registrar a atividade diária no servidor).
 - Cadastro público com e-mail e senha, e recuperação de senha. Hoje o acesso usa convite descartável.
 - Página de checkout pública ligada ao catálogo, quando houver oferta publicada e preço aprovado.
 - Canal público de contato, CNPJ e revisão jurídica de privacidade e termos.
