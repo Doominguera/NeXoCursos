@@ -1,6 +1,15 @@
 import {hash} from './auth.mjs';
 export async function manage(req,db,user){
  const path=new URL(req.url).pathname;
+ if(path==='/api/v1/enrollments'||path==='/api/v1/admin/enrollments'){
+ const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
+ const admin=path.startsWith('/api/v1/admin/');
+ if(user?.role!==(admin?'admin':'student'))return reply({error:'Acesso negado'},403);
+ if(req.method!=='GET')return reply({error:'Método não permitido'},405);
+ const base="SELECT e.id,e.user_id,e.version_id,c.title,v.version FROM enrollments e JOIN course_versions v ON v.id=e.version_id JOIN courses c ON c.id=v.course_id";
+ const result=admin?await db.prepare(base+" ORDER BY e.id LIMIT 100").all():await db.prepare(base+" WHERE e.user_id=? ORDER BY e.id LIMIT 100").bind(user.id).all();
+ return reply({items:result.results});
+ }
  const routes=['/api/v1/admin/courses','/api/v1/admin/students','/api/v1/admin/invites'];
  if(!routes.includes(path))return null;
  const respond=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
