@@ -10,3 +10,6 @@ CI #37 (49725967907): 29/29 testes aprovados, zero falhas. CI #39 (49726048907):
 
 ## Evolução financeira — 2026-12-16
 CI #61 (49726811846): 42/42 aprovados, zero falhas; liquidação interna e rollback SQLite comprovados. Migration 0005 adiciona guarda de recibos para pedidos pendentes e provedor correspondente; teste adicional publicado, pendente de CI. Sem adaptador Pix autenticado, sem rota pública de liquidação, sem cobrança ou deploy. Homologação em navegador ainda pendente.
+
+## Integridade comercial — ciclo seguinte
+CI #66 (49726907806): 43/43 aprovados, zero falhas. Migration 0006 protege condições comerciais de alterações e exige recibo na transição para confirmado. Teste adicional publicado; validação pendente. Não substitui autenticação do provedor nem impede por si só inserção direta de pedido confirmado. Sem deploy ou cobrança. Próximos: validar CI, proteger inserções e transições restantes, integrar provedor e homologar navegador.
