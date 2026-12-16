@@ -1,0 +1,6 @@
+# Memória técnica
+Ciclo 01: fundação em branch isolada. Repositório público; sem segredos. Regras vigentes: cursos livres PT-BR, 80h reais mínimas, nota 7, três tentativas e duas recuperações de dez questões (5 inferior, 4 atual, 1 superior). Duas falhas em recuperação encerram ciclo e reiniciam progresso, preservando matrícula, pagamento e histórico. Extremos de dificuldade dependem de aprovação pedagógica. Certificação exige elegibilidade integral; PDF, QR, manifesto SHA-256 assinado com Ed25519, revogação e rotação; não equivale a ICP-Brasil. CNPJ e assinatura visual pendentes. Nenhuma cobrança, envio comercial ou produção autorizada.
+## Roadmap
+01 fundação; 02 interfaces e autenticação; 03 motor acadêmico; 04 Pix; 05 CRM e comunicação; 06 certificados e currículos; 07 suporte; 08 automação e custos; 09 homologação; 10 produção aprovada. GitHub e Cloudflare prioritários. Conteúdos, avaliações e direitos autorais exigem revisão. Dados demonstrativos apenas. Agentes com privilégio mínimo e aprovação vinculada ao commit.
+## Estado
+Funções puras de política acadêmica iniciais, não constituem motor persistente. Testes escritos, execução ainda não comprovada. Cloudflare não conectada. Reversão: descartar branch antes de merge; nenhum deploy.
