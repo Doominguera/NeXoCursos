@@ -22,3 +22,6 @@ CI #77 (49727209535): 45/45 aprovados. Migration 0008 cria registros imutáveis 
 
 ## Conciliação financeira interna
 CI #82 (49727403334): 46/46 aprovados. Migration 0009 cria visão somente leitura de pedidos, recebimentos comprovados, estornos e saldo líquido em centavos. Teste SQLite cobre pedidos pendentes, cancelados e confirmados com estorno parcial. 47 testes esperados, ainda não validados. A visão não consulta extrato externo nem representa conciliação bancária concluída. Sem cobrança ou deploy.
+
+## Indicadores financeiros administrativos
+CI #87 (49727821465): 47/47 aprovados. API GET /api/v1/admin/finance restrita a admin, sem cache, agrega visão de conciliação. Gestão exibe pedidos, recebimentos, estornos e saldo em BRL, limpa indicadores no logout e trata indisponibilidade sem bloquear outras funções. Três testes adicionais publicados; 50 esperados. Interface ainda não homologada em navegador; sem Pix externo, cobrança ou deploy.
