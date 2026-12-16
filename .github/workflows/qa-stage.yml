@@ -9,17 +9,17 @@ permissions:
 concurrency: nexo-pages-preview
 jobs:
   preview:
-    if: github.repository == 'Doominguera/NeXoCursos' && github.event.before == '0cf421d6333837307797d45b62b7e45451090ca9' && github.run_attempt == 1
+    if: github.repository == 'Doominguera/NeXoCursos' && github.event.before == '73100ae0f13c3025e20db1600b5ff4640af9707b' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
-      QA_REVISION: 0cf421d6333837307797d45b62b7e45451090ca9
+      QA_REVISION: 73100ae0f13c3025e20db1600b5ff4640af9707b
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 0cf421d6333837307797d45b62b7e45451090ca9
+          ref: 73100ae0f13c3025e20db1600b5ff4640af9707b
       - name: Conferir o SHA e o sucesso da CI antes da atualização
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,8 +51,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           "$RUNNER_TEMP/tools/node_modules/.bin/wrangler" pages deploy apps/public --project-name=nexo-cursos-homologacao --branch=homologacao --commit-hash="$QA_REVISION"
-      - name: Conferir versão, histórico de QA e restrições de acesso sem novas gravações
+      - name: Verificar a caixa de QA no D1 e encerrar os acessos temporários
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: python3 -B infrastructure/cloudflare/staging.py verify-upgrade
+        run: python3 -B infrastructure/cloudflare/staging.py verify-communications
