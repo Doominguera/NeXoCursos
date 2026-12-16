@@ -108,7 +108,7 @@ def configure(db_id, revision):
     config = {
         'name': WORKER, 'main': 'services/api/worker.mjs', 'compatibility_date': '2026-12-01',
         'workers_dev': False, 'preview_urls': False,
-        'vars': {'QA_REVISION': revision, 'NEXO_ENV': 'homologacao', 'PIX_MODE': 'disabled', 'MAIL_MODE': 'simulated'},
+        'vars': {'QA_REVISION': revision, 'NEXO_ENV': 'homologacao', 'PIX_MODE': 'simulated', 'MAIL_MODE': 'simulated'},
         'd1_databases': [{'binding': 'DB', 'database_name': DATABASE, 'database_id': db_id,
                           'migrations_dir': 'database/migrations'}]
     }
@@ -209,9 +209,9 @@ def smoke(db_id):
         require(api('me', cookie=pupil)['id'] == student_id, 'Aluno divergente')
         require(api('enrollments', cookie=pupil)['items'] == [], 'Matrícula sem pagamento')
         api('admin/finance', 403, cookie=pupil)
-        api('qa/checkout', 404, cookie=pupil)
-        api('pix/orders', 404, {}, pupil)
-        print('Revogação, login do aluno, matrícula vazia e RBAC confirmados. Emissão externa desligada')
+        require(api('qa/checkout', cookie=pupil)['mode'] == 'simulation', 'Pix da homologação deveria ser simulado')
+        api('pix/orders', 400, {}, pupil)
+        print('Revogação, login do aluno, matrícula vazia e RBAC confirmados. Pix somente simulado')
         filters = '?status=confirmed&provider=pix_test'
         require('totals' in api('admin/finance' + filters, cookie=admin), 'Indicador indisponível')
         api('admin/finance.csv' + filters, cookie=admin)
@@ -353,12 +353,105 @@ def verify_communications(db_id):
         print('Sessões, convites e privilégio da equipe de QA encerrados. Histórico preservado')
 
 
+OWNER_EMAIL = 'proprietario@homologacao.invalid'
+DEMO_TITLE = 'Curso demonstrativo de homologação'
+PERSONAS = [('aluno.matriculado@homologacao.invalid', 0), ('aluno.andamento@homologacao.invalid', 1),
+            ('aluno.concluido@homologacao.invalid', 2)]
+
+
+def owner_access(db_id):
+    # Só o hash chega aqui. O código fica no navegador do proprietário e nunca aparece em logs.
+    digest = os.environ.get('OWNER_CODE_HASH', '').strip().lower()
+    require(re.fullmatch(r'[a-f0-9]{64}', digest) is not None, 'Resumo do convite inválido')
+    owner = query(db_id, "SELECT id FROM users WHERE email=? AND role='admin'", OWNER_EMAIL)
+    owner_id = owner[0]['id'] if owner else str(uuid.uuid4())
+    if not owner:
+        query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin')", owner_id, OWNER_EMAIL)
+    query(db_id, 'UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', owner_id)
+    query(db_id, 'INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,?,unixepoch()+3600)', digest, owner_id)
+    query(db_id, "INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'owner.invite',?)",
+          str(uuid.uuid4()), owner_id, owner_id)
+    print('Convite do proprietário registrado: uso único, válido por 60 minutos')
+
+
+def demo_plan():
+    regular, recovery = [3] * 10, [2, 2, 2, 2, 2, 3, 3, 3, 3, 4]
+    topics = ['Organização de dados', 'Fórmulas essenciais', 'Análise com tabelas', 'Projeto final aplicado']
+    return {
+        'language': 'pt-BR', 'level': 3, 'minLevel': 1, 'maxLevel': 5,
+        'review': {'content': 'demo-homologacao', 'assessments': 'demo-homologacao', 'rights': 'conteudo-proprio-demonstrativo'},
+        'activities': [{'id': 'm' + str(i + 1), 'title': 'Módulo ' + str(i + 1) + ': ' + t, 'minutes': 1200,
+                        'justification': 'Conteúdo demonstrativo de homologação, sem valor pedagógico oficial',
+                        'body': 'Material demonstrativo do módulo "' + t + '".\n\nEste texto existe apenas para avaliar a '
+                                'navegação, o progresso e as avaliações da plataforma. Não é conteúdo final de curso.'}
+                       for i, t in enumerate(topics)],
+        'exams': [[{'id': str(n) + '-' + str(i), 'level': lvl, 'prompt': 'Questão ' + str(i + 1) + ' da avaliação demonstrativa',
+                    'options': ['Alternativa A', 'Alternativa B'], 'correct': i % 2} for i, lvl in enumerate(levels)]
+                  for n, levels in enumerate([regular, regular, regular, recovery, recovery])]
+    }
+
+
+def seed_demo(db_id):
+    # Dados fictícios e identificados. A compra das personas passa pelo Pix simulado real da homologação.
+    admin_id, code = str(uuid.uuid4()), secrets.token_hex(32)
+    query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin')", admin_id, 'seed-' + admin_id + '@example.invalid')
+    query(db_id, 'INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,?,unixepoch()+300)',
+          hashlib.sha256(code.encode()).hexdigest(), admin_id)
+    try:
+        admin = api('login', body={'code': code})
+        rows = query(db_id, 'SELECT v.id FROM course_versions v JOIN courses c ON c.id=v.course_id WHERE c.title=?', DEMO_TITLE)
+        if rows:
+            version = rows[0]['id']
+        else:
+            course, version = str(uuid.uuid4()), str(uuid.uuid4())
+            query(db_id, 'INSERT INTO courses(id,title) VALUES (?,?)', course, DEMO_TITLE)
+            query(db_id, "INSERT INTO course_versions(id,course_id,version,status) VALUES (?,?,1,'published')", version, course)
+        if not query(db_id, 'SELECT 1 FROM academic_plans WHERE version_id=?', version):
+            api('admin/learning/plans', 201, {'versionId': version, 'plan': demo_plan()}, admin)
+        api('admin/offers', 200, {'versionId': version, 'priceCents': 1990, 'discountCents': 0,
+                                  'discountUntil': None, 'enabled': True}, admin)
+        if not query(db_id, "SELECT 1 FROM coupons WHERE code='HOMOLOGA10'"):
+            now = int(time.time())
+            api('admin/coupons', 201, {'code': 'HOMOLOGA10', 'kind': 'percent', 'value': 10, 'versionId': None,
+                                       'startsAt': now - 60, 'endsAt': now + 90 * 86400, 'maxUses': None, 'maxPerUser': 1}, admin)
+        print('Curso demonstrativo publicado com plano, oferta de R$ 19,90 e cupom HOMOLOGA10')
+        for email, stage in PERSONAS:
+            found = query(db_id, 'SELECT id FROM users WHERE email=?', email)
+            student = found[0]['id'] if found else api('admin/students', 201, {'email': email}, admin)['id']
+            if query(db_id, 'SELECT 1 FROM enrollments WHERE user_id=? AND version_id=?', student, version):
+                continue
+            pupil = api('login', body={'code': api('admin/invites', 201, {'userId': student}, admin)['code']})
+            quote = api('pix/quote', body={'versionId': version}, cookie=pupil)
+            order = api('pix/orders', body={'versionId': version, 'requestId': str(uuid.uuid4()), 'quote': quote['quote']}, cookie=pupil)
+            require(api('pix/orders/' + order['orderId'] + '/simulate', body={}, cookie=pupil)['status'] == 'confirmed',
+                    'Compra simulada não confirmada')
+            enrollment = next(e['id'] for e in api('enrollments', cookie=pupil)['items'] if e['version_id'] == version)
+            modules = ['m1'] if stage == 1 else ['m1', 'm2', 'm3', 'm4'] if stage == 2 else []
+            for module in modules:
+                api('admin/learning/credits', 201, {'enrollmentId': enrollment, 'cycle': 1, 'activityId': module,
+                                                     'evidenceId': 'demo-' + module}, admin)
+            if stage == 2:
+                exam = api('learning/' + enrollment, cookie=pupil)['exam']
+                api('learning/' + enrollment, 201, {'cycleId': exam['cycleId'], 'ordinal': 1,
+                                                    'answers': [i % 2 for i in range(10)]}, pupil)
+            api('logout', 200, {}, pupil)
+        print('Personas fictícias prontas: matriculada, em andamento e com curso concluído')
+    finally:
+        query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', admin_id)
+        query(db_id, 'UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', admin_id)
+
+
 def main():
     mode = sys.argv[1]
     revision = os.environ['QA_REVISION']
     db_id, applied = check_resources(revision)
     if mode == 'preflight':
         configure(db_id, revision)
+    elif mode == 'owner-access':
+        owner_access(db_id)
+    elif mode == 'seed-demo':
+        require(applied == MIGRATIONS, 'Migrações incompletas')
+        seed_demo(db_id)
     elif mode in ('verify', 'verify-upgrade', 'verify-communications'):
         require(applied == MIGRATIONS, 'Migrações incompletas')
         require(not query(db_id, 'PRAGMA foreign_key_check'), 'Falha de integridade referencial')

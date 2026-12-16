@@ -1,11 +1,13 @@
 import { hash } from '../api/auth.mjs';
 import { settleVerifiedPayment } from './settlement.mjs';
 import { efiSandbox } from './efi-sandbox.mjs';
+import { simulatedHomologation } from './simulated.mjs';
+import { applyCoupon, couponOpen, normalizeCode } from './coupons.mjs';
 
 export function providerFor(env) {
   if (env.NEXO_ENV === 'test' && env.PIX_MODE === 'simulated' &&
       env.TEST_PROVIDER?.name === 'pix_test') return env.TEST_PROVIDER;
-  return efiSandbox(env);
+  return simulatedHomologation(env) ?? efiSandbox(env);
 }
 
 const base = `SELECT o.id, o.reference, o.provider, o.status, o.user_id, o.version_id,
@@ -13,7 +15,29 @@ const base = `SELECT o.id, o.reference, o.provider, o.status, o.user_id, o.versi
   p.reserved_at, p.request_hash, p.price_cents, p.discount_cents
   FROM financial_orders o JOIN pix_checkouts p ON p.order_id=o.id WHERE o.provider=? AND `;
 const find = (db, provider, field, ...args) => db.prepare(base + field).bind(provider.name, ...args).first();
-const quote = row => hash(JSON.stringify([row.version_id, row.price_cents, row.discount_cents]));
+// Sem cupom, a cotação mantém o formato original; com cupom, inclui o código e o desconto calculado.
+const quoteOf = (versionId, price, discount, code = '', couponCents = 0) =>
+  hash(JSON.stringify(code ? [versionId, price, discount, code, couponCents] : [versionId, price, discount]));
+const quote = row => quoteOf(row.version_id, row.price_cents, row.discount_cents);
+
+// Resumo do pedido calculado pelo servidor, com cupom opcional.
+export async function priceQuote(db, userId, versionId, rawCode) {
+  const offer = await db.prepare('SELECT * FROM active_pix_offers WHERE version_id=?').bind(versionId).first();
+  if (!offer) return { error: 'Curso indisponível para matrícula.', status: 404 };
+  const enrolled = await db.prepare('SELECT 1 FROM enrollments WHERE user_id=? AND version_id=?').bind(userId, versionId).first();
+  if (enrolled) return { error: 'Você já está matriculado neste curso.', status: 409 };
+  const base = offer.price_cents - offer.discount_cents;
+  const code = normalizeCode(rawCode);
+  let coupon = null;
+  if (code) {
+    const applied = await applyCoupon(db, code, userId, versionId, base);
+    if (applied.error) return { error: applied.error, status: 422, field: 'coupon' };
+    coupon = { code, discountCents: applied.discountCents };
+  }
+  const amountCents = base - (coupon?.discountCents ?? 0);
+  return { versionId, title: offer.title, priceCents: offer.price_cents, offerDiscountCents: offer.discount_cents,
+    coupon, amountCents, quote: await quoteOf(versionId, offer.price_cents, offer.discount_cents, coupon?.code, coupon?.discountCents) };
+}
 
 export async function offers(db, provider, userId) {
   const rows = await db.prepare(`SELECT a.* FROM active_pix_offers a WHERE NOT EXISTS
@@ -37,22 +61,34 @@ export async function reserve(db, provider, userId, body) {
   const replay = await byKey();
   if (replay) return replay.version_id === body.versionId ? replay : null;
   const offer = await db.prepare('SELECT * FROM active_pix_offers WHERE version_id=?').bind(body.versionId).first();
-  if (!offer || await quote(offer) !== body.quote) return null;
+  if (!offer) return null;
+  const code = normalizeCode(body.coupon);
+  let couponCents = 0;
+  if (code) {
+    const applied = await applyCoupon(db, code, userId, body.versionId, offer.price_cents - offer.discount_cents);
+    if (applied.error) return null;
+    couponCents = applied.discountCents;
+  }
+  if (await quoteOf(offer.version_id, offer.price_cents, offer.discount_cents, code, couponCents) !== body.quote) return null;
+  const amount = offer.price_cents - offer.discount_cents - couponCents;
   const id = crypto.randomUUID();
   const ref = id.replaceAll('-', '');
-  // Conferir preço, desconto e matrícula novamente no instante da escrita.
+  // Conferir preço, desconto, cupom e matrícula novamente no instante da escrita.
   const insert = db.prepare(`INSERT INTO financial_orders
     (id,user_id,version_id,provider,reference,amount_cents)
-    SELECT ?,?,version_id,?,?,price_cents-discount_cents FROM active_pix_offers
+    SELECT ?,?,version_id,?,?,? FROM active_pix_offers
     WHERE version_id=? AND price_cents=? AND discount_cents=?
     AND NOT EXISTS(SELECT 1 FROM enrollments WHERE user_id=? AND version_id=?)
-    AND NOT EXISTS(SELECT 1 FROM pix_checkouts WHERE request_hash=?)
-    ON CONFLICT DO NOTHING`).bind(id, userId, provider.name, ref, body.versionId, offer.price_cents,
-      offer.discount_cents, userId, body.versionId, requestHash);
+    AND NOT EXISTS(SELECT 1 FROM pix_checkouts WHERE request_hash=?)` +
+    (code ? ` AND EXISTS(SELECT 1 FROM coupons c WHERE c.code=? AND ${couponOpen})` : '') +
+    ' ON CONFLICT DO NOTHING').bind(id, userId, provider.name, ref, amount, body.versionId, offer.price_cents,
+      offer.discount_cents, userId, body.versionId, requestHash, ...(code ? [code, body.versionId, userId] : []));
   await db.batch([
     insert,
     db.prepare(`INSERT INTO pix_checkouts(order_id,request_hash,price_cents,discount_cents)
-      SELECT id,?,?,? FROM financial_orders WHERE id=?`).bind(requestHash, offer.price_cents, offer.discount_cents, id),
+      SELECT id,?,?,? FROM financial_orders WHERE id=?`).bind(requestHash, offer.price_cents, offer.discount_cents + couponCents, id),
+    ...(code ? [db.prepare(`INSERT INTO coupon_redemptions(order_id,code,user_id,discount_cents)
+      SELECT id,?,user_id,? FROM financial_orders WHERE id=?`).bind(code, couponCents, id)] : []),
     db.prepare(`INSERT INTO audit_events(id,actor_id,action,entity_id)
       SELECT ?,user_id,'pix.reserve',id FROM financial_orders WHERE id=?`).bind(crypto.randomUUID(), id)
   ]);
@@ -60,7 +96,7 @@ export async function reserve(db, provider, userId, body) {
   if (saved) return saved.version_id === body.versionId ? saved : null;
   // Aba concorrente com outra chave. Não abrir uma segunda cobrança.
   return find(db, provider, "o.user_id=? AND o.version_id=? AND o.status='pending' AND o.amount_cents=?",
-    userId, body.versionId, offer.price_cents - offer.discount_cents);
+    userId, body.versionId, amount);
 }
 
 function check(value) {

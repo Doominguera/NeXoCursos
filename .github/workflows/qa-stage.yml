@@ -29,6 +29,11 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$QA_REVISION&event=push" \
             --jq '.workflow_runs[] | select(.path==".github/workflows/ci.yml" and .conclusion=="success") | .head_sha' | grep -Fxq "$QA_REVISION"
           python3 -B infrastructure/cloudflare/test_staging.py -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Dependências fixadas do Worker (QR do Pix simulado), sem scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Instalar a mesma versão da CLI do preview sem segredos
         run: npm install --prefix "$RUNNER_TEMP/tools" --no-fund --no-audit wrangler@4.50.0
       - name: Verificar plano, identidade dos recursos e histórico D1

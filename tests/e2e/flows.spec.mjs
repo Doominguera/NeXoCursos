@@ -100,7 +100,7 @@ test('Aluno só vê a avaliação após revisão e créditos, com aprovação pe
       name: 'plano-qa.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(curriculum()))
     });
     await expect(admin.locator('#planSummary')).toContainText('4800 minutos');
-    await admin.getByRole('checkbox').check();
+    await admin.locator('#plan').getByRole('checkbox').check(); // a gestão agora tem outra caixa (oferta)
     await button(admin, 'Registrar plano').click();
     await expect(admin.locator('#academicStatus')).toContainText('Plano registrado');
     await admin.locator('#credit select[name=enrollmentId]').selectOption({ index: 1 });

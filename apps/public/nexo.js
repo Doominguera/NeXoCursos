@@ -99,6 +99,21 @@
     render();
   }
 
+  // Matrículas abertas: ofertas reais do servidor, com preço e promoção vigentes
+  const offerList = byId('offer-list');
+  if (offerList) {
+    const brl = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    fetch('/api/v1/offers', { cache: 'no-store' }).then(r => r.ok ? r.json() : { items: [] }).then(({ items, mode }) => {
+      if (!items?.length) return;
+      offerList.replaceChildren(...items.map(o => el('article', { class: 'course offer' },
+        el('p', { class: 'cat', text: mode === 'sandbox' ? 'Matrícula aberta' : 'Matrícula de homologação (simulada)' }),
+        el('h3', {}, el('a', { href: '/checkout?versao=' + encodeURIComponent(o.versionId), text: o.title })),
+        el('p', { class: 'price' }, ...(o.discountCents ? [el('s', { text: brl(o.priceCents) }), ' '] : []), el('strong', { text: brl(o.priceCents - o.discountCents) })),
+        el('ul', { class: 'meta' }, el('li', { text: 'Pix' }), el('li', { text: '80 h mínimas' })))));
+      byId('ofertas').hidden = false;
+    }).catch(() => {});
+  }
+
   // Indicação de ponto de partida: regra determinística sobre o catálogo, sem coleta de dados
   const guide = byId('guide');
   if (guide) {

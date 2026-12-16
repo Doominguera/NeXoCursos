@@ -28,6 +28,7 @@
 <p>Operação</p>
 <a href="#overview">Visão geral</a>
 <a href="#financeiro">Financeiro</a>
+<a href="#commerce">Comercial e cupons</a>
 <p>Acadêmico</p>
 <a href="#cursos">Cursos</a>
 <a href="#alunos">Alunos</a>
@@ -69,10 +70,38 @@
 <section id="atendimento" class="panel"><h2>Atendimento e relacionamento</h2><div id="supportDesk" hidden></div>
 </section>
 <section id="outbox" class="panel" aria-labelledby="outboxTitle"><div class="panel-head"><h2 id="outboxTitle">Caixa de saída simulada</h2><button id="outboxRefresh" class="ghost" type="button">Atualizar</button></div><p class="lead">E-mails de confirmação e de nova senha gerados na homologação. Em produção, eles vão direto para o aluno e não ficam visíveis aqui.</p><p id="outboxStatus" class="lead"></p><ul id="outboxList" class="outbox"></ul></section>
+<section id="commerce" class="panel" aria-labelledby="commerceTitle">
+<h2 id="commerceTitle">Comercial e cupons</h2>
+<p class="lead">Preços, promoções e cupons valem sem mudar o código. O servidor recalcula tudo em cada pedido.</p>
+<p id="commerceStatus" class="lead" role="status"></p>
+<h3>Ofertas por versão de curso</h3>
+<div class="table-wrap"><table><thead><tr><th scope="col">Curso</th><th scope="col">Publicação</th><th scope="col">Preço</th><th scope="col">Promoção</th><th scope="col">Vendas</th><th scope="col">Receita</th><th scope="col">Situação</th></tr></thead><tbody id="offerRows"></tbody></table></div>
+<form id="offerForm" class="grid-form">
+<label>Versão do curso <select name="versionId" id="offerVersion" required></select></label>
+<label>Preço (R$) <input name="price" inputmode="decimal" required placeholder="197,00"></label>
+<label>Desconto promocional (R$) <input name="discount" inputmode="decimal" placeholder="0,00"></label>
+<label>Promoção até <input name="until" type="date"></label>
+<label class="inline"><input name="enabled" type="checkbox"> Vender agora (só versões publicadas)</label>
+<button type="submit">Salvar oferta</button>
+</form>
+<h3>Cupons</h3>
+<div class="table-wrap"><table><thead><tr><th scope="col">Código</th><th scope="col">Desconto</th><th scope="col">Curso</th><th scope="col">Validade</th><th scope="col">Uso</th><th scope="col">Desconto concedido</th><th scope="col">Ação</th></tr></thead><tbody id="couponRows"></tbody></table></div>
+<form id="couponForm" class="grid-form">
+<label>Código <input name="code" required maxlength="24" pattern="[A-Za-z0-9]{3,24}" placeholder="BOASVINDAS"></label>
+<label>Tipo <select name="kind"><option value="percent">Percentual (%)</option><option value="fixed">Valor fixo (R$)</option></select></label>
+<label>Valor <input name="value" required inputmode="decimal" placeholder="10"></label>
+<label>Curso <select name="versionId" id="couponVersion"></select></label>
+<label>Início <input name="starts" type="date" required></label>
+<label>Fim <input name="ends" type="date" required></label>
+<label>Limite total <input name="maxUses" type="number" min="1" placeholder="Sem limite"></label>
+<label>Limite por aluno <input name="maxPerUser" type="number" min="1" max="100" value="1"></label>
+<button type="submit">Criar cupom</button>
+</form>
+</section>
 <section id="financeiro" class="panel"><h2>Financeiro — conciliação interna</h2><form id="financeFilters"><label>Status <select name="status"><option value="">Todos</option><option value="pending">Pendente</option><option value="confirmed">Confirmado</option><option value="cancelled">Cancelado</option></select></label><label>Provedor <input name="provider" maxlength="40" pattern="[A-Za-z0-9_\-]+"></label><button>Aplicar filtros</button></form><p id="financeStatus" role="status"></p><dl id="financeTotals"></dl><a id="financeExport" href="/api/v1/admin/finance.csv" download="nexo-financeiro.csv">Exportar resumo financeiro CSV</a></section>
 </div>
 </div>
 </main>
-<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script>
+<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script><script src="/comercial.js" defer></script>
 </body>
 </html>

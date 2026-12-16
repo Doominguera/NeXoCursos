@@ -38,6 +38,8 @@ function lock() {
   session++;
   clearCheckout();
   $('myCertificates').replaceChildren();
+  $('purchaseList').replaceChildren();
+  $('purchaseStatus').textContent = 'Nenhuma compra registrada.';
   $('certificateStatus').textContent = 'Entre para consultar os seus certificados.';
   $('myEnrollments').replaceChildren();
   $('lesson').replaceChildren();
@@ -212,6 +214,21 @@ async function certificates(epoch) {
   }
 }
 
+async function purchases(epoch) {
+  try {
+    const { items } = await api('pix/orders');
+    if (epoch !== session) return;
+    const label = { confirmed: 'Pago', pending: 'Aguardando pagamento', cancelled: 'Cancelado ou vencido' };
+    $('purchaseStatus').textContent = items.length ? '' : 'Nenhuma compra registrada.';
+    $('purchaseList').replaceChildren(...items.map(o => {
+      const li = element('li', o.title + ' · ' + money(o.amountCents) + (o.coupon ? ' · cupom ' + o.coupon : '') + ' · ' + label[o.status] +
+        ' · ' + new Date(o.createdAt * 1000).toLocaleDateString('pt-BR') + ' ');
+      if (o.status === 'pending') li.append(Object.assign(element('a', 'Retomar pagamento'), { href: '/checkout?versao=' + encodeURIComponent(o.versionId) }));
+      return li;
+    }));
+  } catch { if (epoch === session) $('purchaseStatus').textContent = 'Histórico de compras indisponível no momento.'; }
+}
+
 async function refresh() {
   const epoch = ++session;
   const me = await api('me');
@@ -229,6 +246,7 @@ async function refresh() {
   globalThis.nexoSupport?.start(me, lock);
   $('supportLogin').hidden = !!globalThis.nexoSupport;
   void certificates(epoch);
+  void purchases(epoch);
   clearCheckout();
   try {
     const { mode, items } = await api('qa/checkout');

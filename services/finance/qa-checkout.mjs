@@ -1,5 +1,5 @@
 import { readBody } from '../api/json-body.mjs';
-import { providerFor, offers, reserve, reconcile, ownedOrder, notifiedOrder } from './pix.mjs';
+import { providerFor, offers, reserve, reconcile, ownedOrder, notifiedOrder, priceQuote } from './pix.mjs';
 
 const reply = (body, status = 200) => Response.json(body, {
   status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
@@ -19,18 +19,56 @@ export async function qaCheckout(req, env, user) {
   });
 }
 
-export async function checkoutOrder(req, env, user) {
+// Vitrine pública: ofertas ativas com preço e promoção vigentes. Sem dados de alunos.
+export async function publicOffers(req, env) {
+  if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
+  const provider = providerFor(env);
+  if (!provider) return reply({ items: [], mode: 'disabled' });
+  const { results } = await env.DB.prepare(`SELECT a.version_id AS versionId, a.title, a.price_cents AS priceCents,
+    a.discount_cents AS discountCents, CASE WHEN a.discount_cents>0 THEN o.discount_until END AS discountUntil
+    FROM active_pix_offers a JOIN pix_offers o ON o.version_id=a.version_id ORDER BY a.title LIMIT 100`).all();
+  return reply({ items: results, mode: provider.simulated ? 'simulation' : provider.name === 'pix_test' ? 'test' : 'sandbox' });
+}
+
+export async function checkoutQuote(req, env, user) {
   const provider = providerFor(env);
   if (!provider) return missing();
   if (user?.role !== 'student') return reply({ error: 'Acesso negado' }, 403);
   if (req.method !== 'POST') return reply({ error: 'Método não permitido' }, 405);
+  let body;
+  try { body = JSON.parse(await readBody(req, 512)); } catch { return invalid(); }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      typeof body.versionId !== 'string' || !body.versionId || body.versionId.length > 100 ||
+      (body.coupon !== undefined && (typeof body.coupon !== 'string' || body.coupon.length > 40))) return invalid();
+  const result = await priceQuote(env.DB, user.id, body.versionId, body.coupon);
+  return result.error ? reply({ error: result.error, field: result.field }, result.status) : reply(result);
+}
+
+export async function checkoutOrder(req, env, user) {
+  const provider = providerFor(env);
+  if (!provider) return missing();
+  if (user?.role !== 'student') return reply({ error: 'Acesso negado' }, 403);
   const url = new URL(req.url);
+  if (req.method === 'GET' && url.pathname === '/api/v1/pix/orders' && !url.search) {
+    // Histórico de compras do próprio aluno.
+    const { results } = await env.DB.prepare(`SELECT o.id AS orderId, o.version_id AS versionId, c.title, o.status, o.amount_cents AS amountCents,
+      p.price_cents AS priceCents, p.discount_cents AS discountCents, p.reserved_at AS createdAt, p.expires_ms AS expiresMs,
+      r.code AS coupon, f.confirmed_at AS confirmedAt
+      FROM financial_orders o JOIN pix_checkouts p ON p.order_id=o.id
+      JOIN course_versions v ON v.id=o.version_id JOIN courses c ON c.id=v.course_id
+      LEFT JOIN coupon_redemptions r ON r.order_id=o.id LEFT JOIN financial_receipts f ON f.order_id=o.id
+      WHERE o.user_id=? AND o.provider=? ORDER BY p.reserved_at DESC, o.id LIMIT 50`).bind(user.id, provider.name).all();
+    return reply({ items: results, simulation: !!provider.simulated });
+  }
+  if (req.method !== 'POST') return reply({ error: 'Método não permitido' }, 405);
   if (url.search) return invalid();
   let body;
   try { body = JSON.parse(await readBody(req, 1024)); } catch { return invalid(); }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return invalid();
   if (url.pathname === '/api/v1/pix/orders') {
-    if (Object.keys(body).sort().join() !== 'quote,requestId,versionId' ||
+    const keys = Object.keys(body).sort().join();
+    if (!['quote,requestId,versionId', 'coupon,quote,requestId,versionId'].includes(keys) ||
+        (body.coupon !== undefined && (typeof body.coupon !== 'string' || !/^[A-Za-z0-9 ]{3,30}$/.test(body.coupon))) ||
         typeof body.versionId !== 'string' || !body.versionId || body.versionId.length > 100 ||
         typeof body.requestId !== 'string' || !uuid.test(body.requestId) ||
         typeof body.quote !== 'string' || !/^[a-f0-9]{64}$/.test(body.quote)) return invalid();
@@ -38,11 +76,19 @@ export async function checkoutOrder(req, env, user) {
     if (!order) return reply({ error: 'Oferta indisponível. Atualize a página.' }, 409);
     return reply(await reconcile(env.DB, provider, order, { issue: true }));
   }
-  const id = url.pathname.match(/^\/api\/v1\/pix\/orders\/([^/]+)\/sync$/)?.[1];
+  const [, id, action] = url.pathname.match(/^\/api\/v1\/pix\/orders\/([^/]+)\/(sync|simulate)$/) ?? [];
   if (!id || !uuid.test(id)) return missing();
   if (Object.keys(body).length) return invalid();
   const order = await ownedOrder(env.DB, provider, user, id);
   if (!order) return missing();
+  if (action === 'simulate') {
+    // Só existe no provedor simulado da homologação; o pagamento real nunca passa por aqui.
+    if (!provider.simulated) return missing();
+    if (order.status !== 'pending' || order.issuedMs === null) return reply({ error: 'Pedido sem cobrança pendente.' }, 409);
+    await provider.pay(order.reference);
+    await env.DB.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'pix.simulated_payment',?)")
+      .bind(crypto.randomUUID(), user.id, order.id).run();
+  }
   return reply(await reconcile(env.DB, provider, order, { issue: true }));
 }
 

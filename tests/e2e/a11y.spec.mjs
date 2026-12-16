@@ -10,7 +10,7 @@ async function audit(page, label) {
 }
 
 for (const path of ['/', '/cursos', '/curso?c=excel-avancado', '/sobre', '/faq', '/contato', '/privacidade', '/termos', '/certificado', '/admin', '/student', '/gestao', '/inexistente',
-  '/entrar', '/cadastro', '/recuperar-senha', '/redefinir-senha', '/confirmar-email']) {
+  '/entrar', '/cadastro', '/recuperar-senha', '/redefinir-senha', '/confirmar-email', '/checkout?versao=x', '/acesso-homologacao']) {
   test(`Acessibilidade WCAG 2.2 AA sem falhas graves em ${path}`, async ({ page, app }) => {
     await page.goto(app.origin + path);
     await expect(page.locator('h1')).toBeVisible();

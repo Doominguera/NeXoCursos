@@ -13,5 +13,5 @@ export function image(payload) {
   const side = size + 8;
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + side + ' ' + side +
     '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="' + path + '"/></svg>';
-  return 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+  return 'data:image/svg+xml;base64,' + btoa(svg); // SVG só com ASCII; funciona no Node e no Worker
 }

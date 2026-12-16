@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acesso à homologação | NeXo Cursos</title>
+<meta name="description" content="Gere no seu navegador o código de acesso administrativo da homologação.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#143b63">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="NeXo Cursos">
+<meta property="og:title" content="Acesso à homologação | NeXo Cursos">
+<meta property="og:description" content="Gere no seu navegador o código de acesso administrativo da homologação.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/nexo.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<div class="env" role="region" aria-label="Aviso de homologação"><div class="wrap"><strong>Ambiente de homologação.</strong> Os cursos estão em preparação e nenhuma cobrança real é feita neste site.</div></div>
+<header class="site-header">
+<div class="wrap">
+<a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg>NeXo Cursos</a>
+<nav class="nav" id="site-nav" aria-label="Principal">
+<form class="nav-search" action="/cursos" role="search"><label class="sr-only" for="site-q">Pesquisar cursos</label><input id="site-q" name="q" type="search" placeholder="Pesquisar cursos" maxlength="80" autocomplete="off"></form>
+<a href="/cursos">Cursos</a><a href="/#como-funciona">Como funciona</a><a href="/faq">Perguntas frequentes</a><a href="/sobre">Sobre</a><a href="/entrar">Entrar</a>
+</nav>
+<div class="nav-end"><a class="btn btn-solid" href="/student">Área do aluno</a> <button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>
+</div>
+</header>
+<main id="conteudo">
+<section class="auth"><div class="wrap auth-grid">
+<div class="auth-card">
+<h1>Acesso à homologação</h1>
+<p class="lead">Para o proprietário entrar na gestão pela primeira vez, sem depender de outro administrador.</p>
+<ol class="access-steps">
+<li><button class="btn btn-solid" id="gen" type="button">Gerar código de acesso</button></li>
+<li>Copie o <strong>resumo</strong> e cole no campo do workflow
+<a href="https://github.com/Doominguera/NeXoCursos/actions/workflows/qa-access.yml" rel="noopener" target="_blank">Acesso do proprietário à homologação</a>
+(botão "Run workflow"). Deixe marcada a opção de preparar os dados demonstrativos.</li>
+<li>Quando o workflow terminar (cerca de 1 minuto), abra a <a href="/gestao">gestão</a> e cole o <strong>código</strong> em "Convite descartável".</li>
+</ol>
+<div id="result" hidden>
+<div class="field"><label for="hash">Resumo para o GitHub (pode ser compartilhado)</label><div class="coupon-row"><input id="hash" readonly><button class="btn btn-line" type="button" data-copy="hash">Copiar</button></div></div>
+<div class="field"><label for="code">Código para a gestão (guarde só para você)</label><div class="coupon-row"><input id="code" readonly><button class="btn btn-line" type="button" data-copy="code">Copiar</button></div></div>
+<p class="hint">O código é gerado neste aparelho e não é enviado a lugar nenhum. Ele vale uma única entrada, por até 60 minutos depois do workflow. A sessão da gestão dura 15 minutos; para entrar de novo, gere outro código.</p>
+</div>
+</div>
+<aside class="auth-aside" aria-label="O que fica disponível">
+<h2>Depois de entrar</h2>
+<ul class="checklist">
+<li>Curso demonstrativo publicado, com oferta de R$ 19,90 simulada e cupom HOMOLOGA10</li>
+<li>Três alunos fictícios: matriculado, em andamento e com curso concluído</li>
+<li>Em "Alunos", use "Emitir convite" para entrar como qualquer um deles na área do aluno</li>
+<li>Nenhum valor real é cobrado e nenhum e-mail sai do sistema</li>
+</ul>
+</aside>
+</div></section>
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<div class="cols">
+<div><a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg>NeXo Cursos</a><p>Cursos livres de inteligência artificial, carreira e Excel, em português.</p></div>
+<div><h2>Plataforma</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/admin">Painel demonstrativo</a></li><li><a href="/gestao">Gestão</a></li></ul></div>
+<div><h2>Institucional</h2><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/faq">Dúvidas</a></li><li><a href="/contato">Contato e suporte</a></li></ul></div>
+<div><h2>Documentos</h2><ul><li><a href="/privacidade">Privacidade</a></li><li><a href="/termos">Termos de uso</a></li></ul></div>
+</div>
+<p class="legal">NeXo Cursos · Ambiente de homologação. Cursos livres não conferem diploma nem equivalem a cursos regulados pelo MEC.</p>
+</div>
+</footer>
+<script src="/nexo.js"></script>
+<script src="/acesso.js"></script>
+</body>
+</html>

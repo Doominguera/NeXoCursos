@@ -80,13 +80,20 @@
           const r = await post('register', { name: value('name'), email, password: value('password'), acceptTerms: form.elements.acceptTerms.checked });
           if (r.status === 202) {
             form.hidden = true;
+            const next = new URLSearchParams(location.search).get('next');
+            if (next) for (const a of document.querySelectorAll('a[href="/entrar"]')) a.href = '/entrar?next=' + encodeURIComponent(next);
             say('Pronto. Enviamos um link de confirmação para ' + email + '. Abra o e-mail e confirme para entrar. ' +
               'Neste ambiente de homologação, a mensagem fica na caixa de saída simulada da gestão.', 'success');
           } else { if (r.data.field) fieldError(form, r.data.field, r.data.error); say(failure(r), 'error'); }
         }
         if (action === 'login') {
           const r = await post('login', { email: value('email').trim(), password: value('password') });
-          if (r.status === 200) { say('Entrada confirmada. Abrindo a área do aluno…', 'success'); location.assign('/student'); return; }
+          if (r.status === 200) {
+            // Volta para a matrícula em andamento, se houver; só caminhos internos conhecidos são aceitos.
+            const next = new URLSearchParams(location.search).get('next') || '';
+            const target = /^\/(?:checkout\?versao=[A-Za-z0-9-]{1,100}|student)$/.test(next) ? next : '/student';
+            say('Entrada confirmada. Abrindo…', 'success'); location.assign(target); return;
+          }
           if (r.data.code === 'unverified') byId('resend').hidden = false;
           say(failure(r), 'error');
           form.elements.password.value = '';

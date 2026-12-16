@@ -188,6 +188,7 @@ page('index', 'NeXo Cursos | Cursos livres de IA, carreira e Excel',
 page('cursos', 'Catálogo de cursos | NeXo Cursos',
      'Pesquise os cursos livres da NeXo por área e nível: inteligência artificial, carreira e Excel.', '/cursos',
      f'''<div class="page-head"><div class="wrap"><h1>Catálogo de cursos</h1><p>Pesquise por tema ou filtre por área e nível. Todos os cursos têm no mínimo 80 horas.</p></div></div>
+<section class="section open-offers" id="ofertas" aria-labelledby="ofertas-titulo" hidden><div class="wrap"><h2 id="ofertas-titulo">Matrículas abertas</h2><div class="grid" id="offer-list"></div></div></section>
 <section class="section" aria-labelledby="lista"><div class="wrap"><h2 class="sr-only" id="lista">Lista de cursos</h2>{FILTERS}</div></section>
 ''', CATALOG_SCRIPTS)
 
@@ -390,6 +391,79 @@ auth_page('confirmar-email', 'Confirmar e-mail', 'Confirmação do e-mail da con
   'Estamos conferindo o seu link.',
   '<div id="verify-box" data-action="verify"><a class="btn btn-solid wide" id="verify-next" href="/entrar" hidden>Entrar</a></div>',
   '<h2>Não recebeu ou expirou?</h2><p>Na página de entrada, informe e-mail e senha e use "Reenviar link de confirmação".</p>')
+
+# Checkout ----------------------------------------------------------------------
+page('checkout', 'Matrícula | NeXo Cursos', 'Resumo do pedido, cupom e pagamento por Pix da matrícula na NeXo Cursos.', '',
+     """<section class="section checkout-page"><div class="wrap">
+<p class="crumbs"><a href="/cursos">Cursos</a> / Matrícula</p>
+<h1>Matrícula</h1>
+<ol class="stepper" aria-label="Etapas da matrícula"><li id="step-summary" aria-current="step">Resumo</li><li id="step-pay">Pagamento</li><li id="step-done">Confirmação</li></ol>
+<p class="sim-banner" id="sim-banner" hidden>Pagamento simulado de homologação. Nenhum valor é cobrado e o código Pix não funciona em bancos.</p>
+<div class="checkout-grid">
+<div class="checkout-main">
+<div id="co-loading" class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+<div id="co-empty" hidden><h2>Nenhuma matrícula aberta no momento</h2><p>Os cursos estão em preparação. Veja o catálogo para conhecer as propostas.</p><a class="btn btn-solid" href="/cursos">Ver o catálogo</a></div>
+<div id="co-signin" hidden><h2>Entre para continuar</h2><p>A matrícula fica vinculada à sua conta, onde você acompanha as aulas e baixa o certificado.</p>
+<div class="actions-row"><a class="btn btn-solid" id="co-login" href="/entrar">Entrar</a><a class="btn btn-line" id="co-register" href="/cadastro">Criar conta</a></div></div>
+<div id="co-enrolled" hidden><h2>Você já está matriculado</h2><p>Continue de onde parou na área do aluno.</p><a class="btn btn-solid" href="/student#cursos">Ir para meus cursos</a></div>
+<form id="co-coupon" hidden novalidate><label for="coupon">Cupom de desconto <span class="hint">(opcional)</span></label>
+<div class="coupon-row"><input id="coupon" name="coupon" maxlength="24" autocomplete="off" aria-describedby="coupon-msg"><button class="btn btn-line" type="submit">Aplicar</button></div>
+<p id="coupon-msg" class="coupon-msg" role="status"></p></form>
+<button class="btn btn-solid wide" id="co-pay" type="button" hidden>Gerar Pix</button>
+<div id="co-pix" class="pix-box" hidden>
+<div class="pix-qr"><img id="co-qr" alt="QR Code do Pix deste pedido" width="220" height="220"></div>
+<div class="pix-info">
+<p class="pix-amount" id="co-amount-pix"></p>
+<p class="pix-expiry" id="co-expiry"></p>
+<label for="co-code">Pix Copia e Cola</label>
+<div class="coupon-row"><input id="co-code" readonly><button class="btn btn-line" id="co-copy" type="button">Copiar</button></div>
+<p class="hint">A matrícula é liberada automaticamente quando o pagamento é confirmado. Não é preciso enviar comprovante.</p>
+<div class="actions-row"><button class="btn btn-solid" id="co-check" type="button">Já paguei, consultar</button><button class="btn btn-line" id="co-simulate" type="button" hidden>Simular pagamento aprovado</button></div>
+</div></div>
+<div id="co-done" class="done-box" hidden><h2>Pagamento confirmado</h2><p>Sua matrícula está liberada. O curso já aparece na área do aluno.</p><a class="btn btn-solid" href="/student#cursos">Começar a estudar</a></div>
+<div id="co-expired" hidden><h2>O código Pix venceu</h2><p>Nenhum valor foi cobrado. Gere um novo código para continuar.</p><button class="btn btn-solid" id="co-retry" type="button">Gerar novo Pix</button></div>
+<p id="co-status" class="form-status" role="status" aria-live="polite"></p>
+</div>
+<aside class="order-summary" aria-labelledby="sum-title">
+<h2 id="sum-title">Resumo do pedido</h2>
+<p class="sum-course" id="sum-course"></p>
+<dl id="sum-lines"></dl>
+<p class="sum-total"><span>Total</span><strong id="sum-total"></strong></p>
+<ul class="checklist small"><li>Pagamento único por Pix</li><li>Mínimo de 80 horas de curso</li><li>Certificado de curso livre com código de verificação</li></ul>
+</aside>
+</div></div></section>
+""", ('nexo.js', 'checkout.js'))
+
+# Acesso do proprietário à homologação -------------------------------------------
+page('acesso-homologacao', 'Acesso à homologação | NeXo Cursos', 'Gere no seu navegador o código de acesso administrativo da homologação.', '',
+     """<section class="auth"><div class="wrap auth-grid">
+<div class="auth-card">
+<h1>Acesso à homologação</h1>
+<p class="lead">Para o proprietário entrar na gestão pela primeira vez, sem depender de outro administrador.</p>
+<ol class="access-steps">
+<li><button class="btn btn-solid" id="gen" type="button">Gerar código de acesso</button></li>
+<li>Copie o <strong>resumo</strong> e cole no campo do workflow
+<a href="https://github.com/Doominguera/NeXoCursos/actions/workflows/qa-access.yml" rel="noopener" target="_blank">Acesso do proprietário à homologação</a>
+(botão "Run workflow"). Deixe marcada a opção de preparar os dados demonstrativos.</li>
+<li>Quando o workflow terminar (cerca de 1 minuto), abra a <a href="/gestao">gestão</a> e cole o <strong>código</strong> em "Convite descartável".</li>
+</ol>
+<div id="result" hidden>
+<div class="field"><label for="hash">Resumo para o GitHub (pode ser compartilhado)</label><div class="coupon-row"><input id="hash" readonly><button class="btn btn-line" type="button" data-copy="hash">Copiar</button></div></div>
+<div class="field"><label for="code">Código para a gestão (guarde só para você)</label><div class="coupon-row"><input id="code" readonly><button class="btn btn-line" type="button" data-copy="code">Copiar</button></div></div>
+<p class="hint">O código é gerado neste aparelho e não é enviado a lugar nenhum. Ele vale uma única entrada, por até 60 minutos depois do workflow. A sessão da gestão dura 15 minutos; para entrar de novo, gere outro código.</p>
+</div>
+</div>
+<aside class="auth-aside" aria-label="O que fica disponível">
+<h2>Depois de entrar</h2>
+<ul class="checklist">
+<li>Curso demonstrativo publicado, com oferta de R$ 19,90 simulada e cupom HOMOLOGA10</li>
+<li>Três alunos fictícios: matriculado, em andamento e com curso concluído</li>
+<li>Em "Alunos", use "Emitir convite" para entrar como qualquer um deles na área do aluno</li>
+<li>Nenhum valor real é cobrado e nenhum e-mail sai do sistema</li>
+</ul>
+</aside>
+</div></section>
+""", ('nexo.js', 'acesso.js'))
 
 # Página não encontrada (o Cloudflare Pages serve 404.html com status 404) ---------
 page('404', 'Página não encontrada | NeXo Cursos', 'O endereço acessado não existe na NeXo Cursos.', '',

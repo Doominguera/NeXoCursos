@@ -2,13 +2,14 @@ import { operations } from './operations.mjs';
 import { communications, processDue } from './communications.mjs';
 import { support } from './support.mjs';
 import { certificateRoute } from '../education/certificates.mjs';
-import { qaCheckout, checkoutOrder, pixWebhook } from '../finance/qa-checkout.mjs';
+import { qaCheckout, checkoutOrder, pixWebhook, publicOffers, checkoutQuote } from '../finance/qa-checkout.mjs';
 import { login, logout, hash as digest } from './auth.mjs';
 import { manage } from './management.mjs';
 import { learning, grade } from '../education/learning.mjs';
 import { academicAdmin } from './academic-admin.mjs';
 import { readBody } from './json-body.mjs';
 import { accounts, simulatedMail } from './accounts.mjs';
+import { commerceAdmin } from './commerce-admin.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -36,6 +37,7 @@ export default {
         return await certificateRoute(req, env.DB);
       if (pathname === '/api/v1/login') return await login(req, env.DB);
       if (pathname.startsWith('/api/v1/account/')) return await accounts(req, env);
+      if (pathname === '/api/v1/offers') return await publicOffers(req, env);
       if (pathname === '/api/v1/pix/webhook/pix') return await pixWebhook(req, env);
       const token = req.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43,128})$/)?.[1] ||
         req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-nexo=([a-f0-9]{64})(?:;|$)/)?.[1];
@@ -46,6 +48,10 @@ export default {
       if (pathname === '/api/v1/logout' && req.method === 'POST') return await logout(env.DB, token);
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
       if (pathname === '/api/v1/admin/mail') return await simulatedMail(req, env, user);
+      if (/^\/api\/v1\/admin\/(?:offers|coupons)(?:\/|$)/.test(pathname)) {
+        const commerce = await commerceAdmin(req, env, user);
+        if (commerce) return commerce;
+      }
       if (/^\/api\/v1\/(?:admin\/)?communications(?:\/|$)/.test(pathname))
         return await communications(req, env, user);
       if (/^\/api\/v1\/admin\/(?:overview(?:\.csv)?|crm|queue(?:\/[^/]+)?)$/.test(pathname))
@@ -73,6 +79,7 @@ export default {
         return result ? json(result, 201) : json({ error: 'Tentativa indisponível' }, 409);
       }
       if (pathname === '/api/v1/qa/checkout') return await qaCheckout(req, env, user);
+      if (pathname === '/api/v1/pix/quote') return await checkoutQuote(req, env, user);
       if (pathname.startsWith('/api/v1/pix/orders')) return await checkoutOrder(req, env, user);
       const managed = await manage(req, env.DB, user);
       return managed || json({ error: 'Não encontrado' }, 404);
