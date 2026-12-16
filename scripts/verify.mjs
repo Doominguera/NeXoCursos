@@ -28,7 +28,7 @@ try {
   assert.equal(sql.prepare('PRAGMA foreign_keys').get().foreign_keys, 1);
   assert.equal(sql.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
   assert.deepEqual(sql.prepare('PRAGMA foreign_key_check').all(), []);
-  assert.ok(migrations.length >= 13);
+  assert.ok(migrations.length >= 15);
   migrations.forEach((file, i) => assert.ok(file.startsWith(String(i + 1).padStart(4, '0') + '_')));
   console.log('Interfaces validadas:', pages.length, '· Migrações SQLite íntegras:', migrations.length);
 } finally { sql.close(); }

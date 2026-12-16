@@ -21,3 +21,7 @@ Para interromper uma liberação, preservar D1, migrações, históricos e audit
 ## Histórico anterior
 
 As auditorias 49720920724 e 49721425623 registraram autenticação e uma restrição inicial de D1 posteriormente resolvida. A CI inicial foi 49721445890. Conservar os ambientes separados e os dados de teste fictícios.
+
+## Verificação da central de comunicação
+
+O modo `verify-communications` inclui as consultas de `verify-upgrade` e uma jornada com dois perfis de QA novos e fictícios. O teste recusa acesso trocado, mantém a simulação comercial desligada, salva preferências e cria um chamado interno. Repete a resposta da equipe sob a mesma chave, exige aviso único sem conteúdo do chamado e confirma o registro de leitura no D1. Encerra o chamado e as sessões, remove o privilégio temporário e preserva o histórico. A verificação não publica curso nem insere matrícula, pagamento ou campanha. A homologação não cria um agendamento Cron.

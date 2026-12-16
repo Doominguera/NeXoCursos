@@ -68,7 +68,24 @@ class GuardTests(unittest.TestCase):
             db.execute("UPDATE login_invites SET used_at=unixepoch()")
             db.execute("PRAGMA query_only=ON")
             staging.verify_upgrade('local')
-            self.assertEqual([c.args[1] for c in api.call_args_list], [401, 401, 401, 401, 404])
+            self.assertEqual([c.args[1] for c in api.call_args_list], [401, 401, 401, 401, 401, 401, 404])
+
+    def test_communication_login_failure_closes_invites_and_admin(self):
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        for migration in staging.MIGRATIONS:
+            db.executescript((staging.Path('database/migrations') / migration).read_text(encoding='utf8'))
+
+        def local_query(_, sql, *args):
+            return db.execute(sql, args).fetchall()
+
+        with patch.object(staging, 'query', side_effect=local_query), patch('builtins.print'), \
+                patch.object(staging, 'api', side_effect=RuntimeError('interrupção após convite')):
+            with self.assertRaisesRegex(RuntimeError, 'interrupção após convite'):
+                staging.verify_communications('local')
+        self.assertEqual(db.execute("SELECT count(*) FROM users WHERE role='student'").fetchone()[0], 2)
+        self.assertEqual(db.execute('SELECT count(*) FROM login_invites WHERE used_at IS NULL').fetchone()[0], 0)
+        self.assertEqual(db.execute('SELECT count(*) FROM comm_events').fetchone()[0], 0)
 
 
 if __name__ == '__main__':

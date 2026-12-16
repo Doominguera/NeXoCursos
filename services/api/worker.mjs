@@ -1,3 +1,4 @@
+import { communications, processDue } from './communications.mjs';
 import { support } from './support.mjs';
 import { certificateRoute } from '../education/certificates.mjs';
 import { qaCheckout, checkoutOrder, pixWebhook } from '../finance/qa-checkout.mjs';
@@ -13,6 +14,9 @@ const json = (data, status = 200) => Response.json(data, { status, headers: {
 } });
 
 export default {
+  async scheduled(_event, env) {
+    return processDue(env);
+  },
   async fetch(req, env) {
     try {
       const { pathname } = new URL(req.url);
@@ -38,6 +42,8 @@ export default {
       if (!user) return json({ error: 'Sessão inválida' }, 401);
       if (pathname === '/api/v1/logout' && req.method === 'POST') return await logout(env.DB, token);
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
+      if (/^\/api\/v1\/(?:admin\/)?communications(?:\/|$)/.test(pathname))
+        return await communications(req, env, user);
       if (pathname === '/api/v1/admin/contacts' || pathname === '/api/v1/support' || pathname.startsWith('/api/v1/support/'))
         return await support(req, env, user);
       if (pathname === '/api/v1/certificates' || pathname.startsWith('/api/v1/certificates/'))

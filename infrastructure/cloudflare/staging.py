@@ -140,7 +140,8 @@ def check_version(revision):
     for attempt in range(12):
         health = api('health')
         if health.get('revision') == revision and health.get('status') == 'ok':
-            for asset in ['gestao.js', 'student.js', 'certificado.js', 'atendimento.js', 'atendimento.css']:
+            for asset in ['gestao.js', 'student.js', 'certificado.js', 'atendimento.js', 'atendimento.css',
+                          'comunicacao.js', 'comunicacao.css']:
                 status, _, data = http(SITE + '/' + asset + '?qa=' + revision, {'Cache-Control': 'no-cache'})
                 if status != 200 or data != (Path('apps/public') / asset).read_bytes():
                     break
@@ -229,6 +230,9 @@ def verify_upgrade(db_id):
     require(marker == [{'ok': 1}], 'Histórico da homologação anterior não confirmado')
     print('D1 preservou aluno e curso de QA. Acesso temporário continua encerrado')
     query(db_id, 'SELECT 1 FROM support_threads LIMIT 1')
+    query(db_id, 'SELECT 1 FROM comm_schedule LIMIT 1')
+    api('communications', 401)
+    api('admin/communications', 401)
     api('support', 401)
     api('admin/contacts', 401)
     print('Atendimento e contatos sem sessão HTTP 401. Visão de chamados disponível no D1')
@@ -243,13 +247,79 @@ def verify_upgrade(db_id):
     print('Consulta pública de UUID ausente HTTP 404, lista e PDF sem sessão HTTP 401. Sem chaves ou emissões')
 
 
+def verify_communications(db_id):
+    """Checagem restrita a duas identidades efêmeras de QA, sem campanha, Pix ou publicação de curso."""
+    staff, pupil = str(uuid.uuid4()), str(uuid.uuid4())
+    staff_email = 'equipe-' + staff + '@example.invalid'
+    pupil_email = 'caixa-' + pupil + '@example.invalid'
+
+    def temporary_login(uid):
+        code = secrets.token_hex(32)
+        query(db_id, 'INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,?,unixepoch()+120)',
+              hashlib.sha256(code.encode()).hexdigest(), uid)
+        return api('login', body={'code': code})
+
+    try:
+        query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin'),(?,?,'student')",
+              staff, staff_email, pupil, pupil_email)
+        admin, student = temporary_login(staff), temporary_login(pupil)
+        require(api('me', cookie=admin)['id'] == staff and api('me', cookie=student)['id'] == pupil,
+                'Identidades temporárias divergentes')
+        api('communications', 403, cookie=admin)
+        api('admin/communications', 403, cookie=student)
+        prefs = api('communications/preferences', cookie=student)
+        require(prefs['revision'] == 0 and prefs['simulatedEmail'] == 0, 'Preferência inicial inválida')
+        change = {'revision': 0, 'support': True, 'learning': False, 'simulatedEmail': False}
+        saved = api('communications/preferences', body=change, cookie=student)
+        require(saved['revision'] == 1 and saved['learning'] == 0 and saved['simulatedEmail'] == 0,
+                'Alteração das preferências não persistiu')
+        require(api('communications/preferences', cookie=student) == saved, 'Leitura de preferências divergente')
+        require('metrics' in api('admin/communications', cookie=admin), 'Painel de comunicações indisponível')
+        require('items' in api('admin/communications/contacts', cookie=admin), 'Contatos indisponíveis')
+        print('Perfis isolados HTTP 403, aceite comercial desligado, preferências e painel confirmados')
+        opened = api('support', 201, {'requestId': str(uuid.uuid4()), 'subject': 'QA da central',
+                                    'message': 'Conferência de aviso fictício.'}, student)
+        path = 'support/' + str(uuid.UUID(opened['id']))
+        reply = {'action': 'reply', 'revision': 1, 'requestId': str(uuid.uuid4()), 'message': 'Resposta fictícia.'}
+        api(path, 201, reply, admin)
+        api(path, 200, reply, admin)
+        inbox = api('communications?unread=1', cookie=student)
+        require(inbox['unread'] == 1 and len(inbox['items']) == 1 and inbox['items'][0]['kind'] == 'support'
+                and inbox['items'][0]['body'] == '', 'Aviso ausente, duplicado ou com conteúdo privado')
+        seq = int(inbox['items'][0]['seq'])
+        read_path = 'communications/read/' + str(seq)
+        first = api(read_path, body={}, cookie=student)
+        require(first == api(read_path, body={}, cookie=student), 'Comprovante de leitura divergente')
+        require(api('communications', cookie=student)['unread'] == 0, 'Contagem de leitura divergente')
+        require(query(db_id, 'SELECT COUNT(*) AS n FROM comm_reads WHERE event_id=? AND user_id=?',
+                      seq, pupil) == [{'n': 1}], 'Leitura não confirmada pelo D1')
+        api(path, 201, {'action': 'close', 'revision': 2, 'requestId': str(uuid.uuid4())}, student)
+        require(not query(db_id, "SELECT 1 FROM comm_events WHERE user_id=? AND kind<>'support'", pupil),
+                'Evento inesperado na caixa de QA')
+        print('Pages → Worker → D1 confirmou aviso único, leitura idempotente e chamado encerrado sem envio externo')
+        for cookie in [student, admin]:
+            api('logout', body={}, cookie=cookie)
+            api('me', 401, cookie=cookie)
+    finally:
+        query(db_id, "UPDATE users SET role='student' WHERE id=? AND email=? AND role='admin'", staff, staff_email)
+        query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id IN (?,?) AND revoked_at IS NULL',
+              staff, pupil)
+        query(db_id, 'UPDATE login_invites SET used_at=unixepoch() WHERE user_id IN (?,?) AND used_at IS NULL',
+              staff, pupil)
+        require(not query(db_id, """SELECT 1 FROM users u WHERE u.id IN (?,?) AND
+            (role='admin' OR EXISTS (SELECT 1 FROM sessions WHERE user_id=u.id AND revoked_at IS NULL)
+             OR EXISTS (SELECT 1 FROM login_invites WHERE user_id=u.id AND used_at IS NULL))""", staff, pupil),
+                'Acessos temporários pendentes')
+        print('Sessões, convites e privilégio da equipe de QA encerrados. Histórico preservado')
+
+
 def main():
     mode = sys.argv[1]
     revision = os.environ['QA_REVISION']
     db_id, applied = check_resources(revision)
     if mode == 'preflight':
         configure(db_id, revision)
-    elif mode in ('verify', 'verify-upgrade'):
+    elif mode in ('verify', 'verify-upgrade', 'verify-communications'):
         require(applied == MIGRATIONS, 'Migrações incompletas')
         require(not query(db_id, 'PRAGMA foreign_key_check'), 'Falha de integridade referencial')
         check_version(revision)
@@ -257,6 +327,9 @@ def main():
             smoke(db_id)
         else:
             verify_upgrade(db_id)
+            if mode == 'verify-communications':
+                verify_communications(db_id)
+                require(not query(db_id, 'PRAGMA foreign_key_check'), 'Integridade após teste não confirmada')
     else:
         raise RuntimeError('Modo inválido')
 

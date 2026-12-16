@@ -32,6 +32,7 @@ function clearCheckout() {
   for (const id of ['qaPixStatus', 'qaResult', 'amount', 'chargeTitle']) $(id).textContent = '';
 }
 function lock() {
+  globalThis.nexoMail?.clear();
   globalThis.nexoSupport?.clear();
   $('supportLogin').hidden = false;
   session++;
@@ -158,6 +159,7 @@ async function displayOrder(title, path, body, source) {
     if (data.status === 'confirmed') {
       $('qaResult').textContent = 'Pagamento de teste confirmado.';
       await enrollments(epoch);
+      if (epoch === session) void globalThis.nexoMail?.update();
     } else if (data.status === 'pending' && data.expiresMs > Date.now()) {
       $('qr').src = data.qrImage;
       $('copyPaste').value = data.copyPaste;
@@ -204,6 +206,7 @@ async function refresh() {
   $('studentLogin').hidden = true;
   $('studentLogout').hidden = false;
   $('sessionStatus').textContent = 'Sessão ativa';
+  globalThis.nexoMail?.start(me, lock);
   globalThis.nexoSupport?.start(me, lock);
   $('supportLogin').hidden = !!globalThis.nexoSupport;
   void certificates(epoch);

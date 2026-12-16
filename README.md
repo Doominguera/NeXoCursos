@@ -27,3 +27,5 @@ A [progressão acadêmica](docs/academico.md) usa planos revisados, evidências 
 O [guia de certificação experimental](docs/certificacao.md) descreve o PDF de demonstração, o manifesto e a verificação. A [homologação integrada](infrastructure/cloudflare/README.md) usa recursos exclusivos. Para testar as proteções do preview em memória, execute `python -B infrastructure/cloudflare/test_staging.py -v` com Python 3.12 ou superior.
 
 O [atendimento interno](docs/atendimento.md) permite acompanhar chamados na área do aluno e responder na gestão. O painel de relacionamento reúne indicadores por aluno. Os dois recursos usam apenas dados fictícios em homologação.
+
+A [central de comunicação](docs/comunicacao.md) integra os avisos de matrícula e atendimento, a caixa do aluno, as preferências e a gestão de acompanhamentos em 2, 5 e 7 dias. O e-mail é simulado dentro do LMS. Não há envio externo nem Cron remoto configurado.

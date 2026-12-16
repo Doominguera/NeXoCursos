@@ -10,7 +10,7 @@ import { simulatedPix } from '../support/pix-provider.mjs';
 const assets = {
   fetch(req) {
     const pathname = new URL(req.url).pathname;
-    if (!/^\/atendimento\.(js|css)$/.test(pathname) && !/^\/(gestao|student|certificado)(\.js|\.html)?$/.test(pathname)) return new Response(null, { status: 404 });
+    if (!/^\/(atendimento|comunicacao)\.(js|css)$/.test(pathname) && !/^\/(gestao|student|certificado)(\.js|\.html)?$/.test(pathname)) return new Response(null, { status: 404 });
     const file = pathname.includes('.') ? pathname : pathname + '.html';
     const bytes = readFileSync(new URL('../../apps/public' + file, import.meta.url));
     return new Response(bytes, { headers: {
