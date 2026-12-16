@@ -25,3 +25,5 @@ Veja [Pix e homologação](docs/pix-qa.md) para contratos, restrições, evidên
 A [progressão acadêmica](docs/academico.md) usa planos revisados, evidências de atividades, avaliações e recuperações por matrícula. As atividades e avaliações de testes são exclusivamente fictícias.
 
 O [guia de certificação experimental](docs/certificacao.md) descreve o PDF de demonstração, o manifesto e a verificação. A [homologação integrada](infrastructure/cloudflare/README.md) usa recursos exclusivos. Para testar as proteções do preview em memória, execute `python -B infrastructure/cloudflare/test_staging.py -v` com Python 3.12 ou superior.
+
+O [atendimento interno](docs/atendimento.md) permite acompanhar chamados na área do aluno e responder na gestão. O painel de relacionamento reúne indicadores por aluno. Os dois recursos usam apenas dados fictícios em homologação.

@@ -140,12 +140,12 @@ def check_version(revision):
     for attempt in range(12):
         health = api('health')
         if health.get('revision') == revision and health.get('status') == 'ok':
-            for asset in ['gestao.js', 'student.js', 'certificado.js']:
+            for asset in ['gestao.js', 'student.js', 'certificado.js', 'atendimento.js', 'atendimento.css']:
                 status, _, data = http(SITE + '/' + asset + '?qa=' + revision, {'Cache-Control': 'no-cache'})
                 if status != 200 or data != (Path('apps/public') / asset).read_bytes():
                     break
             else:
-                print('Preview HTTPS e JS conferidos com o commit', revision)
+                print('Preview HTTPS, CSS e JS conferidos com o commit', revision)
                 break
         if attempt < 11:
             time.sleep(5)
@@ -228,6 +228,10 @@ def verify_upgrade(db_id):
     """)
     require(marker == [{'ok': 1}], 'Histórico da homologação anterior não confirmado')
     print('D1 preservou aluno e curso de QA. Acesso temporário continua encerrado')
+    query(db_id, 'SELECT 1 FROM support_threads LIMIT 1')
+    api('support', 401)
+    api('admin/contacts', 401)
+    print('Atendimento e contatos sem sessão HTTP 401. Visão de chamados disponível no D1')
     api('certificates', 401)
     unknown = 'certificates/' + str(uuid.uuid4())
     api(unknown + '/pdf', 401)

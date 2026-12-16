@@ -32,6 +32,8 @@ function clearCheckout() {
   for (const id of ['qaPixStatus', 'qaResult', 'amount', 'chargeTitle']) $(id).textContent = '';
 }
 function lock() {
+  globalThis.nexoSupport?.clear();
+  $('supportLogin').hidden = false;
   session++;
   clearCheckout();
   $('myCertificates').replaceChildren();
@@ -202,6 +204,8 @@ async function refresh() {
   $('studentLogin').hidden = true;
   $('studentLogout').hidden = false;
   $('sessionStatus').textContent = 'Sessão ativa';
+  globalThis.nexoSupport?.start(me, lock);
+  $('supportLogin').hidden = !!globalThis.nexoSupport;
   void certificates(epoch);
   clearCheckout();
   try {

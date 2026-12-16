@@ -10,11 +10,11 @@ import { simulatedPix } from '../support/pix-provider.mjs';
 const assets = {
   fetch(req) {
     const pathname = new URL(req.url).pathname;
-    if (!/^\/(gestao|student|certificado)(\.js|\.html)?$/.test(pathname)) return new Response(null, { status: 404 });
+    if (!/^\/atendimento\.(js|css)$/.test(pathname) && !/^\/(gestao|student|certificado)(\.js|\.html)?$/.test(pathname)) return new Response(null, { status: 404 });
     const file = pathname.includes('.') ? pathname : pathname + '.html';
     const bytes = readFileSync(new URL('../../apps/public' + file, import.meta.url));
     return new Response(bytes, { headers: {
-      'Content-Type': (file.endsWith('.js') ? 'text/javascript' : 'text/html') + '; charset=utf-8',
+      'Content-Type': (file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html') + '; charset=utf-8',
       'Cache-Control': 'no-store'
     } });
   }

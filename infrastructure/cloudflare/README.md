@@ -8,7 +8,7 @@ O projeto Pages `nexo-cursos-homologacao` usa a branch de preview `homologacao` 
 
 1. A [publicação](https://github.com/Doominguera/NeXoCursos/actions/runs/49736988361) aplicou 0004–0012 e atualizou os recursos de QA para `cee5e21`. A tentativa inicial de verificação HTTP terminou em 403 depois da publicação.
 2. A [verificação corrigida](https://github.com/Doominguera/NeXoCursos/actions/runs/49737202649) usou cliente identificado, com Origin somente nas escritas. Conferiu revisão, JS, catálogo, sessão, convite e revogação, permissões, matrícula vazia, filtros e CSV. A operação registrou apenas dados fictícios. Releu aluno e curso tanto via Pages quanto no D1 e encerrou sessões, convites e o privilégio administrativo temporário.
-3. O modo `verify-upgrade` realiza apenas leituras após a atualização. Exige histórico de migrações em ordem, integridade referencial, correspondência entre JS e SHA, persistência dos mesmos registros fictícios, acessos encerrados, restrição de downloads e ausência de chaves e emissões institucionais.
+3. O modo `verify-upgrade` realiza apenas leituras após a atualização. Exige histórico de migrações em ordem, integridade referencial, correspondência dos scripts e estilos com o SHA, persistência dos mesmos registros fictícios, acessos encerrados, autenticação no atendimento e nos contatos, restrição de downloads e ausência de chaves e emissões institucionais.
 
 ## Liberação controlada
 

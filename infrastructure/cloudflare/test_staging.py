@@ -68,7 +68,7 @@ class GuardTests(unittest.TestCase):
             db.execute("UPDATE login_invites SET used_at=unixepoch()")
             db.execute("PRAGMA query_only=ON")
             staging.verify_upgrade('local')
-            self.assertEqual([c.args[1] for c in api.call_args_list], [401, 401, 404])
+            self.assertEqual([c.args[1] for c in api.call_args_list], [401, 401, 401, 401, 404])
 
 
 if __name__ == '__main__':
