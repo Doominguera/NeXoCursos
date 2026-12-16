@@ -16,7 +16,8 @@ export default {
       const { pathname } = new URL(req.url);
       if (req.method === 'GET' && pathname === '/api/v1/health') {
         await env.DB.prepare('SELECT 1').first();
-        return json({ status: 'ok', environment: 'homologacao' });
+        return json({ status: 'ok', environment: 'homologacao',
+          ...(/^[a-f0-9]{40}$/.test(env.QA_REVISION ?? '') ? { revision: env.QA_REVISION } : {}) });
       }
       if (req.method === 'GET' && pathname === '/api/v1/courses') {
         const rows = await env.DB.prepare(`SELECT c.id,c.title,v.version FROM courses c

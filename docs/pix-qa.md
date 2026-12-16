@@ -1,5 +1,11 @@
 # Pix dinâmico e homologação
 
+## Regra permanente de exclusividade
+
+Cada pedido tem seu próprio txid. Antes da apresentação do QR, o serviço registra dois resumos SHA-256 em `pix_codes`, um do Copia e Cola e um da representação da imagem recebida. Os índices únicos impedem reutilização entre pedidos mesmo após cancelamento ou expiração. O mesmo pedido deve conservar os dois valores. Alterações ou colisões bloqueiam a exibição e exigem conferência. O servidor nunca usa valores declarados no navegador para conceder a matrícula.
+
+A verificação protege a representação original e o código textual. A interpretação do QR pelo aplicativo bancário ainda depende de homologação externa. Não há autorização de uso real. Em testes o QR contém texto fictício.
+
 ## Escopo de 16/12/2026
 
 O ciclo parte de `173cd6420654823a33dd08d608b14c31cae58d6f`. A migração 0010 acrescenta ofertas habilitadas explicitamente, desconto em centavos com data-limite em segundos Unix, reservas imutáveis e índice que limita a um pedido pendente por aluno, versão e provedor. Não cria ofertas nem altera o histórico. O simulador utiliza um banco temporário por cenário e QR que codifica texto de teste sem valor financeiro. O botão de consulta pede ao servidor que consulte o provedor. Não há botão de aprovação de pagamento.

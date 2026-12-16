@@ -1,31 +1,6 @@
-import { test as base, expect } from 'playwright/test';
+import { test, expect, button, enter } from './fixture.mjs';
 import { readFile } from 'node:fs/promises';
-import { start } from './server.mjs';
 import { curriculum } from '../support/curriculum.mjs';
-
-const test = base.extend({
-  app: async ({ page }, use, info) => {
-    const app = await start();
-    try {
-      await use(app);
-      if (info.status !== info.expectedStatus && !page.isClosed()) {
-        const path = info.outputPath('attachments', 'interface.png');
-        await page.screenshot({
-          path,
-          fullPage: true, mask: [page.locator('input, #qr, #paymentCode')], timeout: 3000
-        });
-        await info.attach('Falha de interface', { path, contentType: 'image/png' });
-      }
-    } finally { await app.close(); }
-  }
-});
-
-async function enter(page, app, path, code) {
-  await page.goto(app.origin + '/' + path);
-  await page.getByLabel('Convite descartável').fill(code);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-}
-const button = (page, name) => page.getByRole('button', { name, exact: true });
 
 test('Admin entra, cadastra curso e aluno, sai e perde acesso', async ({ page, app }) => {
   await enter(page, app, 'gestao', app.admin.code);

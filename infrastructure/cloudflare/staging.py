@@ -1,0 +1,233 @@
+"""Atualização exclusiva dos recursos de homologação já existentes da NeXo Cursos."""
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import secrets
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+from pathlib import Path
+
+PROJECT = 'nexo-cursos-homologacao'
+WORKER = PROJECT + '-api'
+DATABASE = PROJECT + '-db'
+SITE = 'https://homologacao.' + PROJECT + '.pages.dev'
+CONFIG = Path('wrangler.homologacao.json')
+MIGRATIONS = sorted(p.name for p in Path('database/migrations').glob('*.sql'))
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def http(url, headers, body=None, method=None):
+    if body is not None:
+        headers['Content-Type'] = 'application/json'
+    req = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(),
+                                 headers=headers, method=method)
+    try:
+        response = urllib.request.build_opener(NoRedirect).open(req, timeout=20)
+    except urllib.error.HTTPError as exc:
+        response = exc
+    with response:
+        return response.code, response.headers, response.read()
+
+
+def cloud(path, data=None):
+    base = 'https://api.cloudflare.com/client/v4/accounts/' + os.environ['CLOUDFLARE_ACCOUNT_ID']
+    status, _, raw = http(base + path, {'Authorization': 'Bearer ' + os.environ['CLOUDFLARE_API_TOKEN']}, data)
+    require(status == 200, 'API Cloudflare HTTP ' + str(status) + ' em ' + path.split('/')[1])
+    result = json.loads(raw)
+    require(result.get('success') is True, 'Operação Cloudflare recusada')
+    return result['result']
+
+
+def query(database, sql, *params):
+    result = cloud('/d1/database/' + database + '/query', {'sql': sql, 'params': list(params)})
+    require(len(result) == 1 and result[0]['success'], 'Consulta D1 não confirmada')
+    return result[0]['results']
+
+
+def free_plan(subscriptions, now):
+    if not isinstance(subscriptions, list):
+        return False
+    plans = [str((x.get('rate_plan') or {}).get('id', '')).lower() for x in subscriptions]
+    worker_plans = [p for p in plans if 'workers' in p]
+    if worker_plans:
+        return all(p in ('workers_free', 'workers-free') for p in worker_plans)
+    # Confirmação datada do titular no run 49723118405. Não estender a vigência.
+    return not subscriptions and now.date() == dt.date(2026, 12, 16)
+
+
+def check_resources(revision):
+    require(os.environ.get('GITHUB_REPOSITORY') == 'Doominguera/NeXoCursos' and
+            os.environ.get('GITHUB_REF') == 'refs/heads/dev/qa-invites-revocation' and
+            re.fullmatch('[0-9a-f]{40}', revision), 'Origem da atualização inválida')
+    subscriptions = cloud('/subscriptions')
+    require(free_plan(subscriptions, dt.datetime.now(dt.timezone.utc)), 'Plano gratuito não comprovado')
+    print('Workers Free confirmado pela API' if subscriptions else
+          'Declaração do titular de 16/12/2026 vigente, conta com recursos dedicados validados a seguir')
+    databases = [db for db in cloud('/d1/database?per_page=100') if db.get('name') == DATABASE]
+    require(len(databases) == 1, 'Banco dedicado ausente ou ambíguo')
+    db_id = str(uuid.UUID(databases[0]['uuid']))
+    path = '/workers/scripts/' + WORKER
+    bindings = cloud(path + '/settings')['bindings']
+    require(any(b.get('type') == 'd1' and b.get('name') == 'DB' and b.get('id') == db_id for b in bindings),
+            'Binding D1 não corresponde ao banco exclusivo')
+    require(all(b.get('name') in ('DB', 'QA_REVISION', 'NEXO_ENV', 'PIX_MODE') for b in bindings),
+            'Configuração adicional do Worker requer preservação')
+    sub = cloud(path + '/subdomain')
+    require(sub.get('enabled') is False and sub.get('previews_enabled') is False, 'Worker público')
+    pages = cloud('/pages/projects/' + PROJECT)
+    require(pages['production_branch'] == 'production-reserved', 'Branch de produção divergente')
+    configs = pages['deployment_configs']
+    require(configs['preview']['services']['NEXO_API']['service'] == WORKER, 'Binding de preview divergente')
+    production = json.dumps(configs.get('production', {}))
+    require(WORKER not in production and db_id not in production, 'Produção compartilha recurso')
+    require(not pages.get('canonical_deployment') or
+            pages['canonical_deployment'].get('environment') == 'production', 'Ambiente inesperado')
+    applied = [row['name'] for row in query(db_id, 'SELECT name FROM d1_migrations ORDER BY id')]
+    require(applied and applied == MIGRATIONS[:len(applied)], 'Histórico D1 incompatível')
+    print('Pages de preview, Worker privado e D1 dedicado conferidos. Migrações registradas:', len(applied))
+    return db_id, applied
+
+
+def configure(db_id, revision):
+    config = {
+        'name': WORKER, 'main': 'services/api/worker.mjs', 'compatibility_date': '2026-12-01',
+        'workers_dev': False, 'preview_urls': False,
+        'vars': {'QA_REVISION': revision, 'NEXO_ENV': 'homologacao', 'PIX_MODE': 'disabled'},
+        'd1_databases': [{'binding': 'DB', 'database_name': DATABASE, 'database_id': db_id,
+                          'migrations_dir': 'database/migrations'}]
+    }
+    CONFIG.write_text(json.dumps(config), encoding='utf8')
+
+
+def api(path, status=200, body=None, cookie=None, method=None):
+    headers = {'Origin': SITE, 'Cache-Control': 'no-cache'}
+    if cookie:
+        headers['Cookie'] = cookie
+    code, response, raw = http(SITE + '/api/v1/' + path, headers, body, method)
+    require(code == status, 'HTTP ' + str(code) + ' inesperado em ' + path.split('?')[0])
+    if path.startswith('admin/finance.csv'):
+        require(raw.startswith(b'\xef\xbb\xbfIndicador;Valor') and b'@' not in raw, 'CSV inválido')
+        return None
+    require('application/json' in response.get('content-type', ''), 'Contrato de resposta inválido')
+    if path == 'login' and status == 200:
+        value = response.get('set-cookie', '')
+        require(all(k in value for k in ['__Host-nexo=', 'HttpOnly', 'Secure', 'SameSite=Strict']), 'Cookie inválido')
+        return value.split(';')[0]
+    return json.loads(raw)
+
+
+def check_version(revision):
+    for attempt in range(12):
+        health = api('health')
+        if health.get('revision') == revision and health.get('status') == 'ok':
+            for asset in ['gestao.js', 'student.js']:
+                status, _, data = http(SITE + '/' + asset + '?qa=' + revision, {'Cache-Control': 'no-cache'})
+                if status != 200 or data != (Path('apps/public') / asset).read_bytes():
+                    break
+            else:
+                print('Preview HTTPS e JS conferidos com o commit', revision)
+                break
+        if attempt < 11:
+            time.sleep(5)
+    else:
+        raise RuntimeError('Preview ainda não corresponde à revisão esperada')
+    require(isinstance(api('courses').get('items'), list), 'Catálogo indisponível')
+    api('admin/students', 401)
+    print('health HTTP 200, courses HTTP 200, admin/students sem sessão HTTP 401')
+
+
+def smoke(db_id):
+    # Dados fictícios persistem como histórico. O acesso de QA é efêmero e não usa segredo institucional.
+    admin_id = str(uuid.uuid4())
+    qa_email = 'qa-' + admin_id + '@example.invalid'
+    admin_code = secrets.token_hex(32)
+    student_id = None
+    try:
+        query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin')", admin_id, qa_email)
+        query(db_id, 'INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,?,unixepoch()+120)',
+              hashlib.sha256(admin_code.encode()).hexdigest(), admin_id)
+        admin = api('login', body={'code': admin_code})
+        require(api('me', cookie=admin)['role'] == 'admin', 'Perfil de QA inesperado')
+        api('login', 401, {'code': admin_code})
+        print('Admin efêmero autenticado. Reuso do código bloqueado')
+        course = api('admin/courses', 201, {'title': 'QA de homologação ' + admin_id[:8]}, admin)
+        require(course.get('status') == 'draft', 'O curso deveria ser rascunho')
+        student_email = 'aluno-' + admin_id + '@example.invalid'
+        student = api('admin/students', 201, {'email': student_email}, admin)
+        candidate = str(uuid.UUID(student['id']))
+        require(query(db_id, 'SELECT role FROM users WHERE id=? AND email=?', candidate, student_email) ==
+                [{'role': 'student'}], 'Persistência de aluno não confirmada')
+        student_id = candidate
+        require(any(r['id'] == course['id'] for r in api('admin/courses', cookie=admin)['items']), 'Curso ausente')
+        require(any(r['id'] == student_id for r in api('admin/students', cookie=admin)['items']), 'Aluno ausente')
+        require(query(db_id, 'SELECT status FROM course_versions WHERE course_id=?', course['id']) ==
+                [{'status': 'draft'}], 'Persistência de rascunho não confirmada')
+        print('API → D1 → nova leitura por Pages: rascunho e aluno persistiram')
+        target = {'userId': student_id}
+        revoked = api('admin/invites', 201, target, admin)['code']
+        require(api('admin/invites', 200, target, admin, 'DELETE')['revoked'] == 1, 'Revogação não confirmada')
+        api('login', 401, {'code': revoked})
+        fresh = api('admin/invites', 201, target, admin)['code']
+        pupil = api('login', body={'code': fresh})
+        require(api('me', cookie=pupil)['id'] == student_id, 'Aluno divergente')
+        require(api('enrollments', cookie=pupil)['items'] == [], 'Matrícula sem pagamento')
+        api('admin/finance', 403, cookie=pupil)
+        api('qa/checkout', 404, cookie=pupil)
+        api('pix/orders', 404, {}, pupil)
+        print('Revogação, login do aluno, matrícula vazia e RBAC confirmados. Emissão externa desligada')
+        filters = '?status=confirmed&provider=pix_test'
+        require('totals' in api('admin/finance' + filters, cookie=admin), 'Indicador indisponível')
+        api('admin/finance.csv' + filters, cookie=admin)
+        for cookie in (pupil, admin):
+            api('logout', body={}, cookie=cookie)
+            api('me', 401, cookie=cookie)
+        print('Resumo filtrado, CSV, saída e revogação de duas sessões confirmados')
+    finally:
+        for uid in [admin_id, student_id]:
+            if not uid:
+                continue
+            query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', uid)
+            query(db_id, 'UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', uid)
+        query(db_id, "UPDATE users SET role='student' WHERE id=? AND email=? AND role='admin'", admin_id, qa_email)
+        require(not query(db_id, "SELECT id FROM users WHERE id=? AND role='admin'", admin_id), 'Perfil de QA ativo')
+        require(not query(db_id, 'SELECT 1 FROM sessions WHERE user_id IN (?,?) AND revoked_at IS NULL',
+                          admin_id, student_id or admin_id), 'Sessões ainda ativas')
+        print('Sessões e convites de QA encerrados. Administrador temporário desativado. Histórico preservado')
+
+
+def main():
+    mode = sys.argv[1]
+    revision = os.environ['QA_REVISION']
+    db_id, applied = check_resources(revision)
+    if mode == 'preflight':
+        configure(db_id, revision)
+    elif mode == 'verify':
+        require(applied == MIGRATIONS, 'Migrações incompletas')
+        require(not query(db_id, 'PRAGMA foreign_key_check'), 'Falha de integridade referencial')
+        check_version(revision)
+        smoke(db_id)
+    else:
+        raise RuntimeError('Modo inválido')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except RuntimeError as problem:
+        raise SystemExit(str(problem)) from None
+    except Exception as problem:
+        raise SystemExit('Interrupção de homologação: ' + type(problem).__name__) from None

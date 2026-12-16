@@ -34,7 +34,7 @@ CI #116 (49728901523): 66/66 aprovados, zero falhas, 576,275472 ms. Desconsidera
 
 ## 16/12/2026 — retomada do PR #3
 
-Ponto de partida em `173cd64`, filho direto de `19986b3`. A CI [#116](https://github.com/Doominguera/NeXoCursos/actions/runs/49728901523) e a reprodução local passaram em 66/66. Preservadas as migrações 0001–0009 e a liquidação existente. A 0010 cria ofertas e reservas Pix. A apresentação de chave mascarada foi substituída por checkout de pedido. O financeiro fica desligado sem configuração. Ver [decisões, contrato e testes](docs/pix-qa.md).
+Ponto de partida em `173cd64`, filho direto de `19986b3`. A CI [#116](https://github.com/Doominguera/NeXoCursos/actions/runs/49728901523) e a reprodução local passaram em 66/66. Preservadas as migrações 0001–0009 e a liquidação existente. A 0010 cria ofertas e reservas Pix. Cada pedido utiliza um checkout Pix individual. O financeiro fica desligado sem configuração. Ver [decisões, contrato e testes](docs/pix-qa.md).
 
 Na validação local deste ciclo, 79/79 testes Node e 3/3 cenários Playwright com Chrome passaram. Os três testes anteriores do checkout evoluíram junto com o contrato. A simulação não comprova o sandbox externo. O preview histórico foi validado no [run 49723741402](https://github.com/Doominguera/NeXoCursos/actions/runs/49723741402) em `606b4a06`. Não foi atualizado neste ciclo. Preservar o PR em rascunho, sem merge, produção ou despesas. Continuar com homologação isolada e motor acadêmico persistente.
 
@@ -50,6 +50,12 @@ O commit [4b011d7](https://github.com/Doominguera/NeXoCursos/commit/4b011d73ffc4
 
 No ciclo seguinte, a gestão ganhou registro de plano revisado e o reconhecimento auditado de atividades. Os minutos são obtidos do plano e o revisor é identificado pela sessão. A suíte de navegador usa a gestão para preparar a avaliação, além de verificar celular com 390 px e remoção de QR e código ao sair. O cenário de compra usa apenas o simulador. Os dados de estudo são fictícios e não há liberação institucional de cursos ou certificados.
 
-Manter as migrações 0001–0011, conferir a CI do SHA atual, validar transporte mTLS em sandbox isolado quando houver meios autorizados e manter produção desligada. A certificação ainda precisa de manifesto SHA-256, Ed25519, verificação, revogação, rotação, PDF e QR de verificação. CNPJ e assinatura institucional continuam pendentes. A aprovação em avaliação, isoladamente, não emite certificado.
+Manter as migrações 0001–0012, conferir a CI do SHA atual, validar transporte mTLS em sandbox isolado quando houver meios autorizados e manter produção desligada. A certificação ainda precisa de manifesto SHA-256, Ed25519, verificação, revogação, rotação, PDF e QR de verificação. CNPJ e assinatura institucional continuam pendentes. A aprovação em avaliação, isoladamente, não emite certificado.
 
 Verificação local em 16/12/2026 com Node.js 24.18.1, SQLite em memória, Playwright 1.62.1 e Chrome 159. Resultado de 87/87 testes Node em 720,5843 ms e 5/5 Playwright em 8,1 s. Validação de sintaxe em 48 arquivos, quatro interfaces e integridade de 11 migrações. Foram corrigidos seletores de navegador e a verificação da sessão autenticada durante a preparação dos cenários. Emissão de e-mail, cobrança financeira real, devolução externa, merge e deploy continuam desativados.
+
+## Continuidade a partir da CI #125
+
+Base [caee3e5](https://github.com/Doominguera/NeXoCursos/commit/caee3e5ca8af31ba66e21bd85fe4eeef461a8b90), [CI #125](https://github.com/Doominguera/NeXoCursos/actions/runs/49735290895) com 87/87 Node e 5/5 Chromium. A migração 0012 acrescenta vínculos permanentes e exclusivos dos códigos Pix a cada pedido. Não armazenar o conteúdo do código em claro nem aceitar reutilização de código de outro pedido. A confirmação e a matrícula continuam condicionadas à consulta independente por txid e identificador do recebimento.
+
+A nova bateria local passou com 89 testes Node.js e 15 cenários Playwright, preservando os anteriores. Os dez novos cenários cobrem sessão administrativa, rascunho persistente, conta duplicada, reemissão e revogação de convites, duas abas do aluno, duas cobranças exclusivas, notificação prematura, matrícula sem navegador e CSV com estorno parcial. O serviço de QA da Cloudflare é exclusivo de homologação, com emissão de Pix desativada fora dos testes isolados.

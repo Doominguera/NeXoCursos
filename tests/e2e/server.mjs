@@ -68,7 +68,17 @@ export async function start() {
   await once(server, 'listening');
   origin = 'http://127.0.0.1:' + server.address().port;
   return {
-    origin, admin, student, sql,
+    origin, admin, student, sql, offer, identity,
+    // Recursos internos do processo de testes. Nenhum endpoint de simulação adicional.
+    async signal(ref, change = {}, signed = true) {
+      const charge = pix.charges.get(ref);
+      if (!charge) throw Error('Pedido de teste inexistente');
+      if (change.status === 'confirmed') pix.paid(ref);
+      Object.assign(charge, change);
+      const event = pix.notification(ref, { status: 'confirmed', valor: '19.90' });
+      if (!signed) delete event.headers['x-test-signature'];
+      return fetch(origin + '/api/v1/pix/webhook/pix', event);
+    },
     async confirm() {
       if (pix.charges.size !== 1) throw Error('Esperada uma cobrança de teste');
       const [ref] = pix.charges.keys();

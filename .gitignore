@@ -9,3 +9,5 @@ test-results/
 *.p12
 *.sqlite*
 .wrangler/
+wrangler.homologacao.json
+__pycache__/

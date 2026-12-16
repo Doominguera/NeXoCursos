@@ -197,3 +197,37 @@ test('Estornos externos verificados preservam histórico e saldo sem duplicaçã
   assert.equal((await notify(ref)).status, 503);
   assert.equal(count('financial_refunds'), 2);
 });
+
+test('QR ou Copia e Cola de pedido anterior, inclusive cancelado, nunca é exibido no próximo', async t => {
+  const { current, pix, notify, issue, request, sql, count } = await setup(t);
+  const { ref, charge } = await current();
+  charge.status = 'cancelled';
+  await notify(ref);
+  const create = pix.provider.create;
+  const second = { ...request, requestId: crypto.randomUUID() };
+  for (const key of ['copyPaste', 'qrImage']) {
+    pix.provider.create = async order => ({ ...await create(order), [key]: charge[key] });
+    const result = await issue(second);
+    assert.equal(result.status, 503);
+    assert.doesNotMatch(await result.text(), /data:image|NEXO-TESTE/);
+    assert.equal(count('pix_codes'), 1);
+  }
+  pix.provider.create = create;
+  assert.equal((await issue(second)).status, 200);
+  assert.equal(count('pix_codes'), 2);
+  assert.throws(() => sql.exec("UPDATE pix_codes SET payload_hash=lower(hex(randomblob(32)))"));
+  assert.throws(() => sql.exec('DELETE FROM pix_codes'));
+});
+
+test('Consulta do mesmo pedido recusa alterações do código e nunca grava o QR em claro', async t => {
+  const { current, sql, call, count } = await setup(t);
+  const { sync, charge } = await current();
+  const row = sql.prepare('SELECT * FROM pix_codes').get();
+  assert.match(row.payload_hash, /^[a-f0-9]{64}$/);
+  assert.match(row.image_hash, /^[a-f0-9]{64}$/);
+  assert.doesNotMatch(JSON.stringify(row), /data:image|NEXO-TESTE/);
+  charge.copyPaste += '-alterado';
+  assert.equal((await call(sync, {})).status, 503);
+  assert.equal(count('financial_receipts'), 0);
+  assert.equal(count('enrollments'), 0);
+});

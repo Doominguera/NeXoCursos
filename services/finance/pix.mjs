@@ -96,6 +96,16 @@ function validate(order, charge) {
   }
 }
 
+// Vincular antes de exibir. A unicidade no SQLite/D1 também cobre duas emissões concorrentes.
+async function bindCode(db, orderId, charge) {
+  const [payload, image] = await Promise.all([hash(charge.copyPaste), hash(charge.qrImage)]);
+  await db.prepare(`INSERT INTO pix_codes(order_id,payload_hash,image_hash)
+    VALUES (?,?,?) ON CONFLICT(order_id) DO NOTHING`).bind(orderId, payload, image).run();
+  const bound = await db.prepare(`SELECT 1 FROM pix_codes WHERE order_id=?
+    AND payload_hash=? AND image_hash=?`).bind(orderId, payload, image).first();
+  check(bound);
+}
+
 async function recordRefunds(db, order, charge) {
   const previous = await db.prepare(`SELECT provider_event_id, amount_cents FROM financial_refunds
     WHERE order_id=?`).bind(order.id).all();
@@ -138,6 +148,9 @@ export async function reconcile(db, provider, order, { issue = false } = {}) {
     ? await provider.create({ reference: order.reference, amountCents: order.amountCents })
     : await provider.lookup(order.reference);
   validate(order, charge);
+  if (charge.status === 'pending' && charge.expiresMs > Date.now()) {
+    await bindCode(db, order.id, charge);
+  }
   if (order.issuedMs === null) {
     await db.prepare(`UPDATE pix_checkouts SET issued_ms=?,expires_ms=?
       WHERE order_id=? AND issued_ms IS NULL`).bind(charge.issuedMs, charge.expiresMs, order.id).run();

@@ -62,6 +62,11 @@ export async function manage(req,db,user){
  if(course){statements.push(db.prepare('INSERT INTO courses(id,title) VALUES (?,?)').bind(id,normalized),db.prepare("INSERT INTO course_versions(id,course_id,version,status) VALUES (?,?,1,'draft')").bind(crypto.randomUUID(),id));}
  else{statements.push(db.prepare("INSERT INTO users(id,email,role) VALUES (?,?,'student')").bind(id,normalized));}
  statements.push(db.prepare('INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,?,?)').bind(crypto.randomUUID(),user.id,course?'course.create':'student.create',id));
- await db.batch(statements);
+ try { await db.batch(statements); }
+ catch (error) {
+   if (!course && /UNIQUE constraint failed: users\.email/i.test(error.message))
+     return respond({error:'Este e-mail já está cadastrado.'},409);
+   throw error;
+ }
  return respond({id,...(course?{title:normalized,status:'draft'}:{email:normalized,role:'student'})},201);
 }

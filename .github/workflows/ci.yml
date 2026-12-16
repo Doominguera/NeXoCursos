@@ -20,6 +20,8 @@ jobs:
       - name: Sintaxe, interfaces e todas as migrações
         run: npm run check
       - run: node --test tests/*.test.mjs
+      - name: Proteções do preview sem credenciais
+        run: python3 -B infrastructure/cloudflare/test_staging.py -v
       - name: Validar migration SQLite
         run: |
           python3 - <<'PY'
