@@ -367,6 +367,7 @@ def owner_access(db_id):
     owner_id = owner[0]['id'] if owner else str(uuid.uuid4())
     if not owner:
         query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin')", owner_id, OWNER_EMAIL)
+    require(not query(db_id, 'SELECT 1 FROM login_invites WHERE code_hash=?', digest), 'Resumo já usado. Gere um novo código')
     query(db_id, 'UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', owner_id)
     query(db_id, 'INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,?,unixepoch()+3600)', digest, owner_id)
     query(db_id, "INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'owner.invite',?)",
@@ -418,22 +419,26 @@ def seed_demo(db_id):
         for email, stage in PERSONAS:
             found = query(db_id, 'SELECT id FROM users WHERE email=?', email)
             student = found[0]['id'] if found else api('admin/students', 201, {'email': email}, admin)['id']
-            if query(db_id, 'SELECT 1 FROM enrollments WHERE user_id=? AND version_id=?', student, version):
-                continue
             pupil = api('login', body={'code': api('admin/invites', 201, {'userId': student}, admin)['code']})
-            quote = api('pix/quote', body={'versionId': version}, cookie=pupil)
-            order = api('pix/orders', body={'versionId': version, 'requestId': str(uuid.uuid4()), 'quote': quote['quote']}, cookie=pupil)
-            require(api('pix/orders/' + order['orderId'] + '/simulate', body={}, cookie=pupil)['status'] == 'confirmed',
-                    'Compra simulada não confirmada')
+            enrolled = query(db_id, 'SELECT id FROM enrollments WHERE user_id=? AND version_id=?', student, version)
+            if not enrolled:
+                quote = api('pix/quote', body={'versionId': version}, cookie=pupil)
+                order = api('pix/orders', body={'versionId': version, 'requestId': str(uuid.uuid4()), 'quote': quote['quote']}, cookie=pupil)
+                require(api('pix/orders/' + order['orderId'] + '/simulate', body={}, cookie=pupil)['status'] == 'confirmed',
+                        'Compra simulada não confirmada')
             enrollment = next(e['id'] for e in api('enrollments', cookie=pupil)['items'] if e['version_id'] == version)
-            modules = ['m1'] if stage == 1 else ['m1', 'm2', 'm3', 'm4'] if stage == 2 else []
-            for module in modules:
-                api('admin/learning/credits', 201, {'enrollmentId': enrollment, 'cycle': 1, 'activityId': module,
-                                                     'evidenceId': 'demo-' + module}, admin)
+            # Retoma de onde parou: só valida o que ainda falta e só responde à avaliação ainda aberta.
+            done = {r['activity_id'] for r in query(db_id, """SELECT k.activity_id FROM academic_credits k
+                JOIN academic_cycles c ON c.id=k.cycle_id WHERE c.enrollment_id=?""", enrollment)}
+            for module in (['m1'] if stage == 1 else ['m1', 'm2', 'm3', 'm4'] if stage == 2 else []):
+                if module not in done:
+                    api('admin/learning/credits', 201, {'enrollmentId': enrollment, 'cycle': 1, 'activityId': module,
+                                                         'evidenceId': 'demo-' + enrollment[:8] + '-' + module}, admin)
             if stage == 2:
-                exam = api('learning/' + enrollment, cookie=pupil)['exam']
-                api('learning/' + enrollment, 201, {'cycleId': exam['cycleId'], 'ordinal': 1,
-                                                    'answers': [i % 2 for i in range(10)]}, pupil)
+                exam = api('learning/' + enrollment, cookie=pupil).get('exam')
+                if exam:
+                    api('learning/' + enrollment, 201, {'cycleId': exam['cycleId'], 'ordinal': exam['ordinal'],
+                                                        'answers': [i % 2 for i in range(10)]}, pupil)
             api('logout', 200, {}, pupil)
         print('Personas fictícias prontas: matriculada, em andamento e com curso concluído')
     finally:
