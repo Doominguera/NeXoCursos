@@ -25,3 +25,6 @@ CI #82 (49727403334): 46/46 aprovados. Migration 0009 cria visão somente leitur
 
 ## Indicadores financeiros administrativos
 CI #87 (49727821465): 47/47 aprovados. API GET /api/v1/admin/finance restrita a admin, sem cache, agrega visão de conciliação. Gestão exibe pedidos, recebimentos, estornos e saldo em BRL, limpa indicadores no logout e trata indisponibilidade sem bloquear outras funções. Três testes adicionais publicados; 50 esperados. Interface ainda não homologada em navegador; sem Pix externo, cobrança ou deploy.
+
+## Exportação financeira CSV
+CI #94 (49728039638): 50/50 aprovados. Exportação agregada GET /api/v1/admin/finance.csv, somente admin, sem cache, UTF-8 BOM, ponto e vírgula e vírgula decimal, sem campos livres de usuários. Link na gestão. Três testes adicionais publicados, 53 esperados. Download em navegador e abertura no Excel ainda não homologados. Sem Pix externo ou deploy.
