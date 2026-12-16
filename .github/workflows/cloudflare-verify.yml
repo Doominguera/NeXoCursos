@@ -1,0 +1,29 @@
+name: Validar Cloudflare
+on:
+  push:
+    branches: [dev/fundacao-01]
+    paths: ['.github/workflows/cloudflare-verify.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verificar token sem expor credenciais
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -eu
+          if [ -z "$CF_TOKEN" ]; then
+            echo "Secret CLOUDFLARE_API_TOKEN ausente ou indisponível"
+            exit 1
+          fi
+          python3 - <<'PY'
+          import os, urllib.request, json
+          req=urllib.request.Request("https://api.cloudflare.com/client/v4/user/tokens/verify",headers={"Authorization":"Bearer "+os.environ["CF_TOKEN"]})
+          with urllib.request.urlopen(req,timeout=20) as response:
+              data=json.load(response)
+          if not data.get("success") or data.get("result",{}).get("status")!="active":
+              raise SystemExit("Token não confirmado como ativo")
+          print("Token Cloudflare ativo e autenticado. Permissões de recursos ainda não verificadas.")
+          PY
