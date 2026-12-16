@@ -1,0 +1,2 @@
+# Segurança
+Não publicar em produção sem aprovação do commit exato. Não armazenar credenciais no Git. Autorização no servidor, sessões seguras, isolamento de homologação e dados fictícios são requisitos de liberação. Nenhuma integração financeira ou de mensagens reais habilitada. A migração inicial não implementa autenticação nem controle completo de acesso.
