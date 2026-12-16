@@ -19,3 +19,6 @@ CI #71 (49727073680): 44/44 aprovados. Migration 0007 exige pedido inicialmente 
 
 ## Registros de estorno
 CI #77 (49727209535): 45/45 aprovados. Migration 0008 cria registros imutáveis de estornos parciais ou integrais, limitados ao saldo confirmado, com evento único por pedido. Teste adicional publicado; 46 testes esperados. Não executa devoluções externas nem altera matrícula; política de acesso após estorno ainda requer definição. Sem cobrança, estorno real ou deploy.
+
+## Conciliação financeira interna
+CI #82 (49727403334): 46/46 aprovados. Migration 0009 cria visão somente leitura de pedidos, recebimentos comprovados, estornos e saldo líquido em centavos. Teste SQLite cobre pedidos pendentes, cancelados e confirmados com estorno parcial. 47 testes esperados, ainda não validados. A visão não consulta extrato externo nem representa conciliação bancária concluída. Sem cobrança ou deploy.
