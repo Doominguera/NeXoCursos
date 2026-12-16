@@ -16,3 +16,9 @@ Os workflows de publicação de preview usam os segredos da Cloudflare somente n
 Os endpoints de comunicação e o processamento de lembretes exigem ambiente de teste ou homologação. Não aceitar hora, endereço de envio ou perfil declarados pelo cliente. O servidor seleciona componentes de mensagem por identificador e titular da sessão. A caixa de mensagens e os campos de texto são mascarados na captura de falhas do navegador. Usar apenas dados fictícios.
 
 O aceite para simulação comercial é individual, começa desligado e não vale fora da homologação. Um bloqueio administrativo prevalece sobre o aceite. Cancelar o acompanhamento correspondente ao receber resposta, falha, retirada de consentimento, matrícula ou confirmação financeira. Preservar registros e revisões para auditoria. Não existe transporte externo habilitado.
+
+## Dados de relacionamento e indicadores
+
+As consultas de contatos, triagem e indicadores administrativos exigem sessão da equipe em ambiente de teste ou homologação. A demonstração pública usa apenas valores estáticos. Não incluir dados pessoais em CSV de indicadores, URLs, mensagens de erro, capturas de falha ou logs de homologação. Invalidar a visualização administrativa na perda da sessão.
+
+Não classificar uma cobrança como expirada somente pelo tempo do navegador. Exigir a conciliação e o evento de auditoria. O CRM não liquida pedidos. O registro de interesse vem de ação explícita do titular na conversa autorizada. O servidor revalida a elegibilidade ao gravar a simulação de recuperação. Respeitar bloqueios e retiradas de aceite. A leitura de métricas e o acesso a um link não equivalem a autorização comercial.

@@ -1,3 +1,4 @@
+import { operations } from './operations.mjs';
 import { communications, processDue } from './communications.mjs';
 import { support } from './support.mjs';
 import { certificateRoute } from '../education/certificates.mjs';
@@ -44,6 +45,8 @@ export default {
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
       if (/^\/api\/v1\/(?:admin\/)?communications(?:\/|$)/.test(pathname))
         return await communications(req, env, user);
+      if (/^\/api\/v1\/admin\/(?:overview(?:\.csv)?|crm|queue(?:\/[^/]+)?)$/.test(pathname))
+        return await operations(req, env, user);
       if (pathname === '/api/v1/admin/contacts' || pathname === '/api/v1/support' || pathname.startsWith('/api/v1/support/'))
         return await support(req, env, user);
       if (pathname === '/api/v1/certificates' || pathname.startsWith('/api/v1/certificates/'))

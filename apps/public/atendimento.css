@@ -10,3 +10,9 @@
 #supportDesk button { cursor:pointer; justify-self:start; border-radius:6px; margin:4px 8px 4px 0; max-width:100%; text-align:left; overflow-wrap:anywhere }
 #supportDesk button + button,#supportDesk form + button { background:white; border:1px solid #143b63; color:#143b63 }
 #supportDesk article button { background:transparent; color:#124b63; border:0; padding:0; text-decoration:underline; font-weight:600 }
+#supportDesk select { display:block; width:100%; min-width:0; font:inherit; border:1px solid #7b95a8; padding:9px; color:#143b63; border-radius:6px; background:white; margin:5px 0 }
+#supportDesk .queueFilters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:10px; align-items:end }
+#supportDesk article small { display:block; margin-bottom:5px; color:#33546c }
+#supportDesk article.overdue { border-color:#a34116; background:#fff3e7 }
+#supportDesk article.overdue small { color:#853615; font-weight:600 }
+#supportDesk details { padding:12px 0 }

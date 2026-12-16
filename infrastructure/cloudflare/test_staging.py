@@ -70,6 +70,35 @@ class GuardTests(unittest.TestCase):
             staging.verify_upgrade('local')
             self.assertEqual([c.args[1] for c in api.call_args_list], [401, 401, 401, 401, 401, 401, 404])
 
+    def test_site_links_require_the_correct_page(self):
+        def local_site(url, headers):
+            path = url.split('?')[0][len(staging.SITE):] or '/'
+            asset = 'index' if path == '/' else path[1:]
+            return 200, {}, (staging.Path('apps/public') / (asset + '.html')).read_bytes()
+
+        with patch.object(staging, 'http', side_effect=local_site) as fetch, patch('builtins.print'):
+            staging.verify_pages('a' * 40)
+            self.assertEqual(fetch.call_count, 5)
+        with patch.object(staging, 'http', return_value=(200, {}, local_site(staging.SITE, {})[2])):
+            with self.assertRaisesRegex(RuntimeError, 'Página'):
+                staging.verify_pages('b' * 40)
+
+    def test_upgrade_preserves_existing_tickets_and_audited_registration(self):
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        for migration in staging.MIGRATIONS[:15]:
+            db.executescript((staging.Path('database/migrations') / migration).read_text(encoding='utf8'))
+        db.execute("INSERT INTO users VALUES ('old','old@example.invalid','student'),('u','u@example.invalid','student')")
+        db.execute("INSERT INTO audit_events(id,action,entity_id,created_at) VALUES ('e','student.create','old','2024-01-01 00:00:00')")
+        db.execute("""INSERT INTO support_events(id,ticket_id,revision,actor_id,author,request_id,action,subject,message)
+                      VALUES ('item','item',1,'old','student','request','open','Teste','Histórico')""")
+        db.executescript((staging.Path('database/migrations') / staging.MIGRATIONS[15]).read_text(encoding='utf8'))
+        self.assertEqual(db.execute('SELECT protocol,category,high,due_at FROM service_queue').fetchall(),
+                         [('NX-000001', 'general', 0, None)])
+        self.assertEqual(db.execute('SELECT user_id,registered_at FROM crm_students ORDER BY user_id').fetchall(),
+                         [('old', 1704067200), ('u', None)])
+        self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
+
     def test_communication_login_failure_closes_invites_and_admin(self):
         db = sqlite3.connect(':memory:')
         self.addCleanup(db.close)

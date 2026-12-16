@@ -2,6 +2,12 @@
 
 Fundação tecnológica. Nenhuma versão autorizada para produção. Desenvolvimento em branches e revisão por Pull Request. Não inserir segredos ou dados pessoais. Cursos livres em PT-BR, mínimo 80 horas por curso, nota 7, três tentativas regulares e duas recuperações 5/4/1; após ambas reprovadas, novo ciclo com progresso zero e histórico preservado. Sem cobrança ou envio real em homologação.
 
+## Links da homologação
+
+[Portal e catálogo](https://homologacao.nexo-cursos-homologacao.pages.dev/) · [Área do aluno](https://homologacao.nexo-cursos-homologacao.pages.dev/student) · [Gestão](https://homologacao.nexo-cursos-homologacao.pages.dev/gestao) · [Verificar certificado](https://homologacao.nexo-cursos-homologacao.pages.dev/certificado) · [Demonstração pública](https://homologacao.nexo-cursos-homologacao.pages.dev/admin) · [Saúde da API](https://homologacao.nexo-cursos-homologacao.pages.dev/api/v1/health)
+
+A gestão e a área do aluno exigem convite. O portal apresenta dez cursos em preparação. O painel público usa valores ilustrativos. Os [indicadores da gestão](docs/operacoes.md) reúnem conciliação interna, matrículas, atendimento, comunicação e CRM com exportação agregada.
+
 ## Pagamento por pedido
 
 Todo pedido exige uma cobrança Pix individual. A referência, o QR dinâmico e o Pix Copia e Cola são exclusivos. Retomar a mesma cobrança é permitido dentro do prazo. Nunca reutilizar o código em outro pedido. Uma notificação serve apenas para iniciar a consulta autenticada ao provedor. Preço, desconto, validade e matrícula são decisões do servidor.

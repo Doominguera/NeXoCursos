@@ -1,3 +1,4 @@
+import { categories } from './operations.mjs';
 import { readBody } from './json-body.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -31,7 +32,7 @@ async function contacts(db, user, cursor) {
 }
 
 async function current(db, user, id) {
-  return db.prepare(`SELECT id,subject,revision,status FROM support_threads
+  return db.prepare(`SELECT id,subject,revision,status,protocol,category,high,hours,triage,due_at,bucket FROM service_queue
     WHERE id=? AND (owner=? OR ?='admin')`).bind(id, user.id, user.role).first();
 }
 
@@ -39,9 +40,9 @@ async function read(db, user, id, cursor) {
   if (cursor !== null && (!/^[1-9]\d*$/.test(cursor) || !Number.isSafeInteger(Number(cursor)))) return invalid();
   const before = cursor ? Number(cursor) : Number.MAX_SAFE_INTEGER;
   if (!id) {
-    const { results } = await db.prepare(`SELECT t.id,t.subject,t.revision,t.status,t.seq,t.updated,
+    const { results } = await db.prepare(`SELECT t.id,t.subject,t.revision,t.status,t.seq,t.updated,t.protocol,t.category,t.due_at,t.high,t.bucket,
       CASE WHEN ?='admin' THEN u.email END AS contact
-      FROM support_threads t JOIN users u ON u.id=t.owner
+      FROM service_queue t JOIN users u ON u.id=t.owner
       WHERE (t.owner=? OR ?='admin') AND t.seq<? ORDER BY t.seq DESC LIMIT ?`)
       .bind(user.role, user.id, user.role, before, batchSize + 1).all();
     return page(results, 'seq');
@@ -62,7 +63,9 @@ async function write(req, db, user, id) {
   if (!body || typeof body.requestId !== 'string' || !uuid.test(body.requestId)) return invalid();
   const action = id ? body.action : 'open';
   if (id && !['reply','close'].includes(action)) return invalid();
-  const allowed = id ? ['requestId','action','revision'] : ['requestId','subject'];
+  const allowed = id ? ['requestId','action','revision'] : ['requestId','subject','category'];
+  const category = body.category === undefined ? 'general' : body.category;
+  if (!categories.includes(category)) return invalid();
   if (action !== 'close') allowed.push('message');
   if (Object.keys(body).some(k => !allowed.includes(k)) ||
       (!id && (!clean(body.subject, 100) || /[\r\n]/.test(body.subject))) ||
@@ -71,11 +74,11 @@ async function write(req, db, user, id) {
   const subject = body.subject?.trim() || '', message = body.message?.trim() || '';
   const revision = id ? body.revision + 1 : 1;
   async function replay() {
-    const previous = await db.prepare(`SELECT ticket_id,revision,action,subject,message FROM support_events
+    const previous = await db.prepare(`SELECT ticket_id,revision,action,subject,message,category FROM support_events
       WHERE actor_id=? AND request_id=?`).bind(user.id, body.requestId).first();
     if (!previous) return null;
     return (!id || id === previous.ticket_id) && previous.action === action &&
-      previous.revision === revision && previous.subject === subject && previous.message === message
+      previous.revision === revision && previous.category === category && previous.subject === subject && previous.message === message
       ? json({ id: previous.ticket_id, revision }) : conflict();
   }
   const previous = await replay();
@@ -88,8 +91,8 @@ async function write(req, db, user, id) {
   const event = crypto.randomUUID();
   try {
     await db.prepare(`INSERT INTO support_events
-      (id,ticket_id,revision,actor_id,author,request_id,action,subject,message) VALUES (?,?,?,?,?,?,?,?,?)`)
-      .bind(event, id || event, revision, user.id, user.role, body.requestId, action, subject, message).run();
+      (id,ticket_id,revision,actor_id,author,request_id,action,subject,message,category) VALUES (?,?,?,?,?,?,?,?,?,?)`)
+      .bind(event, id || event, revision, user.id, user.role, body.requestId, action, subject, message, category).run();
     return json({ id: id || event, revision }, 201);
   } catch (error) {
     const prior = await replay();

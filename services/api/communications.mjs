@@ -115,10 +115,11 @@ async function conversation(db, user, id, before) {
 // A chave de repetição é exclusiva por autor. Não aceitar novo conteúdo sob a mesma chave.
 async function record(db, user, data, statement) {
   const replay = async () => {
-    const event = await db.prepare(`SELECT seq,kind,thread,body,user_id,version_id FROM comm_events
+    const event = await db.prepare(`SELECT seq,kind,thread,body,user_id,version_id,recovery,invalid_address FROM comm_events
       WHERE actor_id=? AND request_id=?`).bind(user.id, data.requestId).first();
     if (!event) return null;
     if (event.kind !== data.kind || event.thread !== (data.thread ?? null) ||
+        event.recovery !== Number(data.recovery ?? false) || event.invalid_address !== Number(data.invalid ?? false) ||
         event.body !== (data.body?.trim() ?? '') || event.version_id !== (data.versionId ?? null) ||
         (data.userId && data.userId !== event.user_id)) return error(409);
     return event;
@@ -148,12 +149,39 @@ async function start(db, user, data) {
 }
 
 async function suppress(db, user, data) {
-  if (!exact(data,'userId requestId blocked') || !uuid(data.requestId) || !validId(data.userId) ||
+  const invalid = data.blocked === true && data.invalid === true;
+  if (!exact(data,'userId requestId blocked' + (invalid ? ' invalid' : '')) || !uuid(data.requestId) || !validId(data.userId) ||
       typeof data.blocked !== 'boolean') return error(400);
   const kind = data.blocked ? 'block' : 'allow';
-  return record(db, user, { ...data, kind }, db.prepare(`INSERT INTO comm_events(user_id,kind,actor_id,request_id)
-    SELECT user_id,?,?,? FROM comm_contacts WHERE user_id=? AND blocked<>?
-    ON CONFLICT(actor_id,request_id) DO NOTHING`).bind(kind,user.id,data.requestId,data.userId,Number(data.blocked)));
+  return record(db, user, { ...data, kind }, db.prepare(`INSERT INTO comm_events(user_id,kind,actor_id,request_id,invalid_address)
+    SELECT user_id,?,?,?,? FROM comm_contacts WHERE user_id=? AND blocked<>?
+    ON CONFLICT(actor_id,request_id) DO NOTHING`).bind(kind,user.id,data.requestId,Number(invalid),data.userId,Number(data.blocked)));
+}
+
+async function interest(db,user,id) {
+  await db.prepare(`INSERT INTO course_interest(thread,user_id,version_id)
+    SELECT t.id,t.user_id,t.version_id FROM comm_threads t
+    JOIN comm_contacts c ON c.user_id=t.user_id JOIN course_versions v ON v.id=t.version_id
+    WHERE t.id=? AND c.user_id=? AND c.simulated_email=1 AND c.blocked=0 AND v.status='published'
+      AND t.state IN ('waiting','finished','reply','answer')
+    ON CONFLICT(thread) DO NOTHING`).bind(id,user.id).run();
+  const course = await db.prepare(`SELECT t.title,v.version,p.total_minutes FROM course_interest i
+    JOIN comm_threads t ON t.id=i.thread JOIN course_versions v ON v.id=i.version_id
+    LEFT JOIN academic_plans p ON p.version_id=v.id JOIN comm_contacts c ON c.user_id=i.user_id
+    WHERE i.thread=? AND i.user_id=? AND v.status='published' AND c.blocked=0 AND c.simulated_email=1
+      AND t.state IN ('waiting','finished','reply','answer')`).bind(id,user.id).first();
+  return course ? response(course) : error(404);
+}
+
+const recoveryBody = 'A última cobrança de teste expirou. Se ainda tiver interesse no curso, consulte as ofertas atuais na área do aluno. Não faça pagamentos reais.';
+async function recovery(db,user,data) {
+  if (!exact(data,'userId versionId requestId') || !uuid(data.requestId) ||
+      !validId(data.userId) || !validId(data.versionId)) return error(400);
+  return record(db,user,{ ...data, kind:'sent', recovery:true, body:recoveryBody },
+    db.prepare(`INSERT INTO comm_events(user_id,kind,actor_id,request_id,version_id,body,recovery)
+      SELECT user_id,'sent',?,?,version_id,?,1 FROM crm_recaptures WHERE user_id=? AND version_id=?
+      ON CONFLICT(actor_id,request_id) DO NOTHING`)
+      .bind(user.id,data.requestId,recoveryBody,data.userId,data.versionId));
 }
 
 async function act(db, user, id, data) {
@@ -193,6 +221,12 @@ export async function communications(req, env, user) {
     if (id) return error(404);
     if (!section) return staff ? queue(db,before) : inbox(db,user,before,params.has('unread'));
     if (!staff && section === 'preferences') return response(await prefs(db,user));
+    if (staff && section === 'recover') {
+      const { results } = await db.prepare(`SELECT * FROM
+        (SELECT row_number() OVER(ORDER BY expired_ms DESC,user_id,version_id) AS seq,* FROM crm_recaptures)
+        WHERE seq<? ORDER BY seq DESC LIMIT ?`).bind(before,pageSize+1).all();
+      return page(results,{ model:recoveryBody });
+    }
     if (staff && section === 'contacts') {
       const { results } = await db.prepare(`SELECT u.rowid AS seq,c.user_id,c.email,c.simulated_email,c.blocked,
         c.last_send,c.changed_at FROM comm_contacts c JOIN users u ON u.id=c.user_id
@@ -207,10 +241,12 @@ export async function communications(req, env, user) {
   try { data = JSON.parse(await readBody(req,8192)); } catch { return error(400); }
   if (!data || typeof data !== 'object' || Array.isArray(data)) return error(400);
   if (section === 'mail' && id) return act(db,user,id,data);
+  if (!staff && section === 'interest' && id) return exact(data,'') ? interest(db,user,id) : error(400);
   if (!staff && section === 'read' && id) return exact(data,'') ? markRead(db,user,id) : error(400);
   if (id) return error(404);
   if (!staff && section === 'preferences') return savePrefs(db,user,data);
   if (staff && section === 'mail') return start(db,user,data);
+  if (staff && section === 'recover') return recovery(db,user,data);
   if (staff && section === 'suppression') return suppress(db,user,data);
   if (staff && section === 'run') return exact(data,'') ? response(await processDue(env)) : error(400);
   return error(404);

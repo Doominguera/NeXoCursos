@@ -58,3 +58,7 @@ Os caminhos abaixo usam o prefixo `/api/v1`. As escritas usam POST com JSON de m
 Após preparar o ambiente pelo [README](../README.md), executar `node --test tests/communications.test.mjs` e `npm run test:e2e -- communications.spec.mjs`. A suíte completa mantém os testes de Pix, acadêmico, certificados e atendimento. Para verificar os controles do preview sem credenciais, executar `python -B infrastructure/cloudflare/test_staging.py -v`.
 
 Antes de qualquer integração externa, definir regras de consentimento por finalidade e canal, política de retenção, sincronização de respostas e falhas, custos e autorizações. O aceite de teste nunca deve ser migrado como autorização real.
+
+## Interesse e recuperação
+
+O aluno pode registrar interesse ao abrir os detalhes do curso em uma conversa autorizada. Consultar a caixa não registra clique. A equipe pode marcar endereços inválidos e simular uma mensagem para um checkout expirado elegível. Consulte [critérios e contratos](operacoes.md). Os testes de operação ficam em `tests/operations.test.mjs` e `tests/e2e/dashboard.spec.mjs`.

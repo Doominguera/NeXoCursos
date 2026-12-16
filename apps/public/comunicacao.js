@@ -52,6 +52,7 @@ globalThis.nexoMail = (() => {
       if (!response.ok) throw Error('Central indisponível. Tente novamente.');
       const result = await response.json();
       if (active !== state) throw Error();
+      if (admin && body !== undefined && (path !== '/run' || result.processed)) globalThis.nexoOverview?.refresh();
       return result;
     }
     async function run(action) {
@@ -176,6 +177,14 @@ globalThis.nexoMail = (() => {
       const list = transcript || node('div');
       if (!before) {
         view.replaceChildren(node('h3',thread.title),node('strong',labels[thread.state]),list);
+        if (!admin && ['waiting','finished','reply','answer'].includes(thread.state)) {
+          const info = node('p','O clique em detalhes registra seu interesse nesta simulação.');
+          view.append(button('Ver detalhes do curso',async () => {
+            const item = await api('/interest/' + id,{});
+            info.textContent = item.title + ' · Versão ' + item.version + ' · ' +
+              (item.total_minutes ? item.total_minutes / 60 + ' h' : 'Plano em revisão');
+          },'commLight'),info);
+        }
         const details = () => ({ revision:thread.revision,kind:admin ? 'answer' : 'reply' });
         if (admin ? thread.state === 'reply' : ['waiting','answer','finished'].includes(thread.state))
           view.append(composer(admin ? 'Resposta da equipe' : 'Resposta ao e-mail simulado',
@@ -226,6 +235,15 @@ globalThis.nexoMail = (() => {
           form.prepend(label);
           view.append(form);
         }));
+        if (!contact.blocked) {
+          const invalidKey = crypto.randomUUID();
+          card.append(button('Marcar endereço inválido',async () => {
+            if (!confirm('Registrar o endereço como inválido e bloquear as simulações?')) return;
+            await api('/suppression',{ userId:contact.user_id,blocked:true,invalid:true,requestId:invalidKey });
+            await contacts();
+            return 'Endereço inválido registrado e contato bloqueado.';
+          },'commLight'));
+        }
         const requestId = crypto.randomUUID();
         card.append(button(contact.blocked ? 'Desbloquear contato' : 'Bloquear contato',async () => {
           if (!confirm(contact.blocked ? 'Permitir novas simulações com aceite?' : 'Bloquear este contato e cancelar os lembretes?')) return;
@@ -238,6 +256,22 @@ globalThis.nexoMail = (() => {
       more(next,contacts);
     }
 
+    async function recover(before) {
+      const { items,next,model } = await api('/recover' + cursor(before));
+      if (!before) view.replaceChildren(node('h3','Recuperação de checkout'),node('small','Modelo de teste'),node('p',model));
+      if (!items.length) view.append(node('p','Nenhum checkout elegível para simulação.'));
+      for (const item of items) {
+        const card = node('article'), requestId = crypto.randomUUID();
+        card.append(node('h4',item.title),node('p',item.email),node('small','Expirou em ' + fmt(item.expired_ms/1000)),
+          button('Simular recuperação',async () => {
+            const event = await api('/recover',{requestId,userId:item.user_id,versionId:item.version_id});
+            await show(event.id);
+            return 'Recuperação simulada. Nenhuma cobrança foi criada.';
+          }));
+        view.append(card);
+      }
+      more(next,recover);
+    }
     async function queue(before) {
       const result = before ? null : await api('/run',{});
       const data = await api(cursor(before));
@@ -266,7 +300,8 @@ globalThis.nexoMail = (() => {
       more(data.next,queue);
       return result?.processed ? 'Lembretes simulados neste lote — ' + result.processed : '';
     }
-    if (admin) menu.append(button('Ver acompanhamentos',() => queue()),button('Contatos e preferências',() => contacts(),'commLight'));
+    if (admin) menu.append(button('Ver acompanhamentos',() => queue()),button('Contatos e preferências',() => contacts(),'commLight'),
+      button('Checkouts expirados',() => recover(),'commLight'));
     else {
       menu.append(button('Caixa de entrada',() => inbox()),button('Não lidas',() => inbox(true),'commLight'),
         button('Minhas preferências',preferences,'commLight'));

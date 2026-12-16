@@ -7,6 +7,14 @@ globalThis.nexoSupport = (() => {
   const format = seconds => new Date(seconds * 1000).toLocaleString('pt-BR', {
     dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo'
   });
+  const categories = { general:'Outros',access:'Acesso',enrollment:'Matrícula',payment:'Financeiro',
+    academic:'Acadêmico',certificate:'Certificado' };
+  function choice(title, values) {
+    const label = node('label', title), select = node('select');
+    for (const [key,text] of Object.entries(values)) select.add(new Option(text,key));
+    label.append(select);
+    return { label,select };
+  }
   let owner;
   function clear() {
     owner = null;
@@ -64,6 +72,8 @@ globalThis.nexoSupport = (() => {
         form.append(wrapper);
         return input;
       };
+      const category = choice('Categoria do chamado',categories);
+      if (!thread) form.append(category.label);
       const title = thread ? null : field('input', 'Assunto do chamado', 100);
       const message = field('textarea', thread ? 'Sua resposta' : 'Mensagem para a equipe', 2000);
       const submit = node('button', thread ? 'Responder' : 'Registrar chamado');
@@ -73,29 +83,61 @@ globalThis.nexoSupport = (() => {
         event.preventDefault();
         run(async () => {
           const body = thread ? { message: message.value, action: 'reply', revision } :
-            { subject: title.value, message: message.value };
+            { subject: title.value, message: message.value, category: category.select.value };
           const snapshot = JSON.stringify(body);
           if (snapshot !== pending?.snapshot) pending = { snapshot, id: crypto.randomUUID() };
           const result = await api(thread ? 'support/' + thread.id : 'support', { ...body, requestId: pending.id });
           form.reset();
           area.replaceChildren(node('p', 'Registro salvo. Consulte a lista para acompanhar.'));
           await show(result.id);
+          globalThis.nexoOverview?.refresh();
         });
       };
       return form;
+    }
+    function triage(thread) {
+      const form = node('form'), box = node('details');
+      const priority = choice('Prioridade da espera',{ normal:'Normal',high:'Alta' });
+      priority.select.value = thread.high ? 'high' : 'normal';
+      const label = node('label','Prazo em horas desde o início da espera');
+      const hours = Object.assign(node('input'),{type:'number',min:1,max:720,step:1,placeholder:'Sem prazo definido'});
+      if (thread.hours) hours.value = thread.hours;
+      label.append(hours);
+      form.append(priority.label,label,node('button','Salvar triagem'));
+      box.append(node('summary','Definir prioridade e prazo'),form);
+      let pending;
+      form.onsubmit = event => {
+        event.preventDefault();
+        run(async () => {
+          const body = { revision:thread.revision,previous:thread.triage,high:priority.select.value==='high',
+            hours:hours.value ? Number(hours.value) : null };
+          const snapshot = JSON.stringify(body);
+          if (pending?.snapshot !== snapshot) pending = { snapshot,id:crypto.randomUUID() };
+          await api('admin/queue/'+thread.id,{ ...body,requestId:pending.id });
+          await show(thread.id);
+          globalThis.nexoOverview?.refresh();
+        });
+      };
+      return box;
+    }
+    function caseInfo(t) {
+      return [t.protocol,categories[t.category],t.bucket===0?'Prazo vencido':null,t.high?'Prioridade alta':null,
+        t.due_at ? 'Prazo em ' + format(t.due_at) : null].filter(Boolean).join(' · ');
     }
     const query = cursor => cursor ? '?cursor=' + encodeURIComponent(cursor) : '';
     async function show(id, cursor = null, container = null) {
       const { thread, items, next } = await api('support/' + id + query(cursor));
       const transcript = container || node('div');
       if (!container) {
-        area.replaceChildren(node('h3', thread.subject), node('strong', names[thread.status]), transcript);
+        area.replaceChildren(node('h3', thread.subject),node('p',caseInfo(thread)),node('strong', names[thread.status]), transcript);
+        if (admin && thread.status === 'waiting_staff') area.append(triage(thread));
         if (thread.status !== 'closed') {
           const requestId = crypto.randomUUID();
           area.append(editor(thread), button('Encerrar chamado', async () => {
             if (!confirm('Encerrar o chamado e manter o histórico para consulta?')) return;
             await api('support/' + id, { action: 'close', requestId, revision: thread.revision });
             await show(id);
+            globalThis.nexoOverview?.refresh();
           }));
         }
       }
@@ -108,9 +150,19 @@ globalThis.nexoSupport = (() => {
       }));
       if (next) transcript.prepend(button('Mensagens anteriores', () => show(id, next, transcript)));
     }
+    const topic = choice('Filtrar por categoria',{ '':'Todas',...categories });
+    const situation = choice('Filtrar por situação',{ '':'Todas',overdue:'Prazo vencido',...names });
+    const filters = node('div');
+    filters.className = 'queueFilters';
+    filters.append(topic.label,situation.label,button('Filtrar chamados', () => list()));
     async function list(contacts = false, cursor = null) {
-      const { items, next } = await api((contacts ? 'admin/contacts' : 'support') + query(cursor));
-      if (!cursor) area.replaceChildren(node('h3', contacts ? 'Relacionamento com alunos' : 'Chamados recentes'));
+      const params = new URLSearchParams({ category:topic.select.value,state:situation.select.value });
+      if (cursor) params.set('cursor',cursor);
+      const path = admin && !contacts ? 'admin/queue?' + params.toString() :
+        (contacts ? 'admin/contacts' : 'support') + query(cursor);
+      const { items, next } = await api(path);
+      if (!cursor) area.replaceChildren(node('h3', contacts ? 'Relacionamento com alunos' : admin ? 'Fila por prioridade' : 'Chamados recentes'));
+      if (admin && !contacts && !cursor) area.append(filters);
       area.querySelector('[data-more]')?.remove();
       if (!items.length) area.append(node('p', 'Nenhum registro disponível.'));
       for (const item of items) {
@@ -122,7 +174,8 @@ globalThis.nexoSupport = (() => {
             count(item.waiting, 'chamado', 'chamados') + ' aguardando atendimento'
           ].join(' · ')));
         } else {
-          card.append(button(item.subject, () => show(item.id)),
+          if (item.bucket===0) card.className = 'overdue';
+          card.append(node('small',caseInfo(item)),button(item.subject, () => show(item.id)),
             node('p', [names[item.status], item.contact, format(item.updated)].filter(Boolean).join(' · ')));
         }
         area.append(card);

@@ -25,3 +25,9 @@ As auditorias 49720920724 e 49721425623 registraram autenticação e uma restri�
 ## Verificação da central de comunicação
 
 O modo `verify-communications` inclui as consultas de `verify-upgrade` e uma jornada com dois perfis de QA novos e fictícios. O teste recusa acesso trocado, mantém a simulação comercial desligada, salva preferências e cria um chamado interno. Repete a resposta da equipe sob a mesma chave, exige aviso único sem conteúdo do chamado e confirma o registro de leitura no D1. Encerra o chamado e as sessões, remove o privilégio temporário e preserva o histórico. A verificação não publica curso nem insere matrícula, pagamento ou campanha. A homologação não cria um agendamento Cron.
+
+## Portal e operações
+
+A verificação de versão confere o SHA da API e os bytes de JS e CSS da gestão, aluno, certificados, comunicação, indicadores e suporte. Confere HTTP 200 e marcadores específicos das cinco páginas para detectar redirecionamento incorreto ou retorno indiscriminado da página inicial.
+
+O modo `verify-communications` valida também indicadores, CSV, segmentos e consulta de oportunidades. Exige HTTP 403 para consultas administrativas com sessão de aluno. A equipe classifica o chamado fictício e repete a triagem com a mesma chave. A verificação relê o protocolo, exige uma única decisão no D1 e acompanha espera e resolução no painel. A simulação comercial e o Pix permanecem desligados nesse roteiro. Preservar os controles de plano gratuito e de isolamento dos recursos.

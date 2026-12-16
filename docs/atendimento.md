@@ -20,4 +20,4 @@ Somente dados fictícios. Não enviar documentos, senhas, códigos de autentica�
 
 Executar `node --test tests/support.test.mjs` e `npm run test:e2e -- support.spec.mjs` após a preparação do README. O navegador usa duas sessões independentes para validar fila, leitura após recarga, atendimento, indicadores, encerramento e limpeza no logout. Em homologação remota, a verificação pós-atualização consulta a visão do D1 e exige autenticação para a fila e os contatos.
 
-A consulta de relacionamento é o primeiro recurso do CRM. Próximas etapas incluem priorização da fila, preferências e consentimento por canal, caixa de notificações interna, leitura por destinatário e simulação de rotinas de acompanhamento. Qualquer envio real continua desabilitado.
+A [fila administrativa](operacoes.md) possui protocolo, categoria, situação, prioridade e prazo por espera. Os detalhes de cada chamado mostram a próxima decisão disponível. A triagem pode ser alterada apenas pela equipe enquanto o aluno aguarda resposta. A [caixa de avisos](comunicacao.md) respeita as preferências de cada aluno. Qualquer envio externo continua desabilitado.

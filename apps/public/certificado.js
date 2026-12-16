@@ -1,5 +1,5 @@
 const $ = name => document.getElementById(name);
-const id = new URL(location.href).searchParams.get('id') || '';
+const id = new URL(location.href).searchParams.get('id')?.trim().toLowerCase() || '';
 const validId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][0-9a-f]{3}-[a-f0-9]{12}$/.test(id);
 
 function statusMessage(text, kind) {
@@ -31,4 +31,17 @@ async function verify(file) {
   finally { $('file').disabled = false; }
 }
 $('file').onchange = () => verify($('file').files[0]);
-verify();
+$('lookup').onsubmit = event => {
+  const value = $('code').value.trim().toLowerCase();
+  if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][0-9a-f]{3}-[a-f0-9]{12}$/.test(value)) {
+    event.preventDefault();
+    $('comparison').hidden = true;
+    statusMessage('Identificador inválido. Confira o código de 36 caracteres.', 'error');
+    return;
+  }
+  $('code').value = value;
+};
+if (id) {
+  if (validId) $('code').value = id;
+  verify();
+}

@@ -231,3 +231,34 @@ test('Consulta do mesmo pedido recusa alterações do código e nunca grava o QR
   assert.equal(count('financial_receipts'), 0);
   assert.equal(count('enrollments'), 0);
 });
+
+test('A expiração conciliada e o próximo Pix no mesmo segundo chegam ao painel pelo Worker', async t => {
+  const { issue, request, pix, notify, identity, login, sql } = await setup(t);
+  const admin = await login(await identity('admin'));
+  const dashboard = async () => (await admin('admin/overview')).json();
+  // Relógio da reserva com precisão de segundos, emissão e vencimento com milissegundos.
+  const second = Math.floor(Date.now()/1000) - 1;
+  sql.function('unixepoch', () => second);
+  const create = pix.provider.create;
+  pix.provider.create = async order => ({
+    ...await create(order), issuedMs:second*1000-1000, expiresMs:second*1000+120, status:'expired'
+  });
+  assert.equal((await (await issue()).json()).status,'expired');
+  assert.equal((await dashboard()).expired,1);
+  pix.provider.create = async order => {
+    await create(order);
+    const charge = pix.charges.get(order.reference);
+    charge.issuedMs = second*1000+300;
+    charge.expiresMs = charge.issuedMs+900000;
+    return structuredClone(charge);
+  };
+  const next = await (await issue({ ...request, requestId:crypto.randomUUID() })).json();
+  assert.equal(next.status,'pending');
+  assert.equal((await dashboard()).recovered,0);
+  const ref = next.orderId.replaceAll('-','');
+  pix.paid(ref);
+  assert.equal((await notify(ref)).status,204);
+  assert.equal((await notify(ref)).status,204);
+  const result = await dashboard();
+  assert.deepEqual([result.checkouts,result.expired,result.paid,result.recovered,result.enrollments],[2,1,1,1,1]);
+});

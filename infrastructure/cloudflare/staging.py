@@ -125,7 +125,7 @@ def api(path, status=200, body=None, cookie=None, method=None):
     if code != status:
         print('Resposta inesperada, formato', response.get_content_type(), 'HTTP', code)
     require(code == status, 'HTTP ' + str(code) + ' inesperado em ' + path.split('?')[0])
-    if path.startswith('admin/finance.csv'):
+    if status == 200 and path.startswith(('admin/finance.csv', 'admin/overview.csv')):
         require(raw.startswith(b'\xef\xbb\xbfIndicador;Valor') and b'@' not in raw, 'CSV inválido')
         return None
     require('application/json' in response.get('content-type', ''), 'Contrato de resposta inválido')
@@ -136,12 +136,22 @@ def api(path, status=200, body=None, cookie=None, method=None):
     return json.loads(raw)
 
 
+def verify_pages(revision):
+    links = {'/': ['id="catalogo"', 'href="/gestao"', 'href="/student"', 'href="/certificado"', 'href="/admin"'],
+             '/student': ['src="/student.js"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"'],
+             '/admin': ['nexo-demonstracao.csv'], '/certificado': ['id="lookup"', 'src="/certificado.js"']}
+    for route, markers in links.items():
+        code, _, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
+        require(code == 200 and all(m.encode() in data for m in markers), 'Página de QA divergente em ' + route)
+    print('Links HTTP 200 conferidos em /, /student, /gestao, /admin e /certificado')
+
+
 def check_version(revision):
     for attempt in range(12):
         health = api('health')
         if health.get('revision') == revision and health.get('status') == 'ok':
             for asset in ['gestao.js', 'student.js', 'certificado.js', 'atendimento.js', 'atendimento.css',
-                          'comunicacao.js', 'comunicacao.css']:
+                          'comunicacao.js', 'comunicacao.css', 'painel.js', 'painel.css']:
                 status, _, data = http(SITE + '/' + asset + '?qa=' + revision, {'Cache-Control': 'no-cache'})
                 if status != 200 or data != (Path('apps/public') / asset).read_bytes():
                     break
@@ -152,6 +162,7 @@ def check_version(revision):
             time.sleep(5)
     else:
         raise RuntimeError('Preview ainda não corresponde à revisão esperada')
+    verify_pages(revision)
     require(isinstance(api('courses').get('items'), list), 'Catálogo indisponível')
     api('admin/students', 401)
     print('health HTTP 200, courses HTTP 200, admin/students sem sessão HTTP 401')
@@ -277,9 +288,30 @@ def verify_communications(db_id):
         require('metrics' in api('admin/communications', cookie=admin), 'Painel de comunicações indisponível')
         require('items' in api('admin/communications/contacts', cookie=admin), 'Contatos indisponíveis')
         print('Perfis isolados HTTP 403, aceite comercial desligado, preferências e painel confirmados')
-        opened = api('support', 201, {'requestId': str(uuid.uuid4()), 'subject': 'QA da central',
+        api('admin/overview', 403, cookie=student)
+        api('admin/crm', 403, cookie=student)
+        api('admin/queue', 403, cookie=student)
+        before = api('admin/overview', cookie=admin)
+        require('items' in api('admin/crm?segment=all', cookie=admin), 'Segmentos indisponíveis')
+        api('admin/overview.csv', cookie=admin)
+        require('items' in api('admin/communications/recover', cookie=admin), 'Fila de simulações ausente')
+        print('Indicadores, CSV, CRM e consulta de expirações HTTP 200. Aluno sem acesso administrativo HTTP 403')
+        opened = api('support', 201, {'requestId': str(uuid.uuid4()), 'subject': 'QA da central', 'category': 'access',
                                     'message': 'Conferência de aviso fictício.'}, student)
         path = 'support/' + str(uuid.UUID(opened['id']))
+        route = 'admin/queue/' + opened['id']
+        decision = {'requestId': str(uuid.uuid4()), 'previous': 0, 'high': True, 'revision': 1, 'hours': 12}
+        api(route, 403, decision, student)
+        result = api(route, 201, decision, admin)
+        require(api(route, 200, decision, admin) == result, 'Triagem duplicada')
+        thread = api(path, cookie=student)['thread']
+        require(thread['category'] == 'access' and thread['high'] == 1 and thread['hours'] == 12
+                and thread['protocol'].startswith('NX-'), 'Protocolo ou triagem divergente')
+        require(query(db_id, 'SELECT COUNT(*) AS n FROM support_triage WHERE ticket_id=? AND agent_id=?',
+                      opened['id'], staff) == [{'n': 1}], 'Triagem não confirmada no D1')
+        require('items' in api('admin/queue?category=access&state=waiting_staff', cookie=admin), 'Fila ausente')
+        require(api('admin/overview', cookie=admin)['waiting'] >= before['waiting'] + 1, 'Espera não contabilizada')
+        print('D1 confirmou protocolo, categoria, prioridade e prazo. Triagem única em duas requisições')
         reply = {'action': 'reply', 'revision': 1, 'requestId': str(uuid.uuid4()), 'message': 'Resposta fictícia.'}
         api(path, 201, reply, admin)
         api(path, 200, reply, admin)
@@ -294,6 +326,9 @@ def verify_communications(db_id):
         require(query(db_id, 'SELECT COUNT(*) AS n FROM comm_reads WHERE event_id=? AND user_id=?',
                       seq, pupil) == [{'n': 1}], 'Leitura não confirmada pelo D1')
         api(path, 201, {'action': 'close', 'revision': 2, 'requestId': str(uuid.uuid4())}, student)
+        require(api('admin/overview', cookie=admin)['resolved'] >= before['resolved'] + 1,
+                'Resolução não contabilizada')
+        print('Indicadores de espera e resolução validados antes e após o atendimento')
         require(not query(db_id, "SELECT 1 FROM comm_events WHERE user_id=? AND kind<>'support'", pupil),
                 'Evento inesperado na caixa de QA')
         print('Pages → Worker → D1 confirmou aviso único, leitura idempotente e chamado encerrado sem envio externo')

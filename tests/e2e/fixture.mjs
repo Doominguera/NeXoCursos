@@ -10,7 +10,7 @@ export const test = base.extend({
         const path = info.outputPath('attachments', 'interface.png');
         await page.screenshot({
           path,
-          fullPage: true, mask: [page.locator('input, textarea, #qr, #paymentCode, #supportDesk, #commDesk')], timeout: 3000
+          fullPage: true, mask: [page.locator('input, textarea, #qr, #paymentCode, #supportDesk, #commDesk, #overview')], timeout: 3000
         });
         await info.attach('Falha de interface', { path, contentType: 'image/png' });
       }

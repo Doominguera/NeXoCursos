@@ -16,14 +16,21 @@
     #status[data-kind=error]{color:#99270d}
     input{display:block;margin:.7rem 0;max-width:100%;font:inherit}
     small{color:#596c7e}
+    header a{color:inherit}form{margin:24px 0}input[type=text]{padding:.7rem;border:1px solid #7d96a8;border-radius:6px;width:100%;box-sizing:border-box}
+    button{font:inherit;cursor:pointer;border:0;padding:10px 16px;background:#143b63;color:white;border-radius:6px}
   </style>
 </head>
 <body>
-<header>NeXo Cursos</header>
+<header><a href="/">NeXo Cursos</a></header>
 <main>
   <h1>Verificar certificado</h1>
+  <form id="lookup" action="/certificado" method="get">
+    <label for="code">Identificador do certificado de teste</label>
+    <input type="text" id="code" name="id" required maxlength="36" autocomplete="off" spellcheck="false">
+    <button>Consultar registro</button>
+  </form>
   <code id="identifier"></code>
-  <p id="status" role="status">Consultando o registro…</p>
+  <p id="status" role="status">Informe o identificador impresso no certificado.</p>
   <div id="comparison" hidden>
     <label>Comparar PDF com o registro <input type="file" accept="application/pdf" id="file"></label>
     <p>O arquivo fica no seu dispositivo. O navegador calcula o SHA-256 localmente.</p>
