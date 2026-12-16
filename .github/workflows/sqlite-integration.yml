@@ -1,0 +1,41 @@
+name: Integração SQLite local
+on:
+  push:
+    branches: [dev/fundacao-01]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import sqlite3,pathlib
+          db=sqlite3.connect(':memory:')
+          for p in sorted(pathlib.Path('database/migrations').glob('*.sql')):
+              db.executescript(p.read_text())
+              print('Migration aplicada:',p.name)
+          with db:
+              db.execute("INSERT INTO users VALUES ('admin-demo','admin@example.invalid','admin')")
+              db.execute("INSERT INTO users VALUES ('student-demo','student@example.invalid','student')")
+              db.execute("INSERT INTO courses VALUES ('course-demo','Curso demonstrativo')")
+              db.execute("INSERT INTO course_versions VALUES ('version-demo','course-demo',1,'draft')")
+              db.execute("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES ('audit-demo','admin-demo','course.create','course-demo')")
+              db.execute("INSERT INTO sessions VALUES (?, 'admin-demo',unixepoch()+60,NULL)",('a'*64,))
+          assert db.execute("SELECT status FROM course_versions").fetchone()==('draft',)
+          assert db.execute("SELECT count(*) FROM sessions WHERE expires_at>unixepoch() AND revoked_at IS NULL").fetchone()==(1,)
+          db.execute("UPDATE sessions SET revoked_at=unixepoch()")
+          assert db.execute("SELECT count(*) FROM sessions WHERE revoked_at IS NULL").fetchone()==(0,)
+          try:
+              with db:
+                  db.execute("INSERT INTO courses VALUES ('rollback-demo','Teste')")
+                  db.execute("INSERT INTO course_versions VALUES ('invalid','missing',1,'draft')")
+          except sqlite3.IntegrityError: pass
+          else: raise AssertionError('FK deveria bloquear')
+          assert db.execute("SELECT count(*) FROM courses WHERE id='rollback-demo'").fetchone()==(0,)
+          assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+          assert db.execute('PRAGMA foreign_key_check').fetchall()==[]
+          print('Persistência, revogação, integridade e rollback SQLite aprovados')
+          PY
