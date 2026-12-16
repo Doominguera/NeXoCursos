@@ -12,6 +12,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Validar sintaxe das interfaces
+        run: |
+          node --check apps/public/gestao.js
+          node --check apps/public/student.js
       - run: node --test tests/*.test.mjs
       - name: Validar migration SQLite
         run: |
