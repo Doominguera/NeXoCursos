@@ -1,9 +1,9 @@
 name: CI fundação
 on:
   push:
-    branches: [dev/fundacao-01]
+    branches: [dev/fundacao-01, dev/qa-invites-revocation]
   pull_request:
-    branches: [main]
+    branches: [main, dev/fundacao-01]
 permissions:
   contents: read
 jobs:
