@@ -28,3 +28,6 @@ CI #87 (49727821465): 47/47 aprovados. API GET /api/v1/admin/finance restrita a 
 
 ## Exportação financeira CSV
 CI #94 (49728039638): 50/50 aprovados. Exportação agregada GET /api/v1/admin/finance.csv, somente admin, sem cache, UTF-8 BOM, ponto e vírgula e vírgula decimal, sem campos livres de usuários. Link na gestão. Três testes adicionais publicados, 53 esperados. Download em navegador e abertura no Excel ainda não homologados. Sem Pix externo ou deploy.
+
+## Diretriz Pix dinâmico e QA
+CI #116 (49728901523): 66/66 aprovados, zero falhas, 576,275472 ms. Desconsiderar todas as chaves e QR Codes anteriormente fornecidos. Cada pedido deve ter cobrança individual emitida por provedor autorizado, QR e copia e cola exclusivos, validade e confirmação autenticada por consulta ao provedor. Sandbox isolado; produção somente mediante aprovação humana. Nenhuma cobrança real ou despesa adicional autorizada. Playwright e integração externa ainda pendentes.
