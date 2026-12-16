@@ -1,9 +1,22 @@
+import {hash} from './auth.mjs';
 export async function manage(req,db,user){
  const path=new URL(req.url).pathname;
- const routes=['/api/v1/admin/courses','/api/v1/admin/students'];
+ const routes=['/api/v1/admin/courses','/api/v1/admin/students','/api/v1/admin/invites'];
  if(!routes.includes(path))return null;
  const respond=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
  if(user?.role!=='admin')return respond({error:'Acesso negado'},403);
+ if(path.endsWith('/invites')){
+ if(req.method!=='POST')return respond({error:'Método não permitido'},405);
+ if(!req.headers.get('content-type')?.startsWith('application/json'))return respond({error:'Formato inválido'},415);
+ const raw=await req.text();if(raw.length>1024)return respond({error:'Dados inválidos'},400);
+ let id;try{id=JSON.parse(raw)?.userId}catch{return respond({error:'Dados inválidos'},400)}
+ if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))return respond({error:'Dados inválidos'},400);
+ const target=await db.prepare("SELECT id FROM users WHERE id=? AND role='student'").bind(id).first();
+ if(!target)return respond({error:'Aluno não encontrado'},404);
+ const code=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+ await db.batch([db.prepare("UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL").bind(id),db.prepare("INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,?,unixepoch()+600)").bind(await hash(code),id),db.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'invite.create',?)").bind(crypto.randomUUID(),user.id,id)]);
+ return respond({code,expiresIn:600},201);
+ }
  const course=path.endsWith('/courses');
  if(req.method==='GET'){
  const result=await db.prepare(course?"SELECT c.id,c.title,v.version,v.status FROM courses c JOIN course_versions v ON v.course_id=c.id ORDER BY c.title LIMIT 100":"SELECT id,email FROM users WHERE role='student' ORDER BY id LIMIT 100").all();
