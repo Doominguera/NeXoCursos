@@ -7,3 +7,6 @@ Funções puras de política acadêmica iniciais, não constituem motor persiste
 
 ## Evolução 2026-12-16 — PR #3
 CI #37 (49725967907): 29/29 testes aprovados, zero falhas. CI #39 (49726048907): sucesso confirmado no commit de cópia de convites. Administrador efêmero e SQLite em memória validados; não há conta staging provisionada. Revogação auditada, proteção de origem no proxy e cópia explícita de convite implementadas. Consulta de matrículas administrativa e individual adicionada com RBAC; escrita permanece bloqueada até definição e validação do vínculo financeiro. Quatro testes adicionais publicados, ainda sem resultado confirmado. Nenhum envio comercial, cobrança, merge ou deploy autorizado. Próximos: validar CI, interface de consulta, integração financeira e homologação de navegador. Reversão: reverter commits isolados no PR.
+
+## Evolução financeira — 2026-12-16
+CI #61 (49726811846): 42/42 aprovados, zero falhas; liquidação interna e rollback SQLite comprovados. Migration 0005 adiciona guarda de recibos para pedidos pendentes e provedor correspondente; teste adicional publicado, pendente de CI. Sem adaptador Pix autenticado, sem rota pública de liquidação, sem cobrança ou deploy. Homologação em navegador ainda pendente.
