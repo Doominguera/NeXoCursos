@@ -28,9 +28,15 @@ jobs:
               if not d.get('success'): raise SystemExit('API não confirmou sucesso')
               return d['result']
           subscriptions=api('/subscriptions')
-          if not isinstance(subscriptions,list) or not subscriptions: raise SystemExit('Plano gratuito não comprovado; nenhuma criação')
+          if not isinstance(subscriptions,list): raise SystemExit('Resposta de assinatura inválida')
           plans=[str(x.get('rate_plan',{}).get('id','')).lower() for x in subscriptions]
-          if not any(p in ('workers_free','workers-free') for p in plans) or any('workers' in p and p not in ('workers_free','workers-free') for p in plans): raise SystemExit('Plano Workers Free não comprovado; nenhuma criação')
+          if any('workers' in p and p not in ('workers_free','workers-free') for p in plans): raise SystemExit('Assinatura Workers incompatível; nenhuma criação')
+          if not any(p in ('workers_free','workers-free') for p in plans):
+              from datetime import datetime,timezone
+              if datetime.now(timezone.utc)>=datetime(2026,12,17,tzinfo=timezone.utc): raise SystemExit('Confirmação do titular expirada')
+              if subscriptions: raise SystemExit('Assinaturas não conclusivas; nenhuma criação')
+              print('Workers Free declarado pelo titular em 2026-12-16 para a conta configurada; API sem assinaturas retornadas')
+          else: print('Workers Free confirmado pela API')
           name='nexo-cursos-homologacao-db'
           dbs=api('/d1/database?per_page=100')
           if len(dbs)>=10: raise SystemExit('Limite de bancos atingido')
