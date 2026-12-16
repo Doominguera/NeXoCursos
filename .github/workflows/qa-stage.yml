@@ -9,17 +9,17 @@ permissions:
 concurrency: nexo-pages-preview
 jobs:
   preview:
-    if: github.repository == 'Doominguera/NeXoCursos' && github.event.before == '73100ae0f13c3025e20db1600b5ff4640af9707b' && github.run_attempt == 1
+    if: github.repository == 'Doominguera/NeXoCursos' && github.event.before == '3da0f32c03b1a10bc3dbb3c4a8a0a32ea432971f' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
-      QA_REVISION: 73100ae0f13c3025e20db1600b5ff4640af9707b
+      QA_REVISION: 3da0f32c03b1a10bc3dbb3c4a8a0a32ea432971f
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 73100ae0f13c3025e20db1600b5ff4640af9707b
+          ref: 3da0f32c03b1a10bc3dbb3c4a8a0a32ea432971f
       - name: Conferir o SHA e o sucesso da CI antes da atualização
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,7 +51,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           "$RUNNER_TEMP/tools/node_modules/.bin/wrangler" pages deploy apps/public --project-name=nexo-cursos-homologacao --branch=homologacao --commit-hash="$QA_REVISION"
-      - name: Verificar a caixa de QA no D1 e encerrar os acessos temporários
+      - name: Conferir links, painel, CRM e atendimento no D1 de QA
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
