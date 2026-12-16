@@ -31,6 +31,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def http(url, headers, body=None, method=None):
+    if url.startswith(SITE + '/'):
+        headers['User-Agent'] = 'NeXoCursos-QA/1.0 (+https://github.com/Doominguera/NeXoCursos)'
     if body is not None:
         headers['Content-Type'] = 'application/json'
     req = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(),
@@ -114,10 +116,14 @@ def configure(db_id, revision):
 
 
 def api(path, status=200, body=None, cookie=None, method=None):
-    headers = {'Origin': SITE, 'Cache-Control': 'no-cache'}
+    headers = {'Cache-Control': 'no-cache'}
+    if body is not None:
+        headers['Origin'] = SITE
     if cookie:
         headers['Cookie'] = cookie
     code, response, raw = http(SITE + '/api/v1/' + path, headers, body, method)
+    if code != status:
+        print('Resposta inesperada, formato', response.get_content_type(), 'HTTP', code)
     require(code == status, 'HTTP ' + str(code) + ' inesperado em ' + path.split('?')[0])
     if path.startswith('admin/finance.csv'):
         require(raw.startswith(b'\xef\xbb\xbfIndicador;Valor') and b'@' not in raw, 'CSV inválido')

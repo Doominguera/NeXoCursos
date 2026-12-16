@@ -1,0 +1,43 @@
+name: Conferência do preview NeXo
+on:
+  push:
+    branches: [dev/qa-invites-revocation]
+    paths: ['.github/workflows/qa-verify.yml']
+permissions:
+  contents: read
+concurrency: nexo-pages-preview
+jobs:
+  verify:
+    if: github.repository == 'Doominguera/NeXoCursos' && github.event.before == '40f2e6db1c1da9e8ec9eb47a8442798d5c2af0a5' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      QA_REVISION: cee5e21fa99329dd4136e44db98a0fd1294e68c1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirmar o conteúdo publicado antes de testar sessões
+        run: |
+          python3 -B infrastructure/cloudflare/test_staging.py -v
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const base = 'https://homologacao.nexo-cursos-homologacao.pages.dev';
+          for (const path of ['api/v1/health', 'gestao.js', 'student.js']) {
+            const res = await fetch(base + '/' + path, { redirect: 'error', signal: AbortSignal.timeout(15000) });
+            console.log(path, 'HTTP', res.status);
+            assert.equal(res.status, 200);
+            if (path.endsWith('health')) {
+              const health = await res.json();
+              assert.equal(health.status, 'ok');
+              assert.equal(health.revision, process.env.QA_REVISION);
+              console.log('Revisão do Worker confirmada', health.revision);
+            } else assert.ok(readFileSync('apps/public/' + path).equals(Buffer.from(await res.arrayBuffer())));
+          }
+          JS
+      - name: Executar QA isolado de persistência, perfis e sessões
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 -B infrastructure/cloudflare/staging.py verify
