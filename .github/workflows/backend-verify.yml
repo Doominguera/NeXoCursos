@@ -1,0 +1,37 @@
+name: Verificação backend remoto
+on:
+  push:
+    branches: [dev/fundacao-01]
+    paths: ['.github/workflows/backend-verify.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']
+          def api(path,body=None):
+              req=urllib.request.Request(base+path,data=json.dumps(body).encode() if body is not None else None,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=25) as r: d=json.load(r)
+              assert d['success'], 'API sem sucesso'
+              return d['result']
+          dbs=[d for d in api('/d1/database?per_page=100') if d['name']=='nexo-cursos-homologacao-db']
+          assert len(dbs)==1
+          dbid=dbs[0]['uuid']
+          result=api('/d1/database/'+dbid+'/query',{'sql':"SELECT name FROM sqlite_master WHERE type='table' AND name IN ('users','courses','course_versions','enrollments','academic_cycles','audit_events','sessions')"})
+          assert result[0]['success'] and len(result[0]['results'])==7
+          print('D1 remoto: sete tabelas confirmadas')
+          path='/workers/scripts/nexo-cursos-homologacao-api'
+          settings=api(path+'/settings')
+          assert any(b.get('name')=='DB' and b.get('type')=='d1' and b.get('id')==dbid for b in settings['bindings'])
+          print('Binding DB corresponde ao D1 exclusivo')
+          sub=api(path+'/subdomain')
+          assert sub.get('enabled') is False and sub.get('previews_enabled') is False
+          print('Workers.dev e previews desativados')
+          PY
