@@ -1,0 +1,7 @@
+const $=id=>document.getElementById(id);
+async function api(path,body){const r=await fetch('/api/v1/'+path,{credentials:'same-origin',cache:'no-store',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});if(!r.ok)throw Error('Acesso ou operação indisponível');return r.json()}
+function lock(){ $('myEnrollments').replaceChildren();$('myEnrollments').hidden=true;$('studentLogin').hidden=false;$('studentLogout').hidden=true}
+async function refresh(){const me=await api('me');if(me.role!=='student')throw Error('Acesso restrito ao aluno');const d=await api('enrollments');$('myEnrollments').replaceChildren(...(d.items.length?d.items.map(x=>{const li=document.createElement('li');li.textContent=x.title+' — versão '+x.version;return li}):[Object.assign(document.createElement('li'),{textContent:'Nenhuma matrícula disponível'})]));$('myEnrollments').hidden=false;$('studentLogin').hidden=true;$('studentLogout').hidden=false;$('sessionStatus').textContent='Sessão ativa'}
+$('studentLogin').onsubmit=async e=>{e.preventDefault();try{await api('login',{code:e.target.elements.code.value});await refresh()}catch(err){lock();$('sessionStatus').textContent=err.message}finally{e.target.reset()}};
+$('studentLogout').onclick=async()=>{try{await api('logout',{});lock();$('sessionStatus').textContent='Sessão encerrada'}catch(err){$('sessionStatus').textContent=err.message}};
+refresh().catch(()=>lock());
