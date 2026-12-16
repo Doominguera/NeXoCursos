@@ -140,7 +140,7 @@ def verify_pages(revision):
     links = {'/': ['id="catalogo"', 'href="/gestao"', 'href="/student"', 'href="/certificado"', 'href="/admin"'],
              '/student': ['src="/student.js"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"'],
              '/admin': ['nexo-demonstracao.csv'], '/certificado': ['id="lookup"', 'src="/certificado.js"'],
-             '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"'],
+             '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/sobre': ['href="/nexo.css"'], '/faq': ['<details>'], '/contato': ['href="/student"'],
              '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Cursos livres'],
              '/entrar': ['id="login-form"', 'src="/conta.js"'], '/cadastro': ['id="register-form"']}
@@ -156,7 +156,7 @@ def check_version(revision):
         if health.get('revision') == revision and health.get('status') == 'ok':
             for asset in ['gestao.js', 'student.js', 'certificado.js', 'atendimento.js', 'atendimento.css',
                           'comunicacao.js', 'comunicacao.css', 'painel.js', 'painel.css',
-                          'nexo.css', 'nexo.js', 'catalogo-data.js', 'app.css', 'aluno.css', 'gestao.css', 'conta.js', 'caixa.js']:
+                          'nexo.css', 'nexo.js', 'catalogo-data.js', 'app.css', 'aluno.css', 'gestao.css', 'conta.js', 'caixa.js', 'capas.js']:
                 status, _, data = http(SITE + '/' + asset + '?qa=' + revision, {'Cache-Control': 'no-cache'})
                 if status != 200 or data != (Path('apps/public') / asset).read_bytes():
                     break
@@ -211,7 +211,12 @@ def smoke(db_id):
         api('admin/finance', 403, cookie=pupil)
         require(api('qa/checkout', cookie=pupil)['mode'] == 'simulation', 'Pix da homologação deveria ser simulado')
         api('pix/orders', 400, {}, pupil)
-        print('Revogação, login do aluno, matrícula vazia e RBAC confirmados. Pix somente simulado')
+        catalog = api('catalog')['items']
+        require(len(catalog) == 10 and all(c['hours'] >= 80 and len(c['modules']) >= 1 for c in catalog), 'Catálogo comercial incompleto')
+        require(api('catalog/' + catalog[0]['slug'])['slug'] == catalog[0]['slug'], 'Página comercial indisponível')
+        api('admin/catalog', 403, cookie=pupil)
+        require(len(api('admin/catalog', cookie=admin)['items']) == 10, 'Gestão de ofertas indisponível')
+        print('Revogação, login do aluno, matrícula vazia e RBAC confirmados. Pix somente simulado. Catálogo com 10 cursos')
         filters = '?status=confirmed&provider=pix_test'
         require('totals' in api('admin/finance' + filters, cookie=admin), 'Indicador indisponível')
         api('admin/finance.csv' + filters, cookie=admin)

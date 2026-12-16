@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Curso | NeXo Cursos</title>
-<meta name="description" content="Detalhes do curso livre NeXo: público, conteúdo prático, avaliação e certificado.">
+<meta name="description" content="Página de inscrição do curso livre NeXo: programa, carga horária, certificado e investimento.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#143b63">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="NeXo Cursos">
 <meta property="og:title" content="Curso | NeXo Cursos">
-<meta property="og:description" content="Detalhes do curso livre NeXo: público, conteúdo prático, avaliação e certificado.">
+<meta property="og:description" content="Página de inscrição do curso livre NeXo: programa, carga horária, certificado e investimento.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
@@ -32,36 +32,64 @@
 </header>
 <main id="conteudo">
 <div class="pending" id="course-page">
-<div class="page-head"><div class="wrap">
+<p class="preview-banner" id="preview-banner" hidden>Pré-visualização da gestão: alterações ainda não publicadas.</p>
+<section class="course-hero"><div class="wrap course-hero-grid">
+<div>
 <p class="crumbs"><a href="/cursos">Cursos</a> / <a id="course-cat" href="/cursos">Área</a></p>
 <h1 id="course-title">Carregando curso</h1>
+<p class="headline" id="course-headline"></p>
 <p id="course-summary"></p>
-</div></div>
-<section class="section"><div class="wrap course-layout">
-<div class="prose" id="course-root">
-<h2>Para quem é</h2><p id="course-audience"></p>
-<h2>O que você vai praticar</h2><ul class="checklist" id="course-practice"></ul>
-<h2>Antes de começar</h2><p id="course-requirements"></p>
-<h2>Este curso não é para</h2><p id="course-notfor"></p>
-<p class="note">Proposta de conteúdo em revisão pedagógica. A ementa completa, com módulos e aulas, será publicada quando as matrículas abrirem.</p>
-<h2>Avaliação e certificado</h2>
-<p>A avaliação final exige nota mínima 7. São três tentativas regulares e, se necessário, duas recuperações com dez questões. Ao concluir as horas e ser aprovado, você recebe um certificado de curso livre com código de verificação.</p>
-<h2>Outros cursos da área</h2><ul id="related"></ul>
+<ul class="facts-row" id="course-hero-extra" aria-label="Resumo do curso">
+<li><strong id="course-hours">80 horas</strong><span>carga horária</span></li>
+<li><strong>Online</strong><span>no seu ritmo</span></li>
+<li><strong id="course-level"></strong><span>nível</span></li>
+<li><strong>Certificado</strong><span>curso livre, verificável</span></li>
+</ul>
 </div>
-<aside class="aside" id="course-aside" aria-label="Resumo do curso">
+<aside class="buy-card" id="course-aside" aria-label="Inscrição">
 <div class="aside-cover" id="course-cover"></div>
-<p class="status">Em preparação</p>
-<p>As matrículas ainda não estão abertas.</p>
-<dl>
-<div><dt>Área</dt><dd id="course-area"></dd></div>
-<div><dt>Nível</dt><dd id="course-level"></dd></div>
-<div><dt>Carga horária</dt><dd>80 h mínimas</dd></div>
-<div><dt>Pagamento</dt><dd>Pix</dd></div>
-<div><dt>Certificado</dt><dd>Curso livre, verificável</dd></div>
-</dl>
-<a class="btn btn-line" href="/cursos">Ver outros cursos</a>
+<div class="buy-body"><div id="course-price"></div><div id="course-cta" class="cta-slot"></div>
+<p class="hint">Pagamento único via Pix. Acesso liberado assim que o pagamento é confirmado.</p>
+<p class="area-line">Área: <span id="course-area"></span></p></div>
 </aside>
 </div></section>
+<nav class="course-tabs" aria-label="Seções do curso"><div class="wrap"><a href="#aprender">O que você aprende</a><a href="#programa">Programa</a><a href="#publico">Para quem é</a><a href="#certificado">Certificado</a><a href="#investimento">Investimento</a><a href="#duvidas">Dúvidas</a></div></nav>
+<section class="section" id="course-root"><div class="wrap course-sections">
+<section id="aprender" aria-labelledby="t-aprender"><h2 id="t-aprender">O que você vai aprender</h2><ul class="checklist" id="course-practice"></ul></section>
+<section id="programa" aria-labelledby="t-programa"><h2 id="t-programa">Conteúdo programático</h2><p class="muted" id="course-modules-total"></p><div class="modules" id="course-modules"></div>
+<p class="note">Proposta de conteúdo em revisão pedagógica. Aulas, atividades e materiais finais são publicados com a versão do curso.</p></section>
+<section id="publico" aria-labelledby="t-publico" class="two-col">
+<div><h2 id="t-publico">Para quem é</h2><p id="course-audience"></p></div>
+<div><h3>Antes de começar</h3><p id="course-requirements"></p><h3>Este curso não é para</h3><p id="course-notfor"></p></div></section>
+<section id="certificado" aria-labelledby="t-cert" class="two-col">
+<div><h2 id="t-cert">Certificado</h2>
+<ul class="checklist"><li>Conclua toda a carga horária do curso</li><li>Alcance nota mínima 7 na avaliação final</li><li>Três tentativas regulares e duas recuperações de dez questões</li><li>Código único para consulta pública de autenticidade</li><li>Download em PDF na área do aluno</li></ul>
+<p class="muted">Certificado de curso livre: não equivale a diploma nem a curso regulado pelo MEC.</p></div>
+<figure class="cert-sample" aria-label="Exemplo de certificado de homologação"><div class="cert-paper">
+<p class="cert-tag">Exemplo de homologação · sem validade</p><p class="cert-brand">NeXo Cursos</p><p class="cert-title">Certificado de conclusão</p>
+<p class="cert-name">Nome do aluno</p><p class="cert-text">concluiu o curso livre com carga horária de 80 horas e aprovação na avaliação final.</p>
+<p class="cert-code">Código de verificação: 0000-0000-0000</p></div><figcaption>Modelo ilustrativo. A assinatura institucional será incluída após o cadastro do CNPJ.</figcaption></figure>
+</section>
+<section id="investimento" aria-labelledby="t-invest" class="invest">
+<div><h2 id="t-invest">Investimento</h2><div id="invest-price"></div><dl class="invest-lines" id="invest-lines"></dl><div id="invest-cta" class="cta-slot"></div></div>
+<div><h3>Condições de acesso</h3><p id="invest-access"></p><ul class="checklist"><li>Pagamento único via Pix, sem mensalidade</li><li>Matrícula liberada automaticamente, sem envio de comprovante</li><li>Comece a estudar logo após a confirmação</li></ul></div>
+</section>
+<section id="duvidas" aria-labelledby="t-duvidas" class="faq"><h2 id="t-duvidas">Dúvidas sobre a inscrição</h2>
+<details><summary>Como faço a inscrição?</summary><p>Clique em "Inscrever-se", entre ou crie a sua conta, confira o resumo do pedido e pague com o Pix gerado só para você. Se já tem conta, os seus dados são reaproveitados.</p></details>
+<details><summary>Quais são as formas de pagamento?</summary><p>Pagamento único via Pix, à vista, sem mensalidade e sem taxas adicionais. Cupons válidos podem ser aplicados no pedido antes de gerar o Pix.</p></details>
+<details><summary>Quanto tempo leva para liberar o acesso?</summary><p>A matrícula é liberada automaticamente assim que o banco confirma o Pix, normalmente em poucos instantes. A página do pedido se atualiza sozinha e mostra o botão para começar.</p></details>
+<details><summary>O código Pix expira?</summary><p>Sim. O prazo aparece na tela do pedido. Se expirar antes do pagamento, gere um novo código sem custo; o pedido anterior não é cobrado.</p></details>
+<details><summary>Como é contada a carga horária?</summary><p>São 80 horas por curso, distribuídas em módulos. O progresso é registrado na área do aluno, e a avaliação final libera quando toda a carga horária é cumprida.</p></details>
+<details><summary>Como funcionam as avaliações?</summary><p>A avaliação final tem dez questões e nota mínima 7. Você tem três tentativas regulares.</p></details>
+<details><summary>E se eu não atingir a nota?</summary><p>Depois das três tentativas, abrem-se duas recuperações. Sem aprovação nelas, o curso recomeça com progresso zerado, sem nova cobrança, e o seu histórico é preservado.</p></details>
+<details><summary>Como recebo o certificado?</summary><p>Com a aprovação, o certificado de curso livre fica disponível em PDF na área do aluno, com código único para consulta pública de autenticidade.</p></details>
+<details><summary>Posso cancelar e pedir reembolso?</summary><p>A política de cancelamento e reembolso está em aprovação e será publicada nos termos de uso antes da abertura das inscrições, respeitando o Código de Defesa do Consumidor.</p></details>
+<details><summary>Como peço ajuda?</summary><p>Pela área do aluno, em Suporte. Antes da compra, use a página de contato.</p></details>
+</section>
+<section aria-labelledby="t-trilha" id="trilha-box"><h2 id="t-trilha">Trilha da área</h2><p class="muted" id="trail-note"></p><ol class="trail" id="trail"></ol></section>
+<section aria-labelledby="t-rel"><h2 id="t-rel">Cursos relacionados</h2><ul class="related" id="related"></ul></section>
+</div></section>
+<div class="mobile-cta" id="mobile-cta"><div id="mobile-price"></div><div id="mobile-cta-action"></div></div>
 </div>
 </main>
 <footer class="site-footer">
@@ -76,6 +104,7 @@
 </div>
 </footer>
 <script src="/catalogo-data.js"></script>
+<script src="/capas.js"></script>
 <script src="/nexo.js"></script>
 </body>
 </html>

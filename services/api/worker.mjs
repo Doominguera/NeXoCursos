@@ -10,6 +10,7 @@ import { academicAdmin } from './academic-admin.mjs';
 import { readBody } from './json-body.mjs';
 import { accounts, simulatedMail } from './accounts.mjs';
 import { commerceAdmin } from './commerce-admin.mjs';
+import { publicCatalog, catalogAdmin } from './catalog.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -38,6 +39,7 @@ export default {
       if (pathname === '/api/v1/login') return await login(req, env.DB);
       if (pathname.startsWith('/api/v1/account/')) return await accounts(req, env);
       if (pathname === '/api/v1/offers') return await publicOffers(req, env);
+      if (/^\/api\/v1\/catalog(?:\/[a-z0-9-]{3,80})?$/.test(pathname)) return await publicCatalog(req, env);
       if (pathname === '/api/v1/pix/webhook/pix') return await pixWebhook(req, env);
       const token = req.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43,128})$/)?.[1] ||
         req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-nexo=([a-f0-9]{64})(?:;|$)/)?.[1];
@@ -48,6 +50,10 @@ export default {
       if (pathname === '/api/v1/logout' && req.method === 'POST') return await logout(env.DB, token);
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
       if (pathname === '/api/v1/admin/mail') return await simulatedMail(req, env, user);
+      if (pathname.startsWith('/api/v1/admin/catalog')) {
+        const catalog = await catalogAdmin(req, env, user);
+        if (catalog) return catalog;
+      }
       if (/^\/api\/v1\/admin\/(?:offers|coupons)(?:\/|$)/.test(pathname)) {
         const commerce = await commerceAdmin(req, env, user);
         if (commerce) return commerce;

@@ -76,9 +76,13 @@
 <div><label for="search">Pesquisar curso</label><input id="search" type="search" autocomplete="off" placeholder="Ex.: tabela dinâmica, currículo"></div>
 <div><label for="category">Área</label><select id="category"><option value="">Todas</option><option>Inteligência artificial</option><option>Carreira</option><option>Excel</option></select></div>
 <div><label for="level">Nível</label><select id="level"><option value="">Todos</option><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></div>
+<div><label for="price">Preço e inscrição</label><select id="price"><option value="">Todos</option><option value="abertas">Inscrições abertas</option><option value="favoritos">Meus favoritos</option></select></div>
+<div><label for="sort">Ordenar</label><select id="sort"><option value="">Destaques</option><option value="preco">Menor preço</option><option value="nome">Nome</option></select></div>
 </div>
 <p class="count" id="count" role="status"></p>
 <div class="grid" id="courses"></div>
+<div class="compare-tray" id="compare-tray" hidden><p id="compare-msg" role="status"></p><button class="btn btn-solid" id="compare-open" type="button">Comparar</button><button class="btn btn-line" id="compare-clear" type="button">Limpar</button></div>
+<dialog id="compare-dialog" aria-labelledby="compare-title"><form method="dialog"><h2 id="compare-title">Comparar cursos</h2><div class="table-scroll"><table id="compare-table"></table></div><button class="btn btn-solid" type="submit">Fechar</button></form></dialog>
 </div>
 </section>
 <section class="section alt" id="como-funciona" aria-labelledby="como-titulo">
@@ -127,6 +131,7 @@
 </div>
 </footer>
 <script src="/catalogo-data.js"></script>
+<script src="/capas.js"></script>
 <script src="/nexo.js"></script>
 </body>
 </html>

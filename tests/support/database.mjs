@@ -42,7 +42,7 @@ export function database() {
     const course = randomUUID(), versionId = randomUUID();
     sql.prepare('INSERT INTO courses VALUES (?,?)').run(course, title);
     sql.prepare("INSERT INTO course_versions VALUES (?,?,1,'published')").run(versionId, course);
-    sql.prepare('INSERT INTO pix_offers VALUES (?,2500,510,unixepoch()+3600,1)').run(versionId);
+    sql.prepare('INSERT INTO pix_offers(version_id,price_cents,discount_cents,discount_until,enabled) VALUES (?,2500,510,unixepoch()+3600,1)').run(versionId);
     return versionId;
   }
   return { files, sql, DB, identity, offer };
