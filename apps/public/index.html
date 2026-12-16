@@ -1,7 +1,112 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NeXo Cursos — Homologação</title><style>:root{color-scheme:light;--navy:#143b63;--cyan:#18a9be}*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;color:#172b40;background:#f5f8fc}header{background:var(--navy);color:white;padding:24px max(5%,calc((100% - 1100px)/2))}header strong{font-size:26px}main{max-width:1100px;margin:auto;padding:24px}h1{line-height:1.2;font-size:clamp(28px,5vw,48px)}.notice{background:#e1f4f7;padding:14px;border-left:4px solid var(--cyan)}label{display:block;font-weight:600}input,select{font:inherit;padding:10px;border:1px solid #789;border-radius:6px;width:100%;background:white}.filters,.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.course{background:white;border:1px solid #d7e1eb;border-radius:12px;padding:20px}small{color:#42566c}a{color:inherit}footer{padding:24px;text-align:center}summary{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #137c98;outline-offset:3px}
-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
-header nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
-header a{text-decoration:none;font-weight:600}header a:hover{text-decoration:underline}
-header .student{color:#123752;background:#d4f6f4;border-radius:7px;padding:8px 16px}
-footer a{display:inline-block;margin:0 10px;color:#143b63}
-</style></head><body><header><strong>NeXo Cursos</strong><nav aria-label="Navegação"><a href="#catalogo">Catálogo</a><a href="#sobre">Sobre</a><a href="/certificado">Verificar certificado</a><a href="/gestao">Gestão</a><a class="student" href="/student">Área do aluno</a></nav></header><main><p class="notice">Ambiente demonstrativo de desenvolvimento. Nenhum curso disponível para compra.</p><h1>Aprendizado para sua evolução profissional</h1><p>Cursos livres em português brasileiro, com carga horária mínima prevista de 80 horas por curso.</p><section id="catalogo"><h2>Catálogo em preparação</h2><div class="filters"><div><label for="search">Pesquisar curso</label><input id="search" type="search"></div><div><label for="category">Categoria</label><select id="category"><option value="">Todas</option><option>Inteligência artificial</option><option>Carreira</option><option>Excel</option></select></div></div><p id="count" role="status"></p><div class="grid" id="courses"></div></section><section id="sobre"><h2>Sobre a NeXo Cursos</h2><p>Cursos livres em desenvolvimento. O catálogo é demonstrativo. O acesso à área do aluno e à gestão exige convite de homologação.</p></section></main><footer>NeXo Cursos · Homologação <a href="/admin">Painel demonstrativo</a></footer><script>const catalog=[['Inteligência artificial','IA do Zero na Prática'],['Inteligência artificial','Automações Sem Código (No-Code)'],['Inteligência artificial','Criando seu Próprio Assistente de Trabalho'],['Carreira','Rota de Transição de Carreira'],['Carreira','Currículo, LinkedIn e Entrevistas com IA'],['Carreira','Plano de Promoção e Comunicação Executiva'],['Carreira','De CLT a Prestador de Serviços / Consultor'],['Excel','Excel Básico — Domínio da Rotina sem Medo de Errar'],['Excel','Excel Intermediário — Análise de Dados e Produtividade Corporativa'],['Excel','Excel Avançado — Automação, Modelagem e Dashboards Executivos']];const search=document.getElementById('search'),category=document.getElementById('category'),courses=document.getElementById('courses');function render(){const q=search.value.toLocaleLowerCase('pt-BR');const filtered=catalog.filter(([c,t])=>(!category.value||category.value===c)&&t.toLocaleLowerCase('pt-BR').includes(q));courses.replaceChildren();for(const [c,t] of filtered){const a=document.createElement('article');a.className='course';for(const [tag,value] of [['small',c],['h3',t],['p','Em preparação · mínimo previsto de 80 horas']]){const e=document.createElement(tag);e.textContent=value;a.append(e)}courses.append(a)}document.getElementById('count').textContent=filtered.length+' cursos planejados';}search.addEventListener('input',render);category.addEventListener('change',render);render();</script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeXo Cursos | Cursos livres de IA, carreira e Excel</title>
+<meta name="description" content="Cursos livres em português de inteligência artificial, carreira e Excel, com no mínimo 80 horas, avaliação com nota 7 e certificado verificável.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#143b63">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="NeXo Cursos">
+<meta property="og:title" content="NeXo Cursos | Cursos livres de IA, carreira e Excel">
+<meta property="og:description" content="Cursos livres em português de inteligência artificial, carreira e Excel, com no mínimo 80 horas, avaliação com nota 7 e certificado verificável.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/nexo.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<div class="env"><div class="wrap"><strong>Ambiente de homologação.</strong> Os cursos estão em preparação e nenhuma cobrança real é feita neste site.</div></div>
+<header class="site-header">
+<div class="wrap">
+<a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg>NeXo Cursos</a>
+<nav class="nav" id="site-nav" aria-label="Principal">
+<a href="/cursos">Cursos</a><a href="/#como-funciona">Como funciona</a><a href="/faq">Perguntas frequentes</a><a href="/sobre">Sobre</a>
+</nav>
+<div class="nav-end"><a class="btn btn-solid" href="/student">Área do aluno</a> <button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>
+</div>
+</header>
+<main id="conteudo">
+<section class="hero">
+<div class="wrap">
+<div>
+<h1>Cursos livres para quem quer avançar no trabalho.</h1>
+<p class="lead">Inteligência artificial, carreira e Excel, em português. Cada curso tem no mínimo 80 horas, avaliação com nota 7 e certificado que qualquer pessoa pode conferir.</p>
+<div class="actions"><a class="btn btn-solid" href="#catalogo">Ver os cursos</a><a class="btn btn-line" href="#como-funciona">Entender como funciona</a></div>
+</div>
+<aside class="ruler" aria-labelledby="trilha">
+<h2 id="trilha">A trilha de cada curso</h2>
+<p>Do primeiro acesso ao certificado.</p>
+<ol class="track">
+<li><span class="h">0 h</span><strong>Matrícula</strong><span class="d">Liberada automaticamente quando o Pix é confirmado.</span></li>
+<li><span class="h">Durante o curso</span><strong>Aulas e atividades</strong><span class="d">Seu progresso fica salvo a cada etapa concluída.</span></li>
+<li><span class="h">80 h</span><strong>Avaliação</strong><span class="d">Nota mínima 7, com três tentativas e duas recuperações.</span></li>
+<li><span class="h">Conclusão</span><strong>Certificado</strong><span class="d">Código único para conferência pública.</span></li>
+</ol>
+</aside>
+</div>
+</section>
+<section class="section" id="catalogo" aria-labelledby="catalogo-titulo">
+<div class="wrap">
+<div class="section-head"><h2 id="catalogo-titulo">Catálogo</h2><p>Dez cursos em preparação, em três áreas.</p></div>
+<div class="filters">
+<div><label for="search">Pesquisar curso</label><input id="search" type="search" autocomplete="off" placeholder="Ex.: tabela dinâmica, currículo"></div>
+<div><label for="category">Área</label><select id="category"><option value="">Todas</option><option>Inteligência artificial</option><option>Carreira</option><option>Excel</option></select></div>
+<div><label for="level">Nível</label><select id="level"><option value="">Todos</option><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></div>
+</div>
+<p class="count" id="count" role="status"></p>
+<div class="grid" id="courses"></div>
+</div>
+</section>
+<section class="section alt" id="como-funciona" aria-labelledby="como-titulo">
+<div class="wrap">
+<div class="section-head"><h2 id="como-titulo">Como funciona</h2></div>
+<ol class="steps">
+<li><h3>Escolha o curso</h3><p>Veja a proposta, o público e o que você vai praticar.</p></li>
+<li><h3>Crie sua conta</h3><p>Com e-mail e senha, para acessar a área do aluno.</p></li>
+<li><h3>Pague com Pix</h3><p>QR Code ou copia e cola, com cobrança exclusiva para o seu pedido.</p></li>
+<li><h3>Estude no seu ritmo</h3><p>A matrícula é liberada sozinha e o progresso fica salvo.</p></li>
+<li><h3>Receba o certificado</h3><p>Com nota 7 ou mais e todas as horas concluídas.</p></li>
+</ol>
+</div>
+</section>
+<section class="section" aria-labelledby="regras-titulo">
+<div class="wrap split">
+<div><h2 id="regras-titulo">Regras claras antes de você começar</h2><p>As condições de cada curso são as mesmas para todos os alunos e ficam visíveis desde a matrícula.</p></div>
+<dl class="facts">
+<div><dt>80 h</dt><dd>Carga horária mínima de cada curso, com atividades práticas.</dd></div>
+<div><dt>Nota 7</dt><dd>Nota mínima para aprovação na avaliação final.</dd></div>
+<div><dt>3 + 2</dt><dd>Três tentativas regulares e duas recuperações de dez questões.</dd></div>
+<div><dt>Pix</dt><dd>Cobrança individual por pedido e confirmação direta com o banco.</dd></div>
+<div><dt>Código</dt><dd>Cada certificado tem um código único para verificação pública.</dd></div>
+</dl>
+</div>
+</section>
+<section class="section faq flush" aria-labelledby="faq-titulo">
+<div class="wrap split">
+<div><h2 id="faq-titulo">Perguntas frequentes</h2><p><a href="/faq">Ver todas as perguntas</a></p></div>
+<div><details><summary>Os cursos já estão à venda?</summary><p>Ainda não. O catálogo está em preparação e esta versão do site é um ambiente de homologação, usado para testes. Nenhuma cobrança real é feita aqui.</p></details>
+<details><summary>Que tipo de curso a NeXo oferece?</summary><p>Cursos livres, em português, com carga horária mínima de 80 horas cada, nas áreas de inteligência artificial, carreira e Excel.</p></details>
+<details><summary>Como funciona a aprovação?</summary><p>A nota mínima é 7. Você tem três tentativas na avaliação e, se precisar, duas recuperações com dez questões cada. Se não atingir a nota nas recuperações, o curso recomeça do início, e o seu histórico de tentativas fica guardado.</p></details>
+<details><summary>Como vou pagar?</summary><p>Por Pix. Cada compra gera uma cobrança própria, com QR Code e código copia e cola. A matrícula é liberada automaticamente quando o pagamento é confirmado pelo banco.</p></details></div>
+</div>
+</section>
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<div class="cols">
+<div><a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg>NeXo Cursos</a><p>Cursos livres de inteligência artificial, carreira e Excel, em português.</p></div>
+<div><h2>Plataforma</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/admin">Painel demonstrativo</a></li><li><a href="/gestao">Gestão</a></li></ul></div>
+<div><h2>Institucional</h2><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/faq">Dúvidas</a></li><li><a href="/contato">Contato e suporte</a></li></ul></div>
+<div><h2>Documentos</h2><ul><li><a href="/privacidade">Privacidade</a></li><li><a href="/termos">Termos de uso</a></li></ul></div>
+</div>
+<p class="legal">NeXo Cursos · Ambiente de homologação. Cursos livres não conferem diploma nem equivalem a cursos regulados pelo MEC.</p>
+</div>
+</footer>
+<script src="/catalogo-data.js"></script>
+<script src="/nexo.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { once } from 'node:events';
 import { image } from '../../services/education/qr.mjs';
 import pages from '../../apps/public/_worker.js';
@@ -7,16 +7,19 @@ import worker from '../../services/api/worker.mjs';
 import { database } from '../support/database.mjs';
 import { simulatedPix } from '../support/pix-provider.mjs';
 
+const types = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', html: 'text/html; charset=utf-8',
+  svg: 'image/svg+xml', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' };
+// Espelha o Cloudflare Pages: URLs sem extensão servem o .html correspondente; arquivos internos (_*) não são públicos.
 const assets = {
   fetch(req) {
     const path = new URL(req.url).pathname;
     const pathname = path === '/' ? '/index' : path;
-    if (!/^\/(atendimento|comunicacao|painel)\.(js|css)$/.test(pathname) && !/^\/(gestao|student|certificado|index|admin)(\.js|\.html)?$/.test(pathname)) return new Response(null, { status: 404 });
+    if (!/^\/(?:fonts\/)?[a-z0-9][a-z0-9-]*(?:\.(?:js|css|html|svg|woff2|txt))?$/.test(pathname)) return new Response(null, { status: 404 });
     const file = pathname.includes('.') ? pathname : pathname + '.html';
-    const bytes = readFileSync(new URL('../../apps/public' + file, import.meta.url));
-    return new Response(bytes, { headers: {
-      'Content-Type': (file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html') + '; charset=utf-8',
-      'Cache-Control': 'no-store'
+    const url = new URL('../../apps/public' + file, import.meta.url);
+    if (!existsSync(url)) return new Response(null, { status: 404 });
+    return new Response(readFileSync(url), { headers: {
+      'Content-Type': types[file.split('.').pop()], 'Cache-Control': 'no-store'
     } });
   }
 };

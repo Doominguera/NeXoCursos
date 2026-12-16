@@ -1,0 +1,57 @@
+# Front-end público e design system
+
+## Páginas
+
+| Rota | Arquivo | Conteúdo |
+| --- | --- | --- |
+| `/` | `index.html` | Abertura com a trilha de 80 horas, catálogo com filtros, etapas da jornada, regras e perguntas frequentes |
+| `/cursos` | `cursos.html` | Catálogo completo; aceita `?area=` e `?q=` |
+| `/curso?c=<slug>` | `curso.html` | Público, prática, avaliação, certificado e cursos relacionados |
+| `/sobre`, `/faq`, `/contato` | — | Páginas institucionais |
+| `/privacidade`, `/termos` | — | Minutas sujeitas à revisão jurídica, sem CNPJ |
+
+As páginas são geradas por `python3 scripts/build-public.py` e versionadas. Não há etapa de build no deploy. Para alterar textos ou estrutura, edite o script e gere de novo. Para alterar cursos, edite `apps/public/catalogo-data.js` (fonte única de home, catálogo e página do curso).
+
+## Design system
+
+- **Arquivos:** `nexo.css` (páginas públicas) e `app.css` (camada comum da área do aluno, gestão, painel demonstrativo e verificação, carregada depois dos estilos de cada página).
+- **Cores:** azul-marinho `#143b63` e ciano `#18a9be` da marca; tinta `#0f2b4a`; fundo `#f4f7fb`. Cada área tem cor própria nos cartões: IA ciano, Carreira `#d9951a`, Excel `#1f8a5b`.
+- **Tipografia:** Bricolage Grotesque (títulos) e Source Sans 3 (texto), hospedadas em `apps/public/fonts` sob a SIL OFL 1.1. Nenhuma requisição a terceiros.
+- **Elemento de assinatura:** a trilha de 80 horas na abertura, com as regras reais do curso (matrícula por Pix, progresso, nota 7 com 3 + 2 tentativas, certificado verificável).
+- **Movimento:** apenas o preenchimento da trilha ao carregar, desativado com `prefers-reduced-motion`.
+
+## Regras de conteúdo
+
+- Sem depoimentos, números de alunos, avaliações, selos ou preços fictícios. O teste `tests/public-site.test.mjs` bloqueia esses termos.
+- Os cursos aparecem como "Em preparação". As descrições são propostas sujeitas à revisão pedagógica.
+- Cursos livres não conferem diploma nem equivalem a cursos regulados pelo MEC. Esse aviso aparece no rodapé, nas perguntas frequentes e nos termos.
+
+## Segurança, SEO e indexação
+
+- `_headers`: `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY` e `X-Robots-Tag: noindex` em todo o site; CSP `default-src 'self'` sem `unsafe-inline` nas páginas públicas. As interfaces antigas ainda usam estilos e scripts inline, por isso ficam fora dessa CSP.
+- Homologação não é indexável: `robots.txt` com `Disallow: /` e `meta robots noindex` em todas as páginas. **Em produção**, trocar o `robots.txt` (instruções no próprio arquivo), remover o `noindex`, publicar um `sitemap.xml` com o domínio definitivo e acrescentar dados estruturados `Course`.
+- O conteúdo dinâmico é inserido com `textContent`; o teste E2E confere que um `slug` malicioso não injeta HTML.
+
+## Medições
+
+Lighthouse 12, Chromium 1243, servidor local de testes (sem CDN), 16/12/2026:
+
+| Página | Modo | Desempenho | Acessibilidade | Boas práticas | SEO | LCP | CLS | TBT |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `/` | móvel | 100 | 100 | 100 | 63 | 1,5 s | 0 | 0 ms |
+| `/` | desktop | 100 | 100 | 100 | 63 | 0,4 s | 0 | 0 ms |
+| `/cursos` | móvel | 100 | 100 | 100 | 63 | 1,5 s | 0 | 0 ms |
+| `/cursos` | desktop | 100 | 100 | 100 | 63 | 0,4 s | 0 | 0 ms |
+| `/curso` | móvel | 100 | 100 | 100 | 63 | 1,5 s | 0 | 0 ms |
+| `/curso` | desktop | 100 | 100 | 100 | 63 | 0,4 s | 0 | 0 ms |
+| `/faq` | móvel | 100 | 100 | 100 | 63 | 1,4 s | 0 | 0 ms |
+| `/faq` | desktop | 100 | 100 | 100 | 63 | 0,3 s | 0 | 0 ms |
+
+O SEO 63 decorre apenas da auditoria `is-crawlable` (bloqueio intencional de indexação na homologação). Repetir a medição no preview HTTPS da Cloudflare e, depois, em produção.
+
+## Pendências
+
+- Redesenho completo da área do aluno e da gestão (hoje só recebem a camada visual comum `app.css`).
+- Cadastro público com e-mail e senha, e recuperação de senha. Hoje o acesso usa convite descartável.
+- Página de checkout pública ligada ao catálogo, quando houver oferta publicada e preço aprovado.
+- Canal público de contato, CNPJ e revisão jurídica de privacidade e termos.

@@ -6,7 +6,7 @@ Fundação tecnológica. Nenhuma versão autorizada para produção. Desenvolvim
 
 [Portal e catálogo](https://homologacao.nexo-cursos-homologacao.pages.dev/) · [Área do aluno](https://homologacao.nexo-cursos-homologacao.pages.dev/student) · [Gestão](https://homologacao.nexo-cursos-homologacao.pages.dev/gestao) · [Verificar certificado](https://homologacao.nexo-cursos-homologacao.pages.dev/certificado) · [Demonstração pública](https://homologacao.nexo-cursos-homologacao.pages.dev/admin) · [Saúde da API](https://homologacao.nexo-cursos-homologacao.pages.dev/api/v1/health)
 
-A gestão e a área do aluno exigem convite. O portal apresenta dez cursos em preparação. O painel público usa valores ilustrativos. Os [indicadores da gestão](docs/operacoes.md) reúnem conciliação interna, matrículas, atendimento, comunicação e CRM com exportação agregada.
+A gestão e a área do aluno exigem convite. O portal apresenta dez cursos em preparação, com catálogo filtrável, página de cada curso e páginas institucionais ([front-end e design system](docs/frontend.md)). O painel público usa valores ilustrativos. Os [indicadores da gestão](docs/operacoes.md) reúnem conciliação interna, matrículas, atendimento, comunicação e CRM com exportação agregada.
 
 ## Pagamento por pedido
 
@@ -23,6 +23,8 @@ npm test
 npx --no-install playwright install chromium
 npm run test:e2e
 ```
+
+Páginas públicas: edite `scripts/build-public.py` ou `apps/public/catalogo-data.js` e execute `python3 scripts/build-public.py`.
 
 O teste de navegador inicia a aplicação em loopback e encerra o servidor e o SQLite em memória ao final de cada cenário. Para usar o Chrome local, defina `PW_CHANNEL=chrome`. Os relatórios ficam em `playwright-report/index.html` e `test-results/e2e.xml`. Os cenários usam convites temporários gerados em memória e um provedor fictício sem movimentação de dinheiro.
 

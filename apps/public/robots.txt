@@ -1,0 +1,4 @@
+# Homologação: nenhuma página deve ser indexada.
+# Em produção, substituir por: Allow: / , Disallow: /gestao /admin /student /api/ e informar o Sitemap.
+User-agent: *
+Disallow: /

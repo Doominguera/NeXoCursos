@@ -27,7 +27,7 @@ test('Certificado experimental permite conferir PDF, detectar alteração e cons
   try {
     await visitor.goto(app.origin + verify);
     await expect(visitor.locator('#status')).toContainText('Manifesto de teste verificado');
-    await visitor.locator('#file').setInputFiles(path);
+    await visitor.locator('#file').setInputFiles({ name: 'exemplo-qa.pdf', mimeType: 'application/pdf', buffer: contents });
     await expect(visitor.locator('#status')).toHaveText('O PDF corresponde ao certificado de teste.');
     await visitor.locator('#file').setInputFiles({ name: 'alterado.pdf', mimeType: 'application/pdf',
       buffer: Buffer.concat([contents, Buffer.from('x')]) });

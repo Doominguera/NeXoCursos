@@ -139,11 +139,14 @@ def api(path, status=200, body=None, cookie=None, method=None):
 def verify_pages(revision):
     links = {'/': ['id="catalogo"', 'href="/gestao"', 'href="/student"', 'href="/certificado"', 'href="/admin"'],
              '/student': ['src="/student.js"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"'],
-             '/admin': ['nexo-demonstracao.csv'], '/certificado': ['id="lookup"', 'src="/certificado.js"']}
+             '/admin': ['nexo-demonstracao.csv'], '/certificado': ['id="lookup"', 'src="/certificado.js"'],
+             '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"'],
+             '/sobre': ['href="/nexo.css"'], '/faq': ['<details>'], '/contato': ['href="/student"'],
+             '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Cursos livres']}
     for route, markers in links.items():
         code, _, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
         require(code == 200 and all(m.encode() in data for m in markers), 'Página de QA divergente em ' + route)
-    print('Links HTTP 200 conferidos em /, /student, /gestao, /admin e /certificado')
+    print('Links HTTP 200 conferidos em', len(links), 'páginas, incluindo as páginas públicas')
 
 
 def check_version(revision):
@@ -151,7 +154,8 @@ def check_version(revision):
         health = api('health')
         if health.get('revision') == revision and health.get('status') == 'ok':
             for asset in ['gestao.js', 'student.js', 'certificado.js', 'atendimento.js', 'atendimento.css',
-                          'comunicacao.js', 'comunicacao.css', 'painel.js', 'painel.css']:
+                          'comunicacao.js', 'comunicacao.css', 'painel.js', 'painel.css',
+                          'nexo.css', 'nexo.js', 'catalogo-data.js', 'app.css']:
                 status, _, data = http(SITE + '/' + asset + '?qa=' + revision, {'Cache-Control': 'no-cache'})
                 if status != 200 or data != (Path('apps/public') / asset).read_bytes():
                     break

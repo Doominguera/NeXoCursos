@@ -1,0 +1,28 @@
+/* NeXo Cursos — camada visual comum da área do aluno, da gestão, do painel demonstrativo e da verificação.
+   Carregada depois dos estilos de cada página: unifica tipografia, cores e controles sem alterar o comportamento. */
+@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 200 800; font-display: swap; src: url('/fonts/bricolage-grotesque.woff2') format('woff2'); }
+@font-face { font-family: 'Source Sans 3'; font-style: normal; font-weight: 200 900; font-display: swap; src: url('/fonts/source-sans-3.woff2') format('woff2'); }
+:root { --ink: #0f2b4a; --navy: #143b63; --cyan: #18a9be; --cyan-text: #0b6f7e; --paper: #f4f7fb; --line: #d3dde8; --muted: #4a5f76; }
+body { font-family: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif; font-size: 17px; line-height: 1.55; background: var(--paper); color: var(--ink); }
+h1, h2, h3, summary { font-family: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.01em; }
+h1 { color: var(--navy); line-height: 1.1; }
+h2, h3 { color: var(--navy); }
+header { background: var(--navy); color: #fff; }
+header strong, header a { font-family: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif; font-weight: 700; font-size: 1.2rem; text-decoration: none; }
+body > nav { background: #fff; color: var(--muted); border-bottom: 1px solid var(--line); padding: 12px 20px; }
+body > nav a { color: var(--navy); font-weight: 600; text-decoration: none; }
+body > nav a:hover { color: var(--cyan-text); text-decoration: underline; }
+section, main > .grid > article { border: 1px solid var(--line); border-radius: 8px; box-shadow: none; }
+button { font-family: inherit; font-weight: 650; border-radius: 6px; min-height: 42px; padding: 8px 16px; background: var(--navy); border: 2px solid var(--navy); color: #fff; transition: background .15s; }
+button:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); }
+input, select, textarea { font-family: inherit; border: 1px solid #8a9db1; border-radius: 6px; min-height: 42px; }
+input[type="checkbox"], input[type="radio"] { min-height: 0; accent-color: var(--navy); }
+label { font-weight: 600; }
+a { color: var(--cyan-text); }
+header a, body > nav a { color: inherit; }
+body > nav a { color: var(--navy); }
+:focus-visible { outline: 3px solid var(--cyan-text); outline-offset: 2px; }
+progress { accent-color: var(--cyan); }
+[role="status"] { color: var(--muted); }
+#status[data-kind=success] { color: #006351; }
+#status[data-kind=error] { color: #99270d; }

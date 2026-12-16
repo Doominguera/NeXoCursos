@@ -1,0 +1,69 @@
+import { test, expect } from './fixture.mjs';
+
+const pages = ['/', '/cursos', '/curso?c=ia-do-zero-na-pratica', '/sobre', '/faq', '/contato', '/privacidade', '/termos'];
+
+test('Páginas públicas abrem sem erros e sem rolagem horizontal no celular', async ({ page, app }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const path of pages) {
+    await page.goto(app.origin + path);
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Área do aluno', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('Menu móvel abre, informa o estado e fecha com Escape', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(app.origin + '/sobre');
+  const menu = page.getByRole('button', { name: 'Menu' });
+  const nav = page.getByRole('navigation', { name: 'Principal' });
+  await expect(nav).toBeHidden();
+  await menu.click();
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await expect(nav.getByRole('link', { name: 'Perguntas frequentes' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(nav).toBeHidden();
+  await expect(menu).toBeFocused();
+});
+
+test('Catálogo pesquisa sem acentos, combina área e nível e oferece saída do estado vazio', async ({ page, app }) => {
+  await page.goto(app.origin + '/cursos?area=Carreira');
+  const cards = page.locator('#courses article');
+  await expect(page.locator('#category')).toHaveValue('Carreira');
+  await expect(cards).toHaveCount(4);
+  await page.locator('#level').selectOption('Iniciante');
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator('#count')).toHaveText('2 cursos planejados');
+  await page.locator('#search').fill('curriculo');
+  await expect(cards).toHaveCount(1);
+  await page.locator('#search').fill('inexistente');
+  await expect(cards).toHaveCount(0);
+  await expect(page.getByText('Nenhum curso corresponde a esses filtros.')).toBeVisible();
+  await page.getByRole('button', { name: 'Limpar filtros' }).click();
+  await expect(cards).toHaveCount(10);
+  await expect(page.locator('#search')).toBeFocused();
+});
+
+test('Cartão leva à página do curso, com área, nível e cursos relacionados', async ({ page, app }) => {
+  await page.goto(app.origin);
+  await page.getByRole('link', { name: /^Excel Avançado/ }).click();
+  await expect(page).toHaveURL(app.origin + '/curso?c=excel-avancado');
+  await expect(page).toHaveTitle(/^Excel Avançado/);
+  await expect(page.locator('h1')).toContainText('Excel Avançado');
+  await expect(page.locator('#course-level')).toHaveText('Avançado');
+  await expect(page.locator('#course-practice li')).toHaveCount(3);
+  await expect(page.locator('#related li')).toHaveCount(2);
+  await page.getByRole('link', { name: 'Excel', exact: true }).click();
+  await expect(page.locator('#courses article')).toHaveCount(3);
+});
+
+test('Endereço de curso inválido mostra orientação e não injeta conteúdo', async ({ page, app }) => {
+  await page.goto(app.origin + '/curso?c=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E');
+  await expect(page.locator('h1')).toHaveText('Curso não encontrado');
+  await expect(page.getByRole('link', { name: 'Ver o catálogo' })).toBeVisible();
+  expect(await page.locator('img').count()).toBe(0);
+});
