@@ -13,3 +13,6 @@ CI #61 (49726811846): 42/42 aprovados, zero falhas; liquidação interna e rollb
 
 ## Integridade comercial — ciclo seguinte
 CI #66 (49726907806): 43/43 aprovados, zero falhas. Migration 0006 protege condições comerciais de alterações e exige recibo na transição para confirmado. Teste adicional publicado; validação pendente. Não substitui autenticação do provedor nem impede por si só inserção direta de pedido confirmado. Sem deploy ou cobrança. Próximos: validar CI, proteger inserções e transições restantes, integrar provedor e homologar navegador.
+
+## Ciclo de vida financeiro
+CI #71 (49727073680): 44/44 aprovados. Migration 0007 exige pedido inicialmente pendente e impede regressão de estados finais. Fixture de cancelamento adaptada para transição válida. Novo teste publicado; 45 testes esperados, ainda não confirmados. Estornos futuros exigem fluxo separado, sem reabrir pedido. Sem cobrança ou deploy.
