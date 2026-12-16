@@ -1,6 +1,6 @@
 import {eligiblePayment} from './payment-policy.mjs';
 // Internal only: caller MUST independently authenticate and retrieve the provider event.
-// No public route invokes this function until a provider adapter is validated.
+// Pix calls this only with a server-side provider lookup, never a notification body.
 export async function settleVerifiedPayment(db,event){
  if(typeof event?.eventId!=='string'||!event.eventId.trim()||event.eventId.length>255)return false;
  const order=await db.prepare("SELECT id,user_id,version_id,provider,reference,amount_cents AS amountCents,currency,status FROM financial_orders WHERE provider=? AND reference=?").bind(event.provider,event.reference).first();

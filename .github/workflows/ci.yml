@@ -12,10 +12,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Validar sintaxe das interfaces
-        run: |
-          node --check apps/public/gestao.js
-          node --check apps/public/student.js
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Sintaxe, interfaces e todas as migrações
+        run: npm run check
       - run: node --test tests/*.test.mjs
       - name: Validar migration SQLite
         run: |
@@ -29,3 +32,30 @@ jobs:
           assert len(db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall())==6
           print('Migration inicial SQLite validada')
           PY
+
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências fixadas
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Instalar Chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Playwright com banco isolado por teste
+        run: npm run test:e2e
+      - name: Anexar somente relatório XML e capturas mascaradas em falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: falha-chromium
+          path: |
+            test-results/e2e.xml
+            test-results/**/attachments/*.png
+          retention-days: 1
+          if-no-files-found: ignore

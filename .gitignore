@@ -1,0 +1,11 @@
+node_modules/
+playwright-report/
+test-results/
+.env
+.env.*
+.dev.vars*
+*.key
+*.pem
+*.p12
+*.sqlite*
+.wrangler/

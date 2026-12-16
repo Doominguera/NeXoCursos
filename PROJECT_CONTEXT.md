@@ -31,3 +31,9 @@ CI #94 (49728039638): 50/50 aprovados. Exportação agregada GET /api/v1/admin/f
 
 ## Diretriz Pix dinâmico e QA
 CI #116 (49728901523): 66/66 aprovados, zero falhas, 576,275472 ms. Desconsiderar todas as chaves e QR Codes anteriormente fornecidos. Cada pedido deve ter cobrança individual emitida por provedor autorizado, QR e copia e cola exclusivos, validade e confirmação autenticada por consulta ao provedor. Sandbox isolado; produção somente mediante aprovação humana. Nenhuma cobrança real ou despesa adicional autorizada. Playwright e integração externa ainda pendentes.
+
+## 16/12/2026 — retomada do PR #3
+
+Ponto de partida em `173cd64`, filho direto de `19986b3`. A CI [#116](https://github.com/Doominguera/NeXoCursos/actions/runs/49728901523) e a reprodução local passaram em 66/66. Preservadas as migrações 0001–0009 e a liquidação existente. A 0010 cria ofertas e reservas Pix. A apresentação de chave mascarada foi substituída por checkout de pedido. O financeiro fica desligado sem configuração. Ver [decisões, contrato e testes](docs/pix-qa.md).
+
+Na validação local deste ciclo, 79/79 testes Node e 3/3 cenários Playwright com Chrome passaram. Os três testes anteriores do checkout evoluíram junto com o contrato. A simulação não comprova o sandbox externo. O preview histórico foi validado no [run 49723741402](https://github.com/Doominguera/NeXoCursos/actions/runs/49723741402) em `606b4a06`. Não foi atualizado neste ciclo. Preservar o PR em rascunho, sem merge, produção ou despesas. Continuar com homologação isolada e motor acadêmico persistente.
