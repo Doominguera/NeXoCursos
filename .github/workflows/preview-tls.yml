@@ -1,0 +1,20 @@
+name: Diagnóstico HTTPS homologação
+on:
+  push:
+    branches: [dev/fundacao-01]
+    paths: ['.github/workflows/preview-tls.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: |
+          set -eu
+          for host in homologacao.nexo-cursos-homologacao.pages.dev da24f361.nexo-cursos-homologacao.pages.dev; do
+            for path in / /admin.html /student.html; do
+              curl --fail --silent --show-error --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 25 "https://$host$path" -o /tmp/nexo-body
+              grep -q 'NeXo Cursos' /tmp/nexo-body
+              echo "$host$path HTTPS validado"
+            done
+          done
