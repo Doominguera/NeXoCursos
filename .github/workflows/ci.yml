@@ -80,8 +80,8 @@ jobs:
           node-version: 24
       - name: Instalar dependências fixadas
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Instalar ${{ matrix.browser }}
-        run: ./node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
+      - name: Instalar ${{ matrix.browser }} (e Chromium só para o emissor do PDF do certificado)
+        run: ./node_modules/.bin/playwright install --with-deps ${{ matrix.browser }} chromium
       - name: Jornada completa em ${{ matrix.browser }} (páginas, cadastro, login, combos, checkout, Pix simulado, gestão e acessibilidade)
         env:
           PW_BROWSER: ${{ matrix.browser }}

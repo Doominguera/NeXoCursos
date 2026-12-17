@@ -3,8 +3,9 @@ import { completeCourse } from '../support/completion.mjs';
 import { demoPdf } from '../../services/education/certificate-pdf.mjs';
 import { issueDemo, rotateDemoKey, revokeCertificate } from '../../services/education/certificates.mjs';
 import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
 
-test('Certificado experimental permite conferir PDF, detectar alteração e consultar revogação', async ({ page, app, browser }, info) => {
+test('Certificado experimental permite conferir PDF, detectar alteração e consultar revogação', async ({ page, app, browser, browserName }, info) => {
   await enter(page, app, 'student', app.student.code);
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#paymentCode')).toBeVisible();
@@ -13,7 +14,11 @@ test('Certificado experimental permite conferir PDF, detectar alteração e cons
   const env = { DB: app.DB, NEXO_ENV: 'test' };
   const key = await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']);
   await rotateDemoKey(env, app.admin.id, key.publicKey);
-  const id = await issueDemo(env, app.admin.id, cycle, key.privateKey, fields => demoPdf(browser, app.origin, fields));
+  // O PDF é gerado pelo emissor (lado servidor) com Chromium; no Firefox e no WebKit o aluno só baixa e confere.
+  const issuer = browserName === 'chromium' ? browser : await chromium.launch();
+  let id;
+  try { id = await issueDemo(env, app.admin.id, cycle, key.privateKey, fields => demoPdf(issuer, app.origin, fields)); }
+  finally { if (issuer !== browser) await issuer.close(); }
   await page.reload();
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Baixar PDF' }).click();
