@@ -825,3 +825,4 @@ body.has-cart .mobile-cta { display: none !important; }
 .verify-data dt { color: var(--muted); font-size: .88rem; }
 .verify-data dd { margin: 2px 0 0; color: #fff; font-weight: 650; overflow-wrap: anywhere; }
 @media (max-width: 520px) { .verify-data { grid-template-columns: minmax(0, 1fr); } }
+.verify-result > p { margin: 16px 0 0; }
