@@ -2,7 +2,7 @@
 
 > Em 16/12/2026 o proprietário aprovou outra estratégia: R$ 19,90 por curso, R$ 34,90 por dois e R$ 44,90 por três (ver `docs/comercial.md`). Esta página fica como registro da pesquisa de mercado que antecedeu a decisão.
 
-Nada aqui está publicado. Na homologação os dez cursos seguem com "Preço em definição" e inscrições fechadas. Os valores só entram no catálogo quando alguém da gestão os salva em rascunho, confere a prévia e publica.
+As sugestões abaixo não foram aplicadas. Os preços em vigor na homologação são os aprovados pelo proprietário.
 
 ## O que o mercado mostrou em 16/12/2026
 
