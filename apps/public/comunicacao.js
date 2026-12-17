@@ -26,6 +26,8 @@ globalThis.nexoMail = (() => {
     clear();
     const state = active = { id: user.id, role: user.role };
     const admin = user.role === 'admin';
+    // Para o aluno, os nomes das mensagens não falam da simulação usada na homologação.
+    Object.assign(labels, admin ? { sent: 'E-mail simulado', reminder: 'Lembrete simulado' } : { sent: 'Mensagem da NeXo', reminder: 'Lembrete' });
     const base = (admin ? 'admin/' : '') + 'communications';
     const header = node('div', '', 'commHeading'), menu = node('div', '', 'commMenu');
     const badge = node('span', admin ? 'Simulação' : 'Caixa interna', 'commBadge');
@@ -34,7 +36,7 @@ globalThis.nexoMail = (() => {
     header.append(node('h2',admin ? 'Central de comunicação' : 'Minhas mensagens'),badge);
     root.append(header,node('p',admin ?
       'Ao abrir a fila, os lembretes vencidos são simulados no LMS. Nenhum e-mail sai do sistema.' :
-      'Avisos da escola e conversas de teste. Nenhum e-mail externo será enviado.'),menu,status,view);
+      'Avisos e conversas da NeXo com você, guardados aqui na sua área.'),menu,status,view);
     root.hidden = false;
     let busy = false, counter = 0;
 
@@ -153,7 +155,7 @@ globalThis.nexoMail = (() => {
       input.maxLength = 1500;
       input.autocomplete = 'off';
       label.append(input);
-      form.append(label,node('small','Use somente dados fictícios. Não inclua senhas nem dados de pagamento.'),node('button',submit));
+      form.append(label,node('small',admin ? 'Use somente dados fictícios. Não inclua senhas nem dados de pagamento.' : 'Não inclua senhas nem dados de pagamento.'),node('button',submit));
       let pending;
       form.onsubmit = e => {
         e.preventDefault();
@@ -187,7 +189,7 @@ globalThis.nexoMail = (() => {
         }
         const details = () => ({ revision:thread.revision,kind:admin ? 'answer' : 'reply' });
         if (admin ? thread.state === 'reply' : ['waiting','answer','finished'].includes(thread.state))
-          view.append(composer(admin ? 'Resposta da equipe' : 'Resposta ao e-mail simulado',
+          view.append(composer(admin ? 'Resposta da equipe' : 'Sua resposta',
             'Registrar resposta',path,details));
         function action(kind, name) {
           const requestId = crypto.randomUUID();

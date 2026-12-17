@@ -34,21 +34,22 @@ test('Portal reúne os quatro acessos e mantém busca e categoria combináveis n
   await page.locator('#search').fill('AVANÇADO');
   await expect(page.locator('#courses article')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const [name,path] of [['Área do aluno','/student'],['Gestão','/gestao'],['Verificar certificado','/certificado'],['Painel demonstrativo','/admin']]) {
-    await page.getByRole('link',{name,exact:true}).click();
+  // O rodapé leva à Área do Aluno e à verificação de certificado; a gestão não tem atalho público.
+  const footer = page.locator('footer');
+  for (const [name,path] of [['Área do Aluno','/student'],['Verificar certificado','/certificado'],['Termos de Uso','/termos'],['Aviso de Privacidade','/privacidade']]) {
+    await footer.getByRole('link',{name,exact:true}).click();
     await expect(page).toHaveURL(app.origin+path);
     await expect(page.locator('h1')).toBeVisible();
     await page.goto(app.origin);
   }
+  await expect(footer.getByRole('link',{name:/Gestão|Painel demonstrativo/})).toHaveCount(0);
+  await expect(footer.locator('a[href="mailto:suporteNeXo@outlook.com"]')).toHaveCount(1);
 });
 
-test('Painel público só exporta valores demonstrativos e não expõe o CRM',async ({ page,app }) => {
-  await page.goto(app.origin+'/admin');
-  await expect(page.getByRole('status')).toContainText('Demonstração pública');
-  const csv = await download(page,button(page,'Baixar Relatório CSV'),'nexo-demonstracao.csv');
-  expect(csv).toContain('Receita;0;Demonstrativo');
-  expect(csv).not.toContain('@');
-  for (const route of ['overview','overview.csv','crm','queue']) {
+test('Sem painel demonstrativo público e com as rotas administrativas fechadas sem sessão',async ({ page,app }) => {
+  expect((await page.goto(app.origin+'/admin')).status()).toBe(404);
+  await expect(page.locator('h1')).toHaveText('Página não encontrada');
+  for (const route of ['overview','overview.csv','crm','queue','reviews','catalog']) {
     expect((await page.request.get(app.origin+'/api/v1/admin/'+route)).status()).toBe(401);
   }
 });
@@ -57,7 +58,7 @@ test('Consulta de certificado valida o formato localmente e pesquisa um UUID aus
   const requests = [];
   page.on('request',r => { if (r.url().includes('/api/v1/certificates/')) requests.push(r.url()); });
   await page.goto(app.origin+'/certificado');
-  const input = page.getByLabel('Identificador do certificado de teste');
+  const input = page.getByLabel('Código do certificado');
   await input.fill('qualquer');
   await button(page,'Consultar registro').click();
   await expect(page.getByRole('status')).toContainText('Identificador inválido');
@@ -202,7 +203,7 @@ test('Expiração permite uma única simulação de recuperação sem pagamento 
 
 test('Um novo Pix confirmado após uma expiração aparece no painel e no CSV agregado',async ({ page,app,browser }) => {
   checkout(app.sql,app.student.id,version(app),'expired');
-  await enter(page,app,'student',app.student.code);
+  await enter(page,app,'student?qa=1',app.student.code);
   await page.getByRole('button',{name:/Gerar Pix de teste/}).click();
   await expect(page.locator('#qaResult')).toContainText('Aguardando confirmação');
   const staff = await browser.newPage();

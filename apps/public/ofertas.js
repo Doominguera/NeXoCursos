@@ -33,11 +33,13 @@
     requirements: 'pré-requisitos', not_for: 'para quem não é', practice_json: 'aprendizado', modules_json: 'programa', hours: 'carga horária',
     cover: 'capa', featured: 'destaque', sort_order: 'ordem', access_text: 'condições de acesso', version_id: 'versão vendável',
     price_cents: 'preço regular', promo_cents: 'preço promocional', promo_starts: 'início da promoção', promo_ends: 'término da promoção', open: 'inscrições',
-    combo_eligible: 'participação em combos', pedagogy: 'situação pedagógica', access_months: 'prazo de acesso' };
+    combo_eligible: 'participação em combos', pedagogy: 'situação pedagógica', access_months: 'prazo de acesso',
+    reference_cents: 'preço de referência', reference_basis: 'fundamento do preço de referência', reference_validated: 'validação do preço de referência' };
   const FIELD_OF = { title: 'title', category: 'category', level: 'level', headline: 'headline', summary: 'summary', audience: 'audience',
     requirements: 'requirements', not_for: 'notFor', practice_json: 'practice', modules_json: 'modules', hours: 'hours', cover: 'cover',
     featured: 'featured', sort_order: 'order', access_text: 'access', version_id: 'versionId', price_cents: 'price', promo_cents: 'promo',
-    promo_starts: 'promoStarts', promo_ends: 'promoEnds', open: 'open', combo_eligible: 'comboEligible', pedagogy: 'pedagogy', access_months: 'accessMonths' };
+    promo_starts: 'promoStarts', promo_ends: 'promoEnds', open: 'open', combo_eligible: 'comboEligible', pedagogy: 'pedagogy', access_months: 'accessMonths',
+    reference_cents: 'reference', reference_basis: 'referenceBasis', reference_validated: 'referenceValidated' };
   const form = $('catalogForm');
   let items = [], versions = [], current = null;
 
@@ -54,7 +56,9 @@
       featured: !!pick('featured', item.featured ? 1 : 0), order: pick('sort_order', item.order), access: pick('access_text', item.access),
       versionId: pick('version_id', item.versionLink), price: pick('price_cents', item.priceCents), promo: pick('promo_cents', item.rawPromoCents),
       promoStarts: pick('promo_starts', item.promoStarts), promoEnds: pick('promo_ends', item.rawPromoEnds), open: !!pick('open', item.openFlag ? 1 : 0),
-      comboEligible: !!pick('combo_eligible', item.comboEligible ? 1 : 0), pedagogy: pick('pedagogy', item.pedagogy), accessMonths: pick('access_months', item.accessMonths)
+      comboEligible: !!pick('combo_eligible', item.comboEligible ? 1 : 0), pedagogy: pick('pedagogy', item.pedagogy), accessMonths: pick('access_months', item.accessMonths),
+      reference: pick('reference_cents', item.rawReferenceCents), referenceBasis: pick('reference_basis', item.referenceBasis),
+      referenceValidated: !!pick('reference_validated', item.referenceValidated ? 1 : 0)
     };
   }
   const modulesText = modules => modules.map(m => [m.title, m.hours, m.lessons.join('; ')].join(' | ')).join('\n');
@@ -71,7 +75,24 @@
     $('coverPreview').replaceChildren(media.image(key, 'cover', { decorative: true, sizes: '220px' }), media.image(key, 'thumbnail', { decorative: true, sizes: '220px' }));
   }
   // Conferência ao vivo: economia, percentual e valor final, iguais ao cálculo do servidor.
+  // Preço de referência: só exibição ("De R$ X por R$ Y"); nunca altera o valor cobrado. Em produção, só aparece
+  // com o fundamento registrado e validado, porque um preço anterior sem prática comprovada é publicidade enganosa.
+  function referenceCheck() {
+    const f = form.elements, out = $('referenceCheck');
+    const ref = cents(f.reference.value), price = cents(f.price.value), promo = cents(f.promo.value);
+    const final = promo ?? price;
+    if (ref === null) { out.textContent = 'Sem preço de referência: o site mostra só o valor cobrado.'; out.dataset.kind = ''; return; }
+    if (Number.isNaN(ref)) { out.textContent = 'Use valores como 219,90.'; out.dataset.kind = 'error'; return; }
+    if (final === null || Number.isNaN(final) || ref <= final) { out.textContent = 'O preço de referência precisa ser maior que o valor cobrado.'; out.dataset.kind = 'error'; return; }
+    const save = ref - final;
+    const basis = f.referenceBasis.value.trim().length;
+    out.textContent = 'Exibição: De ' + brl(ref) + ' por ' + brl(final) + ', economia de ' + brl(save) + ' (aproximadamente ' + Math.round(save * 100 / ref) + '%). ' +
+      (f.referenceValidated.checked ? (basis >= 30 ? 'Validado: pode aparecer em produção.' : 'Para validar, descreva o fundamento com pelo menos 30 caracteres.')
+        : 'Ainda não validado: aparece só na homologação, nunca em produção.');
+    out.dataset.kind = f.referenceValidated.checked && basis < 30 ? 'error' : f.referenceValidated.checked ? 'success' : '';
+  }
   function priceCheck(source) {
+    referenceCheck();
     const f = form.elements, price = cents(f.price.value);
     if (source === 'percent' && price) {
       const p = Number(String(f.percent.value).replace(',', '.'));
@@ -113,6 +134,7 @@
     f.hours.value = v.hours; f.order.value = v.order; f.featured.checked = v.featured; f.open.checked = v.open;
     f.comboEligible.checked = v.comboEligible; f.pedagogy.value = v.pedagogy || 'em_validacao'; f.accessMonths.value = v.accessMonths ?? '';
     f.price.value = money(v.price); f.promo.value = money(v.promo); f.percent.value = ''; f.off.value = '';
+    f.reference.value = money(v.reference); f.referenceBasis.value = v.referenceBasis ?? ''; f.referenceValidated.checked = v.referenceValidated;
     f.promoStarts.value = isoDay(v.promoStarts); f.promoEnds.value = isoDay(v.promoEnds);
     $('coverSelect').replaceChildren(...Object.keys(window.NEXO_COVERS || {}).map(k => new Option(items.find(i => i.slug === k)?.title || k, k)));
     $('coverSelect').value = v.cover; coverPreview(v.cover);
@@ -149,7 +171,8 @@
       hours: Number(f.hours.value), cover: f.cover.value, featured: f.featured.checked, order: Number(f.order.value), access: f.access.value.trim(),
       versionId: f.versionId.value || null, priceCents: cents(f.price.value), promoCents: cents(f.promo.value),
       promoStarts: tsOf(f.promoStarts.value), promoEnds: tsOf(f.promoEnds.value, true), open: f.open.checked,
-      comboEligible: f.comboEligible.checked, pedagogy: f.pedagogy.value, accessMonths: f.accessMonths.value ? Number(f.accessMonths.value) : null };
+      comboEligible: f.comboEligible.checked, pedagogy: f.pedagogy.value, accessMonths: f.accessMonths.value ? Number(f.accessMonths.value) : null,
+      referenceCents: cents(f.reference.value), referenceBasis: f.referenceBasis.value.trim() || null, referenceValidated: f.referenceValidated.checked };
   }
   async function load(keep) {
     if (management.hidden) return;
@@ -198,7 +221,7 @@
 
   form.addEventListener('input', event => {
     const name = event.target.name;
-    if (['price', 'promo', 'percent', 'off', 'promoEnds'].includes(name)) priceCheck(name);
+    if (['price', 'promo', 'percent', 'off', 'promoEnds', 'reference', 'referenceBasis', 'referenceValidated'].includes(name)) priceCheck(name);
     if (['modules', 'hours'].includes(name)) hoursSum();
     if (name === 'cover') coverPreview(event.target.value);
     event.target.removeAttribute('aria-invalid');

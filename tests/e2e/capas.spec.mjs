@@ -14,6 +14,7 @@ function watch(page) {
   page.on('pageerror', e => problems.push('pageerror: ' + e.message));
   return problems;
 }
+const slugOf = href => new URL(href, 'https://x').pathname.match(/^\/cursos\/([a-z0-9-]+)$/)[1];
 // Rola cada imagem até a tela (carregamento sob demanda) e confirma que ela abriu de verdade.
 async function loaded(locator) {
   for (const img of await locator.all()) {
@@ -31,9 +32,9 @@ test.describe('Capas e thumbnails dos cursos', () => {
     await expect(cards).toHaveCount(10);
     for (const card of await cards.all()) {
       const href = await card.locator('h3 a').getAttribute('href');
-      const slug = new URL(href, app.origin).searchParams.get('c');
+      const slug = slugOf(href);
       const link = card.locator('a.cover-link');
-      await expect(link).toHaveAttribute('href', '/curso?c=' + slug);
+      await expect(link).toHaveAttribute('href', '/cursos/' + slug);
       const img = link.locator('img.cover');
       await expect(img).toHaveAttribute('src', new RegExp('^/assets/images/courses/' + slug + '/cover-640\\.webp\\?v=[a-f0-9]{10}$'));
       await expect(img).toHaveAttribute('srcset', new RegExp('/' + slug + '/cover\\.webp\\?v=[a-f0-9]{10} 1280w'));
@@ -55,7 +56,7 @@ test.describe('Capas e thumbnails dos cursos', () => {
 
     // Clique na capa: mesma aba, página do curso.
     await ia.locator('a.cover-link').click();
-    await expect(page).toHaveURL(app.origin + '/curso?c=ia-do-zero-na-pratica');
+    await expect(page).toHaveURL(app.origin + '/cursos/ia-do-zero-na-pratica');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('IA do Zero na Prática');
     await page.goBack();
     // Teclado: Enter sobre a capa focada abre o curso.
@@ -63,14 +64,14 @@ test.describe('Capas e thumbnails dos cursos', () => {
     await excel.focus();
     await expect(excel).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(app.origin + '/curso?c=excel-avancado');
-    // Título e "Conhecer o curso" continuam funcionando.
+    await expect(page).toHaveURL(app.origin + '/cursos/excel-avancado');
+    // Título e "Conheça o curso" continuam funcionando.
     await page.goto(app.origin + '/cursos');
     await page.locator('#courses article').filter({ hasText: 'Rota de Transição de Carreira' }).getByRole('link', { name: 'Rota de Transição de Carreira', exact: true }).click();
-    await expect(page).toHaveURL(app.origin + '/curso?c=rota-de-transicao-de-carreira');
+    await expect(page).toHaveURL(app.origin + '/cursos/rota-de-transicao-de-carreira');
     await page.goto(app.origin + '/cursos');
-    await page.locator('#courses article').filter({ hasText: 'Excel Básico' }).getByRole('link', { name: /^Conhecer o curso/ }).click();
-    await expect(page).toHaveURL(app.origin + '/curso?c=excel-basico');
+    await page.locator('#courses article').filter({ hasText: 'Excel Básico' }).getByRole('link', { name: /^Conheça o curso/ }).click();
+    await expect(page).toHaveURL(app.origin + '/cursos/excel-basico');
     expect(problems).toEqual([]);
   });
 
@@ -78,7 +79,7 @@ test.describe('Capas e thumbnails dos cursos', () => {
     openCatalog(app);
     const problems = watch(page);
     for (const slug of SLUGS) {
-      await page.goto(app.origin + '/curso?c=' + slug);
+      await page.goto(app.origin + '/cursos/' + slug);
       const thumb = page.locator('#course-cover img.cover');
       await expect(thumb).toHaveAttribute('src', new RegExp('^/assets/images/courses/' + slug + '/thumbnail-640\\.webp\\?v='));
       await expect(thumb).not.toHaveAttribute('src', /\/cover/);
@@ -88,10 +89,13 @@ test.describe('Capas e thumbnails dos cursos', () => {
       await loaded(thumb);
       // O cartão comercial continua igual: preço e inscrição.
       await expect(page.locator('#course-price')).toContainText('R$ 19,90');
-      await expect(page.locator('#course-cta').getByRole('button', { name: /Inscrever-se/ })).toBeVisible();
+      await expect(page.locator('#course-cta').getByRole('button', { name: /^Quero começar/ })).toBeVisible();
+      // Fundo cinematográfico com a capa do próprio curso, decorativo (sem texto alternativo).
+      await expect(page.locator('#course-backdrop img.cover')).toHaveAttribute('src', new RegExp('/' + slug + '/cover'));
+      await expect(page.locator('#course-backdrop img.cover')).toHaveAttribute('alt', '');
       // Relacionados: capas clicáveis dos outros cursos da área.
       for (const rel of await page.locator('#related a.cover-link').all()) {
-        const target = new URL(await rel.getAttribute('href'), app.origin).searchParams.get('c');
+        const target = slugOf(await rel.getAttribute('href'));
         await expect(rel.locator('img.cover')).toHaveAttribute('src', new RegExp('/' + target + '/cover-640\\.webp'));
       }
     }
@@ -111,8 +115,8 @@ test.describe('Capas e thumbnails dos cursos', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator('#presets .preset-covers img.cover')).toHaveCount(9);
     await page.locator('#vitrine article').filter({ hasText: 'Automações Sem Código' }).locator('a.cover-link').tap();
-    await expect(page).toHaveURL(app.origin + '/curso?c=automacoes-sem-codigo');
-    await page.locator('#course-cta').getByRole('button', { name: /Inscrever-se/ }).click();
+    await expect(page).toHaveURL(app.origin + '/cursos/automacoes-sem-codigo');
+    await page.locator('#course-cta').getByRole('button', { name: /^Quero começar/ }).click();
     await page.goto(app.origin + '/carrinho');
     await expect(page.locator('#cart-summary .thumb img.cover')).toHaveAttribute('src', /\/automacoes-sem-codigo\/cover-640\.webp/);
     await expect(page.locator('#cart-summary .thumb img.cover')).toHaveAttribute('alt', '');
@@ -133,7 +137,7 @@ test.describe('Capas e thumbnails dos cursos', () => {
     await expect(art).toHaveAttribute('aria-label', /^Excel Básico/);
     await expect(card.locator('a.cover-link img')).toHaveCount(0);
     await card.locator('a.cover-link').click();
-    await expect(page).toHaveURL(app.origin + '/curso?c=excel-basico');
+    await expect(page).toHaveURL(app.origin + '/cursos/excel-basico');
     await expect(page.locator('#course-cover svg.cover')).toHaveCount(1);
   });
 });

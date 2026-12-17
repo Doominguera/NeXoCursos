@@ -8,6 +8,9 @@
   const brl = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const pct = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
   const byId = id => document.getElementById(id);
+  // Endereço amigável da página de cada curso (/cursos/<slug>), usado em todo o site.
+  const courseUrl = slug => '/cursos/' + encodeURIComponent(slug);
+  window.NEXO_COURSE_URL = courseUrl;
   const el = (tag, attrs = {}, ...children) => {
     const node = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
@@ -122,6 +125,10 @@
       }
     }
     for (const n of document.querySelectorAll('[data-from]')) n.textContent = brl(single);
+    // Preço de referência ("De R$ X por R$ Y"): só aparece quando o catálogo publicado o informa para o menor preço.
+    const cheapest = (open.length ? open : list).find(c => (c.finalCents ?? c.priceCents) === single && c.referenceCents);
+    for (const n of document.querySelectorAll('[data-ref]')) n.textContent = cheapest ? brl(cheapest.referenceCents) : '';
+    for (const n of document.querySelectorAll('[data-ref-wrap]')) n.hidden = !cheapest;
   }
 
   // Cabeçalho, barra inferior e aviso discreto.
@@ -183,7 +190,7 @@
       el('ul', { class: 'cart-items' }, ...state.items.map(i => {
         const status = statusOf(i.slug);
         return el('li', {}, el('span', { class: 'thumb', 'aria-hidden': 'true' }, cover(i.cover || i.slug)),
-          el('span', { class: 'cart-item-text' }, el('a', { href: '/curso?c=' + i.slug, text: i.title }),
+          el('span', { class: 'cart-item-text' }, el('a', { href: courseUrl(i.slug), text: i.title }),
             el('span', { class: 'muted', text: i.hours + ' horas · ' + brl(i.priceCents) }),
             status === 'owned' ? el('span', { class: 'warn', text: 'Você já tem este curso' }) : null),
           el('button', { type: 'button', class: 'linklike', 'data-remove': i.slug, 'aria-label': 'Remover ' + i.title, text: 'Remover' }));

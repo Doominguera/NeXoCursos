@@ -1,6 +1,6 @@
 import { test, expect, enter } from './fixture.mjs';
 
-const pages = ['/', '/cursos', '/curso?c=ia-do-zero-na-pratica', '/sobre', '/faq', '/contato', '/privacidade', '/termos'];
+const pages = ['/', '/cursos', '/cursos/ia-do-zero-na-pratica', '/curso?c=ia-do-zero-na-pratica', '/sobre', '/como-funciona', '/avaliacoes', '/duvidas', '/contato', '/privacidade', '/termos', '/certificado'];
 
 test('Páginas públicas abrem sem erros e sem rolagem horizontal no celular', async ({ page, app }) => {
   const errors = [];
@@ -10,7 +10,9 @@ test('Páginas públicas abrem sem erros e sem rolagem horizontal no celular', a
   for (const path of pages) {
     await page.goto(app.origin + path);
     await expect(page.locator('h1')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Área do aluno', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Área do Aluno', exact: true }).first()).toBeVisible();
+    // Nenhum atalho para a gestão nas páginas públicas.
+    await expect(page.locator('a[href^="/gestao"], a[href^="/admin"]')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
   }
   expect(errors).toEqual([]);
@@ -24,7 +26,8 @@ test('Menu móvel abre, informa o estado e fecha com Escape', async ({ page, app
   await expect(nav).toBeHidden();
   await menu.click();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  await expect(nav.getByRole('link', { name: 'Perguntas frequentes' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Dúvidas' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Sobre a NeXo' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(nav).toBeHidden();
   await expect(menu).toBeFocused();
@@ -51,20 +54,22 @@ test('Catálogo pesquisa sem acentos, combina área e nível e oferece saída do
 test('Cartão leva à página do curso, com área, nível e cursos relacionados', async ({ page, app }) => {
   await page.goto(app.origin);
   await page.locator('#vitrine h3').getByRole('link', { name: /^Excel Avançado/ }).click();
-  await expect(page).toHaveURL(app.origin + '/curso?c=excel-avancado');
+  await expect(page).toHaveURL(app.origin + '/cursos/excel-avancado');
   await expect(page).toHaveTitle(/^Excel Avançado/);
   await expect(page.locator('h1')).toContainText('Excel Avançado');
   await expect(page.locator('#course-level')).toHaveText('Avançado');
   await expect(page.locator('#course-practice li')).toHaveCount(3);
-  await expect(page.locator('#related li')).toHaveCount(2);
-  await page.getByRole('link', { name: 'Excel', exact: true }).click();
+  // Primeiro os outros cursos da área, depois cursos do mesmo nível de outras áreas.
+  await expect(page.locator('#related li').nth(0)).toContainText('Excel');
+  await expect(page.locator('#related li').nth(1)).toContainText('Excel');
+  await page.locator('#course-cat').click();
   await expect(page.locator('#courses article')).toHaveCount(3);
 });
 
 test('Endereço de curso inválido mostra orientação e não injeta conteúdo', async ({ page, app }) => {
   await page.goto(app.origin + '/curso?c=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E');
   await expect(page.locator('h1')).toHaveText('Curso não encontrado');
-  await expect(page.getByRole('link', { name: 'Ver o catálogo' })).toBeVisible();
+  await expect(page.locator('#course-root').getByRole('link', { name: 'Conheça os cursos' })).toBeVisible();
   expect(await page.locator('img').count()).toBe(0);
 });
 
@@ -87,6 +92,9 @@ test('Painel do aluno conta matrículas reais e retoma o curso pelo atalho', asy
   await enter(page, app, 'student', app.student.code);
   await expect(page.locator('#dashCourses')).toHaveText('0');
   await expect(page.locator('#resume')).toBeHidden();
+  // O pagamento de teste é ferramenta interna: só aparece com ?qa=1.
+  await expect(page.locator('#qaCheckout')).toBeHidden();
+  await page.goto(app.origin + '/student?qa=1');
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#paymentCode')).toBeVisible();
   expect((await app.confirm()).status).toBe(204);
@@ -105,7 +113,7 @@ test('Endereço inexistente responde 404 com caminhos de saída', async ({ page,
   const response = await page.goto(app.origin + '/pagina-que-nao-existe');
   expect(response.status()).toBe(404);
   await expect(page.locator('h1')).toHaveText('Página não encontrada');
-  await page.getByRole('link', { name: 'Ver o catálogo' }).click();
+  await page.locator('main').getByRole('link', { name: 'Conheça os cursos' }).click();
   await expect(page.locator('#courses article')).toHaveCount(10);
   await expect(page.locator('#courses article img.cover')).toHaveCount(10);
 });
@@ -113,7 +121,7 @@ test('Endereço inexistente responde 404 com caminhos de saída', async ({ page,
 test('Sem rolagem horizontal de 320 px a 1920 px nas páginas principais', async ({ page, app }) => {
   for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/', '/cursos', '/combos', '/carrinho', '/curso?c=excel-avancado', '/student', '/gestao', '/checkout?versao=x', '/cadastro', '/entrar']) {
+    for (const path of ['/', '/cursos', '/combos', '/carrinho', '/cursos/excel-avancado', '/sobre', '/como-funciona', '/avaliacoes', '/duvidas', '/termos', '/student', '/gestao', '/checkout?versao=x', '/cadastro', '/entrar']) {
       await page.goto(app.origin + path);
       await expect(page.locator('h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} em ${width}px`).toBe(true);

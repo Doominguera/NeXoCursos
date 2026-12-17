@@ -6,7 +6,7 @@ async function admin(page, app) {
   await expect(page.locator('#management')).toBeVisible();
 }
 async function student(page, app, account = app.student) {
-  await enter(page, app, 'student', account.code);
+  await enter(page, app, 'student?qa=1', account.code);
   await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
 }
 async function issue(page, title = 'Planilhas') {

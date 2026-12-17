@@ -1,68 +1,111 @@
 """Gera as páginas públicas estáticas da NeXo Cursos a partir de um molde comum.
 
-Uso: python3 scripts/build-public.py
-As páginas geradas são versionadas em apps/public; não há etapa de build no deploy.
+Uso:
+  python3 scripts/build-public.py                      homologação: tudo com noindex, robots.txt bloqueando
+  python3 scripts/build-public.py --producao --site https://www.exemplo.com.br [--out DIR]
+                                                       produção: indexação liberada nas páginas públicas,
+                                                       canonical, sitemap.xml e robots.txt com o sitemap
+As páginas geradas são versionadas em apps/public; não há etapa de build no deploy da homologação.
 """
+import json
+import subprocess
+import sys
 from pathlib import Path
 from html import escape
 
-OUT = Path(__file__).resolve().parent.parent / 'apps' / 'public'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import termos  # noqa: E402
 
-LOGO = ('<svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/>'
+ROOT = Path(__file__).resolve().parent.parent
+ARGS = sys.argv[1:]
+PRODUCTION = '--producao' in ARGS
+SITE = (ARGS[ARGS.index('--site') + 1] if '--site' in ARGS else 'https://homologacao.nexo-cursos-homologacao.pages.dev').rstrip('/')
+OUT = Path(ARGS[ARGS.index('--out') + 1]) if '--out' in ARGS else ROOT / 'apps' / 'public'
+if PRODUCTION and '--site' not in ARGS:
+    sys.exit('Informe o domínio de produção com --site https://...')
+
+EMAIL = 'suporteNeXo@outlook.com'
+SLOGAN = 'Conhecimento que transforma. Educação que conecta você ao futuro.'
+MAILTO = f'mailto:{EMAIL}'
+
+# Catálogo local (mesma fonte do site) para gerar a página de cada curso com título, descrição e dados estruturados.
+CATALOG = json.loads(subprocess.run(['node', '-e', '''
+global.window = {}; require(process.argv[1]);
+const p = window.NEXO_PROGRAMS;
+console.log(JSON.stringify(window.NEXO_CATALOG.map(c => ({ ...c, headline: p[c.slug]?.headline || c.summary,
+  hours: (p[c.slug]?.modules || []).reduce((s, m) => s + m[1], 0) }))));
+''', str(ROOT / 'apps' / 'public' / 'catalogo-data.js')], capture_output=True, text=True, check=True).stdout)
+
+LOGO = ('<svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x=".5" y=".5" width="33" height="33" rx="8" fill="#0e3354" stroke="#2fd3df" stroke-opacity=".55"/>'
         '<path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
-        '<circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg>')
-
-NAV = [('/cursos', 'Cursos'), ('/combos', 'Combos'), ('/faq', 'Perguntas frequentes'), ('/sobre', 'Sobre'), ('/entrar', 'Entrar')]
-
-FAQ = [
-    ('Quanto custam os cursos?',
-     'R$ 19,90 por curso. Em combo, dois cursos saem por R$ 34,90 e três por R$ 44,90, à sua escolha. Esta versão do site é um ambiente de homologação: os pagamentos são simulados e nenhuma cobrança real é feita aqui.'),
-    ('Que tipo de curso a NeXo oferece?',
-     'Cursos livres, em português, com carga horária mínima de 80 horas cada, nas áreas de inteligência artificial, carreira e Excel.'),
-    ('Como funciona a aprovação?',
-     'A nota mínima é 7. Você tem três tentativas na avaliação e, se precisar, duas recuperações com dez questões cada. Se não atingir a nota nas recuperações, o curso recomeça do início, e o seu histórico de tentativas fica guardado.'),
-    ('Como vou pagar?',
-     'Por Pix. Cada compra gera uma cobrança própria, com QR Code e código copia e cola. A matrícula é liberada automaticamente quando o pagamento é confirmado pelo banco.'),
-    ('O certificado tem validade?',
-     'Ao concluir o curso, você recebe um certificado de curso livre com código único, que qualquer pessoa pode conferir na página de verificação. Cursos livres não conferem diploma e não equivalem a cursos de graduação ou técnicos regulados pelo MEC.'),
-    ('Como peço ajuda?',
-     'Alunos abrem um chamado pela área do aluno e acompanham as respostas no mesmo lugar.'),
-    ('O que vocês fazem com os meus dados?',
-     'Usamos apenas o necessário para a sua conta, matrícula, pagamento e certificado. A política de privacidade explica cada uso e como solicitar correção ou exclusão.'),
-]
+        '<circle cx="10" cy="10" r="3" fill="#2fd3df"/><circle cx="24" cy="24" r="3" fill="#2fd3df"/></svg>')
 
 
-def head(title, description, path):
+def icon(name, cls=''):
+    paths = {
+        'arrow': '<path d="M7 17 17 7M9 7h8v8"/>',
+        'search': '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+        'cart': '<path d="M6 7h12l-1.2 10.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+        'online': '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+        'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        'cert': '<circle cx="12" cy="9" r="6"/><path d="m9 14-1.5 7L12 19l4.5 2L15 14"/>',
+        'pix': '<path d="m12 3 9 9-9 9-9-9 9-9Z"/><path d="m8 12 4-4 4 4-4 4-4-4Z"/>',
+        'check': '<path d="m5 12 5 5 9-10"/>',
+        'score': '<path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/>',
+        'shield': '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
+        'mail': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+        'route': '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>',
+    }
+    return (f'<svg class="{cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" '
+            f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{paths[name]}</svg>')
+
+
+ARROW = icon('arrow', 'arrow')
+NAV = [('/', 'Início'), ('/cursos', 'Cursos'), ('/sobre', 'Sobre a NeXo'), ('/como-funciona', 'Como Funciona'),
+       ('/avaliacoes', 'Avaliações'), ('/duvidas', 'Dúvidas')]
+# Páginas que podem ser indexadas em produção (o restante continua noindex: conta, carrinho, checkout).
+INDEXABLE = {'/', '/cursos', '/combos', '/sobre', '/como-funciona', '/avaliacoes', '/duvidas', '/termos', '/privacidade', '/contato', '/certificado'}
+GENERATED = []  # (caminho público, indexável)
+
+
+def head(title, description, path, canonical_path, extra_head='', og_image=None):
+    indexable = PRODUCTION and canonical_path in INDEXABLE
+    robots = 'index,follow,max-image-preview:large' if indexable else 'noindex,nofollow'
+    canonical = f'<link rel="canonical" href="{SITE}{canonical_path}">\n' if indexable else ''
+    image = og_image or '/assets/images/site/hero-1280.webp'
+    nav = ''.join(f'<a href="{h}"' + (' aria-current="page"' if h == path else '') + f'>{t}</a>' for h, t in NAV)
     return f'''<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(description)}">
-<meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#143b63">
+<meta name="robots" content="{robots}">
+{canonical}<meta name="theme-color" content="#050b12">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="NeXo Cursos">
 <meta property="og:title" content="{escape(title)}">
 <meta property="og:description" content="{escape(description)}">
+<meta property="og:url" content="{SITE}{canonical_path}">
+<meta property="og:image" content="{SITE}{image}">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/nexo.css">
-</head>
+{extra_head}</head>
 <body>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<div class="env" role="region" aria-label="Aviso de homologação"><div class="wrap"><strong>Ambiente de homologação.</strong> Pagamentos simulados: nenhuma cobrança real é feita neste site.</div></div>
 <header class="site-header">
 <div class="wrap">
-<a class="brand" href="/">{LOGO}NeXo Cursos</a>
+<a class="brand" href="/">{LOGO}<span>NeXo Cursos</span></a>
 <nav class="nav" id="site-nav" aria-label="Principal">
-<form class="nav-search" action="/cursos" role="search"><label class="sr-only" for="site-q">Pesquisar cursos</label><input id="site-q" name="q" type="search" placeholder="Pesquisar cursos" maxlength="80" autocomplete="off"></form>
-{''.join(f'<a href="{h}"' + (' aria-current="page"' if h == path else '') + f'>{t}</a>' for h, t in NAV)}
+<form class="nav-search" action="/cursos" role="search"><label class="sr-only" for="site-q-menu">Pesquisar cursos</label><input id="site-q-menu" name="q" type="search" placeholder="Pesquisar cursos" maxlength="80" autocomplete="off"></form>
+{nav}
 </nav>
-<div class="nav-end"><a class="cart-link" id="cart-link" href="/carrinho" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 7h12l-1.2 10.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 7a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sr-only">Carrinho</span><span class="cart-count" id="cart-count">0</span></a><a class="btn btn-solid" href="/student">Área do aluno</a> <button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>
+<div class="nav-end"><form class="head-search" action="/cursos" role="search">{icon('search')}<label class="sr-only" for="site-q">Pesquisar cursos</label><input id="site-q" name="q" type="search" placeholder="Buscar cursos" maxlength="80" autocomplete="off"></form><a class="icon-link search-link" href="/cursos#lista" aria-label="Pesquisar cursos">{icon('search')}</a><a class="cart-link" id="cart-link" href="/carrinho" hidden>{icon('cart')}<span class="sr-only">Carrinho</span><span class="cart-count" id="cart-count">0</span></a><a class="btn btn-solid" href="/student">Área do Aluno</a><button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>
 </div>
 </header>
 <main id="conteudo">
@@ -79,131 +122,241 @@ FOOTER = f'''</main>
 <footer class="site-footer">
 <div class="wrap">
 <div class="cols">
-<div><a class="brand" href="/">{LOGO}NeXo Cursos</a><p>Cursos livres de inteligência artificial, carreira e Excel, em português.</p></div>
-<div><h2>Cursos</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/combos">Monte seu combo</a></li><li><a href="/#como-funciona">Como funciona</a></li><li><a href="/certificado">Verificar certificado</a></li></ul></div>
-<div><h2>Institucional</h2><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/faq">Dúvidas</a></li><li><a href="/contato">Contato e suporte</a></li><li><a href="/privacidade">Privacidade</a></li><li><a href="/termos">Termos de uso</a></li></ul></div>
-<div><h2>Equipe NeXo</h2><ul><li><a href="/gestao">Gestão</a></li><li><a href="/admin">Painel demonstrativo</a></li></ul></div>
+<div><a class="brand" href="/">{LOGO}<span>NeXo Cursos</span></a><p class="slogan">{SLOGAN}</p><p><a class="mail" href="{MAILTO}">{EMAIL}</a></p></div>
+<div><h2>Cursos</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/cursos?area=Intelig%C3%AAncia%20artificial">Inteligência Artificial</a></li><li><a href="/cursos?area=Carreira">Carreira</a></li><li><a href="/cursos?area=Excel">Excel</a></li><li><a href="/combos">Monte seu combo</a></li></ul></div>
+<div><h2>Institucional</h2><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/como-funciona">Como Funciona</a></li><li><a href="/avaliacoes">Avaliações</a></li><li><a href="/duvidas">Dúvidas</a></li></ul></div>
+<div><h2>Atendimento</h2><ul><li><a href="/student">Área do Aluno</a></li><li><a href="/contato">Contato</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/termos">Termos de Uso</a></li><li><a href="/privacidade">Aviso de Privacidade</a></li></ul></div>
 </div>
-<p class="legal">NeXo Cursos · Ambiente de homologação. Cursos livres não conferem diploma nem equivalem a cursos regulados pelo MEC.</p>
+<div class="legal"><p>© 2026 NeXo Cursos. Todos os direitos reservados.</p><p>Cursos online de capacitação e desenvolvimento profissional. Não conferem diploma nem equivalem a cursos regulados pelo MEC.</p></div>
 </div>
 </footer>
 '''
 
 
-def page(name, title, description, path, body, scripts=('nexo.js',)):
-    # Sem defer: os scripts ficam no fim do corpo e preenchem o catálogo antes da primeira pintura (evita CLS).
-    # O carrinho entra em todas as páginas públicas, antes do nexo.js, que usa window.NEXO_CART.
-    scripts = tuple(s for s in scripts if s != 'nexo.js' and s != 'carrinho.js')
+def page(name, title, description, path, body, scripts=('nexo.js',), extra_head='', og_image=None, canonical=None):
+    """name é o arquivo (sem .html) relativo à pasta pública; path marca o item ativo do menu."""
+    canonical_path = canonical or ('/' if name == 'index' else '/' + name)
+    scripts = tuple(s for s in scripts if s not in ('nexo.js', 'carrinho.js'))
     # O manifesto das imagens dos cursos acompanha capas.js sempre que a página mostra capas.
     if 'capas.js' in scripts:
         scripts = tuple(s for s in scripts if s != 'capas-imagens.js')
         scripts = scripts[:scripts.index('capas.js')] + ('capas-imagens.js',) + scripts[scripts.index('capas.js'):]
-    order = [s for s in scripts if s in ('catalogo-data.js', 'capas-imagens.js', 'capas.js')] + ['carrinho.js', 'nexo.js'] + [s for s in scripts if s not in ('catalogo-data.js', 'capas-imagens.js', 'capas.js')]
+    first = ('catalogo-data.js', 'capas-imagens.js', 'capas.js')
+    order = [s for s in scripts if s in first] + ['carrinho.js', 'nexo.js'] + [s for s in scripts if s not in first]
     tags = ''.join(f'<script src="/{s}"></script>\n' for s in order)
-    html = head(title, description, path) + body + FOOTER + CART_UI + tags + '</body>\n</html>\n'
-    (OUT / f'{name}.html').write_text(html, encoding='utf-8')
+    html = head(title, description, path, canonical_path, extra_head, og_image) + body + FOOTER + CART_UI + tags + '</body>\n</html>\n'
+    target = OUT / f'{name}.html'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(html, encoding='utf-8')
+    GENERATED.append((canonical_path, PRODUCTION and canonical_path in INDEXABLE))
 
 
 def faq_items(items):
-    return '\n'.join(f'<details><summary>{escape(q)}</summary><p>{escape(a)}</p></details>' for q, a in items)
+    return '\n'.join(f'<details><summary>{escape(q)}</summary><p>{a}</p></details>' for q, a in items)
 
 
-FILTERS = '''<div class="filters">
-<div><label for="search">Pesquisar curso</label><input id="search" type="search" autocomplete="off" placeholder="Ex.: tabela dinâmica, currículo"></div>
-<div><label for="category">Área</label><select id="category"><option value="">Todas</option><option>Inteligência artificial</option><option>Carreira</option><option>Excel</option></select></div>
-<div><label for="level">Nível</label><select id="level"><option value="">Todos</option><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></div>
-<div><label for="price">Preço e inscrição</label><select id="price"><option value="">Todos</option><option value="abertas">Inscrições abertas</option><option value="favoritos">Meus favoritos</option></select></div>
-<div><label for="sort">Ordenar</label><select id="sort"><option value="">Destaques</option><option value="preco">Menor preço</option><option value="nome">Nome</option></select></div>
-</div>
-<p class="count" id="count" role="status"></p>
-<p class="pedagogy-all" id="pedagogy-all" hidden>Programas em validação pedagógica: a carga horária mínima de 80 horas de cada curso é confirmada ao fim dessa validação.</p>
-<div class="grid" id="courses"></div>
-<div class="compare-tray" id="compare-tray" hidden><p id="compare-msg" role="status"></p><button class="btn btn-solid" id="compare-open" type="button">Comparar</button><button class="btn btn-line" id="compare-clear" type="button">Limpar</button></div>
-<dialog id="compare-dialog" aria-labelledby="compare-title"><form method="dialog"><h2 id="compare-title">Comparar cursos</h2><div class="table-scroll"><table id="compare-table"></table></div><button class="btn btn-solid" type="submit">Fechar</button></form></dialog>'''
+def jsonld(data):
+    # Dados estruturados sem avaliações: notas só entram quando houver avaliações reais publicadas (ver nexo.js).
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False).replace('</', '<\\/') + '</script>\n'
 
-# Etapas da inscrição, iguais do carrinho à confirmação. Nas páginas de conta só aparecem quando há cursos escolhidos.
-JOURNEY_STEPS = ['Escolha', 'Identificação', 'Pagamento', 'Confirmação']
-def journey(current, hidden=False):
-    items = ''.join(f'<li{" aria-current=\"step\"" if i == current else (" class=\"done\"" if i < current else "")}>{n}</li>'
-                    for i, n in enumerate(JOURNEY_STEPS, 1))
-    return f'<ol class="stepper journey" id="journey" aria-label="Etapas da inscrição"{" hidden" if hidden else ""}>{items}</ol>'
+
+ORG = {'@context': 'https://schema.org', '@type': 'EducationalOrganization', 'name': 'NeXo Cursos', 'url': SITE + '/',
+       'logo': SITE + '/favicon.svg', 'email': EMAIL, 'slogan': SLOGAN,
+       'description': 'Cursos online de capacitação e desenvolvimento profissional em inteligência artificial, carreira e Excel.'}
+
+HELP = (f'Se você tiver dúvidas, precisar de auxílio com seu acesso, informações sobre os cursos, certificados ou qualquer outra questão '
+        f'relacionada à plataforma, entre em contato com nossa equipe de suporte pelo e-mail <a href="{MAILTO}">{EMAIL}</a>.')
+
+# Dúvidas: só regras que a plataforma já aplica. O que ainda não foi definido (prazo de acesso, reembolso fora do
+# arrependimento) aponta para a página do curso e para os Termos, sem inventar política.
+FAQ_GROUPS = [
+    ('funcionamento', 'Funcionamento da plataforma', [
+        ('Como funcionam os cursos da NeXo?', 'Os cursos são 100% online, em português, nas áreas de inteligência artificial, carreira e Excel. '
+         'Cada curso reúne aulas, atividades práticas e uma avaliação final, e você estuda no seu ritmo pela área do aluno.'),
+        ('Preciso instalar algum programa?', 'Não. Basta um navegador atualizado e conexão à internet, no computador ou no celular. '
+         'Alguns cursos usam ferramentas específicas, como planilhas, indicadas na seção "Antes de começar" da página do curso.'),
+    ]),
+    ('compra', 'Compra', [
+        ('Como compro um curso?', 'Na página do curso, use "Quero começar". O curso vai para o carrinho, onde você confere o resumo, entra ou '
+         'cria sua conta e gera o Pix do pedido.'),
+        ('Posso comprar mais de um curso?', 'Sim. Você pode montar um combo com dois ou três cursos de qualquer área no mesmo pedido. '
+         'A partir de dois cursos, o valor de cada um diminui, e o desconto aparece no resumo antes do pagamento.'),
+        ('Os cupons de desconto valem para combos?', 'Os cupons valem nas condições informadas em cada oferta e não se acumulam com o desconto de combo.'),
+    ]),
+    ('pagamento', 'Pagamento', [
+        ('Quais são as formas de pagamento?', 'Pix, em pagamento único, sem mensalidade e sem taxa de emissão de certificado. Cada pedido tem uma '
+         'cobrança própria, com QR Code e código "copia e cola".'),
+        ('O código Pix expira?', 'Sim. O prazo aparece na tela do pedido. Se ele vencer antes do pagamento, nada é cobrado e você pode gerar um novo código.'),
+        ('Preciso enviar comprovante?', 'Não. A confirmação vem direto da instituição de pagamento, e a página do pedido se atualiza sozinha.'),
+    ]),
+    ('acesso', 'Acesso do aluno', [
+        ('Quando recebo o acesso ao curso?', 'Assim que o pagamento é confirmado, normalmente em poucos instantes. A matrícula é liberada '
+         'automaticamente e o curso aparece na área do aluno.'),
+        ('Onde estudo?', 'Na Área do Aluno, com o e-mail e a senha da sua conta. Lá ficam os seus cursos, o progresso, as avaliações e os certificados.'),
+        ('Por quanto tempo tenho acesso?', 'As condições de acesso de cada curso aparecem na página do curso, na seção "Investimento", antes da compra.'),
+    ]),
+    ('carga', 'Carga horária', [
+        ('Qual é a carga horária dos cursos?', 'Todos os cursos têm no mínimo 80 horas. A carga horária de cada curso é a soma das horas dos '
+         'seus módulos e aparece na página do curso, podendo ser maior que o mínimo.'),
+        ('Como a carga horária é contada?', 'O progresso de cada módulo é registrado na área do aluno. A avaliação final é liberada quando toda a '
+         'carga horária do curso é cumprida.'),
+    ]),
+    ('conteudo-programatico', 'Conteúdo programático', [
+        ('Onde vejo o conteúdo do curso?', 'Na página de cada curso, na seção "Programa", com os módulos, as horas de cada um e os temas das aulas. '
+         'A página também mostra para quem o curso é indicado e o que é bom saber antes de começar.'),
+    ]),
+    ('certificacao', 'Certificação', [
+        ('Recebo certificado?', 'Sim. Ao ser aprovado, você baixa o certificado digital em PDF na área do aluno, sem custo adicional. Ele traz '
+         'seu nome, o nome do curso, a carga horária, a data de conclusão e um código único.'),
+        ('Como alguém confere o meu certificado?', 'Qualquer pessoa pode consultar a autenticidade pelo código, na página '
+         '<a href="/certificado">Verificar certificado</a>.'),
+        ('O certificado tem reconhecimento do MEC?', 'Os cursos da NeXo são de capacitação e desenvolvimento profissional. O certificado comprova '
+         'a conclusão do curso e pode ser apresentado como formação complementar, conforme as regras de quem o recebe, mas não equivale a diploma '
+         'nem a curso regulado pelo MEC.'),
+    ]),
+    ('conclusao', 'Critérios de conclusão', [
+        ('O que preciso para concluir um curso?', 'Cumprir toda a carga horária e alcançar nota mínima 7 na avaliação final.'),
+        ('E se eu não atingir a nota?', 'Você tem três tentativas na avaliação final. Se precisar, abrem-se duas recuperações de dez questões. '
+         'Sem aprovação nas recuperações, o curso recomeça do início, sem nova cobrança, e o seu histórico de tentativas fica guardado.'),
+    ]),
+    ('senha', 'Recuperação de senha', [
+        ('Esqueci a minha senha. E agora?', 'Use <a href="/recuperar-senha">Recuperar acesso</a> e informe o e-mail da conta. O link enviado vale por '
+         '30 minutos e uma única vez; ao criar a nova senha, as sessões abertas em outros aparelhos são encerradas.'),
+        ('Não recebi o e-mail de confirmação.', 'Confira a caixa de spam. Na página de entrada, informe e-mail e senha e use "Reenviar link de confirmação".'),
+    ]),
+    ('suporte', 'Suporte', [
+        ('Como peço ajuda?', HELP),
+    ]),
+    ('cancelamento', 'Cancelamento e reembolso', [
+        ('Posso desistir da compra?', 'Sim. Nas compras pela internet, você pode desistir em até 7 dias, conforme o art. 49 do Código de Defesa do '
+         f'Consumidor. Basta escrever para <a href="{MAILTO}">{EMAIL}</a> informando o e-mail da conta e o pedido.'),
+        ('Como funciona o reembolso?', 'No direito de arrependimento, o valor pago é devolvido pelo mesmo meio de pagamento. As demais condições '
+         'estão nos <a href="/termos">Termos de Uso</a>.'),
+    ]),
+]
+HOME_FAQ = [FAQ_GROUPS[1][2][1], FAQ_GROUPS[2][2][0], FAQ_GROUPS[4][2][0], FAQ_GROUPS[6][2][0]]
 
 CATALOG_SCRIPTS = ('catalogo-data.js', 'capas.js', 'nexo.js')
+REVIEW_SCRIPTS = CATALOG_SCRIPTS + ('avaliacoes.js',)
 
-# Página inicial ---------------------------------------------------------------
-# Primeira dobra comercial: proposta, preço de entrada, o que está incluído e as três formas de levar os cursos.
-# Os valores estáticos são os aprovados; carrinho.js reescreve [data-price], [data-per], [data-save] e [data-from]
-# com as faixas publicadas na gestão, para a página nunca mostrar um preço diferente do checkout.
-OFFER = '''<aside class="offer-panel" aria-labelledby="offer-title">
-<h2 id="offer-title">Leve um, dois ou três cursos</h2>
-<p class="offer-sub">Quanto mais cursos, menor o valor de cada um.</p>
-<ul class="offer-rows">
-<li data-mod="1"><span class="offer-n">1 curso</span><strong data-price>R$ 19,90</strong><span class="offer-d">Qualquer curso do catálogo</span></li>
-<li data-mod="2"><span class="offer-n">2 cursos</span><strong data-price>R$ 34,90</strong><span class="offer-d" data-per>R$ 17,45 por curso</span><span class="offer-save" data-save>Economia de R$ 4,90</span></li>
-<li data-mod="3" class="best"><span class="offer-flag">Melhor custo-benefício</span><span class="offer-n">3 cursos</span><strong data-price>R$ 44,90</strong><span class="offer-d" data-per>Aproximadamente R$ 14,97 por curso</span><span class="offer-save" data-save>Economia de R$ 14,80</span></li>
+# ---------- blocos reutilizados ----------
+INCLUDES = f'''<ul class="feature-grid">
+<li>{icon('clock')}<h3>Carga horária mínima de 80 horas</h3><p>Cada curso informa a sua carga horária, que pode ser maior que o mínimo.</p></li>
+<li>{icon('score')}<h3>Nota mínima 7</h3><p>Avaliação final com três tentativas e duas recuperações.</p></li>
+<li>{icon('cert')}<h3>Certificado digital</h3><p>Emitido na aprovação, com código único para consulta de autenticidade.</p></li>
+<li>{icon('pix')}<h3>Pagamento via Pix</h3><p>Pagamento único, confirmado pelo banco, sem precisar enviar comprovante.</p></li>
+</ul>'''
+
+STEPS = [('Descubra novas possibilidades', 'Explore os cursos disponíveis e encontre aquele que combina com seus objetivos.'),
+         ('Escolha seu próximo passo', 'Conheça os conteúdos, benefícios e características do curso.'),
+         ('Aprenda no seu ritmo', 'Acesse os conteúdos educacionais conforme as condições de acesso estabelecidas para o curso.'),
+         ('Transforme conhecimento em conquistas', 'Conclua sua jornada de aprendizagem e obtenha seu certificado, conforme os critérios estabelecidos.')]
+
+
+def how_block(heading_tag='h2', heading='Como funciona', lead='Da curiosidade ao certificado, em quatro passos.', hid='como-titulo'):
+    steps = ''.join(f'<li><h3>{escape(t)}</h3><p>{escape(d)}</p></li>' for t, d in STEPS)
+    return f'''<div class="how">
+<figure class="how-photo"><img src="/assets/images/site/como-funciona-720.webp" srcset="/assets/images/site/como-funciona-430.webp 430w, /assets/images/site/como-funciona-720.webp 720w" sizes="(max-width: 860px) 92vw, 480px" width="720" height="904" alt="Profissional sorrindo enquanto caminha, olhando para o lado com curiosidade" loading="lazy" decoding="async"></figure>
+<div><{heading_tag} id="{hid}">{heading}</{heading_tag}><p class="muted">{lead}</p><ol class="how-steps">{steps}</ol></div>
+</div>'''
+
+
+CERT_PAPER = '''<figure class="cert-sample"><div class="cert-paper">
+<p class="cert-tag">Modelo ilustrativo</p><p class="cert-brand">NeXo Cursos</p><p class="cert-title">Certificado de conclusão</p>
+<p class="cert-name">Nome do aluno</p><p class="cert-text">concluiu o curso <strong>Nome do curso</strong>, com carga horária de 80 horas e aprovação na avaliação final.</p>
+<p class="cert-code">Código de verificação: 0000-0000-0000</p></div><figcaption>O certificado traz os dados reais do aluno e do curso concluído.</figcaption></figure>'''
+
+CERT_POINTS = '''<ul class="checklist">
+<li>Identificação do aluno e nome do curso</li>
+<li>Carga horária e data de conclusão</li>
+<li>Código único para consulta pública de autenticidade</li>
+<li>Download em PDF na área do aluno, sem custo adicional</li>
+<li>Pode ser apresentado como comprovante de formação complementar, conforme as regras de quem o recebe</li>
+</ul>'''
+
+# Valores estáticos aprovados; carrinho.js reescreve [data-price], [data-per], [data-save] e [data-from] com as faixas publicadas.
+OFFER_ROWS = '''<div class="offer-panel"><ul class="offer-rows">
+<li data-mod="1"><span class="offer-n">Individual</span><strong data-price>R$ 19,90</strong><span class="offer-d">1 curso à sua escolha</span></li>
+<li data-mod="2"><span class="offer-n">Combo Duplo</span><strong data-price>R$ 34,90</strong><span class="offer-d" data-per>R$ 17,45 por curso</span><span class="offer-save" data-save>Economia de R$ 4,90</span></li>
+<li data-mod="3" class="best"><span class="offer-flag">Melhor custo-benefício</span><span class="offer-n">Combo Triplo</span><strong data-price>R$ 44,90</strong><span class="offer-d" data-per>Aproximadamente R$ 14,97 por curso</span><span class="offer-save" data-save>Economia de R$ 14,80</span></li>
 </ul>
-<p class="offer-note">Combine cursos de áreas diferentes. Pagamento único via Pix, com a matrícula liberada na confirmação.</p>
-<a class="btn btn-cyan wide" href="/combos#escolha">Escolher meus cursos</a>
-</aside>'''
+<p class="offer-note">Combine cursos de áreas diferentes. Pagamento único via Pix, com as matrículas liberadas na confirmação.</p></div>'''
 
-page('index', 'NeXo Cursos | Cursos online de IA, carreira e Excel a partir de R$ 19,90',
-     'Cursos livres online de inteligência artificial, carreira e Excel, a partir de R$ 19,90. Monte um combo com até três cursos e pague com Pix.',
-     '/', f'''<section class="hero hero-sale">
-<div class="wrap">
-<div class="hero-copy">
-<h1>Seu próximo passo profissional começa aqui.</h1>
+WHY = f'''<div class="why">
+<div><h2 id="por-que-titulo">Por que aprender com a NeXo</h2><p class="muted">Cursos pensados para quem quer aplicar o que aprende, com regras claras do início ao certificado.</p>
+<a class="btn btn-line" href="/sobre">Conheça a NeXo {ARROW}</a></div>
+<ul class="why-list">
+<li><strong>Conteúdo aplicado à rotina</strong><span>Atividades práticas ligadas a situações reais de trabalho, em português.</span></li>
+<li><strong>No seu ritmo</strong><span>100% online, com o progresso salvo para retomar de onde parou.</span></li>
+<li><strong>Regras claras</strong><span>Critérios de conclusão visíveis antes da compra e iguais para todos.</span></li>
+<li><strong>Segunda chance na avaliação</strong><span>Três tentativas e duas recuperações antes de recomeçar o curso.</span></li>
+<li><strong>Certificado verificável</strong><span>Código único que qualquer pessoa confere no site.</span></li>
+<li><strong>Pagamento simples</strong><span>Pix à vista, sem mensalidade, com liberação automática.</span></li>
+</ul></div>'''
+
+# ---------- Página inicial ----------
+HERO_PRELOAD = ('<link rel="preload" as="image" href="/assets/images/site/hero-1920.webp" type="image/webp" '
+                'imagesrcset="/assets/images/site/hero-768.webp 768w, /assets/images/site/hero-1280.webp 1280w, /assets/images/site/hero-1920.webp 1920w" '
+                'imagesizes="100vw" media="(min-width: 761px)" fetchpriority="high">\n'
+                '<link rel="preload" as="image" href="/assets/images/site/hero-mobile.webp" type="image/webp" media="(max-width: 760px)" fetchpriority="high">\n')
+
+page('index', 'NeXo Cursos | Cursos online de IA, carreira e Excel',
+     'Cursos online de capacitação em inteligência artificial, carreira e Excel. Aprenda no seu ritmo, conclua com certificado digital e pague com Pix.',
+     '/', f'''<section class="hero-cine" aria-labelledby="hero-t">
+<picture class="hero-bg"><source media="(max-width: 760px)" srcset="/assets/images/site/hero-mobile.webp"><img src="/assets/images/site/hero-1920.webp" srcset="/assets/images/site/hero-768.webp 768w, /assets/images/site/hero-1280.webp 1280w, /assets/images/site/hero-1920.webp 1920w" sizes="100vw" width="1920" height="768" alt="" fetchpriority="high" decoding="async"></picture>
+<div class="wrap"><div class="hero-copy">
+<h1 id="hero-t">Seu próximo passo profissional começa aqui.</h1>
 <p class="lead">Aprenda novas habilidades, desenvolva sua carreira e amplie suas oportunidades.</p>
-<p class="from">Cursos a partir de <strong data-from>R$ 19,90</strong></p>
-<ul class="hero-points">
-<li>100% online</li>
-<li>Cursos com carga horária mínima de 80 horas, após validação pedagógica</li>
-<li>Aprendizagem no seu ritmo</li>
-<li>Conhecimentos aplicáveis à rotina profissional</li>
-<li>Combos personalizados</li>
-</ul>
-<div class="actions"><a class="btn btn-solid btn-lg" href="#catalogo">Conhecer os cursos</a><a class="btn btn-line btn-lg" href="/combos">Montar meu combo</a></div>
-</div>
-{OFFER}
+<div class="actions"><a class="btn btn-solid btn-lg" href="#catalogo">Explorar os cursos {ARROW}</a><a class="btn btn-line btn-lg" href="/combos">Montar meu combo</a></div>
+<p class="hero-price"><span>Cursos <span data-ref-wrap hidden>de <s data-ref></s> </span>por <strong data-from>R$ 19,90</strong></span><span class="sep" aria-hidden="true"></span><span>Pagamento via Pix</span></p>
+</div></div>
+</section>
+<section class="value-strip" aria-label="Diferenciais"><ul class="wrap">
+<li>{icon('online')}<div><strong>100% online</strong><span>Estude no computador ou no celular</span></div></li>
+<li>{icon('route')}<div><strong>No seu ritmo</strong><span>Progresso salvo a cada aula</span></div></li>
+<li>{icon('cert')}<div><strong>Certificado digital</strong><span>Com código de verificação</span></div></li>
+<li>{icon('pix')}<div><strong>Pagamento via Pix</strong><span>Único, sem mensalidade</span></div></li>
+</ul></section>
+<section class="section" id="catalogo" aria-labelledby="catalogo-titulo">
+<div class="wrap">
+<div class="section-head"><div><h2 id="catalogo-titulo">Escolha seu próximo curso</h2><p>Três áreas para desenvolver competências que fazem diferença no trabalho.</p></div><a class="btn btn-line" href="/cursos">Ver catálogo completo {ARROW}</a></div>
+<div id="vitrine"></div>
+<p class="pedagogy-all" id="vitrine-pedagogy" hidden>Programas em validação pedagógica: a carga horária mínima de 80 horas por curso é confirmada ao fim dessa validação.</p>
 </div>
 </section>
-<section class="section shelf-section" id="catalogo" aria-labelledby="catalogo-titulo">
+<section class="section tight" aria-labelledby="offer-title"><div class="wrap"><div class="combo-panel">
+<div><h2 id="offer-title">Monte seu combo</h2><p>Escolha até três cursos de qualquer área e pague uma única vez com Pix. Quanto mais cursos, menor o valor de cada um.</p>
+<a class="btn btn-solid btn-lg" href="/combos#escolha">Escolher meus cursos {ARROW}</a></div>
+{OFFER_ROWS}
+</div></div></section>
+<section class="section" aria-labelledby="t-presets">
 <div class="wrap">
-<div class="section-head"><div><h2 id="catalogo-titulo">Escolha seu curso</h2><p>Dez cursos em três áreas. Inscreva-se em um ou junte até três no mesmo pedido.</p></div>
-<div class="area-tabs" role="group" aria-label="Mostrar cursos da área"><button type="button" class="chip" data-vitrine="" aria-pressed="true">Todas</button><button type="button" class="chip" data-vitrine="Inteligência artificial" aria-pressed="false">Inteligência artificial</button><button type="button" class="chip" data-vitrine="Carreira" aria-pressed="false">Carreira</button><button type="button" class="chip" data-vitrine="Excel" aria-pressed="false">Excel</button></div></div>
-<div class="shelf" id="vitrine"></div>
-<p class="pedagogy-all" id="vitrine-pedagogy">Programas em validação pedagógica: a carga horária mínima de 80 horas de cada curso é confirmada ao fim dessa validação.</p>
-<p class="shelf-more"><a href="/cursos">Ver o catálogo completo, com busca, filtros e comparador</a></p>
-</div>
-</section>
-<section class="section alt" aria-labelledby="t-presets">
-<div class="wrap">
-<div class="section-head"><div><h2 id="t-presets">Combos recomendados</h2><p>Três cursos que se completam, com o desconto do combo já aplicado.</p></div><a class="btn btn-line" href="/combos">Ver todos os combos</a></div>
+<div class="section-head"><div><h2 id="t-presets">Combos recomendados</h2><p>Três cursos que se completam, com o desconto do combo já aplicado.</p></div><a class="btn btn-line" href="/combos">Ver todos os combos {ARROW}</a></div>
 <div class="presets" id="presets" data-limit="3"></div>
 </div>
 </section>
-<section class="section" id="como-funciona" aria-labelledby="como-titulo">
-<div class="wrap">
-<div class="section-head"><h2 id="como-titulo">Como funciona</h2><p>Da escolha ao certificado, em quatro etapas.</p></div>
-<ol class="steps four">
-<li><h3>Escolha seus cursos</h3><p>Um curso ou um combo de até três, de qualquer área. Você vê o valor final antes de criar a conta.</p></li>
-<li><h3>Crie sua conta</h3><p>Com e-mail e senha. Confirme o e-mail para liberar o pagamento.</p></li>
-<li><h3>Pague com Pix</h3><p>Um único Pix para todo o pedido, com confirmação automática e todas as matrículas liberadas juntas.</p></li>
-<li><h3>Estude e conclua</h3><p>No seu ritmo, com progresso salvo. Com nota 7 e as horas concluídas, você recebe o certificado.</p></li>
-</ol>
-</div>
-</section>
-<section class="section alt" aria-labelledby="regras-titulo">
-<div class="wrap split">
-<div><h2 id="regras-titulo">O que está incluído em cada curso</h2><p>As mesmas condições para todos os alunos, visíveis antes do pagamento.</p></div>
-<dl class="facts">
-<div><dt>80 h</dt><dd>Carga horária mínima, com atividades práticas, confirmada após a validação pedagógica.</dd></div>
-<div><dt>Nota 7</dt><dd>Nota mínima na avaliação final, com três tentativas e duas recuperações.</dd></div>
-<div><dt>Certificado</dt><dd>Digital, com código único que qualquer pessoa pode conferir no site.</dd></div>
-<div><dt>Pix</dt><dd>Cobrança exclusiva do seu pedido e confirmação direta com o banco, sem envio de comprovante.</dd></div>
-</dl>
-</div>
-</section>
-<section class="section guide-wrap" aria-labelledby="guia-titulo">
+<section class="section alt" aria-labelledby="por-que-titulo"><div class="wrap">{WHY}</div></section>
+<section class="section" aria-labelledby="inclui-titulo"><div class="wrap">
+<div class="section-head"><div><h2 id="inclui-titulo">O que cada curso inclui</h2><p>As mesmas condições para todos os alunos, visíveis antes do pagamento.</p></div></div>
+{INCLUDES}
+</div></section>
+<section class="section alt" aria-labelledby="cert-titulo"><div class="wrap cert-band">
+<div><h2 id="cert-titulo">Certificado digital, pronto para apresentar</h2><p class="muted">Ao concluir o curso, você recebe um certificado que registra a sua formação e pode ser conferido por qualquer pessoa.</p>
+{CERT_POINTS}<a class="btn btn-line" href="/certificado">Verificar um certificado {ARROW}</a></div>
+{CERT_PAPER}
+</div></section>
+<section class="section" id="como-funciona" aria-labelledby="como-titulo"><div class="wrap">{how_block()}</div></section>
+<section class="section alt" id="avaliacoes-home" aria-labelledby="rev-titulo"><div class="wrap">
+<div class="section-head"><div><h2 id="rev-titulo">Avaliações dos alunos</h2><p data-reviews-lead>Notas e depoimentos publicados apenas por alunos matriculados, após moderação.</p></div><a class="btn btn-line" href="/avaliacoes">Ver avaliações {ARROW}</a></div>
+<div data-reviews="home"></div>
+</div></section>
+<section class="section" aria-labelledby="nexo-titulo"><div class="wrap"><div class="manifest">
+<h2 class="sr-only" id="nexo-titulo">A NeXo Cursos</h2>
+<p class="slogan">{SLOGAN}</p>
+<p>Acreditamos que a educação é uma das ferramentas mais poderosas para transformar vidas, ampliar oportunidades e construir novos caminhos.</p>
+<a class="btn btn-solid" href="/sobre">Conheça a NeXo {ARROW}</a>
+</div></div></section>
+<section class="section flush" aria-labelledby="guia-titulo">
 <div class="wrap guide">
 <div><h2 id="guia-titulo">Ainda não sabe por onde começar?</h2><p>Responda duas perguntas e veja o curso indicado para o seu momento. Nada é salvo ou enviado.</p></div>
 <form id="guide" class="guide-form">
@@ -217,28 +370,46 @@ page('index', 'NeXo Cursos | Cursos online de IA, carreira e Excel a partir de R
 <label><input type="radio" name="level" value="Intermediário"> Já uso no dia a dia</label>
 <label><input type="radio" name="level" value="Avançado"> Quero ir além do que já faço</label>
 </fieldset>
-<button class="btn btn-solid" type="submit">Ver indicação</button>
+<button class="btn btn-solid" type="submit">Ver indicação {ARROW}</button>
 <div id="guide-result" class="guide-result" aria-live="polite"></div>
 </form>
 </div>
 </section>
 <section class="section faq" aria-labelledby="faq-titulo">
 <div class="wrap split">
-<div><h2 id="faq-titulo">Perguntas frequentes</h2><p><a href="/faq">Ver todas as perguntas</a></p></div>
-<div>{faq_items(FAQ[:4])}</div>
+<div><h2 id="faq-titulo">Perguntas frequentes</h2><p class="muted">As respostas para as dúvidas mais comuns antes da inscrição.</p><a class="btn btn-line" href="/duvidas">Ver todas as dúvidas {ARROW}</a></div>
+<div>{faq_items(HOME_FAQ)}</div>
 </div>
 </section>
-''', CATALOG_SCRIPTS + ('combos.js',))
+<section class="final-cta" aria-labelledby="cta-titulo"><div class="wrap">
+<h2 id="cta-titulo">Comece a aprender hoje</h2>
+<p>Escolha um curso, estude no seu ritmo e conclua com certificado digital.</p>
+<div class="actions"><a class="btn btn-solid btn-lg" href="/cursos">Quero começar {ARROW}</a><a class="btn btn-line btn-lg" href="/combos">Montar meu combo</a></div>
+</div></section>
+''', REVIEW_SCRIPTS + ('combos.js',), HERO_PRELOAD + jsonld(ORG), '/assets/images/site/hero-1280.webp')
 
-# Catálogo -------------------------------------------------------------------
-page('cursos', 'Catálogo de cursos | NeXo Cursos',
-     'Pesquise os cursos livres da NeXo por área e nível: inteligência artificial, carreira e Excel.', '/cursos',
-     f'''<div class="page-head"><div class="wrap"><h1>Catálogo de cursos</h1><p>Pesquise por tema ou filtre por área e nível. Todos os cursos têm no mínimo 80 horas.</p></div></div>
-<section class="section open-offers" id="ofertas" aria-labelledby="ofertas-titulo" hidden><div class="wrap"><h2 id="ofertas-titulo">Matrículas abertas</h2><div class="grid" id="offer-list"></div></div></section>
-<section class="section" aria-labelledby="lista"><div class="wrap"><h2 class="sr-only" id="lista">Lista de cursos</h2>{FILTERS}</div></section>
+# ---------- Catálogo ----------
+FILTERS = '''<div class="filters">
+<div><label for="search">Pesquisar curso</label><input id="search" type="search" autocomplete="off" placeholder="Ex.: tabela dinâmica, currículo"></div>
+<div><label for="category">Área</label><select id="category"><option value="">Todas</option><option>Inteligência artificial</option><option>Carreira</option><option>Excel</option></select></div>
+<div><label for="level">Nível</label><select id="level"><option value="">Todos</option><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></div>
+<div><label for="price">Preço e inscrição</label><select id="price"><option value="">Todos</option><option value="abertas">Disponíveis para compra</option><option value="favoritos">Meus favoritos</option></select></div>
+<div><label for="sort">Ordenar</label><select id="sort"><option value="">Destaques</option><option value="preco">Menor preço</option><option value="nome">Nome</option></select></div>
+</div>
+<p class="count" id="count" role="status"></p>
+<p class="pedagogy-all" id="pedagogy-all" hidden>Programas em validação pedagógica: a carga horária mínima de 80 horas por curso é confirmada ao fim dessa validação.</p>
+<div class="grid" id="courses"></div>
+<div class="compare-tray" id="compare-tray" hidden><p id="compare-msg" role="status"></p><button class="btn btn-solid" id="compare-open" type="button">Comparar</button><button class="btn btn-line" id="compare-clear" type="button">Limpar</button></div>
+<dialog id="compare-dialog" aria-labelledby="compare-title"><form method="dialog"><h2 id="compare-title">Comparar cursos</h2><div class="table-scroll"><table id="compare-table"></table></div><button class="btn btn-solid" type="submit">Fechar</button></form></dialog>'''
+
+page('cursos', 'Cursos online de IA, carreira e Excel | NeXo Cursos',
+     'Pesquise os cursos online da NeXo por área e nível: inteligência artificial, carreira e Excel, com certificado digital.', '/cursos',
+     f'''<div class="page-head"><div class="wrap"><h1>Cursos</h1><p>Pesquise por tema ou filtre por área e nível. Todos os cursos têm carga horária mínima de 80 horas e certificado digital.</p></div></div>
+<section class="section tight" id="lista" aria-labelledby="lista-titulo"><div class="wrap"><h2 class="sr-only" id="lista-titulo">Lista de cursos</h2>{FILTERS}</div></section>
 ''', CATALOG_SCRIPTS)
 
-# Monte seu combo e carrinho ------------------------------------------------
+
+# ---------- Monte seu combo e carrinho ----------
 def modality(size, title, price, bullets, label, badge=''):
     items = ''.join(f'<li>{b}</li>' for b in bullets)
     flag = f'<p class="mod-flag">{badge}</p>' if badge else ''
@@ -252,19 +423,19 @@ MODALITIES = (modality(1, 'Individual', 'R$ 19,90', ['1 curso à escolha', 'Carg
               + modality(2, 'Combo Duplo', 'R$ 34,90', ['2 cursos à escolha', 'Carga horária mínima total de 160 horas', '<span data-per>R$ 17,45 por curso</span>', '<span data-save>Economia de R$ 4,90</span>'], 'Montar meu combo')
               + modality(3, 'Combo Triplo', 'R$ 44,90', ['3 cursos à escolha', 'Carga horária mínima total de 240 horas', '<span data-per>Aproximadamente R$ 14,97 por curso</span>', '<span data-save>Economia de R$ 14,80</span>'], 'Quero escolher meus 3 cursos', 'Melhor custo-benefício'))
 
-page('combos', 'Monte seu combo | NeXo Cursos', 'Escolha 1, 2 ou 3 cursos livres da NeXo: R$ 19,90 cada, R$ 34,90 por dois e R$ 44,90 por três.', '/combos',
+page('combos', 'Monte seu combo | NeXo Cursos', 'Escolha 1, 2 ou 3 cursos online da NeXo: R$ 19,90 cada, R$ 34,90 por dois e R$ 44,90 por três.', '/cursos',
      f'''<section class="combo-hero"><div class="wrap">
 <p class="crumbs"><a href="/cursos">Cursos</a> / Monte seu combo</p>
 <h1>Monte seu combo</h1>
 <p class="lead">Escolha de um a três cursos, de qualquer área. A partir de dois, o valor de cada curso cai, e o desconto entra sozinho no resumo.</p>
 <div class="mods" aria-label="Modalidades">{MODALITIES}</div>
-<p class="hint">Cargas horárias sujeitas à validação pedagógica de cada curso. Pagamento único via Pix, com certificado digital incluído.</p>
+<p class="hint">Cada curso informa a sua carga horária, sempre a partir de 80 horas. Pagamento único via Pix, com certificado digital incluído.</p>
 </div></section>
 <section class="section" aria-labelledby="t-presets"><div class="wrap">
-<div class="section-head"><h2 id="t-presets">Combos recomendados</h2><p>Sugestões prontas. Escolha uma e troque os cursos se quiser.</p></div>
+<div class="section-head"><div><h2 id="t-presets">Combos recomendados</h2><p>Sugestões prontas. Escolha uma e troque os cursos se quiser.</p></div></div>
 <div class="presets" id="presets"></div>
 </div></section>
-<section class="section combo-build" id="escolha" aria-labelledby="escolha-title"><div class="wrap combo-grid">
+<section class="section flush combo-build" id="escolha" aria-labelledby="escolha-title"><div class="wrap combo-grid">
 <div>
 <h2 id="escolha-title" tabindex="-1">Escolha seus cursos</h2>
 <p class="muted" id="picker-hint">Selecione até três cursos. O resumo ao lado se atualiza a cada escolha.</p>
@@ -275,6 +446,15 @@ page('combos', 'Monte seu combo | NeXo Cursos', 'Escolha 1, 2 ou 3 cursos livres
 <aside class="combo-summary" id="combo-summary" aria-labelledby="summary-title" tabindex="-1"></aside>
 </div></section>
 ''', CATALOG_SCRIPTS + ('combos.js',))
+
+JOURNEY_STEPS = ['Escolha', 'Identificação', 'Pagamento', 'Confirmação']
+
+
+def journey(current, hidden=False):
+    items = ''.join(f'<li{" aria-current=\"step\"" if i == current else (" class=\"done\"" if i < current else "")}>{n}</li>'
+                    for i, n in enumerate(JOURNEY_STEPS, 1))
+    return f'<ol class="stepper journey" id="journey" aria-label="Etapas da inscrição"{" hidden" if hidden else ""}>{items}</ol>'
+
 
 page('carrinho', 'Carrinho | NeXo Cursos', 'Resumo dos cursos escolhidos na NeXo, com o desconto do combo e o valor final no Pix.', '',
      f'''<section class="section cart-page"><div class="wrap">
@@ -289,159 +469,263 @@ page('carrinho', 'Carrinho | NeXo Cursos', 'Resumo dos cursos escolhidos na NeXo
 </div></section>
 ''', CATALOG_SCRIPTS + ('combos.js',))
 
-# Página do curso ------------------------------------------------------------
-page('curso', 'Curso | NeXo Cursos', 'Página de inscrição do curso livre NeXo: programa, carga horária, certificado e investimento.', '',
-     '''<div class="pending" id="course-page">
+
+# ---------- Página do curso (molde comum e uma página por curso) ----------
+def course_body(c=None):
+    title = escape(c['title']) if c else 'Carregando curso'
+    headline = escape(c['headline']) if c else ''
+    summary = escape(c['summary']) if c else ''
+    hours = f"{c['hours']} horas" if c else '—'
+    level = escape(c['level']) if c else ''
+    cat = escape(c['category']) if c else 'Área'
+    data_cat = f' data-cat="{cat}"' if c else ''
+    return f'''<div class="pending" id="course-page">
 <p class="preview-banner" id="preview-banner" hidden>Pré-visualização da gestão: alterações ainda não publicadas.</p>
-<section class="course-hero"><div class="wrap course-hero-grid">
+<section class="course-hero" id="course-hero"{data_cat}><div class="course-backdrop" id="course-backdrop" aria-hidden="true"></div><div class="wrap course-hero-grid">
 <div>
-<p class="crumbs"><a href="/cursos">Cursos</a> / <a id="course-cat" href="/cursos">Área</a></p>
-<h1 id="course-title">Carregando curso</h1>
-<p class="headline" id="course-headline"></p>
-<p id="course-summary"></p>
+<p class="crumbs"><a href="/cursos">Cursos</a> / <a id="course-cat" href="/cursos">{cat}</a></p>
+<p class="course-kicker" id="course-kicker">{cat}{(' · ' + level) if c else ''}</p>
+<h1 id="course-title">{title}</h1>
+<p class="headline" id="course-headline">{headline}</p>
+<p id="course-summary">{summary}</p>
 <ul class="facts-row" id="course-hero-extra" aria-label="Resumo do curso">
-<li><strong id="course-hours">80 horas</strong><span>carga horária</span></li>
+<li><strong id="course-hours">{hours}</strong><span>carga horária</span></li>
 <li><strong>Online</strong><span>no seu ritmo</span></li>
-<li><strong id="course-level"></strong><span>nível</span></li>
-<li><strong>Certificado</strong><span>curso livre, verificável</span></li>
+<li><strong id="course-level">{level}</strong><span>nível</span></li>
+<li><strong>Certificado</strong><span>digital e verificável</span></li>
 </ul>
-<p class="pedagogy-note" id="course-pedagogy">Programa e carga horária em validação pedagógica: o conteúdo pode ser ajustado antes da oferta definitiva.</p>
+<p class="pedagogy-note" id="course-pedagogy" hidden>Programa e carga horária em validação pedagógica: o conteúdo pode ser ajustado antes da oferta definitiva.</p>
 </div>
 <aside class="buy-card" id="course-aside" aria-label="Inscrição">
 <div class="aside-cover" id="course-cover"></div>
 <div class="buy-body"><div id="course-price"></div><div id="course-cta" class="cta-slot"></div>
 <p class="hint">Pagamento único via Pix. Acesso liberado assim que o pagamento é confirmado.</p>
-<p class="area-line">Área: <span id="course-area"></span></p></div>
+<p class="area-line">Área: <span id="course-area">{cat if c else ''}</span></p></div>
 </aside>
 </div></section>
-<nav class="course-tabs" aria-label="Seções do curso"><div class="wrap"><a href="#aprender">O que você aprende</a><a href="#programa">Programa</a><a href="#publico">Para quem é</a><a href="#certificado">Certificado</a><a href="#investimento">Investimento</a><a href="#duvidas">Dúvidas</a></div></nav>
+<nav class="course-tabs" aria-label="Seções do curso"><div class="wrap"><a href="#aprender">Visão geral</a><a href="#programa">Programa</a><a href="#publico">Para quem é</a><a href="#certificado">Certificado</a><a href="#investimento">Investimento</a><a href="#avaliacoes">Avaliações</a><a href="#duvidas">Dúvidas</a></div></nav>
 <section class="section" id="course-root"><div class="wrap course-sections">
-<section id="aprender" aria-labelledby="t-aprender"><h2 id="t-aprender">O que você vai aprender</h2><ul class="checklist" id="course-practice"></ul></section>
-<section id="programa" aria-labelledby="t-programa"><h2 id="t-programa">Conteúdo programático</h2><p class="muted" id="course-modules-total"></p><div class="modules" id="course-modules"></div>
-<p class="note">Proposta de conteúdo em revisão pedagógica. Aulas, atividades e materiais finais são publicados com a versão do curso.</p></section>
+<section id="aprender" aria-labelledby="t-aprender"><h2 id="t-aprender">O que você vai aprender</h2><ul class="learn-grid" id="course-practice"></ul>
+<h3 class="sr-only">Benefícios</h3><ul class="feature-grid three spaced">
+<li>{icon('online')}<h3>100% online</h3><p>Estude no computador ou no celular, no horário que funcionar para você.</p></li>
+<li>{icon('route')}<h3>Progresso salvo</h3><p>Cada aula concluída fica registrada para você retomar de onde parou.</p></li>
+<li>{icon('cert')}<h3>Certificado verificável</h3><p>Na aprovação, certificado digital com código único de autenticidade.</p></li></ul></section>
+<section id="programa" aria-labelledby="t-programa"><h2 id="t-programa">Conteúdo programático</h2><p class="muted" id="course-modules-total"></p><div class="modules" id="course-modules"></div></section>
 <section id="publico" aria-labelledby="t-publico" class="two-col">
-<div><h2 id="t-publico">Para quem é</h2><p id="course-audience"></p></div>
-<div><h3>Antes de começar</h3><p id="course-requirements"></p><h3>Este curso não é para</h3><p id="course-notfor"></p></div></section>
+<div><h2 id="t-publico">Para quem é</h2><p id="course-audience" class="muted"></p></div>
+<div><h3>Antes de começar</h3><p id="course-requirements" class="muted"></p><h3>Este curso não é para</h3><p id="course-notfor" class="muted"></p></div></section>
 <section id="certificado" aria-labelledby="t-cert" class="two-col">
 <div><h2 id="t-cert">Certificado</h2>
 <ul class="checklist"><li>Conclua toda a carga horária do curso</li><li>Alcance nota mínima 7 na avaliação final</li><li>Três tentativas regulares e duas recuperações de dez questões</li><li>Código único para consulta pública de autenticidade</li><li>Download em PDF na área do aluno</li></ul>
-<p class="muted">Certificado de curso livre: não equivale a diploma nem a curso regulado pelo MEC.</p></div>
-<figure class="cert-sample" aria-label="Exemplo de certificado de homologação"><div class="cert-paper">
-<p class="cert-tag">Exemplo de homologação · sem validade</p><p class="cert-brand">NeXo Cursos</p><p class="cert-title">Certificado de conclusão</p>
-<p class="cert-name">Nome do aluno</p><p class="cert-text">concluiu o curso livre com carga horária de 80 horas e aprovação na avaliação final.</p>
-<p class="cert-code">Código de verificação: 0000-0000-0000</p></div><figcaption>Modelo ilustrativo. A assinatura institucional será incluída após o cadastro do CNPJ.</figcaption></figure>
+<p class="muted">Certificado de conclusão de curso de capacitação: não equivale a diploma nem a curso regulado pelo MEC.</p></div>
+{CERT_PAPER}
 </section>
 <section id="investimento" aria-labelledby="t-invest" class="invest">
 <div><h2 id="t-invest">Investimento</h2><div id="invest-price"></div><dl class="invest-lines" id="invest-lines"></dl><div id="invest-cta" class="cta-slot"></div></div>
-<div><h3>Condições de acesso</h3><p id="invest-access"></p><ul class="checklist"><li>Pagamento único via Pix, sem mensalidade</li><li>Certificado digital incluído, sem taxa de emissão</li><li>Matrícula liberada automaticamente, sem envio de comprovante</li><li>Comece a estudar logo após a confirmação</li></ul></div>
+<div><h3>Condições de acesso</h3><p id="invest-access" class="muted"></p><ul class="checklist"><li>Pagamento único via Pix, sem mensalidade</li><li>Certificado digital incluído, sem taxa de emissão</li><li>Matrícula liberada automaticamente, sem envio de comprovante</li><li>Comece a estudar logo após a confirmação</li></ul></div>
 </section>
-<section id="duvidas" aria-labelledby="t-duvidas" class="faq"><h2 id="t-duvidas">Dúvidas sobre a inscrição</h2>
-<details><summary>Como faço a inscrição?</summary><p>Clique em "Inscrever-se", entre ou crie a sua conta, confira o resumo do pedido e pague com o Pix gerado só para você. Se já tem conta, os seus dados são reaproveitados.</p></details>
+<section id="avaliacoes" aria-labelledby="t-aval"><div class="section-head"><div><h2 id="t-aval">Avaliações do curso</h2><p data-reviews-lead>Publicadas apenas por alunos matriculados neste curso, após moderação.</p></div></div><div data-reviews="course"></div></section>
+<section id="duvidas" aria-labelledby="t-duvidas" class="faq"><h2 id="t-duvidas">Dúvidas sobre este curso</h2>
+<details><summary>Como faço a inscrição?</summary><p>Use "Quero começar": o curso vai para o carrinho. Depois, entre ou crie a sua conta, confira o resumo do pedido e pague com o Pix gerado só para você.</p></details>
 <details><summary>Quais são as formas de pagamento?</summary><p>Pagamento único via Pix, à vista, sem mensalidade e sem taxas adicionais. Cupons válidos podem ser aplicados no pedido antes de gerar o Pix.</p></details>
 <details><summary>Quanto tempo leva para liberar o acesso?</summary><p>A matrícula é liberada automaticamente assim que o banco confirma o Pix, normalmente em poucos instantes. A página do pedido se atualiza sozinha e mostra o botão para começar.</p></details>
-<details><summary>O código Pix expira?</summary><p>Sim. O prazo aparece na tela do pedido. Se expirar antes do pagamento, gere um novo código sem custo; o pedido anterior não é cobrado.</p></details>
-<details><summary>Como é contada a carga horária?</summary><p>São 80 horas por curso, distribuídas em módulos. O progresso é registrado na área do aluno, e a avaliação final libera quando toda a carga horária é cumprida.</p></details>
-<details><summary>Como funcionam as avaliações?</summary><p>A avaliação final tem dez questões e nota mínima 7. Você tem três tentativas regulares.</p></details>
-<details><summary>E se eu não atingir a nota?</summary><p>Depois das três tentativas, abrem-se duas recuperações. Sem aprovação nelas, o curso recomeça com progresso zerado, sem nova cobrança, e o seu histórico é preservado.</p></details>
-<details><summary>Como recebo o certificado?</summary><p>Com a aprovação, o certificado de curso livre fica disponível em PDF na área do aluno, com código único para consulta pública de autenticidade. Ele está incluído no valor do curso: não há taxa de emissão.</p></details>
-<details><summary>Posso cancelar e pedir reembolso?</summary><p>A política de cancelamento e reembolso está em aprovação e será publicada nos termos de uso antes da abertura das inscrições, respeitando o Código de Defesa do Consumidor.</p></details>
-<details><summary>Como peço ajuda?</summary><p>Pela área do aluno, em Suporte. Antes da compra, use a página de contato.</p></details>
+<details><summary>Como é contada a carga horária?</summary><p>A carga horária deste curso aparece no topo da página e é a soma das horas dos módulos. O progresso é registrado na área do aluno, e a avaliação final é liberada quando toda a carga horária é cumprida.</p></details>
+<details><summary>Como funcionam as avaliações?</summary><p>A avaliação final tem dez questões e nota mínima 7. Você tem três tentativas regulares e, se precisar, duas recuperações. Sem aprovação nelas, o curso recomeça sem nova cobrança, e o seu histórico é preservado.</p></details>
+<details><summary>Como recebo o certificado?</summary><p>Com a aprovação, o certificado fica disponível em PDF na área do aluno, com código único para consulta pública de autenticidade. Ele está incluído no valor do curso.</p></details>
+<details><summary>Posso desistir da compra?</summary><p>Sim. Nas compras pela internet, você pode desistir em até 7 dias (art. 49 do Código de Defesa do Consumidor). Veja os <a href="/termos">Termos de Uso</a> ou escreva para <a href="{MAILTO}">{EMAIL}</a>.</p></details>
+<details><summary>Como peço ajuda?</summary><p>{HELP}</p></details>
 </section>
 <section aria-labelledby="t-trilha" id="trilha-box"><h2 id="t-trilha">Trilha da área</h2><p class="muted" id="trail-note"></p><ol class="trail" id="trail"></ol></section>
-<section aria-labelledby="t-rel"><h2 id="t-rel">Cursos relacionados</h2><ul class="related" id="related"></ul></section>
+<section aria-labelledby="t-rel"><h2 id="t-rel">Você também pode gostar</h2><ul class="related" id="related"></ul></section>
 </div></section>
 <div class="mobile-cta" id="mobile-cta"><div id="mobile-price"></div><div id="mobile-cta-action"></div></div>
 </div>
-''', CATALOG_SCRIPTS)
+'''
 
-# Sobre ----------------------------------------------------------------------
-page('sobre', 'Sobre | NeXo Cursos', 'Quem é a NeXo Cursos e como os cursos são construídos.', '/sobre',
-     '''<div class="page-head"><div class="wrap"><h1>Sobre a NeXo Cursos</h1><p>Uma escola digital de cursos livres para quem quer aplicar o que aprende no trabalho.</p></div></div>
-<section class="section"><div class="wrap prose">
-<h2>O que fazemos</h2>
-<p>A NeXo oferece cursos livres em português nas áreas de inteligência artificial, carreira e Excel. Cada curso combina aulas, atividades práticas e uma avaliação final, com carga mínima de 80 horas.</p>
-<h2>Como construímos os cursos</h2>
-<ul>
-<li>Conteúdo próprio ou licenciado, com revisão pedagógica antes da publicação.</li>
-<li>Regras de aprovação iguais para todos e visíveis desde a matrícula.</li>
-<li>Progresso salvo automaticamente e histórico de tentativas preservado.</li>
-<li>Certificados com código único, que podem ser conferidos publicamente e revogados se houver erro.</li>
+
+page('curso', 'Curso | NeXo Cursos', 'Página do curso online da NeXo: programa, carga horária, certificado e investimento.', '', course_body(), REVIEW_SCRIPTS)
+for c in CATALOG:
+    schema = {'@context': 'https://schema.org', '@type': 'Course', 'name': c['title'], 'description': c['summary'],
+              'url': f"{SITE}/cursos/{c['slug']}", 'inLanguage': 'pt-BR', 'educationalLevel': c['level'],
+              'timeRequired': f"PT{c['hours']}H",
+              'provider': {'@type': 'EducationalOrganization', 'name': 'NeXo Cursos', 'url': SITE + '/'},
+              'hasCourseInstance': {'@type': 'CourseInstance', 'courseMode': 'online', 'courseWorkload': f"PT{c['hours']}H"}}
+    INDEXABLE.add(f"/cursos/{c['slug']}")
+    page(f"cursos/{c['slug']}", f"{c['title']} | Curso online | NeXo Cursos", c['summary'], '/cursos', course_body(c), REVIEW_SCRIPTS,
+         jsonld(schema), f"/assets/images/courses/{c['slug']}/cover.webp", f"/cursos/{c['slug']}")
+
+# ---------- Sobre a NeXo ----------
+VALUES = [('Educação transformadora', 'Aprender para abrir caminhos e mudar realidades.'), ('Excelência', 'Conteúdo cuidadoso, revisado e atual.'),
+          ('Inovação', 'Formatos e temas conectados ao trabalho de hoje.'), ('Ética e transparência', 'Regras e preços claros, sem letras miúdas.'),
+          ('Acessibilidade', 'Aprendizagem possível para mais pessoas, em qualquer lugar.'), ('Desenvolvimento contínuo', 'Cada curso como um passo de uma jornada maior.'),
+          ('Respeito ao aluno', 'Ouvir, responder e tratar cada pessoa com cuidado.'), ('Compromisso com o conhecimento', 'Ensinar o que funciona, com rigor e responsabilidade.')]
+page('sobre', 'Sobre a NeXo | NeXo Cursos', f'NeXo Cursos: {SLOGAN} Conheça o propósito, a missão, a visão e os valores da escola.', '/sobre',
+     f'''<div class="page-head"><div class="wrap"><p class="crumbs"><a href="/">Início</a> / Sobre a NeXo</p><h1>Sobre a NeXo</h1><p>NeXo Cursos — {SLOGAN}</p></div></div>
+<section class="section" aria-labelledby="proposito"><div class="wrap"><div class="manifest">
+<h2 id="proposito">Nosso propósito</h2>
+<p>Acreditamos que a educação é uma das ferramentas mais poderosas para transformar vidas, ampliar oportunidades e construir novos caminhos. A NeXo Cursos nasceu com o propósito de aproximar pessoas do conhecimento, tornando o aprendizado mais acessível, relevante e conectado às exigências de um mundo em constante evolução.</p>
+</div></div></section>
+<section class="section flush" aria-label="Missão e visão"><div class="wrap mv">
+<article><h2>Missão</h2><p>Democratizar o acesso ao conhecimento e proporcionar experiências educacionais capazes de contribuir para o desenvolvimento pessoal e profissional dos alunos.</p></article>
+<article><h2>Visão</h2><p>Tornar-se uma referência em educação digital, reconhecida pela qualidade de seus conteúdos, inovação, acessibilidade e compromisso com a aprendizagem.</p></article>
+</div></section>
+<section class="section" aria-labelledby="valores"><div class="wrap">
+<div class="section-head"><div><h2 id="valores">Valores</h2><p>O que orienta cada curso, cada regra e cada atendimento.</p></div></div>
+<ul class="values">{''.join(f'<li><strong>{t}</strong><span>{d}</span></li>' for t, d in VALUES)}</ul>
+</div></section>
+<section class="section alt" aria-labelledby="certificacao"><div class="wrap cert-band">
+<div><h2 id="certificacao">Certificação</h2>
+<p class="muted">Ao cumprir a carga horária e alcançar a nota mínima, o aluno recebe um certificado digital de conclusão, fácil de acessar e de apresentar.</p>
+<ul class="checklist">
+<li>Certificado digital, emitido em PDF na área do aluno</li>
+<li>Identificação do aluno e nome do curso concluído</li>
+<li>Carga horária e registro da data de conclusão</li>
+<li>Código único que permite a qualquer pessoa validar a autenticidade no site</li>
+<li>Pode ser usado como comprovante de formação complementar, conforme as regras da instituição ou empresa que o receber</li>
 </ul>
-<h2>Em que fase estamos</h2>
-<p>A plataforma está em homologação: as funcionalidades estão sendo testadas com dados fictícios, e os cursos ainda não estão à venda.</p>
+<p class="muted">Os cursos da NeXo são de capacitação e desenvolvimento profissional. O certificado não confere diploma e não substitui cursos regulados pelo MEC.</p>
+<a class="btn btn-line" href="/certificado">Verificar um certificado {ARROW}</a></div>
+{CERT_PAPER}
 </div></section>
-''')
+<section class="section" aria-labelledby="fale"><div class="wrap"><div class="contact-card">
+<div><h2 id="fale">Fale com a NeXo</h2><p>Dúvidas sobre cursos, acesso ou certificados: <span class="mail">{EMAIL}</span></p></div>
+<a class="btn btn-solid btn-lg" href="{MAILTO}">{icon('mail')} Enviar e-mail</a>
+</div></div></section>
+''', ('nexo.js',), jsonld(ORG))
 
-# Perguntas frequentes -------------------------------------------------------
-page('faq', 'Perguntas frequentes | NeXo Cursos', 'Respostas sobre cursos, pagamento por Pix, avaliação, certificados e privacidade na NeXo Cursos.', '/faq',
-     f'''<div class="page-head"><div class="wrap"><h1>Perguntas frequentes</h1><p>Se a sua dúvida não estiver aqui, veja como falar com a gente na página de <a href="/contato">contato</a>.</p></div></div>
-<section class="section faq"><div class="wrap prose">{faq_items(FAQ)}</div></section>
-''')
+# ---------- Como funciona ----------
+page('como-funciona', 'Como funciona | NeXo Cursos', 'Da escolha do curso ao certificado: veja como estudar na NeXo Cursos em quatro passos.', '/como-funciona',
+     f'''<div class="page-head"><div class="wrap"><p class="crumbs"><a href="/">Início</a> / Como Funciona</p><h1>Como funciona</h1><p>Uma jornada simples, do primeiro clique ao certificado. Você decide o ritmo; a NeXo cuida para que cada etapa seja clara.</p></div></div>
+<section class="section" aria-labelledby="passos"><div class="wrap">{how_block('h2', 'Quatro passos para a sua próxima conquista', 'Tudo online, com as regras visíveis desde o início.', 'passos')}</div></section>
+<section class="section alt" aria-labelledby="inclui"><div class="wrap">
+<div class="section-head"><div><h2 id="inclui">O que cada curso inclui</h2><p>As mesmas condições para todos os alunos.</p></div></div>{INCLUDES}</div></section>
+<section class="section" aria-labelledby="pagar"><div class="wrap split">
+<div><h2 id="pagar">Da escolha ao primeiro acesso</h2><p class="muted">Você vê o valor final antes de criar a conta, e nada é cobrado até gerar o Pix.</p></div>
+<ol class="how-steps flat">
+<li><h3>Escolha um curso ou monte um combo</h3><p>Até três cursos de qualquer área no mesmo pedido, com o desconto calculado na hora.</p></li>
+<li><h3>Entre ou crie a sua conta</h3><p>Com e-mail e senha. A confirmação do e-mail libera o pagamento.</p></li>
+<li><h3>Pague com Pix</h3><p>Um único Pix para todo o pedido, com confirmação automática.</p></li>
+<li><h3>Comece a estudar</h3><p>As matrículas aparecem na Área do Aluno assim que o pagamento é confirmado.</p></li>
+</ol></div></section>
+<section class="final-cta" aria-labelledby="cta"><div class="wrap"><h2 id="cta">Pronto para o primeiro passo?</h2><p>Conheça os cursos e escolha o que combina com o seu momento.</p>
+<div class="actions"><a class="btn btn-solid btn-lg" href="/cursos">Conheça os cursos {ARROW}</a><a class="btn btn-line btn-lg" href="/duvidas">Tirar dúvidas</a></div></div></section>
+''', ('nexo.js',))
 
-# Contato --------------------------------------------------------------------
-page('contato', 'Contato e suporte | NeXo Cursos', 'Como falar com a NeXo Cursos e pedir suporte.', '',
-     '''<div class="page-head"><div class="wrap"><h1>Contato e suporte</h1><p>Escolha o caminho conforme a sua situação.</p></div></div>
-<section class="section"><div class="wrap split">
-<div class="prose">
-<h2>Já sou aluno</h2>
-<p>Entre na área do aluno e abra um chamado na seção de atendimento. Você acompanha as respostas e o histórico da conversa no mesmo lugar.</p>
-<p><a class="btn btn-solid" href="/student">Entrar na área do aluno</a></p>
-</div>
-<div class="prose">
-<h2>Ainda não sou aluno</h2>
-<p>O canal público de contato será divulgado aqui quando as matrículas forem abertas. Enquanto isso, as <a href="/faq">perguntas frequentes</a> reúnem as principais informações sobre cursos, pagamento e certificados.</p>
-<h2>Conferir um certificado</h2>
-<p>Use o código impresso no certificado na <a href="/certificado">página de verificação</a>.</p>
-</div>
+# ---------- Avaliações ----------
+page('avaliacoes', 'Avaliações dos alunos | NeXo Cursos', 'Notas e depoimentos de alunos matriculados nos cursos da NeXo, publicados após moderação.', '/avaliacoes',
+     '''<div class="page-head"><div class="wrap"><p class="crumbs"><a href="/">Início</a> / Avaliações</p><h1>Avaliações dos alunos</h1><p>Somente alunos matriculados podem avaliar um curso, uma vez por curso. Cada avaliação passa por moderação antes de aparecer aqui.</p></div></div>
+<section class="section" aria-labelledby="aval-titulo"><div class="wrap"><h2 class="sr-only" id="aval-titulo">Notas e depoimentos</h2><div data-reviews="page"></div></div></section>
+<section class="section alt" aria-labelledby="regras-aval"><div class="wrap split">
+<div><h2 id="regras-aval">Como as avaliações funcionam</h2><p class="muted">Regras pensadas para que cada nota reflita uma experiência real.</p></div>
+<ul class="checklist">
+<li>Só quem está matriculado no curso pode avaliá-lo, e apenas uma vez</li>
+<li>O aluno autoriza a publicação e escolhe como o nome aparece</li>
+<li>Todas as avaliações passam por moderação, e qualquer aluno pode denunciar um conteúdo impróprio</li>
+<li>Médias, totais e distribuição são calculados automaticamente a partir das avaliações publicadas</li>
+<li>Avaliações legítimas não são editadas nem removidas por terem nota baixa</li>
+</ul></div></section>
+''', REVIEW_SCRIPTS)
+
+# ---------- Dúvidas ----------
+groups = ''.join(f'<section class="faq-group faq" id="{gid}" aria-labelledby="g-{gid}"><h2 id="g-{gid}">{escape(gt)}</h2>{faq_items(items)}</section>'
+                 for gid, gt, items in FAQ_GROUPS)
+index = ''.join(f'<a href="#{gid}">{escape(gt)}</a>' for gid, gt, _ in FAQ_GROUPS)
+faq_schema = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
+    {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for _, _, items in FAQ_GROUPS for q, a in items]}
+page('duvidas', 'Dúvidas | NeXo Cursos', 'Respostas sobre compra, pagamento por Pix, acesso, carga horária, certificados e suporte na NeXo Cursos.', '/duvidas',
+     f'''<div class="page-head"><div class="wrap"><p class="crumbs"><a href="/">Início</a> / Dúvidas</p><h1>Dúvidas</h1><p>Encontre a resposta por tema. Se precisar, nossa equipe atende pelo e-mail <a class="mail" href="{MAILTO}">{EMAIL}</a>.</p></div></div>
+<section class="section" aria-label="Perguntas por tema"><div class="wrap faq-cats">
+<nav class="faq-index" aria-label="Temas">{index}</nav>
+<div>{groups}</div>
 </div></section>
+''', ('nexo.js',), jsonld(faq_schema))
+# Endereço antigo: continua funcionando e leva às Dúvidas.
+(OUT / 'faq.html').write_text('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex">'
+                              '<meta http-equiv="refresh" content="0; url=/duvidas"><link rel="canonical" href="/duvidas"><title>Dúvidas | NeXo Cursos</title></head>'
+                              '<body><p><a href="/duvidas">Ir para Dúvidas</a></p></body></html>\n', encoding='utf-8')
+
+# ---------- Contato ----------
+page('contato', 'Contato | NeXo Cursos', f'Fale com a NeXo Cursos pelo e-mail {EMAIL}.', '',
+     f'''<div class="page-head"><div class="wrap"><p class="crumbs"><a href="/">Início</a> / Contato</p><h1>Contato</h1><p>Estamos aqui para ajudar com cursos, acesso, pagamentos e certificados.</p></div></div>
+<section class="section"><div class="wrap">
+<div class="contact-card"><div><h2>Suporte NeXo</h2><p>{HELP}</p></div><a class="btn btn-solid btn-lg" href="{MAILTO}">{icon('mail')} Enviar e-mail</a></div>
+<ul class="feature-grid three spaced">
+<li>{icon('online')}<h3>Já sou aluno</h3><p>Na <a href="/student">Área do Aluno</a>, a seção Atendimento guarda o histórico das suas conversas.</p></li>
+<li>{icon('search')}<h3>Dúvidas frequentes</h3><p>Compra, pagamento, acesso e certificados: veja as <a href="/duvidas">Dúvidas</a>.</p></li>
+<li>{icon('cert')}<h3>Conferir um certificado</h3><p>Use o código impresso no certificado na <a href="/certificado">página de verificação</a>.</p></li>
+</ul></div></section>
 ''')
 
-# Privacidade ----------------------------------------------------------------
-page('privacidade', 'Política de privacidade | NeXo Cursos', 'Como a NeXo Cursos trata dados pessoais, em conformidade com a LGPD.', '',
-     '''<div class="page-head"><div class="wrap"><h1>Política de privacidade</h1><p>Como tratamos os seus dados pessoais, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</p></div></div>
+# ---------- Aviso de Privacidade ----------
+page('privacidade', 'Aviso de Privacidade | NeXo Cursos', 'Como a NeXo Cursos trata dados pessoais, em conformidade com a LGPD.', '',
+     f'''<div class="page-head"><div class="wrap"><p class="crumbs"><a href="/">Início</a> / Aviso de Privacidade</p><h1>Aviso de Privacidade</h1><p>Como tratamos os seus dados pessoais, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</p></div></div>
 <section class="section"><div class="wrap prose">
-<p class="note">Minuta para homologação, sujeita à revisão jurídica. Os dados do controlador e do encarregado serão incluídos antes da abertura das matrículas.</p>
 <h2>Quais dados usamos</h2>
 <ul>
 <li><strong>Conta:</strong> nome, e-mail e credenciais de acesso.</li>
 <li><strong>Estudos:</strong> matrículas, progresso, tentativas, notas e certificados.</li>
 <li><strong>Pagamentos:</strong> identificação do pedido e situação do Pix. Não recebemos dados bancários completos.</li>
-<li><strong>Atendimento:</strong> mensagens que você envia nos chamados.</li>
+<li><strong>Atendimento e avaliações:</strong> mensagens que você envia e avaliações que você autoriza publicar.</li>
 </ul>
 <h2>Para que usamos</h2>
 <p>Para criar e proteger a sua conta, liberar e acompanhar matrículas, confirmar pagamentos, emitir certificados e responder às suas solicitações. Avisos de comunicação são enviados conforme as preferências que você define na área do aluno.</p>
 <h2>Cookies e armazenamento</h2>
-<p>Usamos apenas um cookie essencial de sessão, necessário para manter você conectado. O site não usa cookies de publicidade nem ferramentas de rastreamento, e as fontes são carregadas do nosso próprio servidor.</p>
+<p>Usamos apenas um cookie essencial de sessão, necessário para manter você conectado. O site não usa cookies de publicidade nem ferramentas de rastreamento de terceiros, e as fontes são carregadas do nosso próprio servidor. Favoritos e o carrinho ficam guardados somente no seu navegador.</p>
 <h2>Com quem compartilhamos</h2>
-<p>Com o provedor de pagamento, para gerar e confirmar o Pix, e com a infraestrutura que hospeda a plataforma. Não vendemos dados pessoais.</p>
+<p>Com a instituição de pagamento, para gerar e confirmar o Pix, e com a infraestrutura que hospeda a plataforma. Não vendemos dados pessoais.</p>
 <h2>Seus direitos</h2>
-<p>Você pode pedir acesso, correção, portabilidade ou exclusão dos seus dados, e revogar consentimentos. Registros obrigatórios, como os de pagamento e de certificados emitidos, são mantidos pelo prazo exigido em lei.</p>
-</div></section>
-''')
-
-# Termos ---------------------------------------------------------------------
-page('termos', 'Termos de uso | NeXo Cursos', 'Condições de uso da plataforma NeXo Cursos.', '',
-     '''<div class="page-head"><div class="wrap"><h1>Termos de uso</h1><p>Condições para usar a plataforma e os cursos da NeXo.</p></div></div>
-<section class="section"><div class="wrap prose">
-<p class="note">Minuta para homologação, sujeita à revisão jurídica. A identificação da empresa responsável será incluída antes da abertura das matrículas.</p>
-<h2>Natureza dos cursos</h2>
-<p>Os cursos da NeXo são cursos livres. Eles não conferem diploma e não equivalem a cursos de graduação, pós-graduação ou técnicos regulados pelo MEC.</p>
-<h2>Conta e acesso</h2>
-<p>A conta é pessoal e intransferível. O acesso ao curso é liberado após a confirmação do pagamento e vale para o titular da matrícula.</p>
-<h2>Aprovação e certificado</h2>
-<p>Para obter o certificado é preciso cumprir a carga horária do curso e alcançar nota mínima 7, com até três tentativas regulares e duas recuperações. Sem aprovação nas recuperações, o curso recomeça com progresso zerado, preservando o histórico. Certificados emitidos por erro ou fraude podem ser revogados.</p>
-<h2>Pagamento</h2>
-<p>O pagamento é feito por Pix, com cobrança individual e prazo de validade. Pedidos não pagos no prazo expiram sem custo.</p>
-<h2>Direitos autorais</h2>
-<p>O conteúdo dos cursos é protegido. É proibido copiar, redistribuir ou revender aulas e materiais.</p>
+<p>Você pode pedir confirmação do tratamento, acesso, correção, portabilidade ou eliminação dos seus dados, e revogar consentimentos, pelo e-mail <a href="{MAILTO}">{EMAIL}</a>. Registros obrigatórios, como os de pagamento e de certificados emitidos, são mantidos pelo prazo exigido em lei.</p>
+<h2>Mais informações</h2>
+<p>As condições de uso da plataforma estão nos <a href="/termos">Termos de Uso</a>.</p>
 </div></section>
 ''')
 
 
-# Conta: cadastro, entrada, recuperação e confirmação -------------------------
+# ---------- Termos de Uso ----------
+def clause_html(blocks, internal=False):
+    out = []
+    for b in blocks:
+        if b[0] == 'p':
+            out.append(f'<p>{escape(b[1])}</p>')
+        elif b[0] == 'ul':
+            out.append('<ul>' + ''.join(f'<li>{escape(i)}</li>' for i in b[1]) + '</ul>')
+        elif b[0] == 'pend':
+            out.append(f'<p>{escape(b[1])}</p>')
+    return ''.join(out)
+
+
+toc = ''.join(f'<li><a href="#{a}">{escape(t)}</a></li>' for a, t, _ in termos.CLAUSES)
+clauses = ''.join(f'<h2 id="{a}">{i}. {escape(t)}</h2>{clause_html(b)}' for i, (a, t, b) in enumerate(termos.CLAUSES, 1))
+page('termos', 'Termos de Uso | NeXo Cursos', 'Termos de Uso da plataforma NeXo Cursos: cadastro, compra, pagamento, acesso, certificação, direitos e deveres.', '',
+     f'''<div class="page-head"><div class="wrap"><p class="crumbs"><a href="/">Início</a> / Termos de Uso</p><h1>Termos de Uso</h1><p>Condições para usar a plataforma e contratar os cursos da NeXo.</p></div></div>
+<section class="section"><div class="wrap terms">
+<nav class="terms-toc" aria-labelledby="toc-t"><h2 id="toc-t">Sumário</h2><ol>{toc}</ol></nav>
+<div class="prose"><p class="terms-meta"><span>Versão {termos.VERSION}</span><span>Atualizado em {termos.DATE}</span></p>{clauses}</div>
+</div></section>
+''')
+
+# ---------- Verificação de certificado ----------
+page('certificado', 'Verificar certificado | NeXo Cursos', 'Confira a autenticidade de um certificado emitido pela NeXo Cursos.', '',
+     '''<section class="auth"><div class="wrap auth-grid">
+<div class="auth-card">
+<h1>Verificar certificado</h1>
+<p class="lead">Informe o código impresso no certificado para conferir o registro de conclusão.</p>
+<form id="lookup" action="/certificado" method="get">
+<div class="field"><label for="code">Código do certificado</label><input type="text" id="code" name="id" required maxlength="36" autocomplete="off" spellcheck="false"></div>
+<button class="btn btn-solid wide" type="submit">Consultar registro</button>
+</form>
+<p class="muted cert-id" id="identifier"></p>
+<p class="form-status" id="status" role="status">Informe o código impresso no certificado.</p>
+<div id="comparison" hidden><div class="field spaced"><label for="file">Comparar o PDF com o registro</label><input type="file" accept="application/pdf" id="file"></div>
+<p class="muted">O arquivo fica no seu dispositivo: o navegador calcula a impressão digital (SHA-256) localmente.</p></div>
+</div>
+<aside class="auth-aside" aria-label="Sobre a verificação"><h2>Como funciona</h2>
+<ul class="checklist"><li>Cada certificado tem um código único</li><li>A consulta mostra se o registro existe ou foi revogado</li><li>O PDF pode ser comparado com o registro, sem sair do seu aparelho</li></ul></aside>
+</div></section>
+''', ('nexo.js', 'certificado.js'))
+
+# ---------- Conta: cadastro, entrada, recuperação e confirmação ----------
 AUTH_SCRIPTS = ('capas.js', 'nexo.js', 'conta.js')
-
-# Resumo do pedido nas páginas de conta: o visitante vê o que escolheu e o valor antes de se identificar.
 AUTH_ORDER = '''<section class="auth-order" id="auth-order" aria-labelledby="auth-order-t" hidden>
 <h2 id="auth-order-t">Seu pedido</h2>
 <ul class="auth-order-items" id="auth-order-items"></ul>
@@ -450,6 +734,7 @@ AUTH_ORDER = '''<section class="auth-order" id="auth-order" aria-labelledby="aut
 <p class="auth-order-edit"><a href="/carrinho">Alterar a escolha</a></p>
 </section>'''
 PASSWORD_HINT = 'Mínimo de 10 caracteres, com letras e números.'
+
 
 def auth_page(name, title, description, heading, lead, form, aside=''):
     page(name, title + ' | NeXo Cursos', description, '', f'''<section class="auth"><div class="wrap auth-grid">
@@ -464,12 +749,14 @@ def auth_page(name, title, description, heading, lead, form, aside=''):
 </div></section>
 ''', AUTH_SCRIPTS)
 
+
 def field(name, label, kind='text', auto='', hint='', extra=''):
     hint_html = f'<span class="hint" id="{name}-hint">{hint}</span>' if hint else ''
     described = f'{name}-hint {name}-error' if hint else f'{name}-error'
     return (f'<div class="field"><label for="{name}">{label}</label>{hint_html}'
             f'<input id="{name}" name="{name}" type="{kind}" autocomplete="{auto}" required aria-describedby="{described}" {extra}>'
             f'<span class="field-error" id="{name}-error"></span></div>')
+
 
 def password_field(name, label, auto, hint=''):
     hint_html = f'<span class="hint" id="{name}-hint">{hint}</span>' if hint else ''
@@ -479,70 +766,70 @@ def password_field(name, label, auto, hint=''):
             f'<button class="reveal" type="button" aria-controls="{name}" aria-pressed="false">Mostrar</button></div>'
             f'<span class="field-error" id="{name}-error"></span></div>')
 
+
 BENEFITS = '''<h2>Com a sua conta</h2><ul class="checklist">
 <li>Acompanhe o progresso de cada curso e retome de onde parou</li>
 <li>Pague por Pix e tenha a matrícula liberada automaticamente</li>
 <li>Baixe certificados com código de verificação pública</li></ul>'''
 
 auth_page('cadastro', 'Criar conta', 'Crie sua conta de aluno na NeXo Cursos para estudar e emitir certificados.', 'Criar conta',
-  'Leva menos de um minuto. Depois, confirme o e-mail para ativar o acesso.',
-  '<form id="register-form" data-action="register" novalidate>' +
-  field('name', 'Nome', auto='name', extra='maxlength="80"') +
-  field('email', 'E-mail', 'email', 'email', extra='maxlength="254"') +
-  password_field('password', 'Senha', 'new-password', PASSWORD_HINT) +
-  '<div class="field check"><input id="acceptTerms" name="acceptTerms" type="checkbox" required aria-describedby="acceptTerms-error">'
-  '<label for="acceptTerms">Li e aceito os <a href="/termos">termos de uso</a> e a <a href="/privacidade">política de privacidade</a>.</label>'
-  '<span class="field-error" id="acceptTerms-error"></span></div>'
-  '<button class="btn btn-solid wide" type="submit">Criar conta</button></form>'
-  '<p class="switch">Já tem conta? <a href="/entrar">Entrar</a></p>', BENEFITS)
+          'Leva menos de um minuto. Depois, confirme o e-mail para ativar o acesso.',
+          '<form id="register-form" data-action="register" novalidate>' +
+          field('name', 'Nome', auto='name', extra='maxlength="80"') +
+          field('email', 'E-mail', 'email', 'email', extra='maxlength="254"') +
+          password_field('password', 'Senha', 'new-password', PASSWORD_HINT) +
+          '<div class="field check"><input id="acceptTerms" name="acceptTerms" type="checkbox" required aria-describedby="acceptTerms-error">'
+          '<label for="acceptTerms">Li e aceito os <a href="/termos">Termos de Uso</a> e o <a href="/privacidade">Aviso de Privacidade</a>.</label>'
+          '<span class="field-error" id="acceptTerms-error"></span></div>'
+          '<button class="btn btn-solid wide" type="submit">Criar conta</button></form>'
+          '<p class="switch">Já tem conta? <a href="/entrar">Entrar</a></p>', BENEFITS)
 
 auth_page('entrar', 'Entrar', 'Entre na sua conta de aluno da NeXo Cursos.', 'Entrar',
-  'Use o e-mail e a senha da sua conta.',
-  '<form id="login-form" data-action="login" novalidate>' +
-  field('email', 'E-mail', 'email', 'email', extra='maxlength="254"') +
-  password_field('password', 'Senha', 'current-password') +
-  '<p class="inline-link"><a href="/recuperar-senha">Esqueci a senha</a></p>'
-  '<button class="btn btn-solid wide" type="submit">Entrar</button></form>'
-  '<button class="btn btn-line wide" id="resend" type="button" hidden>Reenviar link de confirmação</button>'
-  '<p class="switch">Ainda não tem conta? <a href="/cadastro">Criar conta</a></p>'
-  '<p class="switch">Recebeu um convite da equipe? <a href="/student">Entrar com convite</a></p>', BENEFITS)
+          'Use o e-mail e a senha da sua conta.',
+          '<form id="login-form" data-action="login" novalidate>' +
+          field('email', 'E-mail', 'email', 'email', extra='maxlength="254"') +
+          password_field('password', 'Senha', 'current-password') +
+          '<p class="inline-link"><a href="/recuperar-senha">Esqueci a senha</a></p>'
+          '<button class="btn btn-solid wide" type="submit">Entrar</button></form>'
+          '<button class="btn btn-line wide" id="resend" type="button" hidden>Reenviar link de confirmação</button>'
+          '<p class="switch">Ainda não tem conta? <a href="/cadastro">Criar conta</a></p>'
+          '<p class="switch">Recebeu um convite? <a href="/student">Entrar com convite</a></p>', BENEFITS)
 
 auth_page('recuperar-senha', 'Recuperar acesso', 'Peça um link para redefinir a senha da sua conta.', 'Recuperar acesso',
-  'Informe o e-mail da conta. Se ele estiver cadastrado, enviaremos um link para criar uma nova senha.',
-  '<form id="forgot-form" data-action="forgot" novalidate>' +
-  field('email', 'E-mail', 'email', 'email', extra='maxlength="254"') +
-  '<button class="btn btn-solid wide" type="submit">Enviar link</button></form>'
-  '<p class="switch"><a href="/entrar">Voltar para entrar</a></p>',
-  '<h2>Como funciona</h2><p>O link vale por 30 minutos e só pode ser usado uma vez. Ao criar a nova senha, as sessões abertas em outros aparelhos são encerradas.</p>')
+          'Informe o e-mail da conta. Se ele estiver cadastrado, enviaremos um link para criar uma nova senha.',
+          '<form id="forgot-form" data-action="forgot" novalidate>' +
+          field('email', 'E-mail', 'email', 'email', extra='maxlength="254"') +
+          '<button class="btn btn-solid wide" type="submit">Enviar link</button></form>'
+          '<p class="switch"><a href="/entrar">Voltar para entrar</a></p>',
+          '<h2>Como funciona</h2><p>O link vale por 30 minutos e só pode ser usado uma vez. Ao criar a nova senha, as sessões abertas em outros aparelhos são encerradas.</p>')
 
 auth_page('redefinir-senha', 'Nova senha', 'Crie uma nova senha para a sua conta de aluno na NeXo Cursos.', 'Criar nova senha',
-  'Escolha uma senha que você não use em outros sites.',
-  '<form id="reset-form" data-action="reset" novalidate>' +
-  password_field('password', 'Nova senha', 'new-password', PASSWORD_HINT) +
-  password_field('confirm', 'Repita a nova senha', 'new-password') +
-  '<button class="btn btn-solid wide" type="submit">Salvar nova senha</button></form>',
-  '<h2>Depois de salvar</h2><p>Você entra com a nova senha. Por segurança, as sessões abertas em outros aparelhos são encerradas.</p>')
+          'Escolha uma senha que você não use em outros sites.',
+          '<form id="reset-form" data-action="reset" novalidate>' +
+          password_field('password', 'Nova senha', 'new-password', PASSWORD_HINT) +
+          password_field('confirm', 'Repita a nova senha', 'new-password') +
+          '<button class="btn btn-solid wide" type="submit">Salvar nova senha</button></form>',
+          '<h2>Depois de salvar</h2><p>Você entra com a nova senha. Por segurança, as sessões abertas em outros aparelhos são encerradas.</p>')
 
 auth_page('confirmar-email', 'Confirmar e-mail', 'Confirmação do e-mail da conta NeXo Cursos.', 'Confirmar e-mail',
-  'Estamos conferindo o seu link.',
-  '<div id="verify-box" data-action="verify"><a class="btn btn-solid wide" id="verify-next" href="/entrar" hidden>Entrar</a></div>',
-  '<h2>Não recebeu ou expirou?</h2><p>Na página de entrada, informe e-mail e senha e use "Reenviar link de confirmação".</p>')
+          'Estamos conferindo o seu link.',
+          '<div id="verify-box" data-action="verify"><a class="btn btn-solid wide" id="verify-next" href="/entrar" hidden>Entrar</a></div>',
+          '<h2>Não recebeu ou expirou?</h2><p>Na página de entrada, informe e-mail e senha e use "Reenviar link de confirmação".</p>')
 
-# Checkout ----------------------------------------------------------------------
-page('checkout', 'Matrícula | NeXo Cursos', 'Identificação, pagamento por Pix e confirmação da matrícula na NeXo Cursos.', '',
+# ---------- Checkout ----------
+page('checkout', 'Inscrição | NeXo Cursos', 'Identificação, pagamento por Pix e confirmação da matrícula na NeXo Cursos.', '',
      """<section class="section checkout-page"><div class="wrap">
-<p class="crumbs"><a href="/cursos">Cursos</a> / Matrícula</p>
-<h1>Matrícula</h1>
-<ol class="stepper" aria-label="Etapas da matrícula"><li class="done" id="step-choose"><a href="/carrinho">Escolha</a></li><li id="step-id" aria-current="step">Identificação</li><li id="step-pay">Pagamento</li><li id="step-done">Confirmação</li></ol>
-<p class="sim-banner" id="sim-banner" hidden>Pagamento simulado de homologação. Nenhum valor é cobrado e o código Pix não funciona em bancos.</p>
+<p class="crumbs"><a href="/cursos">Cursos</a> / Inscrição</p>
+<h1>Inscrição</h1>
+<ol class="stepper" aria-label="Etapas da inscrição"><li class="done" id="step-choose"><a href="/carrinho">Escolha</a></li><li id="step-id" aria-current="step">Identificação</li><li id="step-pay">Pagamento</li><li id="step-done">Confirmação</li></ol>
 <div class="checkout-grid">
 <div class="checkout-main">
 <div id="co-loading" class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
-<div id="co-empty" hidden><h2>Inscrições ainda não abertas</h2><p>As inscrições deste curso ainda não estão abertas. Veja o catálogo e monte seu combo com os cursos disponíveis.</p><a class="btn btn-solid" href="/cursos">Ver o catálogo</a></div>
+<div id="co-empty" hidden><h2>Curso indisponível para compra</h2><p>Este curso não está disponível para compra no momento. Veja o catálogo e monte seu combo com os cursos disponíveis.</p><a class="btn btn-solid" href="/cursos">Ver o catálogo</a></div>
 <div id="co-signin" hidden><h2>Identifique-se para continuar</h2><p>A matrícula fica vinculada à sua conta, onde você acompanha as aulas e baixa o certificado. Se já tem conta, é só entrar: seus dados são reaproveitados.</p>
 <div class="actions-row"><a class="btn btn-solid" id="co-login" href="/entrar">Entrar</a><a class="btn btn-line" id="co-register" href="/cadastro">Criar conta</a></div>
 <p class="hint">O curso escolhido e o cupom informado ficam guardados neste navegador até você voltar.</p></div>
-<div id="co-enrolled" hidden><h2>Você já está matriculado</h2><p>Continue de onde parou na área do aluno.</p><a class="btn btn-solid" href="/student#cursos">Ir para meus cursos</a></div>
+<div id="co-enrolled" hidden><h2>Você já está matriculado</h2><p>Continue de onde parou na área do aluno.</p><a class="btn btn-solid" href="/student#cursos">Acessar curso</a></div>
 <p class="who" id="co-who" hidden><span class="ok-dot" aria-hidden="true"></span><span>Identificação concluída: <strong id="co-who-name"></strong></span><button class="linklike" id="co-logout" type="button">Não é você? Sair</button></p>
 <div id="co-method" class="pay-method" hidden><h2>Forma de pagamento</h2>
 <p class="method-card"><span class="method-mark" aria-hidden="true">Pix</span><span><strong>Pix à vista</strong><br>Pagamento único, sem mensalidade e sem taxas. A matrícula é liberada assim que o banco confirma.</span></p></div>
@@ -559,11 +846,10 @@ page('checkout', 'Matrícula | NeXo Cursos', 'Identificação, pagamento por Pix
 <label for="co-code">Pix Copia e Cola</label>
 <div class="coupon-row"><input id="co-code" readonly><button class="btn btn-line" id="co-copy" type="button">Copiar</button></div>
 <p class="watch" id="co-watch"><span class="pulse" aria-hidden="true"></span>Aguardando a confirmação do banco. Esta página se atualiza sozinha.</p>
-<p class="hint" id="co-sim-note" hidden>Homologação: o pagamento simulado é aprovado pela equipe na gestão. Quando isso acontecer, esta página avança sozinha.</p>
 <p class="hint">Não é preciso enviar comprovante. Se fechar esta página, o mesmo Pix é retomado quando você voltar.</p>
 <div class="actions-row"><button class="btn btn-line" id="co-check" type="button">Já paguei, consultar</button></div>
 </div></div>
-<div id="co-done" class="done-box" hidden><h2 tabindex="-1">Pagamento confirmado</h2><p id="co-done-text">Sua matrícula está liberada. O curso já aparece na área do aluno.</p><ul class="checklist" id="co-done-list" hidden></ul><a class="btn btn-solid" href="/student#cursos">Começar a estudar</a></div>
+<div id="co-done" class="done-box" hidden><h2 tabindex="-1">Pagamento confirmado</h2><p id="co-done-text">Sua matrícula está liberada. O curso já aparece na área do aluno.</p><ul class="checklist" id="co-done-list" hidden></ul><a class="btn btn-solid" href="/student#cursos">Comece a aprender</a></div>
 <div id="co-conflict" class="conflict-box" hidden><h2>Ajuste o seu pedido</h2><p id="co-conflict-text"></p><div class="actions-row"><a class="btn btn-solid" id="co-conflict-fix" href="/carrinho">Continuar sem esse curso</a><a class="btn btn-line" href="/carrinho">Voltar ao carrinho</a></div></div>
 <div id="co-expired" hidden><h2>O código Pix venceu</h2><p>Nenhum valor foi cobrado. Gere um novo código para continuar.</p><button class="btn btn-solid" id="co-retry" type="button">Gerar novo Pix</button></div>
 <p id="co-status" class="form-status" role="status" aria-live="polite"></p>
@@ -572,7 +858,7 @@ page('checkout', 'Matrícula | NeXo Cursos', 'Identificação, pagamento por Pix
 <div class="sum-cover" id="sum-cover" aria-hidden="true"></div>
 <h2 id="sum-title">Resumo do pedido</h2>
 <p class="sum-course" id="sum-course"></p>
-<p class="sum-meta" id="sum-meta">80 horas · Online · Certificado de curso livre</p>
+<p class="sum-meta" id="sum-meta">Online · Certificado digital</p>
 <ul class="sum-items" id="sum-items" hidden></ul>
 <dl id="sum-lines"></dl>
 <p class="sum-total"><span>Total</span><strong id="sum-total"></strong></p>
@@ -582,18 +868,19 @@ page('checkout', 'Matrícula | NeXo Cursos', 'Identificação, pagamento por Pix
 </div></div></section>
 """, ('catalogo-data.js', 'capas.js', 'nexo.js', 'checkout.js'))
 
-# Acesso do proprietário à homologação -------------------------------------------
-page('acesso-homologacao', 'Acesso à homologação | NeXo Cursos', 'Gere no seu navegador o código de acesso administrativo da homologação.', '',
-     """<section class="auth"><div class="wrap auth-grid">
+# ---------- Acesso do proprietário à homologação (ferramenta interna; não existe em produção) ----------
+if not PRODUCTION:
+    page('acesso-homologacao', 'Acesso do proprietário | NeXo Cursos', 'Ferramenta interna de acesso inicial à gestão.', '',
+         """<section class="auth"><div class="wrap auth-grid">
 <div class="auth-card">
-<h1>Acesso à homologação</h1>
-<p class="lead">Para o proprietário entrar na gestão pela primeira vez, sem depender de outro administrador.</p>
+<h1>Acesso do proprietário</h1>
+<p class="lead">Ferramenta interna para o proprietário entrar na gestão pela primeira vez, sem depender de outro administrador.</p>
 <ol class="access-steps">
 <li><button class="btn btn-solid" id="gen" type="button">Gerar código de acesso</button></li>
 <li>Copie o <strong>resumo</strong> e cole no campo do workflow
 <a href="https://github.com/Doominguera/NeXoCursos/actions/workflows/qa-access.yml" rel="noopener" target="_blank">Acesso do proprietário à homologação</a>
-(botão "Run workflow"). Deixe marcada a opção de preparar os dados demonstrativos.</li>
-<li>Quando o workflow terminar (cerca de 1 minuto), abra a <a href="/gestao">gestão</a> e cole o <strong>código</strong> em "Convite descartável".</li>
+(botão "Run workflow").</li>
+<li>Quando o workflow terminar (cerca de 1 minuto), abra a gestão e cole o <strong>código</strong> em "Convite descartável".</li>
 </ol>
 <div id="result" hidden>
 <div class="field"><label for="hash">Resumo para o GitHub (pode ser compartilhado)</label><div class="coupon-row"><input id="hash" readonly><button class="btn btn-line" type="button" data-copy="hash">Copiar</button></div></div>
@@ -601,22 +888,53 @@ page('acesso-homologacao', 'Acesso à homologação | NeXo Cursos', 'Gere no seu
 <p class="hint">O código é gerado neste aparelho e não é enviado a lugar nenhum. Ele vale uma única entrada, por até 60 minutos depois do workflow. A sessão da gestão dura 15 minutos; para entrar de novo, gere outro código.</p>
 </div>
 </div>
-<aside class="auth-aside" aria-label="O que fica disponível">
-<h2>Depois de entrar</h2>
-<ul class="checklist">
-<li>Curso demonstrativo publicado, com oferta de R$ 19,90 simulada e cupom HOMOLOGA10</li>
-<li>Três alunos fictícios: matriculado, em andamento e com curso concluído</li>
-<li>Em "Alunos", use "Emitir convite" para entrar como qualquer um deles na área do aluno</li>
-<li>Nenhum valor real é cobrado e nenhum e-mail sai do sistema</li>
-</ul>
+<aside class="auth-aside" aria-label="Segurança"><h2>Segurança</h2>
+<ul class="checklist"><li>O código não sai deste aparelho</li><li>Vale para uma única entrada</li><li>Sem links nem atalhos nas páginas públicas</li></ul>
 </aside>
 </div></section>
 """, ('nexo.js', 'acesso.js'))
 
-# Página não encontrada (o Cloudflare Pages serve 404.html com status 404) ---------
+# ---------- Página não encontrada (o Cloudflare Pages serve 404.html com status 404) ----------
 page('404', 'Página não encontrada | NeXo Cursos', 'O endereço acessado não existe na NeXo Cursos.', '',
-     '''<div class="page-head"><div class="wrap"><h1>Página não encontrada</h1><p>O endereço pode ter mudado ou estar incompleto. Confira o link ou siga por um destes caminhos.</p>
-<div class="actions-row"><a class="btn btn-solid" href="/cursos">Ver o catálogo</a><a class="btn btn-line" href="/">Ir para o início</a><a class="btn btn-line" href="/student">Área do aluno</a></div></div></div>
+     f'''<div class="page-head"><div class="wrap"><h1>Página não encontrada</h1><p>O endereço pode ter mudado ou estar incompleto. Confira o link ou siga por um destes caminhos.</p>
+<div class="actions-row"><a class="btn btn-solid" href="/cursos">Conheça os cursos {ARROW}</a><a class="btn btn-line" href="/">Ir para o início</a><a class="btn btn-line" href="/student">Área do Aluno</a></div></div></div>
 ''')
 
-print('Páginas geradas em', OUT)
+# ---------- Indexação: robots.txt, sitemap.xml e cabeçalhos ----------
+if PRODUCTION:
+    urls = sorted(p for p, ok in GENERATED if ok)
+    (OUT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+                                     ''.join(f'<url><loc>{SITE}{u}</loc></url>\n' for u in urls) + '</urlset>\n', encoding='utf-8')
+    (OUT / 'robots.txt').write_text('User-agent: *\nAllow: /\nDisallow: /gestao\nDisallow: /student\nDisallow: /api/\nDisallow: /checkout\n'
+                                    'Disallow: /carrinho\nDisallow: /entrar\nDisallow: /cadastro\n'
+                                    f'Sitemap: {SITE}/sitemap.xml\n', encoding='utf-8')
+else:
+    (OUT / 'robots.txt').write_text('# Homologação: nenhuma página deve ser indexada. A produção gera este arquivo com\n'
+                                    '# scripts/build-public.py --producao --site <domínio>, com Allow e o sitemap.\n'
+                                    'User-agent: *\nDisallow: /\n', encoding='utf-8')
+
+CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; "
+       "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+NO_REFERRER = {'/entrar', '/cadastro', '/recuperar-senha', '/redefinir-senha', '/confirmar-email', '/acesso-homologacao', '/certificado'}
+rules = ['/*', '  X-Content-Type-Options: nosniff', '  Referrer-Policy: strict-origin-when-cross-origin',
+         '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()', '  X-Frame-Options: DENY']
+if not PRODUCTION:
+    rules.append('  X-Robots-Tag: noindex, nofollow')
+rules += ['', '/fonts/*', '  Cache-Control: public, max-age=31536000, immutable', '', '/assets/images/*', '  Cache-Control: public, max-age=31536000, immutable',
+          '', '/nexo.css', '  Cache-Control: public, max-age=3600', '', '/nexo.js', '  Cache-Control: public, max-age=3600',
+          '', '/catalogo-data.js', '  Cache-Control: public, max-age=3600']
+if PRODUCTION:
+    for p in ('/gestao', '/student', '/checkout', '/carrinho'):
+        rules += ['', p, '  X-Robots-Tag: noindex, nofollow']
+paths = sorted({p for p, _ in GENERATED} | {'/cursos/*'})
+for p in paths:
+    if p.startswith('/cursos/') and p != '/cursos/*':
+        continue
+    rules += ['', p, f'  Content-Security-Policy: {CSP}']
+    if p in NO_REFERRER:
+        rules.append('  Referrer-Policy: no-referrer')
+    if PRODUCTION and p in NO_REFERRER | {'/404'}:
+        rules.append('  X-Robots-Tag: noindex, nofollow')
+(OUT / '_headers').write_text('\n'.join(rules) + '\n', encoding='utf-8')
+
+print('Páginas geradas em', OUT, '(produção)' if PRODUCTION else '(homologação, noindex)')

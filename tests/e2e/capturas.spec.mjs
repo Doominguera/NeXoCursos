@@ -35,6 +35,10 @@ test.describe('Capturas da jornada de inscrição', () => {
 
       await go('/'); await shot('inicio'); await shot('inicio-dobra', false);
       await part('#catalogo', 'inicio-vitrine');
+      await part('#como-funciona', 'inicio-como-funciona');
+      for (const name of ['sobre', 'como-funciona', 'avaliacoes', 'duvidas', 'termos', 'privacidade', 'contato', 'certificado']) {
+        await go('/' + name); await shot(name);
+      }
       await go('/cursos'); await shot('catalogo');
       await part('#courses', 'cards');
       if (label === 'desktop') {
@@ -60,8 +64,8 @@ test.describe('Capturas da jornada de inscrição', () => {
       await part('#compare-dialog', 'comparador');
       await page.keyboard.press('Escape');
 
-      for (const slug of SLUGS) { await go('/curso?c=' + slug); await shot('curso-' + slug, false); }
-      await go('/curso?c=excel-intermediario'); await shot('curso-completo');
+      for (const slug of SLUGS) { await go('/cursos/' + slug); await shot('curso-' + slug, false); }
+      await go('/cursos/excel-intermediario'); await shot('curso-completo');
 
       await go('/combos'); await shot('combos');
       await part('.mods', 'modalidades');
@@ -131,6 +135,15 @@ test.describe('Capturas da jornada de inscrição', () => {
       await go('/student');
       await expect(page.locator('#myEnrollments')).toContainText('Excel Básico');
       await shot('area-do-aluno');
+      // Aluno avalia um curso: a avaliação entra na fila de moderação da gestão.
+      await page.locator('#myEnrollments li.course-card').first().getByRole('button', { name: 'Avaliar curso' }).click();
+      await page.getByLabel('5 estrelas').check();
+      await page.getByLabel(/Comentário/).fill('Gostei da organização dos módulos e dos exercícios com planilhas reais.');
+      await page.getByLabel(/Autorizo a publicação/).check();
+      await shot('avaliar-curso', false);
+      await page.getByRole('button', { name: 'Enviar avaliação' }).click();
+      await expect(page.locator('#reviewStatus')).toContainText('Avaliação enviada');
+      await page.getByRole('button', { name: 'Cancelar' }).click();
 
       // Gestão comercial.
       const sPart = async (sel, name) => { await staff.locator(sel).scrollIntoViewIfNeeded(); await staff.waitForTimeout(300); await staff.locator(sel).screenshot({ path: `${dir}/${label}-${name}.png` }); };
@@ -162,6 +175,20 @@ test.describe('Capturas da jornada de inscrição', () => {
       await coverBox.getByLabel('Zoom').fill('1.2');
       await sPart('.images-kind[data-kind="cover"]', 'gestao-imagens-previa');
       await coverBox.getByRole('button', { name: 'Cancelar' }).click();
+      // Avaliações: fila de moderação com a avaliação do aluno e amostras sintéticas só para pré-visualização.
+      await staff.locator('#reviewsRefresh').click();
+      await expect(staff.locator('#reviewsRows')).toContainText(email);
+      await staff.locator('#samplesCreate').click().catch(() => null);
+      await expect(staff.locator('#samplesStatus')).toContainText('avaliações sintéticas');
+      await sPart('#avaliacoes', 'gestao-avaliacoes');
+      await staff.goto(app.origin + '/avaliacoes?amostra=1');
+      await expect(staff.locator('.sample-banner')).toBeVisible();
+      await staff.waitForTimeout(400);
+      await staff.screenshot({ path: `${dir}/${label}-avaliacoes-amostras.png`, fullPage: true });
+      await staff.goto(app.origin + '/cursos/excel-basico?amostra=1');
+      await staff.locator('#avaliacoes .sample-banner').scrollIntoViewIfNeeded();
+      await staff.waitForTimeout(400);
+      await staff.locator('#avaliacoes').screenshot({ path: `${dir}/${label}-curso-avaliacoes-amostras.png` });
       await staffContext.close();
     });
   }
@@ -171,7 +198,7 @@ test.describe('Capturas da jornada de inscrição', () => {
     openCatalog(app);
     await page.setViewportSize({ width: 768, height: 1024 });
     const shot = async (name, full = true) => { await settle(page); await page.screenshot({ path: `${dir}/tablet-${name}.png`, fullPage: full }); };
-    for (const [name, path] of [['inicio', '/'], ['catalogo', '/cursos'], ['curso', '/curso?c=ia-do-zero-na-pratica'], ['combos', '/combos']]) {
+    for (const [name, path] of [['inicio', '/'], ['catalogo', '/cursos'], ['curso', '/cursos/ia-do-zero-na-pratica'], ['combos', '/combos'], ['sobre', '/sobre'], ['avaliacoes', '/avaliacoes'], ['duvidas', '/duvidas']]) {
       await page.goto(app.origin + path); await shot(name, name !== 'curso');
     }
     await page.evaluate(() => window.NEXO_CART.set(['excel-basico', 'ia-do-zero-na-pratica', 'rota-de-transicao-de-carreira']));

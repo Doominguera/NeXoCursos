@@ -116,8 +116,7 @@
             form.hidden = true;
             const next = askedNext() || cartNext();
             if (next) for (const a of document.querySelectorAll('a[href="/entrar"]')) a.href = '/entrar?next=' + encodeURIComponent(next);
-            say('Pronto. Enviamos um link de confirmação para ' + email + '. Abra o e-mail e confirme para entrar. ' +
-              'Neste ambiente de homologação, a mensagem fica na caixa de saída simulada da gestão.', 'success');
+            say('Pronto. Enviamos um link de confirmação para ' + email + '. Abra o e-mail e confirme para entrar.', 'success');
           } else { if (r.data.field) fieldError(form, r.data.field, r.data.error); say(failure(r), 'error'); }
         }
         if (action === 'login') {

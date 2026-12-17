@@ -100,15 +100,22 @@ class GuardTests(unittest.TestCase):
     def test_site_links_require_the_correct_page(self):
         def local_site(url, headers):
             path = url.split('?')[0][len(staging.SITE):] or '/'
-            asset = 'index' if path == '/' else path[1:]
-            return 200, {}, (staging.Path('apps/public') / (asset + '.html')).read_bytes()
+            asset = staging.Path('apps/public') / (('index' if path == '/' else path[1:]) + '.html')
+            return (200, {}, asset.read_bytes()) if asset.exists() else (404, {}, b'')
 
         with patch.object(staging, 'http', side_effect=local_site) as fetch, patch('builtins.print'):
             staging.verify_pages('a' * 40)
-            self.assertEqual(fetch.call_count, 17)
+            self.assertEqual(fetch.call_count, 20)
         with patch.object(staging, 'http', return_value=(200, {}, local_site(staging.SITE, {})[2])):
             with self.assertRaisesRegex(RuntimeError, 'Página'):
                 staging.verify_pages('b' * 40)
+        # Um atalho administrativo em página pública reprova a publicação.
+        def leaked(url, headers):
+            code, h, data = local_site(url, headers)
+            return code, h, data.replace(b'href="/student"', b'href="/student"><a href="/gestao"', 1) if '/cursos?' in url else data
+        with patch.object(staging, 'http', side_effect=leaked), patch('builtins.print'):
+            with self.assertRaisesRegex(RuntimeError, 'atalho administrativo'):
+                staging.verify_pages('c' * 40)
 
     def test_upgrade_preserves_existing_tickets_and_audited_registration(self):
         db = sqlite3.connect(':memory:')

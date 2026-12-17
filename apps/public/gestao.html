@@ -17,7 +17,7 @@
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <header class="topbar">
 <a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg><span>NeXo <em>Gestão</em></span></a>
-<nav class="toplinks" aria-label="Navegação da gestão"><a href="/">Portal</a><a href="/admin">Painel demonstrativo</a></nav>
+<nav class="toplinks" aria-label="Navegação da gestão"><a href="/">Portal</a></nav>
 <button id="logout" class="ghost" type="button" hidden>Sair</button>
 </header>
 <main id="conteudo" class="admin">
@@ -30,6 +30,7 @@
 <a href="#financeiro">Financeiro</a>
 <a href="#ofertas">Ofertas e inscrições</a>
 <a href="#imagens">Imagens dos cursos</a>
+<a href="#avaliacoes">Avaliações</a>
 <a href="#pedidos">Pedidos e pagamentos</a>
 <a href="#combosAdmin">Combos e campanhas</a>
 <a href="#simulador">Simulador comercial</a>
@@ -118,6 +119,12 @@
 <label>Término da promoção <input name="promoEnds" type="date"></label>
 </div>
 <p class="price-check" id="priceCheck" role="status"></p>
+<div class="grid-form">
+<label>Preço de referência (R$) <input name="reference" inputmode="decimal" placeholder="Sem preço de referência" autocomplete="off"></label>
+<label class="inline"><input name="referenceValidated" type="checkbox"> Fundamento validado (permite exibir em produção)</label>
+</div>
+<label class="block">Fundamento do preço de referência <span class="hint">(ex.: período e canal em que o curso foi efetivamente vendido por esse valor)</span><textarea name="referenceBasis" rows="2" maxlength="600"></textarea></label>
+<p class="price-check" id="referenceCheck" role="status"></p>
 </fieldset>
 <fieldset><legend>Disponibilidade</legend>
 <div class="grid-form">
@@ -152,6 +159,19 @@
 <div class="images-kinds" id="imagesKinds"></div>
 <h3>Histórico de alterações</h3>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Histórico das imagens"><table><caption class="sr-only">Histórico das imagens do curso</caption><thead><tr><th scope="col">Quando</th><th scope="col">Imagem</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody id="imagesHistory"></tbody></table></div>
+</section>
+<section id="avaliacoes" class="panel" aria-labelledby="reviewsTitle">
+<div class="panel-head"><h2 id="reviewsTitle">Avaliações dos alunos</h2><button id="reviewsRefresh" class="ghost" type="button">Atualizar</button></div>
+<p class="lead">Só alunos matriculados avaliam, uma vez por curso, autorizando a publicação. Nada aparece no site antes da moderação, e cada decisão vale uma única vez e fica na auditoria. Avaliações legítimas não são recusadas por terem nota baixa. A média e a distribuição do site são calculadas sozinhas a partir das avaliações publicadas, e o site só mostra o resumo a partir de 5 avaliações.</p>
+<label class="images-course">Situação <select id="reviewsFilter"><option value="pending">Aguardando moderação</option><option value="approved">Publicadas</option><option value="rejected">Recusadas</option></select></label>
+<p id="reviewsStatus" class="lead" role="status"></p>
+<div class="table-wrap"><table><caption class="sr-only">Avaliações recebidas</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Nota</th><th scope="col">Comentário</th><th scope="col">Denúncias</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead><tbody id="reviewsRows"></tbody></table></div>
+<div id="samplesBox" hidden>
+<h3>Amostras sintéticas (somente homologação)</h3>
+<p class="lead">Conjuntos fictícios, numa tabela separada das avaliações reais, para testar o carrossel, os resumos e a responsividade. Não aparecem para visitantes, não entram nos dados estruturados e não existem em produção.</p>
+<p id="samplesStatus" class="lead" role="status"></p>
+<p class="editor-actions"><button id="samplesCreate" type="button">Gerar amostras</button><a class="btn-link" href="/avaliacoes?amostra=1" target="_blank" rel="noopener">Pré-visualizar avaliações com amostras</a><a class="btn-link" href="/cursos/excel-basico?amostra=1#avaliacoes" target="_blank" rel="noopener">Pré-visualizar num curso</a></p>
+</div>
 </section>
 <section id="pedidos" class="panel" aria-labelledby="ordersTitle">
 <div class="panel-head"><h2 id="ordersTitle">Pedidos e pagamentos</h2><button id="ordersRefresh" class="ghost" type="button">Atualizar</button></div>
@@ -263,6 +283,6 @@
 </div>
 </div>
 </main>
-<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script><script src="/comercial.js" defer></script><script src="/capas-imagens.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script><script src="/imagens.js" defer></script><script src="/combos-gestao.js" defer></script><script src="/pedidos.js" defer></script>
+<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script><script src="/comercial.js" defer></script><script src="/capas-imagens.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script><script src="/imagens.js" defer></script><script src="/avaliacoes-gestao.js" defer></script><script src="/combos-gestao.js" defer></script><script src="/pedidos.js" defer></script>
 </body>
 </html>

@@ -21,7 +21,7 @@
   };
   const courses = () => {
     const live = cart.catalog();
-    return live ? [...live.values()] : (window.NEXO_CATALOG || []).map((c, i) => ({ ...c, hours: 80, finalCents: 1990, priceCents: 1990, cover: c.slug, open: false, comboEligible: true, order: i }));
+    return live ? [...live.values()] : (window.NEXO_CATALOG || []).map((c, i) => ({ ...c, hours: (window.NEXO_PROGRAMS?.[c.slug]?.modules || []).reduce((s, m) => s + m[1], 0) || 80, finalCents: 1990, priceCents: 1990, cover: c.slug, open: false, comboEligible: true, order: i }));
   };
   const find = slug => courses().find(c => c.slug === slug);
 
@@ -48,9 +48,9 @@
         el('div', { class: 'preset-covers', 'aria-hidden': 'true' }, ...items.map(c => cover(c.cover || c.slug))),
         el('h3', { text: p.title }),
         el('p', { class: 'muted', text: p.summary }),
-        el('ul', { class: 'preset-list' }, ...items.map(c => el('li', {}, el('a', { href: '/curso?c=' + c.slug, text: c.title })))),
+        el('ul', { class: 'preset-list' }, ...items.map(c => el('li', {}, el('a', { href: window.NEXO_COURSE_URL(c.slug), text: c.title })))),
         el('p', { class: 'preset-price' }, el('strong', { text: brl(total) }),
-          el('span', { text: ' · ' + items.length * 80 + ' horas' + (sum > total ? ' · economia de ' + brl(sum - total) : '') })),
+          el('span', { text: items.reduce((h, c) => h + (c.hours || 80), 0) + ' horas' + (sum > total ? ' · economia de ' + brl(sum - total) : '') })),
         blocked.length ? el('p', { class: 'warn', text: 'Você já tem ou está pagando: ' + blocked.map(c => c.title.split(' — ')[0]).join(', ') + '. O combo entra sem esse curso.' }) : null,
         b);
     }));
@@ -71,7 +71,7 @@
       b.addEventListener('click', () => { inCart ? cart.remove(c.slug) : cart.add(c); byId('picker').querySelector('[data-pick="' + c.slug + '"]')?.focus(); });
       return el('li', { class: inCart ? 'picked' : '' },
         el('span', { class: 'thumb', 'aria-hidden': 'true' }, cover(c.cover || c.slug)),
-        el('span', { class: 'pick-text' }, el('span', { class: 'cat', text: c.category }), el('a', { href: '/curso?c=' + c.slug, text: c.title }),
+        el('span', { class: 'pick-text' }, el('span', { class: 'cat', text: c.category }), el('a', { href: window.NEXO_COURSE_URL(c.slug), text: c.title }),
           el('span', { class: 'muted', text: (c.hours || 80) + ' horas · ' + c.level + ' · ' + brl(c.finalCents ?? 1990) })),
         b);
     }));
@@ -104,7 +104,7 @@
       const b = el('button', { type: 'button', class: 'btn btn-line', 'data-pick': c.slug, 'aria-label': 'Adicionar ' + c.title, text: 'Adicionar' });
       b.addEventListener('click', () => cart.add(c));
       return el('li', {}, el('span', { class: 'thumb', 'aria-hidden': 'true' }, cover(c.cover || c.slug)),
-        el('span', { class: 'pick-text' }, el('a', { href: '/curso?c=' + c.slug, text: c.title }), el('span', { class: 'muted', text: c.category + ' · ' + (c.hours || 80) + ' horas' })), b);
+        el('span', { class: 'pick-text' }, el('a', { href: window.NEXO_COURSE_URL(c.slug), text: c.title }), el('span', { class: 'muted', text: c.category + ' · ' + (c.hours || 80) + ' horas' })), b);
     }));
   }
 

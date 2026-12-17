@@ -46,7 +46,7 @@
   const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   function courseCard(c) {
     $('sum-cover').replaceChildren(art(c?.cover || c?.slug || slugParam));
-    if (c) $('sum-meta').textContent = c.category + ' · ' + c.hours + ' horas · Online · Certificado de curso livre';
+    if (c) $('sum-meta').textContent = c.category + ' · ' + c.hours + ' horas · Online · Certificado digital';
   }
   function lines(list) {
     $('sum-lines').replaceChildren(...list.flatMap(([k, v]) => [node('dt', k), node('dd', v)]));
@@ -156,7 +156,6 @@
       show('co-who', 'co-pix'); step('step-pay');
       $('co-qr').src = data.qrImage; $('co-code').value = data.copyPaste;
       $('co-amount-pix').textContent = brl(data.amountCents);
-      $('co-sim-note').hidden = !simulation;
       countdown(data.expiresMs);
       watch();
       return;
@@ -279,7 +278,6 @@
       window.NEXO_MEDIA?.use(catalog.data.items);
       simulation = shop.data.mode === 'simulation';
       combos = comboRules.status === 200 ? comboRules.data : null;
-      $('sim-banner').hidden = !['simulation', 'test', 'sandbox'].includes(shop.data.mode);
       if (cartMode) { await startCart(catalog.data.items || []); return; }
       offer = (shop.data.items || []).find(item => item.versionId === versionId);
       course = (catalog.data.items || []).find(c => c.versionId === versionId) ||
@@ -287,7 +285,7 @@
       courseCard(course);
       if (!offer) {
         show('co-empty');
-        if (course) { $('sum-course').textContent = course.title; $('sum-total').textContent = 'Inscrições em breve'; } else $('sum-title').closest('aside').hidden = true;
+        if (course) { $('sum-course').textContent = course.title; $('sum-total').textContent = 'Em breve'; } else $('sum-title').closest('aside').hidden = true;
         return;
       }
       document.title = 'Matrícula: ' + offer.title + ' | NeXo Cursos';

@@ -159,3 +159,7 @@ Recomendações e alternativas em [decisões pendentes](decisoes-pendentes.md). 
   - `aluno.concluido@homologacao.invalid`, com tudo validado e aprovação com nota 10.
 
 Nenhum código, senha ou link aparece nos registros.
+
+## Preço de referência (17/12/2026)
+
+Cada curso tem um preço de referência (R$ 219,90 em todos, migração 0024), mostrado como "De R$ 219,90 por R$ 19,90, aproximadamente 91% de desconto", com desconto calculado pela API a partir do preço cobrado. É só exibição: pedidos, combos, cupons e financeiro não mudam. Em produção, só aparece depois que a gestão registra e valida o fundamento. Uma promoção cadastrada na gestão tem precedência: o "De" passa a ser o preço regular praticado. Análise de mercado e risco jurídico em [preço de referência](precos-referencia.md).

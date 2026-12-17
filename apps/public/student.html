@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b12">
 <meta name="robots" content="noindex,nofollow">
 <title>Área do aluno | NeXo Cursos</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -12,25 +13,24 @@
 <link rel="stylesheet" href="/comunicacao.css">
 <link rel="stylesheet" href="/aluno.css">
 </head>
-<body data-session="off">
+<body class="aluno" data-session="off">
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <header class="topbar">
-  <a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg><span>NeXo <em>Área do aluno</em></span></a>
-  <nav class="toplinks" aria-label="Links gerais"><a href="/cursos">Catálogo</a><a href="/certificado">Consultar certificado por código</a></nav>
+  <a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x=".5" y=".5" width="33" height="33" rx="8" fill="#0e3354" stroke="#2fd3df" stroke-opacity=".55"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#2fd3df"/><circle cx="24" cy="24" r="3" fill="#2fd3df"/></svg><span>NeXo Cursos <em>Área do Aluno</em></span></a>
+  <nav class="toplinks" aria-label="Links gerais"><a href="/">Início</a><a href="/cursos">Cursos</a><a href="/certificado">Verificar certificado</a></nav>
   <button id="studentLogout" class="ghost" type="button" hidden>Sair</button>
 </header>
 <div class="shell">
   <nav class="side app-only" aria-label="Seções da área do aluno">
     <a href="#painel">Painel</a>
     <a href="#cursos">Meus cursos</a>
-    <a href="#qaCheckout">Pagamentos</a>
+    <a href="#qaCheckout" id="qaLink" hidden>Pagamento de teste</a>
     <a href="#compras">Compras</a>
     <a href="#certificados">Certificados</a>
     <a href="#mensagens">Mensagens</a>
     <a href="#suporte">Suporte</a>
   </nav>
   <main id="conteudo">
-    <p class="env">Ambiente de homologação. Use apenas dados fictícios.</p>
     <section id="painel" class="welcome" aria-labelledby="titulo">
       <h1 id="titulo">Minha aprendizagem</h1>
       <p id="greeting" class="greeting" hidden></p>
@@ -59,10 +59,10 @@
       <h2 id="cursosTitulo">Meus cursos</h2>
       <ul id="myEnrollments" class="enrollments" hidden></ul>
       <div id="lesson" class="lesson" hidden aria-live="polite"></div>
-      <p class="muted">As avaliações terão três tentativas regulares e duas recuperações, com nota mínima 7.</p>
+      <p class="muted">A avaliação final tem três tentativas regulares e duas recuperações, com nota mínima 7.</p>
     </section>
     <section id="qaCheckout" class="checkout" hidden aria-labelledby="pixTitle">
-      <h2 id="pixTitle">Pix de homologação</h2>
+      <h2 id="pixTitle">Pagamento de teste (uso interno)</h2>
       <p id="qaPixStatus" class="warn"></p>
       <div id="offers" class="offers"></div>
       <div id="charge" class="charge" hidden>
@@ -84,7 +84,7 @@
       <h2 id="comprasTitulo">Minhas compras</h2>
       <p id="purchaseStatus" class="muted">Nenhuma compra registrada.</p>
       <ul id="purchaseList" class="certs"></ul>
-      <p><a href="/cursos#ofertas">Ver matrículas abertas</a></p>
+      <p><a href="/cursos">Conheça outros cursos</a></p>
     </section>
     <section id="certificados" class="app-only" aria-labelledby="certTitulo">
       <h2 id="certTitulo">Meus certificados</h2>
@@ -99,6 +99,26 @@
     </section>
   </main>
 </div>
+<dialog id="reviewDialog" class="review-dialog" aria-labelledby="reviewTitle">
+  <form id="reviewForm" method="dialog" novalidate>
+    <h2 id="reviewTitle">Avaliar curso</h2>
+    <p class="muted" id="reviewCourse"></p>
+    <fieldset class="stars-input"><legend>Sua nota</legend>
+      <label><input type="radio" name="nota" value="5" required> 5 estrelas</label>
+      <label><input type="radio" name="nota" value="4"> 4 estrelas</label>
+      <label><input type="radio" name="nota" value="3"> 3 estrelas</label>
+      <label><input type="radio" name="nota" value="2"> 2 estrelas</label>
+      <label><input type="radio" name="nota" value="1"> 1 estrela</label>
+    </fieldset>
+    <label for="reviewComment">Comentário <span class="muted">(opcional, 10 a 1200 caracteres)</span></label>
+    <textarea id="reviewComment" name="comentario" rows="4" maxlength="1200"></textarea>
+    <label for="reviewName">Como seu nome deve aparecer</label>
+    <input id="reviewName" name="nome" maxlength="60" autocomplete="off" required>
+    <label class="check"><input type="checkbox" name="autorizo" required> Autorizo a publicação desta avaliação, com o nome acima, depois da moderação da NeXo.</label>
+    <p id="reviewStatus" class="form-msg" role="status"></p>
+    <div class="dialog-actions"><button type="submit" value="send" id="reviewSend">Enviar avaliação</button><button type="button" class="ghost" id="reviewCancel">Cancelar</button></div>
+  </form>
+</dialog>
 <script src="/comunicacao.js" defer></script>
 <script src="/atendimento.js" defer></script>
 <script src="/capas-imagens.js" defer></script>

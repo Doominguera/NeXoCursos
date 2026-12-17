@@ -47,10 +47,15 @@ test.describe('Jornadas de compra na homologação', () => {
     await expect(page.locator('[data-from]')).toHaveText('R$ 19,90');
     await expect(page.locator('#vitrine article')).toHaveCount(10);
 
-    await page.locator('#vitrine').getByRole('button', { name: 'Inscrever-se: ' + TITLES.basico }).click();
+    // Na vitrine, o cartão leva à página do curso; a inscrição começa lá, em "Quero começar".
+    await page.locator('#vitrine').getByRole('link', { name: 'Conheça o curso ' + TITLES.basico }).click();
+    await expect(page).toHaveURL(app.origin + '/cursos/excel-basico');
+    await page.locator('#course-cta').getByRole('button', { name: 'Quero começar: ' + TITLES.basico }).click();
     await expect(page.locator('#cart-note')).toContainText('Que tal aprender ainda mais?');
     await page.getByRole('button', { name: 'Agora não' }).click();
-    await page.locator('#vitrine').getByRole('button', { name: 'Inscrever-se: ' + TITLES.ia }).click();
+    await page.goto(app.origin + '/');
+    await page.locator('#vitrine').getByRole('link', { name: 'Conheça o curso ' + TITLES.ia }).click();
+    await page.locator('#course-cta').getByRole('button', { name: 'Quero começar: ' + TITLES.ia }).click();
     await expect(page.locator('#cart-count')).toHaveText('2');
     await page.getByRole('button', { name: 'Agora não' }).click();
 
@@ -103,13 +108,14 @@ test.describe('Jornadas de compra na homologação', () => {
     // Checkout já com os dois cursos, sem escolher de novo.
     await expect(page).toHaveURL(app.origin + '/checkout?itens=excel-basico,ia-do-zero-na-pratica');
     await expect(page.locator('#step-pay')).toHaveAttribute('aria-current', 'step');
-    await expect(page.locator('#sim-banner')).toBeVisible();
+    // A página pública não fala em simulação: a trava fica no próprio código Pix, que não tem valor.
+    await expect(page.locator('#sim-banner, #co-sim-note')).toHaveCount(0);
     await expect(page.locator('#sum-course')).toHaveText('Combo Duplo · 2 cursos');
     await expect(page.locator('#sum-total')).toHaveText('R$ 34,90');
     await page.getByRole('button', { name: 'Gerar Pix' }).click();
     await expect(page.locator('#co-amount-pix')).toHaveText('R$ 34,90');
     await expect(page.locator('#co-code')).toHaveValue(/^NEXO-HOMOLOGACAO-SEM-VALOR:[a-f0-9]{32}$/);
-    await expect(page.locator('#co-sim-note')).toBeVisible();
+
     const id = userId(app, email);
     const [order] = orders(app, id);
     expect(order).toMatchObject({ status: 'pending', amount_cents: 3490 });
@@ -177,8 +183,10 @@ test.describe('Jornadas de compra na homologação', () => {
     } finally { await close(); }
 
     // Cursos comprados ficam marcados e não voltam ao carrinho.
-    await page.goto(app.origin + '/');
-    await expect(page.locator('#vitrine').getByRole('button', { name: 'Você já tem este curso: ' + TITLES.basico })).toBeDisabled();
+    await page.goto(app.origin + '/cursos');
+    await expect(page.locator('#courses').getByRole('button', { name: 'Você já tem este curso: ' + TITLES.basico })).toBeDisabled();
+    await page.goto(app.origin + '/cursos/excel-basico');
+    await expect(page.locator('#course-cta').getByRole('button', { name: 'Você já tem este curso: ' + TITLES.basico })).toBeDisabled();
     await page.goto(app.origin + '/checkout?itens=excel-basico,ia-do-zero-na-pratica');
     await expect(page.locator('#co-conflict-text')).toContainText('Você já está matriculado em Excel Básico');
   });
@@ -187,8 +195,8 @@ test.describe('Jornadas de compra na homologação', () => {
     openCatalog(app);
     await enter(page, app, 'student', app.student.code);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
-    await page.goto(app.origin + '/curso?c=rota-de-transicao-de-carreira');
-    await page.locator('#course-cta').getByRole('button', { name: /Inscrever-se/ }).click();
+    await page.goto(app.origin + '/cursos/rota-de-transicao-de-carreira');
+    await page.locator('#course-cta').getByRole('button', { name: /^Quero começar/ }).click();
     await page.goto(app.origin + '/carrinho');
     await expect(page.locator('#cart-summary .cart-total strong')).toHaveText('R$ 19,90');
     await expect(page.locator('#cart-summary')).toContainText('Que tal aprender ainda mais?');

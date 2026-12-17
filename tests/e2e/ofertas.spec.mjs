@@ -50,7 +50,7 @@ test.describe('Gestão de Ofertas e Inscrições', () => {
     await expect(card.locator('.price strong')).toHaveText('R$ 29,90');
     await expect(card.locator('.price s')).toHaveText('R$ 199,90');
     await expect(card).toContainText('85,04% de desconto');
-    await card.getByRole('button', { name: /^Inscrever-se/ }).click();
+    await card.getByRole('button', { name: /^Quero começar/ }).click();
     await expect(card.getByRole('button', { name: /^No carrinho/ })).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#cart-note').getByRole('link', { name: 'Concluir inscrição' }).click();
     await expect(page).toHaveURL(/\/checkout\?itens=excel-basico$/);
@@ -110,17 +110,24 @@ test.describe('Catálogo comercial', () => {
   });
 
   test('Página do curso apresenta as oito seções, trilha e relacionados', async ({ page, app }) => {
-    await page.goto(app.origin + '/curso?c=excel-intermediario');
-    for (const id of ['aprender', 'programa', 'publico', 'certificado', 'investimento', 'duvidas'])
+    await page.goto(app.origin + '/cursos/excel-intermediario');
+    for (const id of ['aprender', 'programa', 'publico', 'certificado', 'investimento', 'avaliacoes', 'duvidas'])
       await expect(page.locator('#' + id)).toBeVisible();
     await expect(page.locator('#course-modules details')).toHaveCount(5);
     await expect(page.locator('#course-modules-total')).toHaveText('5 módulos · 80 horas · avaliação final com nota mínima 7');
-    await expect(page.locator('#duvidas details')).toHaveCount(10);
+    await expect(page.locator('#duvidas details')).toHaveCount(8);
+    await expect(page.locator('#duvidas')).toContainText('suporteNeXo@outlook.com');
     await expect(page.locator('#trail li')).toHaveCount(3);
     await expect(page.locator('#trail [aria-current="step"]')).toHaveText('Excel Intermediário');
     await expect(page.locator('#course-price')).toContainText('R$ 19,90');
     await expect(page.locator('#course-pedagogy')).toBeVisible();
-    await expect(page.locator('.cert-sample')).toContainText('Exemplo de homologação');
+    await expect(page.locator('.cert-sample')).toContainText('Modelo ilustrativo');
+    // Preço de referência (homologação, ainda não validado): De R$ 219,90 por R$ 19,90, desconto calculado.
+    await expect(page.locator('#course-price .was s')).toHaveText('R$ 219,90');
+    await expect(page.locator('#course-price .off')).toHaveText('Aproximadamente 91% de desconto');
+    await expect(page.locator('#invest-lines')).toContainText('− R$ 200,00 (aprox. 91%)');
+    // Sem avaliações reais suficientes, a seção mostra a apresentação institucional.
+    await expect(page.locator('#avaliacoes .reviews-empty')).toContainText('Este curso ainda não tem avaliações publicadas');
     await shot(page, 'curso-landing');
   });
 });

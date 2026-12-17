@@ -187,3 +187,34 @@ Local: 189 testes Node.js, 88 Playwright no Chromium, 7 Python e 21 migrações.
 - Área do aluno com cartões dos cursos: capa, situação, percentual e horas reais, certificado e botão de estudo.
 - Trava de custo automática: a cada publicação, lê assinaturas, cobranças, consumo e tamanho do D1 pela API oficial e bloqueia se algo não puder ser comprovado. Substitui a confirmação manual diária. Workflow "Custo zero (somente leitura)" para conferir sem publicar.
 - Decisões classificadas em [decisões pendentes](docs/decisoes-pendentes.md).
+
+## Redesign Streaming Cinematográfico e preparação para produção · 17/12/2026
+
+- Identidade "02 — NeXo Streaming Cinematográfico" no site e na Área do Aluno:
+  - tema escuro com luz ciano e âmbar;
+  - a capa de fundo enviada pelo proprietário na abertura;
+  - fileiras de cursos com setas, cartões novos, landing de cada curso com fundo da própria capa e barra de compra no celular.
+- Navegação: Início, Cursos, Sobre a NeXo, Como Funciona, Avaliações, Dúvidas e Área do Aluno.
+  - Rodapé com slogan, Termos de Uso, Aviso de Privacidade e suporteNeXo@outlook.com.
+  - Sem links para a gestão; o painel demonstrativo público (`/admin`) foi retirado.
+- Páginas novas ou refeitas: Sobre a NeXo, Como Funciona, Avaliações, Dúvidas por tema (com `/faq` redirecionando), Termos de Uso com 24 cláusulas (`scripts/termos.py`) e Aviso de Privacidade.
+  - Uma página por curso em `/cursos/<slug>`.
+- Retirados das páginas públicas:
+  - "curso livre", "Matrículas abertas" e o curso interno de testes;
+  - avisos de homologação e de simulação, "Equipe NeXo" e a pergunta "O que vocês fazem com meus dados?";
+  - o pagamento de teste da Área do Aluno só aparece com `?qa=1`.
+- Migração 0024 e `services/api/reviews.mjs`:
+  - preço de referência por curso, só para exibição, bloqueado em produção até validação;
+  - avaliações reais com matrícula verificada, uma por curso, moderação única e auditada, e denúncias;
+  - amostras sintéticas em tabela separada, só em ambientes internos.
+- Gestão: seção Avaliações (moderação e amostras) e campos do preço de referência no editor do curso.
+- Aluno: botão "Avaliar curso".
+- SEO:
+  - Open Graph em todas as páginas;
+  - dados estruturados `EducationalOrganization`, `Course` e `FAQPage`;
+  - build de produção (`--producao --site`) com `canonical`, `sitemap.xml`, `robots.txt` e cabeçalhos próprios.
+  - A homologação continua `noindex`.
+- Documentos:
+  - [produção](docs/producao.md), [preço de referência](docs/precos-referencia.md) e [decisões pendentes](docs/decisoes-pendentes.md);
+  - minuta dos Termos em PDF (`docs/juridico/`, gerada por `scripts/termos-pdf.py`).
+

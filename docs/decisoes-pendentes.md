@@ -14,6 +14,12 @@ Situação em 17/12/2026. Nada comercial ou financeiro foi aplicado como definit
 | Certificado incluído | Comercial e financeira | Depende de aprovação |
 | Cupom junto com combo | Comercial e financeira | Depende de aprovação (hoje desligado) |
 | Política de reembolso | Financeira e jurídica | Depende de aprovação e de parecer jurídico |
+| Preço de referência "De R$ 219,90" | Comercial e jurídica | **Bloqueado em produção** até registrar o fundamento na gestão (ver `docs/precos-referencia.md`) |
+| Dados do fornecedor (razão social, CNPJ, endereço) | Jurídica | Depende de você informar; os Termos já têm o lugar reservado |
+| Encarregado de dados (LGPD) | Jurídica | Depende de indicação |
+| Revisão jurídica dos Termos e do Aviso de Privacidade | Jurídica | Minuta pronta (`NeXo_Cursos_Minuta_Termos_de_Uso.pdf`); falta o advogado |
+| Avaliações reais | Operacional | Sistema pronto (envio por aluno matriculado, moderação, denúncias); o site mostra a apresentação institucional até haver 5 aprovadas |
+| Foto definitiva da seção Como Funciona | Comercial (marca) | Provisória: recorte de uma arte do pacote de capas; troque por uma foto própria se quiser |
 
 ## O que exige intervenção humana
 
@@ -31,7 +37,7 @@ Situação em 17/12/2026. Nada comercial ou financeiro foi aplicado como definit
 - **Justificativa:** coerente com o preço de entrada; o custo de emissão é próximo de zero e já existe verificação pública por código.
 - **Riscos:** nenhum relevante.
 - **Alternativas:** taxa de emissão (parece cobrança escondida num curso de R$ 19,90); digital incluído e impresso pago (exige logística).
-- **Hoje:** o site diz "sem taxa de emissão", com o aviso de condição em homologação.
+- **Hoje:** o site informa que o certificado está incluído, sem taxa, o que corresponde ao funcionamento atual (a plataforma não tem cobrança de emissão). Se decidir cobrar, os textos e os Termos precisam mudar antes.
 
 ### 3. Política de reembolso (financeira e jurídica)
 
@@ -65,6 +71,18 @@ O Código de Defesa do Consumidor (art. 49) garante 7 dias de arrependimento nas
 - **Justificativa:** evita e-mail digitado errado, garante acesso e recibo e reduz contas falsas.
 - **Riscos:** um passo a mais antes de pagar, já atenuado: o resumo do pedido acompanha o cadastro e o link de confirmação leva direto ao pagamento.
 - **Alternativa:** Pix antes e matrícula depois da confirmação (converte um pouco mais, mas cria atendimento e estorno para contas inalcançáveis).
+
+### 7. Preço de referência (comercial e jurídica)
+
+- **Pedido:** "De R$ 219,90 por R$ 19,90, aproximadamente 91% de desconto".
+- **Situação:** a NeXo ainda não vendeu cursos por R$ 219,90. Anunciar esse valor como preço anterior sem prática real pode ser publicidade enganosa (CDC, art. 37).
+- **Recomendação:** praticar o preço de referência por um período real (sugestão: pelo menos 30 dias) antes de usá-lo, ou lançar sem "De/Por".
+- **Pronto no sistema:** preço de referência, fundamento e validação por curso, na gestão. A homologação mostra o "De/Por" para conferência; a produção só mostra depois da validação.
+
+### 8. Dados do fornecedor, encarregado e revisão jurídica
+
+- **O que falta:** razão social, CNPJ e endereço físico (Decreto nº 7.962/2013), o encarregado de dados (LGPD, art. 41), o prazo de acesso, a política de reembolso após os 7 dias e o prazo de resposta do atendimento.
+- **Pronto:** Termos de Uso com 24 cláusulas na página /termos e a minuta em PDF com as pendências destacadas para o advogado.
 
 ## Resolvido nesta etapa
 

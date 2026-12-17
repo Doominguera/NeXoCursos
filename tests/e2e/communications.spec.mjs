@@ -95,7 +95,7 @@ test('Resposta do aluno interrompe um lembrete já vencido e a equipe responde n
     await pupils(page,app);
     await click(page,'Caixa de entrada');
     await click(page,'Abrir conversa');
-    await desk(page).getByLabel('Resposta ao e-mail simulado').fill('Como faço a avaliação?');
+    await desk(page).getByLabel('Sua resposta').fill('Como faço a avaliação?');
     await click(page,'Registrar resposta');
     await expect(desk(page)).toContainText('Resposta do aluno');
     await management(staff,app);
@@ -157,7 +157,8 @@ test('Bloquear e desbloquear o contato preserva a supressão da conversa anterio
 
 test('Pix confirmado avisa o titular, libera matrícula e cancela a sequência da oferta', async ({ app,page }) => {
   history(app,2);
-  await pupils(page,app);
+  await enter(page,app,'student?qa=1',app.student.code);
+  await expect(desk(page)).toBeVisible();
   await page.getByRole('button',{ name:/Gerar Pix de teste/ }).click();
   await expect(page.locator('#paymentCode')).toBeVisible();
   expect((await app.confirm()).status).toBe(204);

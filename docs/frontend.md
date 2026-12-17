@@ -4,19 +4,21 @@
 
 | Rota | Arquivo | Conteúdo |
 | --- | --- | --- |
-| `/` | `index.html` | Abertura com a trilha de 80 horas, catálogo com filtros, etapas da jornada, regras e perguntas frequentes |
-| `/cursos` | `cursos.html` | Catálogo completo; aceita `?area=` e `?q=` |
-| `/curso?c=<slug>` | `curso.html` | Público, prática, avaliação, certificado e cursos relacionados |
-| `/sobre`, `/faq`, `/contato` | — | Páginas institucionais |
-| `/privacidade`, `/termos` | — | Minutas sujeitas à revisão jurídica, sem CNPJ |
+| `/` | `index.html` | Abertura cinematográfica com a capa de fundo enviada pelo proprietário, proposta de valor, fileiras de cursos por área (carrossel com setas, toque e teclado), "Monte seu combo", combos recomendados, diferenciais, o que cada curso inclui, certificação, Como Funciona, avaliações, apresentação institucional, guia "por onde começar", dúvidas e chamada final |
+| `/cursos` | `cursos.html` | Catálogo completo com pesquisa, filtros, favoritos e comparador; aceita `?area=` e `?q=` |
+| `/cursos/<slug>` | `cursos/<slug>.html` | Página própria de cada curso (endereço amigável), com título, descrição, Open Graph e dados estruturados `Course` |
+| `/curso?c=<slug>` | `curso.html` | Mesmo molde, para a pré-visualização da gestão (`&previa=1`) e links antigos |
+| `/sobre` | `sobre.html` | Slogan, propósito, missão, visão, valores, certificação e contato por e-mail |
+| `/como-funciona` | `como-funciona.html` | Os quatro passos com a personagem, o que cada curso inclui e o caminho até o primeiro acesso |
+| `/avaliacoes` | `avaliacoes.html` | Média, distribuição, carrossel e lista com filtros, só com avaliações reais aprovadas; sem o mínimo de 5, apresentação institucional |
+| `/duvidas` | `duvidas.html` | Dúvidas por tema; `/faq` redireciona para cá |
+| `/termos`, `/privacidade`, `/contato`, `/certificado` | — | Termos de Uso (24 cláusulas, fonte em `scripts/termos.py`), Aviso de Privacidade (só no rodapé e nos formulários), contato e verificação de certificado |
 
-As páginas são geradas por `python3 scripts/build-public.py` e versionadas. Não há etapa de build no deploy. Para alterar textos ou estrutura, edite o script e gere de novo. Para alterar cursos, edite `apps/public/catalogo-data.js` (fonte única de home, catálogo e página do curso).
+As páginas são geradas por `python3 scripts/build-public.py` e versionadas. Não há etapa de build no deploy da homologação. Para alterar textos ou estrutura, edite o script e gere de novo. Para alterar cursos, use a gestão (o site lê a API) ou `apps/public/catalogo-data.js` (conteúdo inicial, sem espera). A produção usa o mesmo script com `--producao --site <domínio>` (ver [produção](producao.md)).
 
 ## Área do aluno
 
-`student.html` usa `aluno.css` (mesmos tokens e fontes). Sem sessão, mostra só a entrada por convite e o suporte. Com sessão (`body[data-session=on]`), mostra navegação lateral (vira faixa rolável no celular), painel com contagem real de cursos e certificados, regra de aprovação e o atalho "Continuar estudando", que abre o curso mais recente. A aula mostra o percentual da carga horária e marca atividades concluídas. O pagamento informa que a matrícula é liberada automaticamente, sem comprovante. Todos os IDs anteriores foram preservados.
-
-A página do curso traz "Antes de começar" e "Este curso não é para". A página inicial tem "Por onde começar?", indicação determinística sem coleta de dados. Ver [benchmarking](benchmarking.md).
+`student.html` usa `aluno.css` com a mesma identidade escura. Sem sessão, mostra a entrada por e-mail e senha ou por convite. Com sessão, mostra painel, cartões dos cursos com capa, progresso e "Avaliar curso" (nota, comentário, nome de exibição e autorização, enviados para moderação), compras, certificados, mensagens e suporte. O pagamento de teste da homologação só aparece com `?qa=1`.
 
 ## Gestão
 
@@ -28,30 +30,33 @@ Páginas `/cadastro`, `/entrar`, `/recuperar-senha`, `/redefinir-senha` e `/conf
 
 ## Capas e página de erro
 
-As capas são SVG gerados em `nexo.js` a partir do curso: rede para IA, degraus para Carreira e grade para Excel; o nível define a densidade. `404.html` é servida pelo Pages para endereços inexistentes.
+Capas e thumbnails vêm do pacote de artes (`apps/public/assets/images/courses`), com a ilustração vetorial de `capas.js` como contingência. A capa de fundo da abertura está em `apps/public/assets/images/site/hero-*.webp` (768, 1280 e 1920 px, mais um recorte para celular); a personagem de Como Funciona, em `como-funciona-*.webp`. `404.html` é servida pelo Pages para endereços inexistentes.
 
 ## Acessibilidade e navegadores
 
-`tests/e2e/a11y.spec.mjs` roda o axe-core (WCAG 2.0, 2.1 e 2.2 A/AA) em 13 páginas e nas sessões do aluno e da gestão, e falha com qualquer violação séria ou crítica. Na última leitura completa só restava a regra moderada `region` no aviso de homologação, já corrigida. A CI roda as páginas públicas e a acessibilidade também no Firefox e no WebKit. O teste de larguras confere a ausência de rolagem horizontal de 320 px a 1920 px.
+`tests/e2e/a11y.spec.mjs` roda o axe-core (WCAG 2.0, 2.1 e 2.2 A/AA) em todas as páginas públicas, na área do aluno, na gestão, no comparador, no carrinho e nas avaliações com amostras, e falha com qualquer violação séria ou crítica. Os carrosséis têm setas, posição, botão de pausa, pausa com mouse e foco, rolagem por toque e nenhuma rotação automática com "reduzir movimento". A CI roda a suíte inteira também no Firefox e no WebKit. O teste de larguras confere a ausência de rolagem horizontal de 320 px a 1920 px.
 
-## Design system
+## Design system: Streaming Cinematográfico
 
-- **Arquivos:** `nexo.css` (páginas públicas) e `app.css` (camada comum da área do aluno, gestão, painel demonstrativo e verificação, carregada depois dos estilos de cada página).
-- **Cores:** azul-marinho `#143b63` e ciano `#18a9be` da marca; tinta `#0f2b4a`; fundo `#f4f7fb`. Cada área tem cor própria nos cartões: IA ciano, Carreira `#d9951a`, Excel `#1f8a5b`.
-- **Tipografia:** Bricolage Grotesque (títulos) e Source Sans 3 (texto), hospedadas em `apps/public/fonts` sob a SIL OFL 1.1. Nenhuma requisição a terceiros.
-- **Elemento de assinatura:** a trilha de 80 horas na abertura, com as regras reais do curso (matrícula por Pix, progresso, nota 7 com 3 + 2 tentativas, certificado verificável).
-- **Movimento:** apenas o preenchimento da trilha ao carregar, desativado com `prefers-reduced-motion`.
+- **Arquivos:** `nexo.css` (site), `aluno.css` (Área do Aluno) e `gestao.css` + `app.css` (gestão, que segue clara por ser ferramenta interna).
+- **Cores:** noite azul-marinho `#050b12` / `#08131e` / painéis `#0c1a27`; texto `#eef5fa`; ciano `#2fd3df` (ações e foco) e âmbar `#ffa04d` (desconto), as duas luzes da capa de fundo. Cada área mantém a sua cor: IA ciano, Carreira `#ffae4a`, Excel `#5ddaa3`.
+- **Tipografia:** Bricolage Grotesque (títulos, pesados e com espaçamento negativo) e Source Sans 3 (texto), hospedadas em `apps/public/fonts` sob a SIL OFL 1.1. Nenhuma requisição a terceiros.
+- **Componentes:** cabeçalho translúcido com busca, cartão de curso (capa, nível, carga horária, certificado, favorito, preço e "Conheça o curso"), fileira com setas, painel de combo, carrossel acessível, resumo de avaliações, acordeões, landing do curso com fundo da própria capa e barra de compra fixa no celular.
+- **Movimento:** entrada única da abertura, leve zoom das capas ao passar o mouse e rotação do carrossel, tudo desligado com `prefers-reduced-motion`.
 
 ## Regras de conteúdo
 
-- Sem depoimentos, números de alunos, avaliações, selos ou preços fictícios. O teste `tests/public-site.test.mjs` bloqueia esses termos.
-- Os cursos aparecem como "Em preparação". As descrições são propostas sujeitas à revisão pedagógica.
-- Cursos livres não conferem diploma nem equivalem a cursos regulados pelo MEC. Esse aviso aparece no rodapé, nas perguntas frequentes e nos termos.
+- Nada de "curso livre", "matrículas abertas", menções a homologação, simulação ou dados de teste nas páginas públicas; nenhum link para a gestão. `tests/public-site.test.mjs` e a publicação (`staging.py`) bloqueiam esses termos.
+- 80 horas é a carga mínima; cada curso mostra a sua carga, soma das horas dos módulos.
+- Preço de referência ("De R$ 219,90") vem da API e só aparece em produção depois de validado na gestão (ver [preço de referência](precos-referencia.md)). As páginas estáticas só trazem os valores aprovados.
+- Avaliações: nunca escritas no HTML; só reais, aprovadas, e com o mínimo de 5 para mostrar notas. Amostras sintéticas só na pré-visualização da gestão, marcadas como tal, e fora dos dados estruturados.
+- Os cursos são de capacitação e desenvolvimento profissional e não conferem diploma nem equivalem a cursos regulados pelo MEC (rodapé, dúvidas e Termos).
 
 ## Segurança, SEO e indexação
 
-- `_headers`: `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY` e `X-Robots-Tag: noindex` em todo o site; CSP `default-src 'self'` sem `unsafe-inline` nas páginas públicas. As interfaces antigas ainda usam estilos e scripts inline, por isso ficam fora dessa CSP.
-- Homologação não é indexável: `robots.txt` com `Disallow: /` e `meta robots noindex` em todas as páginas. **Em produção**, trocar o `robots.txt` (instruções no próprio arquivo), remover o `noindex`, publicar um `sitemap.xml` com o domínio definitivo e acrescentar dados estruturados `Course`.
+- `_headers` é gerado pelo script: `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`, CSP `default-src 'self'` sem `unsafe-inline` em todas as páginas geradas e, na homologação, `X-Robots-Tag: noindex` em todo o site.
+- Homologação não é indexável (`robots.txt` com `Disallow: /` e `noindex` em todas as páginas). O build de produção libera a indexação só das páginas públicas, com `canonical`, `sitemap.xml` e `robots.txt` próprios.
+- Open Graph e Twitter Card em todas as páginas; dados estruturados `EducationalOrganization` (início e sobre), `Course` (cada curso) e `FAQPage` (dúvidas). Nota média só entra nos dados estruturados com avaliações reais publicadas.
 - O conteúdo dinâmico é inserido com `textContent`; o teste E2E confere que um `slug` malicioso não injeta HTML.
 
 ## Medições

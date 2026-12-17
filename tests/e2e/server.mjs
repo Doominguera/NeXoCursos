@@ -11,14 +11,14 @@ import { database } from '../support/database.mjs';
 import { simulatedPix } from '../support/pix-provider.mjs';
 
 const types = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', html: 'text/html; charset=utf-8',
-  svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' };
+  svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8', xml: 'application/xml; charset=utf-8' };
 // Espelha o Cloudflare Pages: URLs sem extensão servem o .html correspondente; arquivos internos (_*) não são públicos.
 const assets = {
   fetch(req) {
     const path = new URL(req.url).pathname;
     const pathname = path === '/' ? '/index' : path;
-    if (!/^\/(?:fonts\/)?[a-z0-9][a-z0-9-]*(?:\.(?:js|css|html|svg|woff2|txt))?$/.test(pathname) &&
-        !/^\/assets\/images\/courses\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(pathname)) return new Response(null, { status: 404 });
+    if (!/^\/(?:fonts\/|cursos\/)?[a-z0-9][a-z0-9-]*(?:\.(?:js|css|html|svg|woff2|txt|xml))?$/.test(pathname) &&
+        !/^\/assets\/images\/(?:courses\/[a-z0-9-]+|site)\/[a-z0-9-]+\.webp$/.test(pathname)) return new Response(null, { status: 404 });
     const file = pathname.includes('.') ? pathname : pathname + '.html';
     const url = new URL('../../apps/public' + file, import.meta.url);
     if (!existsSync(url)) return new Response(readFileSync(new URL('../../apps/public/404.html', import.meta.url)), {

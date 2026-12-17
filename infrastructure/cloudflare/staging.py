@@ -255,20 +255,28 @@ def api(path, status=200, body=None, cookie=None, method=None):
 
 
 def verify_pages(revision):
-    links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/gestao"', 'href="/student"', 'href="/certificado"', 'href="/admin"'],
-             '/student': ['src="/student.js"', 'src="/capas.js"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"'],
-             '/admin': ['nexo-demonstracao.csv'], '/certificado': ['id="lookup"', 'src="/certificado.js"'],
+    links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/student"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"'],
+             '/student': ['src="/student.js"', 'src="/capas.js"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"'],
+             '/certificado': ['id="lookup"', 'src="/certificado.js"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
-             '/sobre': ['href="/nexo.css"'], '/faq': ['<details>'], '/contato': ['href="/student"'],
-             '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Cursos livres'],
+             '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"'],
+             '/sobre': ['href="/nexo.css"', 'mailto:suporteNeXo@outlook.com'], '/como-funciona': ['como-funciona-720.webp'],
+             '/avaliacoes': ['data-reviews="page"'], '/duvidas': ['<details>', 'mailto:suporteNeXo@outlook.com'], '/contato': ['mailto:suporteNeXo@outlook.com'],
+             '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Direito de arrependimento', 'Lei nº 8.078/1990'],
              '/entrar': ['id="login-form"', 'src="/conta.js"'], '/cadastro': ['id="register-form"'],
              '/checkout': ['id="step-id"', 'src="/checkout.js"', 'id="co-watch"', 'id="sum-items"'],
              '/combos': ['id="mod-3"', 'Melhor custo-benefício', 'src="/combos.js"', 'src="/carrinho.js"'],
              '/carrinho': ['id="cart-summary"', 'src="/combos.js"']}
+    # Páginas públicas: nenhum atalho administrativo e nenhuma menção ao ambiente de teste.
+    forbidden = [b'href="/gestao"', b'href="/admin"', b'Ambiente de homologa', b'curso livre', b'Cursos livres', b'Painel demonstrativo']
     for route, markers in links.items():
         code, _, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
         require(code == 200 and all(m.encode() in data for m in markers), 'Página de QA divergente em ' + route)
-    print('Links HTTP 200 conferidos em', len(links), 'páginas, incluindo as páginas públicas')
+        if route not in ('/gestao', '/student'):
+            require(not any(f in data for f in forbidden), 'Página pública com atalho administrativo ou texto de teste em ' + route)
+    code, _, _ = http(SITE + '/admin?qa=' + revision, {'Cache-Control': 'no-cache'})
+    require(code == 404, 'O painel demonstrativo público deveria ter sido retirado (/admin)')
+    print('Links HTTP 200 conferidos em', len(links), 'páginas, sem atalhos administrativos nas páginas públicas e /admin com 404')
 
 
 def check_version(revision):
@@ -278,12 +286,12 @@ def check_version(revision):
             for asset in ['gestao.js', 'student.js', 'certificado.js', 'atendimento.js', 'atendimento.css',
                           'comunicacao.js', 'comunicacao.css', 'painel.js', 'painel.css',
                           'nexo.css', 'nexo.js', 'catalogo-data.js', 'app.css', 'aluno.css', 'gestao.css', 'conta.js', 'caixa.js', 'capas.js', 'ofertas.js', 'comercial.js', 'checkout.js', 'carrinho.js', 'combos.js', 'combos-gestao.js',
-                          'pedidos.js', 'capas-imagens.js', 'imagens.js'] + sorted(str(p.relative_to('apps/public')) for p in Path('apps/public/assets/images/courses').rglob('*.webp')):
+                          'pedidos.js', 'capas-imagens.js', 'imagens.js', 'avaliacoes.js', 'avaliacoes-gestao.js'] + sorted(str(p.relative_to('apps/public')) for p in Path('apps/public/assets/images').rglob('*.webp')):
                 status, _, data = http(SITE + '/' + asset + '?qa=' + revision, {'Cache-Control': 'no-cache'})
                 if status != 200 or data != (Path('apps/public') / asset).read_bytes():
                     break
             else:
-                print('Preview HTTPS, CSS, JS e imagens dos cursos conferidos com o commit', revision)
+                print('Preview HTTPS, CSS, JS e imagens (cursos e capa de fundo) conferidos com o commit', revision)
                 break
         if attempt < 11:
             time.sleep(5)
@@ -629,6 +637,14 @@ def seed_demo(db_id):
             api('logout', 200, {}, pupil)
         print('Personas fictícias prontas: matriculada, em andamento e com curso concluído')
         seed_catalog(db_id, admin)
+        # Amostras sintéticas de avaliações: tabela própria, só para a pré-visualização da gestão (nunca públicas).
+        existing = query(db_id, 'SELECT count(*) AS n FROM review_samples')[0]['n']
+        samples = api('admin/reviews/amostras', 200 if existing else 201, {}, admin)
+        require(samples['total'] >= 10 * 35, 'Amostras sintéticas incompletas')
+        public = api('reviews')
+        require(public['count'] == query(db_id, "SELECT count(*) AS n FROM course_reviews WHERE status='approved'")[0]['n'],
+                'Vitrine de avaliações divergente das avaliações reais aprovadas')
+        print('Amostras sintéticas de avaliações isoladas:', samples['total'], '(fora da vitrine pública, que mostra', public['count'], 'reais)')
     finally:
         query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', admin_id)
         query(db_id, 'UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', admin_id)

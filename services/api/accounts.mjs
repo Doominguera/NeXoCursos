@@ -96,7 +96,7 @@ async function register(req, env) {
   if (name.length < 2 || name.length > 80) return reply({ error: 'Informe seu nome com 2 a 80 caracteres.', field: 'name' }, 400);
   const problem = passwordProblem(data.password, email);
   if (problem) return reply({ error: problem, field: 'password' }, 400);
-  if (data.acceptTerms !== true) return reply({ error: 'É preciso aceitar os termos de uso e a política de privacidade.', field: 'acceptTerms' }, 400);
+  if (data.acceptTerms !== true) return reply({ error: 'É preciso aceitar os Termos de Uso e o Aviso de Privacidade.', field: 'acceptTerms' }, 400);
   if (await exceeded(env.DB, 'register-ip', clientIp(req), 10) || await exceeded(env.DB, 'register-email', email, 3)) return tooMany();
   const origin = new URL(req.url).origin;
   const existing = await env.DB.prepare(`SELECT u.id,u.role,c.user_id AS has_password FROM users u

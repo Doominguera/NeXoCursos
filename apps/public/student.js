@@ -28,7 +28,7 @@ function clearCode() {
 function clearCheckout() {
   clearCode();
   orderId = undefined;
-  $('charge').hidden = $('qaCheckout').hidden = true;
+  $('charge').hidden = $('qaCheckout').hidden = $('qaLink').hidden = true;
   $('offers').replaceChildren();
   for (const id of ['qaPixStatus', 'qaResult', 'amount', 'chargeTitle']) $(id).textContent = '';
 }
@@ -90,6 +90,13 @@ function courseCard(x) {
   cert.className = 'course-cert';
   const open = element('button', state.action); open.type = 'button'; open.setAttribute('aria-describedby', headingId);
   body.append(cert, open);
+  // Avaliação do curso: só para cursos do catálogo; a API confere a matrícula e impede avaliações repetidas.
+  if (x.slug) {
+    const rate = element('button', 'Avaliar curso'); rate.type = 'button'; rate.className = 'ghost';
+    rate.setAttribute('aria-describedby', headingId);
+    rate.onclick = () => openReview(x.slug, name, rate);
+    body.append(rate);
+  }
   cover.onclick = open.onclick = () => { openCourse({ ...x, title: name }); $('lesson').scrollIntoView({ block: 'start' }); };
   li.append(cover, body);
   return li;
@@ -230,7 +237,7 @@ async function certificates(epoch) {
     const { items } = await api('certificates');
     if (epoch !== session) return;
     $('dashCertificates').textContent = String(items.filter(item => item.revoked_at === null).length);
-    $('certificateStatus').textContent = items.length ? 'Ambiente de testes. Documentos sem validade institucional.' :
+    $('certificateStatus').textContent = items.length ? 'Baixe o PDF ou compartilhe o link de verificação pública de cada certificado.' :
       'Nenhum certificado emitido.';
     $('myCertificates').replaceChildren(...items.map(item => {
       const li = element('li', item.title + ' · ');
@@ -281,6 +288,8 @@ async function refresh() {
   void certificates(epoch);
   void purchases(epoch);
   clearCheckout();
+  // Pagamento de teste: ferramenta interna da homologação, só com ?qa=1 (a API também só responde fora da produção).
+  if (new URLSearchParams(location.search).get('qa') !== '1') return;
   try {
     const { mode, items } = await api('qa/checkout');
     if (session !== epoch || !items.length) return;
@@ -295,7 +304,7 @@ async function refresh() {
         displayOrder(item.title, 'pix/orders', { versionId: item.versionId, quote: item.quote, requestId }, button);
       $('offers').append(button);
     }
-    $('qaCheckout').hidden = false;
+    $('qaCheckout').hidden = $('qaLink').hidden = false;
   } catch { /* Checkout opcional. As matrículas continuam disponíveis. */ }
 }
 $('check').onclick = () => displayOrder($('chargeTitle').textContent, 'pix/orders/' + orderId + '/sync', {});
@@ -314,5 +323,40 @@ $('studentLogin').onsubmit = async event => {
 $('studentLogout').onclick = async () => {
   try { await api('logout', {}); lock(); $('sessionStatus').textContent = 'Sessão encerrada'; }
   catch (error) { $('sessionStatus').textContent = error.message; }
+};
+// Envio de avaliação: nota, comentário opcional, nome de exibição e autorização. Vai para a moderação.
+let reviewing = null;
+function openReview(slug, name, button) {
+  reviewing = { slug, button };
+  const form = $('reviewForm');
+  form.reset();
+  $('reviewStatus').textContent = '';
+  $('reviewSend').hidden = false;
+  $('reviewCourse').textContent = name;
+  const first = ($('greeting').textContent.match(/^Olá, ([^.]+)\./) || [])[1] || '';
+  $('reviewName').value = first;
+  $('reviewDialog').showModal();
+}
+$('reviewCancel').onclick = () => $('reviewDialog').close();
+$('reviewForm').onsubmit = async event => {
+  event.preventDefault();
+  const f = event.target.elements, say = text => { $('reviewStatus').textContent = text; };
+  const nota = Number(f.nota.value);
+  if (!nota) return say('Escolha uma nota de 1 a 5 estrelas.');
+  if (!f.autorizo.checked) return say('Para enviar, autorize a publicação da avaliação.');
+  const body = { curso: reviewing.slug, nota, nome: f.nome.value.trim(), autorizo: true };
+  if (f.comentario.value.trim()) body.comentario = f.comentario.value.trim();
+  $('reviewSend').disabled = true;
+  try {
+    const r = await fetch('/api/v1/reviews', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) { $('reviewDialog').close(); lock(); return; }
+    if (!r.ok) return say(data.error || 'Não foi possível enviar agora. Tente de novo.');
+    say('Avaliação enviada. Ela aparece no site depois da moderação. Obrigado!');
+    $('reviewSend').hidden = true;
+    reviewing.button.textContent = 'Avaliação enviada';
+    reviewing.button.disabled = true;
+  } catch { say('Sem conexão no momento. Tente de novo.'); }
+  finally { $('reviewSend').disabled = false; }
 };
 refresh().catch(() => lock());

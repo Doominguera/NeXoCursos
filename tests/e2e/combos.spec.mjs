@@ -107,7 +107,7 @@ test.describe('Monte seu combo', () => {
     openCatalog(app);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(app.origin + '/cursos');
-    await page.getByRole('button', { name: 'Inscrever-se: IA do Zero na Prática' }).click();
+    await page.getByRole('button', { name: 'Quero começar: IA do Zero na Prática' }).click();
     await expect(page.locator('#cart-note')).toContainText('Que tal aprender ainda mais?');
     await expect(page.locator('[data-cart="ia-do-zero-na-pratica"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'No carrinho: IA do Zero na Prática' })).toBeVisible();
@@ -116,8 +116,8 @@ test.describe('Monte seu combo', () => {
     await page.goto(app.origin + '/sobre');
     await expect(page.locator('#cart-bar')).toBeVisible();
     await expect(page.locator('#cart-bar-text')).toHaveText('1 curso · R$ 19,90');
-    await page.goto(app.origin + '/curso?c=automacoes-sem-codigo');
-    await page.locator('#course-cta').getByRole('button', { name: /Inscrever-se/ }).click();
+    await page.goto(app.origin + '/cursos/automacoes-sem-codigo');
+    await page.locator('#course-cta').getByRole('button', { name: /^Quero começar/ }).click();
     await expect(page.locator('#cart-bar-text')).toHaveText('2 cursos · R$ 34,90');
     await expect(page.locator('#cart-bar-save')).toHaveText('Economia de R$ 4,90');
     await expect(page.locator('#mobile-cta')).toBeHidden();

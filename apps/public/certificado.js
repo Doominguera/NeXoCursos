@@ -21,11 +21,11 @@ async function verify(file) {
       return statusMessage(record.status === 'revoked' ? 'Certificado revogado.' : 'Assinatura inválida.', 'error');
     }
     $('comparison').hidden = false;
-    if (!file) return statusMessage('Manifesto de teste verificado. Selecione o PDF para conferir o arquivo.', 'success');
+    if (!file) return statusMessage('Registro encontrado e assinatura conferida. Se quiser, selecione o PDF para comparar com o registro.', 'success');
     if (file.size > 750000) return statusMessage('O tamanho do arquivo não corresponde ao registro.', 'error');
     const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
     const hex = Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, '0')).join('');
-    if (hex === record.pdfSha256) statusMessage('O PDF corresponde ao certificado de teste.', 'success');
+    if (hex === record.pdfSha256) statusMessage('O PDF corresponde ao certificado registrado.', 'success');
     else statusMessage('O PDF não corresponde ao registro.', 'error');
   } catch { statusMessage('Consulta indisponível. Tente novamente.', 'error'); }
   finally { $('file').disabled = false; }

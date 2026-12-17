@@ -10,7 +10,7 @@ const CATEGORIES = ['Inteligência artificial', 'Carreira', 'Excel'];
 const LEVELS = ['Iniciante', 'Intermediário', 'Avançado'];
 const COLUMNS = ['title', 'category', 'level', 'headline', 'summary', 'audience', 'requirements', 'not_for', 'practice_json',
   'modules_json', 'hours', 'cover', 'featured', 'sort_order', 'access_text', 'version_id', 'price_cents', 'promo_cents',
-  'promo_starts', 'promo_ends', 'open', 'combo_eligible', 'pedagogy', 'access_months'];
+  'promo_starts', 'promo_ends', 'open', 'combo_eligible', 'pedagogy', 'access_months', 'reference_cents', 'reference_basis', 'reference_validated'];
 
 // Preço vigente: promoção só dentro do período; percentual e economia calculados aqui, nunca no navegador.
 export function pricing(row, at = now()) {
@@ -21,13 +21,22 @@ export function pricing(row, at = now()) {
   return { priceCents: row.price_cents, finalCents, savingsCents: savings,
     discountPercent: savings ? Math.round(savings * 10000 / row.price_cents) / 100 : 0, promoEnds: active ? row.promo_ends : null };
 }
-function present(row, extra = {}) {
+// Preço de referência ("De R$ X por R$ Y"): calculado a partir do preço final vigente. Em produção, só com
+// fundamento validado pela gestão; nos ambientes internos aparece para conferência visual.
+export function reference(row, at = now(), env = 'test') {
+  const final = pricing(row, at).finalCents;
+  if (!row.reference_cents || final === null || row.reference_cents <= final) return {};
+  if (env === 'production' && row.reference_validated !== 1) return {};
+  const saved = row.reference_cents - final;
+  return { referenceCents: row.reference_cents, referenceSavingsCents: saved, referencePercent: Math.round(saved * 100 / row.reference_cents) };
+}
+function present(row, extra = {}, env = 'test') {
   return {
     slug: row.slug, title: row.title, category: row.category, level: row.level, headline: row.headline, summary: row.summary,
     audience: row.audience, requirements: row.requirements, notFor: row.not_for, practice: JSON.parse(row.practice_json),
     modules: JSON.parse(row.modules_json), hours: row.hours, cover: row.cover, featured: !!row.featured, order: row.sort_order,
     access: row.access_text, accessMonths: row.access_months ?? null, comboEligible: !!row.combo_eligible, pedagogy: row.pedagogy,
-    ...pricing(row), open: !!row.open_now, versionId: row.open_now ? row.version_id : null, ...extra
+    ...pricing(row), ...reference(row, now(), env), open: !!row.open_now, versionId: row.open_now ? row.version_id : null, ...extra
   };
 }
 const OPEN_NOW = `(c.open=1 AND EXISTS(SELECT 1 FROM active_pix_offers a WHERE a.version_id=c.version_id)) AS open_now`;
@@ -37,7 +46,7 @@ export async function publicCatalog(req, env) {
   const slug = new URL(req.url).pathname.match(/^\/api\/v1\/catalog\/([a-z0-9-]{3,80})$/)?.[1];
   // Imagens enviadas pela gestão (capa e thumbnail ativas) substituem as artes publicadas com o site.
   const images = await activeImages(env.DB);
-  const withImages = row => present(row, images[row.cover] ? { images: images[row.cover] } : {});
+  const withImages = row => present(row, images[row.cover] ? { images: images[row.cover] } : {}, env.NEXO_ENV);
   if (slug) {
     const row = await env.DB.prepare(`SELECT c.*, ${OPEN_NOW} FROM catalog_courses c WHERE c.slug=?`).bind(slug).first();
     return row ? reply(withImages(row)) : reply({ error: 'Curso não encontrado' }, 404);
@@ -81,13 +90,21 @@ function validate(d, current) {
     if (v.promo_starts !== null && (!int(v.promo_starts) || v.promo_starts >= v.promo_ends)) problems.push(['promo_starts', 'O início precisa ser antes do término.']);
   }
   if (v.open === 1 && (p === null || !v.version_id)) problems.push(['open', 'Para abrir inscrições, defina o preço e a versão vendável do curso.']);
+  const ref = v.reference_cents;
+  if (ref !== null && ref !== undefined && (!int(ref) || p === null || ref <= (promo ?? p) || ref > 100000000))
+    problems.push(['reference_cents', 'O preço de referência precisa ser maior que o preço cobrado.']);
+  if (v.reference_basis !== null && v.reference_basis !== undefined && (typeof v.reference_basis !== 'string' || v.reference_basis.trim().length < 10 || v.reference_basis.length > 600))
+    problems.push(['reference_basis', 'Descreva o fundamento do preço de referência (10 a 600 caracteres).']);
+  if (![0, 1].includes(v.reference_validated ?? 0)) problems.push(['reference_validated', 'Valor inválido.']);
+  if (v.reference_validated === 1 && (!ref || typeof v.reference_basis !== 'string' || v.reference_basis.trim().length < 30))
+    problems.push(['reference_validated', 'Para validar o preço de referência, registre o fundamento (por exemplo, período em que o curso foi efetivamente vendido por esse valor).']);
   return { value: { ...v, modules_json: JSON.stringify(modules ?? []), practice_json: JSON.stringify(practice ?? []) }, problems };
 }
 const FIELD = { title: 'title', category: 'category', level: 'level', headline: 'headline', summary: 'summary', audience: 'audience',
   requirements: 'requirements', notFor: 'not_for', practice: 'practice_json', modules: 'modules_json', hours: 'hours', cover: 'cover',
   featured: 'featured', order: 'sort_order', access: 'access_text', versionId: 'version_id', priceCents: 'price_cents',
   promoCents: 'promo_cents', promoStarts: 'promo_starts', promoEnds: 'promo_ends', open: 'open', comboEligible: 'combo_eligible',
-  pedagogy: 'pedagogy', accessMonths: 'access_months' };
+  pedagogy: 'pedagogy', accessMonths: 'access_months', referenceCents: 'reference_cents', referenceBasis: 'reference_basis', referenceValidated: 'reference_validated' };
 
 export async function catalogAdmin(req, env, user) {
   const db = env.DB;
@@ -101,7 +118,8 @@ export async function catalogAdmin(req, env, user) {
       ORDER BY c.featured DESC, c.sort_order, c.title`).all();
     return reply({ items: results.map(r => present(r, { versionLink: r.version_id, openFlag: !!r.open, rawPromoCents: r.promo_cents,
       promoStarts: r.promo_starts, rawPromoEnds: r.promo_ends, draft: r.draft_json ? JSON.parse(r.draft_json) : null,
-      draftBy: r.draft_email, draftAt: r.draft_at, updatedBy: r.updated_email, updatedAt: r.updated_at, changes: r.changes })) });
+      draftBy: r.draft_email, draftAt: r.draft_at, updatedBy: r.updated_email, updatedAt: r.updated_at, changes: r.changes,
+      rawReferenceCents: r.reference_cents, referenceBasis: r.reference_basis, referenceValidated: !!r.reference_validated }, env.NEXO_ENV)) });
   }
   const m = path.match(/^\/api\/v1\/admin\/catalog\/([a-z0-9-]{3,80})(?:\/(publish|discard|history|preview))?$/);
   if (!m) return null;
@@ -161,7 +179,7 @@ export async function catalogAdmin(req, env, user) {
     const column = FIELD[key];
     if (!column) return reply({ error: 'Campo desconhecido: ' + key }, 400);
     changes[column] = ['practice_json', 'modules_json'].includes(column) && typeof value !== 'string' ? JSON.stringify(value)
-      : ['featured', 'open', 'combo_eligible'].includes(column) ? (value ? 1 : 0) : value === '' ? null : value;
+      : ['featured', 'open', 'combo_eligible', 'reference_validated'].includes(column) ? (value ? 1 : 0) : value === '' ? null : value;
   }
   const { value, problems } = validate({ ...(draft ?? {}), ...changes }, row);
   if (problems.length) return reply({ error: problems[0][1], field: problems[0][0], problems }, 400);

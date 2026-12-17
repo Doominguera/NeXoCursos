@@ -15,6 +15,7 @@ import { funnelEvent, funnelAdmin } from './funnel.mjs';
 import { publicCombos, combosAdmin, salesAdmin } from './combos-admin.mjs';
 import { ordersAdmin } from './orders-admin.mjs';
 import { courseMedia, courseImagesAdmin } from './course-images.mjs';
+import { publicReviews, studentReviews, reviewsAdmin } from './reviews.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -30,7 +31,7 @@ export default {
       const { pathname } = new URL(req.url);
       if (req.method === 'GET' && pathname === '/api/v1/health') {
         await env.DB.prepare('SELECT 1').first();
-        return json({ status: 'ok', environment: 'homologacao',
+        return json({ status: 'ok', environment: env.NEXO_ENV === 'production' ? 'production' : 'homologacao',
           ...(/^[a-f0-9]{40}$/.test(env.QA_REVISION ?? '') ? { revision: env.QA_REVISION } : {}) });
       }
       if (req.method === 'GET' && pathname === '/api/v1/courses') {
@@ -46,6 +47,7 @@ export default {
       if (/^\/api\/v1\/catalog(?:\/[a-z0-9-]{3,80})?$/.test(pathname)) return await publicCatalog(req, env);
       if (pathname === '/api/v1/funnel') return await funnelEvent(req, env);
       if (pathname.startsWith('/api/v1/media/')) return await courseMedia(req, env);
+      if (pathname === '/api/v1/reviews' && req.method === 'GET') return await publicReviews(req, env);
       if (pathname === '/api/v1/combos') return await publicCombos(req, env);
       if (pathname === '/api/v1/pix/webhook/pix') return await pixWebhook(req, env);
       const token = req.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43,128})$/)?.[1] ||
@@ -72,6 +74,8 @@ export default {
       if (pathname === '/api/v1/admin/funnel') return await funnelAdmin(req, env, user);
       if (pathname.startsWith('/api/v1/admin/combos')) return await combosAdmin(req, env, user);
       if (pathname === '/api/v1/admin/sales' || pathname === '/api/v1/admin/sales.csv') return await salesAdmin(req, env, user);
+      if (pathname === '/api/v1/admin/reviews' || pathname.startsWith('/api/v1/admin/reviews/')) return await reviewsAdmin(req, env, user);
+      if (pathname === '/api/v1/reviews' || /^\/api\/v1\/reviews\/[0-9a-f-]{36}\/denuncia$/.test(pathname)) return await studentReviews(req, env, user);
       if (pathname === '/api/v1/admin/course-images' || pathname === '/api/v1/admin/course-images/activate')
         return await courseImagesAdmin(req, env, user);
       if (pathname.startsWith('/api/v1/admin/catalog')) {

@@ -2,16 +2,19 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Matrícula | NeXo Cursos</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inscrição | NeXo Cursos</title>
 <meta name="description" content="Identificação, pagamento por Pix e confirmação da matrícula na NeXo Cursos.">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#143b63">
+<meta name="theme-color" content="#050b12">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="NeXo Cursos">
-<meta property="og:title" content="Matrícula | NeXo Cursos">
+<meta property="og:title" content="Inscrição | NeXo Cursos">
 <meta property="og:description" content="Identificação, pagamento por Pix e confirmação da matrícula na NeXo Cursos.">
+<meta property="og:url" content="https://homologacao.nexo-cursos-homologacao.pages.dev/checkout">
+<meta property="og:image" content="https://homologacao.nexo-cursos-homologacao.pages.dev/assets/images/site/hero-1280.webp">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
@@ -19,31 +22,29 @@
 </head>
 <body>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<div class="env" role="region" aria-label="Aviso de homologação"><div class="wrap"><strong>Ambiente de homologação.</strong> Pagamentos simulados: nenhuma cobrança real é feita neste site.</div></div>
 <header class="site-header">
 <div class="wrap">
-<a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg>NeXo Cursos</a>
+<a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x=".5" y=".5" width="33" height="33" rx="8" fill="#0e3354" stroke="#2fd3df" stroke-opacity=".55"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#2fd3df"/><circle cx="24" cy="24" r="3" fill="#2fd3df"/></svg><span>NeXo Cursos</span></a>
 <nav class="nav" id="site-nav" aria-label="Principal">
-<form class="nav-search" action="/cursos" role="search"><label class="sr-only" for="site-q">Pesquisar cursos</label><input id="site-q" name="q" type="search" placeholder="Pesquisar cursos" maxlength="80" autocomplete="off"></form>
-<a href="/cursos">Cursos</a><a href="/combos">Combos</a><a href="/faq">Perguntas frequentes</a><a href="/sobre">Sobre</a><a href="/entrar">Entrar</a>
+<form class="nav-search" action="/cursos" role="search"><label class="sr-only" for="site-q-menu">Pesquisar cursos</label><input id="site-q-menu" name="q" type="search" placeholder="Pesquisar cursos" maxlength="80" autocomplete="off"></form>
+<a href="/">Início</a><a href="/cursos">Cursos</a><a href="/sobre">Sobre a NeXo</a><a href="/como-funciona">Como Funciona</a><a href="/avaliacoes">Avaliações</a><a href="/duvidas">Dúvidas</a>
 </nav>
-<div class="nav-end"><a class="cart-link" id="cart-link" href="/carrinho" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 7h12l-1.2 10.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 7a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sr-only">Carrinho</span><span class="cart-count" id="cart-count">0</span></a><a class="btn btn-solid" href="/student">Área do aluno</a> <button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>
+<div class="nav-end"><form class="head-search" action="/cursos" role="search"><svg class="" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label class="sr-only" for="site-q">Pesquisar cursos</label><input id="site-q" name="q" type="search" placeholder="Buscar cursos" maxlength="80" autocomplete="off"></form><a class="icon-link search-link" href="/cursos#lista" aria-label="Pesquisar cursos"><svg class="" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a><a class="cart-link" id="cart-link" href="/carrinho" hidden><svg class="" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1.2 10.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span class="sr-only">Carrinho</span><span class="cart-count" id="cart-count">0</span></a><a class="btn btn-solid" href="/student">Área do Aluno</a><button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>
 </div>
 </header>
 <main id="conteudo">
 <section class="section checkout-page"><div class="wrap">
-<p class="crumbs"><a href="/cursos">Cursos</a> / Matrícula</p>
-<h1>Matrícula</h1>
-<ol class="stepper" aria-label="Etapas da matrícula"><li class="done" id="step-choose"><a href="/carrinho">Escolha</a></li><li id="step-id" aria-current="step">Identificação</li><li id="step-pay">Pagamento</li><li id="step-done">Confirmação</li></ol>
-<p class="sim-banner" id="sim-banner" hidden>Pagamento simulado de homologação. Nenhum valor é cobrado e o código Pix não funciona em bancos.</p>
+<p class="crumbs"><a href="/cursos">Cursos</a> / Inscrição</p>
+<h1>Inscrição</h1>
+<ol class="stepper" aria-label="Etapas da inscrição"><li class="done" id="step-choose"><a href="/carrinho">Escolha</a></li><li id="step-id" aria-current="step">Identificação</li><li id="step-pay">Pagamento</li><li id="step-done">Confirmação</li></ol>
 <div class="checkout-grid">
 <div class="checkout-main">
 <div id="co-loading" class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
-<div id="co-empty" hidden><h2>Inscrições ainda não abertas</h2><p>As inscrições deste curso ainda não estão abertas. Veja o catálogo e monte seu combo com os cursos disponíveis.</p><a class="btn btn-solid" href="/cursos">Ver o catálogo</a></div>
+<div id="co-empty" hidden><h2>Curso indisponível para compra</h2><p>Este curso não está disponível para compra no momento. Veja o catálogo e monte seu combo com os cursos disponíveis.</p><a class="btn btn-solid" href="/cursos">Ver o catálogo</a></div>
 <div id="co-signin" hidden><h2>Identifique-se para continuar</h2><p>A matrícula fica vinculada à sua conta, onde você acompanha as aulas e baixa o certificado. Se já tem conta, é só entrar: seus dados são reaproveitados.</p>
 <div class="actions-row"><a class="btn btn-solid" id="co-login" href="/entrar">Entrar</a><a class="btn btn-line" id="co-register" href="/cadastro">Criar conta</a></div>
 <p class="hint">O curso escolhido e o cupom informado ficam guardados neste navegador até você voltar.</p></div>
-<div id="co-enrolled" hidden><h2>Você já está matriculado</h2><p>Continue de onde parou na área do aluno.</p><a class="btn btn-solid" href="/student#cursos">Ir para meus cursos</a></div>
+<div id="co-enrolled" hidden><h2>Você já está matriculado</h2><p>Continue de onde parou na área do aluno.</p><a class="btn btn-solid" href="/student#cursos">Acessar curso</a></div>
 <p class="who" id="co-who" hidden><span class="ok-dot" aria-hidden="true"></span><span>Identificação concluída: <strong id="co-who-name"></strong></span><button class="linklike" id="co-logout" type="button">Não é você? Sair</button></p>
 <div id="co-method" class="pay-method" hidden><h2>Forma de pagamento</h2>
 <p class="method-card"><span class="method-mark" aria-hidden="true">Pix</span><span><strong>Pix à vista</strong><br>Pagamento único, sem mensalidade e sem taxas. A matrícula é liberada assim que o banco confirma.</span></p></div>
@@ -60,11 +61,10 @@
 <label for="co-code">Pix Copia e Cola</label>
 <div class="coupon-row"><input id="co-code" readonly><button class="btn btn-line" id="co-copy" type="button">Copiar</button></div>
 <p class="watch" id="co-watch"><span class="pulse" aria-hidden="true"></span>Aguardando a confirmação do banco. Esta página se atualiza sozinha.</p>
-<p class="hint" id="co-sim-note" hidden>Homologação: o pagamento simulado é aprovado pela equipe na gestão. Quando isso acontecer, esta página avança sozinha.</p>
 <p class="hint">Não é preciso enviar comprovante. Se fechar esta página, o mesmo Pix é retomado quando você voltar.</p>
 <div class="actions-row"><button class="btn btn-line" id="co-check" type="button">Já paguei, consultar</button></div>
 </div></div>
-<div id="co-done" class="done-box" hidden><h2 tabindex="-1">Pagamento confirmado</h2><p id="co-done-text">Sua matrícula está liberada. O curso já aparece na área do aluno.</p><ul class="checklist" id="co-done-list" hidden></ul><a class="btn btn-solid" href="/student#cursos">Começar a estudar</a></div>
+<div id="co-done" class="done-box" hidden><h2 tabindex="-1">Pagamento confirmado</h2><p id="co-done-text">Sua matrícula está liberada. O curso já aparece na área do aluno.</p><ul class="checklist" id="co-done-list" hidden></ul><a class="btn btn-solid" href="/student#cursos">Comece a aprender</a></div>
 <div id="co-conflict" class="conflict-box" hidden><h2>Ajuste o seu pedido</h2><p id="co-conflict-text"></p><div class="actions-row"><a class="btn btn-solid" id="co-conflict-fix" href="/carrinho">Continuar sem esse curso</a><a class="btn btn-line" href="/carrinho">Voltar ao carrinho</a></div></div>
 <div id="co-expired" hidden><h2>O código Pix venceu</h2><p>Nenhum valor foi cobrado. Gere um novo código para continuar.</p><button class="btn btn-solid" id="co-retry" type="button">Gerar novo Pix</button></div>
 <p id="co-status" class="form-status" role="status" aria-live="polite"></p>
@@ -73,7 +73,7 @@
 <div class="sum-cover" id="sum-cover" aria-hidden="true"></div>
 <h2 id="sum-title">Resumo do pedido</h2>
 <p class="sum-course" id="sum-course"></p>
-<p class="sum-meta" id="sum-meta">80 horas · Online · Certificado de curso livre</p>
+<p class="sum-meta" id="sum-meta">Online · Certificado digital</p>
 <ul class="sum-items" id="sum-items" hidden></ul>
 <dl id="sum-lines"></dl>
 <p class="sum-total"><span>Total</span><strong id="sum-total"></strong></p>
@@ -85,12 +85,12 @@
 <footer class="site-footer">
 <div class="wrap">
 <div class="cols">
-<div><a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg>NeXo Cursos</a><p>Cursos livres de inteligência artificial, carreira e Excel, em português.</p></div>
-<div><h2>Cursos</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/combos">Monte seu combo</a></li><li><a href="/#como-funciona">Como funciona</a></li><li><a href="/certificado">Verificar certificado</a></li></ul></div>
-<div><h2>Institucional</h2><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/faq">Dúvidas</a></li><li><a href="/contato">Contato e suporte</a></li><li><a href="/privacidade">Privacidade</a></li><li><a href="/termos">Termos de uso</a></li></ul></div>
-<div><h2>Equipe NeXo</h2><ul><li><a href="/gestao">Gestão</a></li><li><a href="/admin">Painel demonstrativo</a></li></ul></div>
+<div><a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x=".5" y=".5" width="33" height="33" rx="8" fill="#0e3354" stroke="#2fd3df" stroke-opacity=".55"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#2fd3df"/><circle cx="24" cy="24" r="3" fill="#2fd3df"/></svg><span>NeXo Cursos</span></a><p class="slogan">Conhecimento que transforma. Educação que conecta você ao futuro.</p><p><a class="mail" href="mailto:suporteNeXo@outlook.com">suporteNeXo@outlook.com</a></p></div>
+<div><h2>Cursos</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/cursos?area=Intelig%C3%AAncia%20artificial">Inteligência Artificial</a></li><li><a href="/cursos?area=Carreira">Carreira</a></li><li><a href="/cursos?area=Excel">Excel</a></li><li><a href="/combos">Monte seu combo</a></li></ul></div>
+<div><h2>Institucional</h2><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/como-funciona">Como Funciona</a></li><li><a href="/avaliacoes">Avaliações</a></li><li><a href="/duvidas">Dúvidas</a></li></ul></div>
+<div><h2>Atendimento</h2><ul><li><a href="/student">Área do Aluno</a></li><li><a href="/contato">Contato</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/termos">Termos de Uso</a></li><li><a href="/privacidade">Aviso de Privacidade</a></li></ul></div>
 </div>
-<p class="legal">NeXo Cursos · Ambiente de homologação. Cursos livres não conferem diploma nem equivalem a cursos regulados pelo MEC.</p>
+<div class="legal"><p>© 2026 NeXo Cursos. Todos os direitos reservados.</p><p>Cursos online de capacitação e desenvolvimento profissional. Não conferem diploma nem equivalem a cursos regulados pelo MEC.</p></div>
 </div>
 </footer>
 <div class="cart-bar" id="cart-bar" role="region" aria-label="Carrinho de inscrição" hidden><div class="wrap">

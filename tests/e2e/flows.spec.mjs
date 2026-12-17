@@ -42,7 +42,7 @@ test('Revogação invalida o convite e o novo código só concede acesso de alun
 });
 
 test('Pix simulado passa pelo webhook, matricula e aparece nos filtros e no CSV', async ({ page, app }) => {
-  await enter(page, app, 'student', app.student.code);
+  await enter(page, app, 'student?qa=1', app.student.code);
   await expect(page.locator('#myEnrollments')).toHaveText('Nenhuma matrícula disponível');
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#qaResult')).toContainText('Aguardando confirmação');
@@ -80,7 +80,7 @@ test('Pix simulado passa pelo webhook, matricula e aparece nos filtros e no CSV'
 });
 
 test('Aluno só vê a avaliação após revisão e créditos, com aprovação persistente', async ({ page, app, browser }) => {
-  await enter(page, app, 'student', app.student.code);
+  await enter(page, app, 'student?qa=1', app.student.code);
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#qaResult')).toContainText('Aguardando confirmação');
   expect((await app.confirm()).status).toBe(204);
@@ -129,7 +129,7 @@ test('Aluno só vê a avaliação após revisão e créditos, com aprovação pe
 
 test('Celular exibe o pedido sem rolagem horizontal e limpa Pix e sessão ao sair', async ({ page, app }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await enter(page, app, 'student', app.student.code);
+  await enter(page, app, 'student?qa=1', app.student.code);
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#paymentCode')).toBeVisible();
   await expect(page.locator('#offers button')).toBeHidden();

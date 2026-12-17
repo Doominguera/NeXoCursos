@@ -190,7 +190,8 @@ globalThis.nexoSupport = (() => {
     toolbar.append(admin ? button('Consultar relacionamento', () => list(true)) :
       button('Novo chamado', () => area.replaceChildren(node('h3', 'Abrir chamado'), editor())));
     root.removeAttribute('aria-busy');
-    root.append(node('p', 'Homologação interna. Use somente dados fictícios. Não inclua senhas, códigos ou dados de pagamento.'),
+    root.append(node('p', admin ? 'Homologação interna. Use somente dados fictícios. Não inclua senhas, códigos ou dados de pagamento.'
+      : 'Escreva sua dúvida com o máximo de detalhes. Não inclua senhas, códigos ou dados de pagamento.'),
       toolbar, notice, area);
     root.hidden = false;
   }
