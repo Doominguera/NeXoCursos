@@ -16,7 +16,6 @@
   // Ícones de traço (mesmo desenho dos ícones das páginas geradas).
   const ICONS = {
     heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',
-    compare: '<path d="M7 4v16M17 4v16M4 8h6M14 16h6"/>',
     cert: '<circle cx="12" cy="9" r="6"/><path d="m9 14-1.5 7L12 19l4.5 2L15 14"/>',
     prev: '<path d="m15 18-6-6 6-6"/>', next: '<path d="m9 18 6-6-6-6"/>', arrow: '<path d="M7 17 17 7M9 7h8v8"/>'
   };
@@ -39,7 +38,7 @@
     t.innerHTML = (window.NEXO_COVERS || {})[slug] || window.NEXO_COVER_FALLBACK || '';
     return t.content.firstElementChild || el('span');
   };
-  // Capa clicável: leva à página do curso, como o título e o botão "Conheça o curso".
+  // Capa clicável: leva à página do curso, como o título.
   const coverLink = (c, options = {}) => {
     const art = cover(c.cover || c.slug, 'cover', { title: c.title, ...options });
     const link = el('a', { class: 'cover-link', href: courseUrl(c.slug) }, art);
@@ -62,20 +61,20 @@
   const cart = window.NEXO_CART;
   const tier3 = () => cart?.tiers().find(t => t.size === 3 && t.enabled);
 
-  // Preço: "De R$ 219,90 por R$ 19,90 · 91% de desconto" quando a API informa o preço de referência (só aparece em
-  // produção depois de validado na gestão); senão, o preço regular riscado de uma promoção; senão, só o preço.
+  // Preço: preço-base menor e riscado ("De"), preço final em destaque ("Por") e selo com a economia em reais.
+  // A economia vem pronta da API, em centavos: de uma promoção da gestão (que tem precedência) ou do preço de
+  // referência (em produção, só depois de validado na gestão). Sem nenhum dos dois, aparece só o preço final.
   const priceBlock = (c, { hint = true, big = false, pay = true } = {}) => {
     if (c.finalCents === null || c.finalCents === undefined)
       return el('p', { class: 'price tbd' }, el('strong', { text: 'Preço em definição' }), el('span', { class: 'pay', text: 'Pagamento via Pix' }));
-    // Uma promoção da gestão tem precedência: o "De" passa a ser o preço regular efetivamente praticado.
     const promo = c.savingsCents > 0;
     const ref = !promo && c.referenceCents && c.referenceCents > c.finalCents;
     const was = promo ? c.priceCents : ref ? c.referenceCents : null;
-    const percent = promo ? c.discountPercent : c.referencePercent;
+    const saved = promo ? c.savingsCents : ref ? c.referenceSavingsCents : 0;
     return el('p', { class: 'price' + (big ? ' price-big' : '') },
-      was ? el('span', { class: 'was' }, 'De ', el('s', { text: brl(was) }), ' por') : null,
-      el('strong', { text: brl(c.finalCents) }),
-      was && percent ? el('span', { class: 'off', text: (big ? 'Aproximadamente ' : '') + percent.toLocaleString('pt-BR') + '% de desconto' }) : null,
+      was ? el('span', { class: 'was' }, 'De ', el('s', { text: brl(was) })) : null,
+      el('span', { class: 'now' }, was ? 'Por ' : null, el('strong', { text: brl(c.finalCents) })),
+      saved > 0 ? el('span', { class: 'save-badge', text: 'Economize ' + brl(saved) }) : null,
       pay ? el('span', { class: 'pay', text: 'à vista no Pix' }) : null,
       hint && c.comboEligible && tier3() ? el('span', { class: 'combo-hint', text: 'ou 3 cursos por ' + brl(tier3().priceCents) + ' no combo' }) : null);
   };
@@ -86,37 +85,41 @@
       body: JSON.stringify({ event, slug }) }).catch(() => {});
   };
   window.NEXO_TRACK = track;
-  // "Quero começar" coloca o curso no carrinho (até 3); o carrinho mostra o combo e leva à inscrição.
-  const cartLabel = slug => {
+  // "Comprar": coloca o curso no carrinho (sem duplicar) e leva ao carrinho, de onde segue para o pagamento.
+  // Nada é cobrado aqui; o Pix só é gerado no checkout, por ação do comprador.
+  const buyState = slug => {
     const status = cart?.statusOf(slug);
     if (status === 'owned') return ['Você já tem este curso', true];
     if (status === 'pending') return ['Em um Pix pendente', true];
-    if (cart?.has(slug)) return ['No carrinho', false];
-    return ['Quero começar', false];
+    return ['Comprar', false];
   };
-  const syncCartButton = b => {
-    const [label, blocked] = cartLabel(b.dataset.cart);
-    // Nome acessível começa pelo texto visível e completa com o curso (WCAG 2.5.3).
+  const syncBuy = b => {
+    const [label, blocked] = buyState(b.dataset.buy);
     b.textContent = label;
+    // Nome acessível começa pelo texto visível e completa com o curso (WCAG 2.5.3).
     b.setAttribute('aria-label', label + ': ' + b.dataset.title);
-    b.setAttribute('aria-pressed', String(!!cart?.has(b.dataset.cart)));
     b.disabled = blocked;
-    b.classList.toggle('in-cart', !!cart?.has(b.dataset.cart));
   };
-  const enrollAction = (c, cls = 'btn btn-solid') => {
+  const buyAction = (c, cls = 'btn btn-solid') => {
     if (!(c.open && c.versionId)) return el('span', { class: 'soon', text: 'Em breve' });
-    if (!cart) return el('a', { class: cls, href: '/checkout?itens=' + c.slug, text: 'Quero começar' });
-    const b = el('button', { type: 'button', class: cls + ' cart-toggle', 'data-cart': c.slug, 'data-title': c.title });
+    if (!cart) return el('a', { class: cls, href: '/checkout?itens=' + c.slug, text: 'Comprar' });
+    const b = el('button', { type: 'button', class: cls + ' buy', 'data-buy': c.slug, 'data-title': c.title });
     b.addEventListener('click', () => {
-      if (cart.has(c.slug)) { cart.remove(c.slug); return; }
       track('enroll_click', c.slug);
-      const r = cart.add(c);
-      if (!r.ok && r.reason === 'full') { b.textContent = 'Carrinho completo (3 cursos)'; b.setAttribute('aria-label', 'Carrinho completo (3 cursos): ' + c.title); setTimeout(() => syncCartButton(b), 2500); }
+      if (!cart.has(c.slug)) {
+        const r = cart.add(c);
+        if (!r.ok && r.reason === 'full') {
+          b.textContent = 'Carrinho com 3 cursos'; b.setAttribute('aria-label', 'Carrinho com 3 cursos: remova um para incluir ' + c.title);
+          setTimeout(() => syncBuy(b), 2500);
+          return;
+        }
+      }
+      location.assign('/carrinho');
     });
-    syncCartButton(b);
+    syncBuy(b);
     return b;
   };
-  cart?.on(() => { for (const b of document.querySelectorAll('[data-cart]')) syncCartButton(b); });
+  cart?.on(() => { for (const b of document.querySelectorAll('[data-buy]')) syncBuy(b); });
 
   // Menu móvel
   const toggle = document.querySelector('.menu-toggle');
@@ -130,25 +133,55 @@
     });
   }
 
-  // Favoritos (guardados só neste navegador)
-  let favorites = new Set(store.get('nexo-favoritos'));
+  // Favoritos: coração em contorno neutro; marcado, fica vermelho (#FF3040). Com a conta conectada, a lista fica
+  // guardada na conta (os marcados antes de entrar são somados); sem conta, só neste navegador. Todas as telas
+  // e abas abertas se atualizam juntas.
+  const FAV_KEY = 'nexo-favoritos';
+  let favorites = new Set(store.get(FAV_KEY));
+  let signedIn = false;
+  const favChannel = 'BroadcastChannel' in window ? new BroadcastChannel('nexo-favoritos') : null;
+  const favListeners = new Set();
+  const paintFavs = () => {
+    for (const x of document.querySelectorAll('[data-fav]')) {
+      const on = favorites.has(x.dataset.fav);
+      x.setAttribute('aria-pressed', String(on));
+      x.setAttribute('aria-label', (on ? 'Remover dos favoritos: ' : 'Favoritar: ') + x.dataset.title);
+    }
+    for (const fn of favListeners) fn();
+  };
+  const keep = list => { favorites = new Set(list); store.set(FAV_KEY, [...favorites]); paintFavs(); };
+  const favApi = body => fetch('/api/v1/favorites', { credentials: 'same-origin', cache: 'no-store',
+    ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) })
+    .then(r => (r.ok ? r.json() : null)).catch(() => null);
+  window.NEXO_SESSION?.get().then(async state => {
+    if (!state.role) return;
+    signedIn = true;
+    const local = [...favorites];
+    const data = local.length ? await favApi({ merge: local }) : await favApi();
+    if (data?.items) { keep(data.items); favChannel?.postMessage('changed'); }
+  });
+  favChannel?.addEventListener('message', () => { favorites = new Set(store.get(FAV_KEY)); paintFavs(); });
+  addEventListener('storage', event => { if (event.key === FAV_KEY) { favorites = new Set(store.get(FAV_KEY)); paintFavs(); } });
   const favButton = (c, onChange) => {
     const on = favorites.has(c.slug);
-    const b = el('button', { type: 'button', class: 'tool fav', 'data-fav': c.slug, 'aria-pressed': String(on),
+    const b = el('button', { type: 'button', class: 'tool fav', 'data-fav': c.slug, 'data-title': c.title, 'aria-pressed': String(on),
       'aria-label': (on ? 'Remover dos favoritos: ' : 'Favoritar: ') + c.title }, icon('heart'));
-    b.addEventListener('click', () => {
-      favorites.has(c.slug) ? favorites.delete(c.slug) : favorites.add(c.slug);
-      store.set('nexo-favoritos', [...favorites]);
-      const now = favorites.has(c.slug);
-      for (const x of document.querySelectorAll('[data-fav="' + c.slug + '"]')) {
-        x.setAttribute('aria-pressed', String(now)); x.setAttribute('aria-label', (now ? 'Remover dos favoritos: ' : 'Favoritar: ') + c.title);
+    b.addEventListener('click', async () => {
+      const now = !favorites.has(c.slug);
+      now ? favorites.add(c.slug) : favorites.delete(c.slug);
+      keep([...favorites]);
+      b.classList.remove('pop'); void b.offsetWidth; if (now) b.classList.add('pop');
+      favChannel?.postMessage('changed');
+      if (signedIn) {
+        const data = await favApi({ slug: c.slug, on: now });
+        if (data?.items) { keep(data.items); favChannel?.postMessage('changed'); }
       }
-      onChange?.();
     });
+    if (onChange) favListeners.add(onChange);
     return b;
   };
 
-  // Cartão de curso: capa, nível, carga horária e certificado, título, preço e "Conheça o curso".
+  // Cartão de curso: capa e título clicáveis (levam à página do curso), nível, carga horária, certificado, preço e "Comprar".
   // full = catálogo (resumo, botão de carrinho e comparação); senão, cartão enxuto das fileiras.
   const card = (c, { i = 0, full = false, tools = [], sizes } = {}) => el('article', { class: 'course', 'data-cat': c.category },
     el('div', { class: 'cover-wrap' }, coverLink(c, { eager: i < 4, sizes: sizes || '(max-width: 560px) 82vw, (max-width: 1100px) 32vw, 300px' })),
@@ -161,8 +194,7 @@
       full ? el('p', { class: 'cat' }, c.category, c.featured ? el('span', { class: 'flag', text: 'Destaque' }) : null) : null,
       el('h3', {}, el('a', { href: courseUrl(c.slug), text: c.title })),
       full ? el('p', { class: 'sum', text: c.summary }) : null,
-      el('div', { class: 'course-foot' }, priceBlock(c, { hint: false, pay: false }), full ? null : more(c))));
-  const more = c => el('a', { class: 'btn btn-line', href: courseUrl(c.slug), 'aria-label': 'Conheça o curso ' + c.title }, 'Conheça o curso', icon('arrow'));
+      el('div', { class: 'course-foot' }, priceBlock(c, { hint: false, pay: false }), full ? null : buyAction(c, 'btn btn-solid btn-sm'))));
 
   // Catálogo: pesquisa sem acentos, filtros, ordenação, favoritos e comparação
   const grid = byId('courses');
@@ -173,20 +205,12 @@
     const params = new URLSearchParams(location.search);
     if (params.get('area') && window.NEXO_CATEGORIES.includes(params.get('area'))) category.value = params.get('area');
     if (params.get('q')) search.value = params.get('q').slice(0, 80);
-    let compare = [];
     const full = (c, i) => {
-      const box = el('input', { type: 'checkbox', id: 'cmp-' + c.slug, checked: compare.includes(c.slug) });
-      box.addEventListener('change', () => {
-        if (box.checked && compare.length >= 3) { box.checked = false; byId('compare-msg').textContent = 'Compare até 3 cursos por vez.'; tray(); byId('compare-tray').hidden = false; return; }
-        compare = box.checked ? [...compare, c.slug] : compare.filter(s => s !== c.slug);
-        tray();
-      });
       const node = card(c, { i, full: true, tools: [favButton(c, () => { if (price?.value === 'favoritos') render(); })],
         sizes: '(max-width: 620px) 92vw, (max-width: 1100px) 46vw, 380px' });
       node.querySelector('.course-body').append(...[
         c.pedagogy === 'em_validacao' && !allValidating() ? el('p', { class: 'pedagogy', text: 'Programa em validação pedagógica' }) : null,
-        el('div', { class: 'card-actions' }, enrollAction(c), more(c)),
-        el('label', { class: 'cmp', for: 'cmp-' + c.slug }, box, ' Comparar', el('span', { class: 'sr-only', text: ' ' + c.title }))].filter(Boolean));
+        el('div', { class: 'card-actions' }, buyAction(c))].filter(Boolean));
       return node;
     };
     const value = c => c.finalCents ?? Infinity;
@@ -219,26 +243,6 @@
         grid.append(el('div', { class: 'empty' }, el('p', { text: 'Nenhum curso corresponde a esses filtros.' }), clear));
       }
     };
-    const tray = () => {
-      const bar = byId('compare-tray');
-      if (!bar) return;
-      bar.hidden = !compare.length;
-      byId('compare-msg').textContent = compare.length + (compare.length === 1 ? ' curso selecionado' : ' cursos selecionados') + ' para comparar';
-      byId('compare-open').disabled = compare.length < 2;
-    };
-    byId('compare-open')?.addEventListener('click', () => {
-      const chosen = compare.map(s => list.find(c => c.slug === s)).filter(Boolean);
-      const rows = [['Área', c => c.category], ['Nível', c => c.level], ['Carga horária', c => c.hours + ' h'],
-        ['Módulos', c => String(c.modules.length)], ['Preço', c => c.finalCents === null ? 'Em definição' : brl(c.finalCents) + (c.savingsCents ? ' (de ' + brl(c.priceCents) + ')' : '')],
-        ['Pré-requisitos', c => c.requirements], ['Disponível para compra', c => c.open ? 'Sim' : 'Em breve']];
-      byId('compare-table').replaceChildren(
-        el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Critério' }), ...chosen.map(c => el('th', { scope: 'col' },
-          el('span', { class: 'cmp-cover', 'aria-hidden': 'true' }, cover(c.cover || c.slug, 'cover', { decorative: true, sizes: '220px' })),
-          el('a', { href: courseUrl(c.slug), text: c.title }))))),
-        el('tbody', {}, ...rows.map(([label, get]) => el('tr', {}, el('th', { scope: 'row', text: label }), ...chosen.map(c => el('td', { text: get(c) }))))));
-      byId('compare-dialog').showModal();
-    });
-    byId('compare-clear')?.addEventListener('click', () => { compare = []; tray(); render(); });
     for (const control of [search, category, level, price, sort]) control?.addEventListener(control === search ? 'input' : 'change', render);
     render();
     // Faixas de preço só aparecem quando a gestão publicou preços; sem preço, não há o que filtrar.
@@ -316,12 +320,13 @@
       document.title = 'Curso não encontrado | NeXo Cursos';
       byId('course-title').textContent = 'Curso não encontrado';
       byId('course-summary').textContent = 'O endereço pode estar incompleto. Confira os cursos disponíveis no catálogo.';
-      root.replaceChildren(el('div', { class: 'wrap' }, el('a', { class: 'btn btn-solid', href: '/cursos', text: 'Conheça os cursos' })));
+      root.replaceChildren(el('div', { class: 'wrap' }, el('a', { class: 'btn btn-solid', href: '/cursos', text: 'Ver os cursos' })));
       for (const id of ['course-hero-extra', 'mobile-cta', 'course-aside', 'course-pedagogy', 'course-kicker']) byId(id)?.remove();
       document.querySelector('.course-tabs')?.remove();
       return;
     }
     const preview = params.get('previa') === '1';
+    if (location.pathname === '/curso' && !preview) { location.replace(courseUrl(course.slug) + location.hash); return; }
     const fill = c => {
       document.title = c.title + ' | Curso online | NeXo Cursos';
       document.querySelector('meta[name="description"]')?.setAttribute('content', c.summary);
@@ -348,11 +353,11 @@
       byId('course-modules').replaceChildren(...c.modules.map((m, i) => el('details', { open: i === 0 },
         el('summary', {}, el('span', { text: 'Módulo ' + (i + 1) + ' · ' + m.title }), el('span', { class: 'hrs', text: m.hours + ' h' })),
         el('ul', {}, ...m.lessons.map(l => el('li', { text: l })), el('li', { class: 'assess', text: 'Atividades práticas e material complementar do módulo' })))));
-      byId('course-modules-total').textContent = c.modules.length + ' módulos · ' + c.hours + ' horas · avaliação final com nota mínima 7';
+      byId('course-modules-total').textContent = c.modules.length + ' módulos · ' + c.hours + ' horas · avaliação final com aproveitamento mínimo de ' + (c.passPercent || 70) + '%';
       byId('course-price').replaceChildren(priceBlock(c, { big: true }));
       byId('invest-price').replaceChildren(priceBlock(c, { big: true }));
       byId('mobile-price').replaceChildren(priceBlock(c, { hint: false }));
-      for (const id of ['course-cta', 'invest-cta', 'mobile-cta-action']) byId(id).replaceChildren(enrollAction(c));
+      for (const id of ['course-cta', 'invest-cta', 'mobile-cta-action']) byId(id).replaceChildren(buyAction(c));
       for (const id of ['course-cta', 'invest-cta']) if (c.open && c.comboEligible) byId(id).append(el('a', { class: 'btn btn-line', href: '/combos?com=' + c.slug, text: 'Montar combo com este curso' }));
       const ped = byId('course-pedagogy');
       if (ped) ped.hidden = c.pedagogy !== 'em_validacao';
@@ -361,10 +366,10 @@
         ? [el('dt', { text: 'Valor' }), el('dd', { text: 'Em definição pela NeXo' })]
         : ref
           ? [el('dt', { text: 'Preço de referência' }), el('dd', {}, el('s', { text: brl(c.referenceCents) })),
-             el('dt', { text: 'Desconto' }), el('dd', { class: 'save', text: '− ' + brl(c.referenceSavingsCents) + ' (aprox. ' + c.referencePercent.toLocaleString('pt-BR') + '%)' }),
+             el('dt', { text: 'Economia' }), el('dd', { class: 'save', text: 'Economize ' + brl(c.referenceSavingsCents) }),
              el('dt', { text: 'Valor final' }), el('dd', { class: 'total', text: brl(c.finalCents) })]
           : [el('dt', { text: 'Valor do curso' }), el('dd', { text: brl(c.priceCents) }),
-             ...(c.savingsCents ? [el('dt', { text: 'Desconto' + (c.promoEnds ? ' até ' + new Date(c.promoEnds * 1000).toLocaleDateString('pt-BR') : '') }), el('dd', { class: 'save', text: '− ' + brl(c.savingsCents) + ' (' + c.discountPercent.toLocaleString('pt-BR') + '%)' })] : []),
+             ...(c.savingsCents ? [el('dt', { text: 'Desconto' + (c.promoEnds ? ' até ' + new Date(c.promoEnds * 1000).toLocaleDateString('pt-BR') : '') }), el('dd', { class: 'save', text: 'Economize ' + brl(c.savingsCents) })] : []),
              el('dt', { text: 'Valor final' }), el('dd', { class: 'total', text: brl(c.finalCents) })]));
       byId('invest-access').textContent = c.access;
       // Trilha: cursos da mesma área em ordem de nível; recomendações: os demais da área, depois outras áreas.

@@ -203,5 +203,42 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(db.execute('SELECT count(*) FROM login_invites WHERE used_at IS NULL').fetchone()[0], 0)
 
 
+class BasePriceTests(unittest.TestCase):
+    def test_single_draw_rules(self):
+        data = staging.json.loads(staging.BASE_PRICES.read_text(encoding='utf8'))
+        values = list(data['cursos'].values())
+        allowed = [17990, 18990, 19990, 20990, 21990, 22990, 23990, 24990]
+        self.assertEqual(len(values), 10)
+        self.assertEqual(set(values), set(allowed), 'os 8 valores aparecem antes de qualquer repetição')
+        repeated = [v for v in allowed if values.count(v) > 1]
+        self.assertEqual(len(repeated), 2, 'duas repetições, em valores distintos')
+        self.assertTrue(all(values.count(v) == 2 for v in repeated))
+        self.assertTrue(all(16000 <= v - data['preco_final_centavos'] <= 23000 for v in values), 'economia entre R$ 160 e R$ 230')
+
+    def test_apply_is_idempotent_and_respects_management(self):
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.row_factory = sqlite3.Row
+        for migration in staging.MIGRATIONS:
+            db.executescript((staging.Path('database/migrations') / migration).read_text(encoding='utf8'))
+        db.execute("INSERT INTO users VALUES ('adm','adm@example.invalid','admin')")
+        db.execute("UPDATE catalog_courses SET reference_basis='Venda real em 2025 pelo site oficial' WHERE slug='excel-basico'")
+        local = lambda _, sql, *args: [dict(r) for r in db.execute(sql, args).fetchall()]
+        data = staging.json.loads(staging.BASE_PRICES.read_text(encoding='utf8'))
+        def catalog(_):
+            rows = db.execute('SELECT slug,reference_cents FROM catalog_courses').fetchall()
+            return {'items': [{'slug': r['slug'], 'finalCents': 1990, 'referenceCents': r['reference_cents'],
+                               'referenceSavingsCents': r['reference_cents'] - 1990} for r in rows]}
+        with patch.object(staging, 'query', side_effect=local), patch.object(staging, 'api', side_effect=catalog), patch('builtins.print'):
+            with self.assertRaisesRegex(RuntimeError, 'diferente do sorteio'):
+                staging.apply_base_prices('local', 'adm')
+            db.execute("UPDATE catalog_courses SET reference_basis=NULL WHERE slug='excel-basico'")
+            staging.apply_base_prices('local', 'adm')
+            staging.apply_base_prices('local', 'adm')
+        stored = {r['slug']: r['reference_cents'] for r in db.execute('SELECT slug,reference_cents FROM catalog_courses')}
+        self.assertEqual(stored, data['cursos'])
+        self.assertEqual(db.execute("SELECT count(*) FROM catalog_history").fetchone()[0], 10, 'uma única aplicação por curso')
+
+
 if __name__ == '__main__':
     unittest.main()

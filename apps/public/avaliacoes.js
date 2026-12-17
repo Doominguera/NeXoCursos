@@ -118,7 +118,7 @@
       el('h3', { text: kind === 'course' ? 'Este curso ainda não tem avaliações publicadas' : 'Avaliações de quem fez o curso' }),
       el('p', { text: 'As notas e os depoimentos aparecem aqui depois que alunos matriculados avaliam o curso e a moderação aprova. '
         + 'Enquanto isso, veja o que todo curso da NeXo garante.' }),
-      el('a', { class: 'btn btn-line', href: kind === 'course' ? '#investimento' : '/cursos', text: kind === 'course' ? 'Ver condições do curso' : 'Conheça os cursos' })),
+      el('a', { class: 'btn btn-line', href: kind === 'course' ? '#investimento' : '/cursos', text: kind === 'course' ? 'Ver condições do curso' : 'Ver os cursos' })),
     carousel(PROMISES.map(([t, d]) => el('p', { class: 'promise' }, el('strong', { text: t }), el('span', { text: d }))), 'O que todo curso da NeXo garante'));
 
   // Lista completa (página de avaliações): filtros por curso e nota, ordenação e "mostrar mais".

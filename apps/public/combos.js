@@ -1,5 +1,7 @@
-// NeXo Cursos — "Monte seu combo" e página do carrinho: modalidades, combos recomendados,
-// escolha livre de até 3 cursos e resumo sempre atualizado. Usa o carrinho de carrinho.js.
+// NeXo Cursos — "Monte seu combo" (página inicial e página de combos) e página do carrinho.
+// Fluxo único: escolher a modalidade (Individual, Combo Duplo ou Combo Triplo) e, em seguida, os cursos.
+// O total e a economia se atualizam a cada escolha; nada entra ou sai do carrinho sem a ação do visitante.
+// Usa o carrinho de carrinho.js (salvo neste navegador, inclusive depois de entrar na conta).
 (() => {
   const cart = window.NEXO_CART;
   if (!cart) return;
@@ -24,12 +26,116 @@
     return live ? [...live.values()] : (window.NEXO_CATALOG || []).map((c, i) => ({ ...c, hours: (window.NEXO_PROGRAMS?.[c.slug]?.modules || []).reduce((s, m) => s + m[1], 0) || 80, finalCents: 1990, priceCents: 1990, cover: c.slug, open: false, comboEligible: true, order: i }));
   };
   const find = slug => courses().find(c => c.slug === slug);
+  const NAME = { 1: 'Individual', 2: 'Combo Duplo', 3: 'Combo Triplo' };
+  const plural = n => n === 1 ? '1 curso' : n + ' cursos';
+  // Preço de cada curso: "De R$ X por R$ Y" com a economia do curso (vinda da API, em centavos).
+  const was = c => c.savingsCents > 0 ? c.priceCents : (c.referenceCents > (c.finalCents ?? 0) ? c.referenceCents : null);
+  const courseSave = c => c.savingsCents > 0 ? c.savingsCents : (c.referenceSavingsCents || 0);
 
-  // Combos recomendados: o visitante escolhe e depois pode trocar cursos.
+  // ---------- Montador: modalidade + cursos + resumo ----------
+  function builders() { return document.querySelectorAll('[data-builder]'); }
+  let area = '';
+
+  function status(n, mode) {
+    if (!mode) return ['Escolha uma modalidade para começar.', ''];
+    if (n > mode) return ['Você escolheu ' + plural(n) + ', mas o ' + NAME[mode] + ' inclui ' + plural(mode) + '. Desmarque ' + plural(n - mode) + ' para continuar.', 'warn'];
+    if (n === mode) return [mode === 1 ? 'Curso escolhido. Confira o resumo e continue para a compra.' : 'Seu combo está completo!', 'ok'];
+    return ['Você selecionou ' + n + ' de ' + plural(mode) + '.', ''];
+  }
+
+  function options(root, mode) {
+    const n = cart.get().items.length;
+    const list = courses().filter(c => c.comboEligible !== false && (!area || c.category === area));
+    return el('ul', { class: 'pick-list', 'aria-label': 'Cursos disponíveis' }, ...list.map(c => {
+      const state = cart.statusOf(c.slug), inCart = cart.has(c.slug);
+      const blocked = state === 'owned' || state === 'pending' || state === 'closed';
+      const full = !inCart && n >= (mode || cart.MAX);
+      const id = (root.dataset.builder || 'b') + '-pick-' + c.slug;
+      const box = el('input', { type: 'checkbox', id, 'data-pick': c.slug, checked: inCart, disabled: blocked || full,
+        'aria-describedby': id + '-info' });
+      box.addEventListener('change', () => {
+        if (box.checked) cart.add(c); else cart.remove(c.slug);
+        root.querySelector('[data-pick="' + c.slug + '"]')?.focus();
+      });
+      const note = state === 'owned' ? 'Você já tem este curso' : state === 'pending' ? 'Em um Pix pendente' : state === 'closed' ? 'Inscrições em breve'
+        : full ? 'Limite da modalidade atingido' : '';
+      const before = was(c);
+      return el('li', { class: inCart ? 'picked' : '' },
+        el('span', { class: 'thumb', 'aria-hidden': 'true' }, cover(c.cover || c.slug)),
+        el('label', { for: id, class: 'pick-label' }, box,
+          el('span', { class: 'pick-text' }, el('span', { class: 'cat', text: c.category }), el('strong', { text: c.title }),
+            el('span', { class: 'muted', id: id + '-info' }, (c.hours || 80) + ' horas · ' + c.level + ' · ',
+              before ? el('s', { text: brl(before) }) : null, before ? ' ' : null, el('b', { text: brl(c.finalCents ?? 1990) }),
+              note ? ' · ' + note : null))),
+        el('a', { class: 'pick-more', href: window.NEXO_COURSE_URL(c.slug), 'aria-label': 'Ver curso: ' + c.title, text: 'Ver curso' }));
+    }));
+  }
+
+  function summary(mode) {
+    const p = cart.price(), items = cart.get().items;
+    const ready = mode && items.length === mode;
+    const go = el('a', { class: 'btn btn-solid wide' + (ready ? '' : ' is-disabled'), href: ready ? cart.checkoutUrl() : '#',
+      'aria-disabled': ready ? null : 'true', text: 'Continuar para a compra' });
+    go.addEventListener('click', event => { if (!ready) event.preventDefault(); });
+    const target = mode >= 2 ? cart.tiers().find(t => t.size === mode && t.enabled) : null;
+    return el('div', { class: 'builder-sum' },
+      el('h3', { text: mode ? 'Resumo · ' + NAME[mode] : 'Resumo' }),
+      items.length ? el('ul', { class: 'sum-list' }, ...items.map(i => el('li', {},
+        el('span', { text: i.title }),
+        el('span', { class: 'sum-price' }, i.wasCents ? el('s', { text: brl(i.wasCents) }) : null, ' ', el('strong', { text: brl(i.priceCents) })),
+        el('button', { type: 'button', class: 'linklike', 'data-remove': i.slug, 'aria-label': 'Remover ' + i.title, text: 'Remover' })))) :
+        el('p', { class: 'muted', text: 'Nenhum curso escolhido ainda.' }),
+      el('dl', { class: 'sum-lines' },
+        el('dt', { text: items.length > 1 ? 'Soma dos valores individuais' : 'Valor do curso' }), el('dd', { text: brl(p.sum) }),
+        p.save ? el('dt', { text: 'Desconto do ' + p.label }) : null, p.save ? el('dd', { class: 'save', text: '− ' + brl(p.save) }) : null,
+        el('dt', { class: 'total', text: 'Total à vista no Pix' }), el('dd', { class: 'total', text: brl(p.total) })),
+      p.save ? el('p', { class: 'cart-save', text: 'Economia do combo: ' + brl(p.save) + ' em relação à compra avulsa · ' + brl(Math.round(p.perCourse)) + ' por curso' }) : null,
+      target && items.length < mode ? el('p', { class: 'hint', text: 'Com ' + plural(mode) + ', o total fica em ' + brl(target.priceCents) + '.' }) : null,
+      el('p', { class: 'hint', text: 'O valor de cada curso já tem o desconto individual. O desconto do combo é calculado sobre esses valores.' }),
+      go);
+  }
+
+  function drawBuilder(root) {
+    const mode = cart.mode();
+    for (const r of root.querySelectorAll('input[name$="modalidade"]')) {
+      r.checked = Number(r.value) === mode;
+      r.closest('.mod-card')?.classList.toggle('active', r.checked);
+    }
+    const pick = root.querySelector('[data-pick-area]');
+    if (!pick) return;
+    // Na página inicial, a escolha dos cursos abre no mesmo bloco depois que a modalidade é escolhida.
+    pick.hidden = !mode && root.dataset.builder === 'home';
+    const n = cart.get().items.length;
+    const [message, kind] = status(n, mode);
+    const live = root.querySelector('[data-builder-status]');
+    if (live && live.textContent !== message) live.textContent = message;
+    if (live) live.dataset.kind = kind;
+    const chips = el('div', { class: 'area-tabs', role: 'group', 'aria-label': 'Filtrar por área' }, ...['', 'Inteligência artificial', 'Carreira', 'Excel'].map(a => {
+      const b = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(area === a), text: a || 'Todas' });
+      b.addEventListener('click', () => { area = a; draw(); root.querySelector('.area-tabs [aria-pressed="true"]')?.focus(); });
+      return b;
+    }));
+    root.querySelector('[data-builder-list]')?.replaceChildren(chips, options(root, mode));
+    const sum = root.querySelector('[data-builder-sum]');
+    sum?.replaceChildren(summary(mode));
+    for (const b of sum?.querySelectorAll('[data-remove]') || []) b.addEventListener('click', () => cart.remove(b.dataset.remove));
+  }
+
+  for (const root of builders()) {
+    for (const r of root.querySelectorAll('input[name$="modalidade"]')) {
+      r.addEventListener('change', () => {
+        cart.setMode(Number(r.value));
+        // Ao escolher a modalidade, o foco segue para a escolha dos cursos (mesmo fluxo).
+        requestAnimationFrame(() => root.querySelector('[data-builder-status]')?.scrollIntoView({ block: 'nearest' }));
+      });
+    }
+  }
+
+  // ---------- Combos recomendados ----------
   function presets(list) {
     const root = byId('presets');
     if (!root) return;
-    // Na página inicial aparecem só os primeiros (data-limit); a escolha leva direto ao carrinho.
+    // Na página inicial aparecem só os primeiros (data-limit); a escolha preenche o montador.
     const limit = Number(root.dataset.limit) || list.length;
     root.replaceChildren(...list.slice(0, limit).map(p => {
       const items = p.courses.map(find).filter(Boolean);
@@ -39,10 +145,12 @@
       const blocked = items.filter(c => ['owned', 'pending'].includes(cart.statusOf(c.slug)));
       const b = el('button', { type: 'button', class: 'btn btn-solid', 'data-preset': p.slug, text: 'Escolher este combo' });
       b.addEventListener('click', () => {
-        cart.set(p.courses, p.slug);
-        if (!byId('combo-summary')) { location.href = '/carrinho'; return; }
-        byId('combo-summary').scrollIntoView({ block: 'nearest' });
-        byId('summary-title')?.focus({ preventScroll: true });
+        const added = cart.set(p.courses, p.slug);
+        cart.setMode(Math.max(1, added));
+        const target = document.querySelector('[data-builder]');
+        if (!target) { location.href = '/carrinho'; return; }
+        target.querySelector('[data-builder-sum]')?.scrollIntoView({ block: 'nearest' });
+        target.querySelector('[data-builder-status]')?.focus({ preventScroll: true });
       });
       return el('article', { class: 'preset' + (p.featured ? ' featured' : '') },
         el('div', { class: 'preset-covers', 'aria-hidden': 'true' }, ...items.map(c => cover(c.cover || c.slug))),
@@ -50,75 +158,43 @@
         el('p', { class: 'muted', text: p.summary }),
         el('ul', { class: 'preset-list' }, ...items.map(c => el('li', {}, el('a', { href: window.NEXO_COURSE_URL(c.slug), text: c.title })))),
         el('p', { class: 'preset-price' }, el('strong', { text: brl(total) }),
-          el('span', { text: items.reduce((h, c) => h + (c.hours || 80), 0) + ' horas' + (sum > total ? ' · economia de ' + brl(sum - total) : '') })),
+          el('span', { text: items.reduce((h, c) => h + (c.hours || 80), 0) + ' horas' + (sum > total ? ' · economia do combo de ' + brl(sum - total) : '') })),
         blocked.length ? el('p', { class: 'warn', text: 'Você já tem ou está pagando: ' + blocked.map(c => c.title.split(' — ')[0]).join(', ') + '. O combo entra sem esse curso.' }) : null,
         b);
     }));
   }
 
-  // Escolha livre: todos os cursos elegíveis, com filtro por área.
-  let area = '';
-  function picker() {
-    const root = byId('picker');
-    if (!root) return;
-    const list = courses().filter(c => c.comboEligible !== false && (!area || c.category === area));
-    root.replaceChildren(...list.map(c => {
-      const status = cart.statusOf(c.slug), inCart = cart.has(c.slug), full = cart.get().items.length >= cart.MAX;
-      const label = status === 'owned' ? 'Você já tem' : status === 'pending' ? 'Em Pix pendente' : status === 'closed' ? 'Inscrições em breve'
-        : inCart ? 'Remover' : full ? 'Limite de 3 cursos' : 'Adicionar';
-      const b = el('button', { type: 'button', class: 'btn ' + (inCart ? 'btn-line' : 'btn-solid'), 'data-pick': c.slug, 'aria-pressed': String(inCart),
-        'aria-label': label + ': ' + c.title, text: label, disabled: !!status || (!inCart && full) });
-      b.addEventListener('click', () => { inCart ? cart.remove(c.slug) : cart.add(c); byId('picker').querySelector('[data-pick="' + c.slug + '"]')?.focus(); });
-      return el('li', { class: inCart ? 'picked' : '' },
-        el('span', { class: 'thumb', 'aria-hidden': 'true' }, cover(c.cover || c.slug)),
-        el('span', { class: 'pick-text' }, el('span', { class: 'cat', text: c.category }), el('a', { href: window.NEXO_COURSE_URL(c.slug), text: c.title }),
-          el('span', { class: 'muted', text: (c.hours || 80) + ' horas · ' + c.level + ' · ' + brl(c.finalCents ?? 1990) })),
-        b);
-    }));
-    byId('picker-count').textContent = cart.get().items.length + ' de ' + cart.MAX + ' cursos escolhidos';
-  }
-  for (const b of document.querySelectorAll('[data-area]')) b.addEventListener('click', () => {
-    area = b.dataset.area;
-    for (const x of document.querySelectorAll('[data-area]')) x.setAttribute('aria-pressed', String(x === b));
-    picker();
-  });
-  for (const b of document.querySelectorAll('[data-target]')) b.addEventListener('click', () => {
-    const n = Number(b.dataset.target);
-    const hint = byId('picker-hint');
-    if (hint) hint.textContent = n === 1 ? 'Escolha 1 curso. Se quiser, adicione outro depois e o combo se aplica sozinho.'
-      : 'Escolha ' + n + ' cursos de qualquer área. O desconto do combo entra automaticamente.';
-    byId('escolha')?.scrollIntoView({ block: 'start' });
-    byId('escolha-title')?.focus({ preventScroll: true });
-  });
-
-  // Página do carrinho: cursos da mesma área para completar o combo.
+  // ---------- Página do carrinho: cursos para completar o combo ----------
   function suggest() {
     const root = byId('cart-suggest');
     if (!root) return;
     const items = cart.get().items;
     root.closest('section').hidden = !items.length || items.length >= cart.MAX;
     const areas = new Set(items.map(i => i.category));
-    const options = courses().filter(c => c.open && c.comboEligible !== false && !cart.has(c.slug) && !cart.statusOf(c.slug))
+    const list = courses().filter(c => c.open && c.comboEligible !== false && !cart.has(c.slug) && !cart.statusOf(c.slug))
       .sort((a, b) => Number(areas.has(b.category)) - Number(areas.has(a.category)) || (a.order ?? 0) - (b.order ?? 0)).slice(0, 4);
-    root.replaceChildren(...options.map(c => {
+    root.replaceChildren(...list.map(c => {
       const b = el('button', { type: 'button', class: 'btn btn-line', 'data-pick': c.slug, 'aria-label': 'Adicionar ' + c.title, text: 'Adicionar' });
-      b.addEventListener('click', () => cart.add(c));
+      b.addEventListener('click', () => { cart.add(c); cart.setMode(cart.get().items.length); });
       return el('li', {}, el('span', { class: 'thumb', 'aria-hidden': 'true' }, cover(c.cover || c.slug)),
         el('span', { class: 'pick-text' }, el('a', { href: window.NEXO_COURSE_URL(c.slug), text: c.title }), el('span', { class: 'muted', text: c.category + ' · ' + (c.hours || 80) + ' horas' })), b);
     }));
   }
 
   const draw = () => {
-    picker(); suggest();
-    cart.summary(byId('combo-summary'), { heading: 'Seu combo' });
+    for (const root of builders()) drawBuilder(root);
+    suggest();
     cart.summary(byId('cart-summary'), { heading: 'Cursos escolhidos' });
   };
   cart.on(draw);
   draw();
   cart.ready.then(({ presets: list }) => {
     presets(list);
+    // "Montar combo com este curso" (página do curso): já começa com o curso escolhido.
     const com = new URLSearchParams(location.search).get('com');
     if (com && /^[a-z0-9-]{3,80}$/.test(com) && find(com) && !cart.has(com)) cart.add(com);
+    // Quem chega com cursos no carrinho e sem modalidade vê a modalidade correspondente à escolha atual.
+    if (!cart.mode() && cart.get().items.length) cart.setMode(cart.get().items.length);
     draw();
   });
 })();

@@ -22,29 +22,24 @@ for (const path of ['/', '/cursos', '/combos', '/carrinho', '/cursos/excel-avanc
   });
 }
 
-test('Acessibilidade do combo montado, do carrinho e do aviso de combo', async ({ page, app }) => {
+test('Acessibilidade do montador de combo, do carrinho e do botão Comprar', async ({ page, app }) => {
   openCatalog(app);
   await page.goto(app.origin + '/combos');
-  await page.getByRole('button', { name: 'Adicionar: IA do Zero na Prática' }).click();
-  await page.getByRole('button', { name: 'Adicionar: Excel Básico — Domínio da Rotina sem Medo de Errar' }).click();
-  await expect(page.locator('#combo-summary .cart-upsell')).toBeVisible();
+  const builder = page.locator('[data-builder="combos"]');
+  await page.locator('#mod-3').click();
+  await builder.getByRole('checkbox', { name: /IA do Zero na Prática/ }).check();
+  await builder.getByRole('checkbox', { name: /Excel Básico/ }).check();
+  await expect(builder.locator('[data-builder-status]')).toHaveText('Você selecionou 2 de 3 cursos.');
   await audit(page, 'combo montado');
   await page.goto(app.origin + '/cursos');
-  await page.getByRole('button', { name: 'Quero começar: Rota de Transição de Carreira' }).click();
-  await expect(page.locator('#cart-note')).toBeVisible();
-  await audit(page, 'aviso de combo no catálogo');
-  await page.goto(app.origin + '/carrinho');
+  await page.getByRole('button', { name: 'Comprar: Rota de Transição de Carreira' }).click();
+  await expect(page).toHaveURL(app.origin + '/carrinho');
   await expect(page.locator('#cart-summary .cart-items li')).toHaveCount(3);
   await audit(page, 'carrinho com cursos');
-});
-
-test('Acessibilidade do comparador de cursos aberto', async ({ page, app }) => {
-  await page.goto(app.origin + '/cursos');
-  await page.getByLabel('Comparar IA do Zero na Prática').check();
-  await page.getByLabel('Comparar Automações Sem Código (No-Code)').check();
-  await page.locator('#compare-tray').getByRole('button', { name: 'Comparar' }).click();
-  await expect(page.locator('#compare-dialog')).toBeVisible();
-  await audit(page, 'comparador');
+  await page.goto(app.origin + '/');
+  await page.locator('#home-mod-2').click();
+  await expect(page.locator('[data-builder="home"] [data-pick-area]')).toBeVisible();
+  await audit(page, 'montador na página inicial');
 });
 
 test('Acessibilidade sem falhas graves com sessão do aluno e da gestão', async ({ page, app, browser, browserName }) => {

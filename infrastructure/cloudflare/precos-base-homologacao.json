@@ -1,0 +1,18 @@
+{
+  "descricao": "Preços-base de referência da homologação (sorteio único). Não mudam por visita, aparelho, recarga ou publicação. Restrito à homologação: em produção só valem referências reais e verificáveis.",
+  "sorteado_em": "2026-12-17",
+  "metodo": "secrets.SystemRandom: os 8 valores usados antes de repetir; 2 repetições em valores distintos",
+  "preco_final_centavos": 1990,
+  "cursos": {
+    "ia-do-zero-na-pratica": 20990,
+    "automacoes-sem-codigo": 23990,
+    "assistente-de-trabalho": 24990,
+    "rota-de-transicao-de-carreira": 20990,
+    "curriculo-linkedin-entrevistas-ia": 21990,
+    "promocao-e-comunicacao-executiva": 22990,
+    "de-clt-a-prestador-de-servicos": 18990,
+    "excel-basico": 19990,
+    "excel-intermediario": 17990,
+    "excel-avancado": 23990
+  }
+}

@@ -37,7 +37,7 @@ test.describe('Jornadas de compra na homologação', () => {
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.goto(app.origin + '/');
     // Condições comerciais na primeira dobra, com os valores aprovados.
-    const offer = page.locator('.offer-panel');
+    const offer = page.locator('[data-builder="home"]');
     await expect(offer.locator('[data-mod="1"] [data-price]')).toHaveText('R$ 19,90');
     await expect(offer.locator('[data-mod="2"] [data-price]')).toHaveText('R$ 34,90');
     await expect(offer.locator('[data-mod="3"] [data-price]')).toHaveText('R$ 44,90');
@@ -45,17 +45,15 @@ test.describe('Jornadas de compra na homologação', () => {
     await expect(page.locator('[data-from]')).toHaveText('R$ 19,90');
     await expect(page.locator('#vitrine article')).toHaveCount(10);
 
-    // Na vitrine, o cartão leva à página do curso; a inscrição começa lá, em "Quero começar".
-    await page.locator('#vitrine').getByRole('link', { name: 'Conheça o curso ' + TITLES.basico }).click();
+    // Na vitrine, a capa e o título levam à página do curso; "Comprar" coloca o curso no carrinho sem duplicar.
+    await page.locator('#vitrine').getByRole('link', { name: TITLES.basico, exact: true }).first().click();
     await expect(page).toHaveURL(app.origin + '/cursos/excel-basico');
-    await page.locator('#course-cta').getByRole('button', { name: 'Quero começar: ' + TITLES.basico }).click();
-    await expect(page.locator('#cart-note')).toContainText('Que tal aprender ainda mais?');
-    await page.getByRole('button', { name: 'Agora não' }).click();
+    await page.locator('#course-cta').getByRole('button', { name: 'Comprar: ' + TITLES.basico }).click();
+    await expect(page).toHaveURL(app.origin + '/carrinho');
     await page.goto(app.origin + '/');
-    await page.locator('#vitrine').getByRole('link', { name: 'Conheça o curso ' + TITLES.ia }).click();
-    await page.locator('#course-cta').getByRole('button', { name: 'Quero começar: ' + TITLES.ia }).click();
+    await page.locator('#vitrine').getByRole('button', { name: 'Comprar: ' + TITLES.ia }).click();
+    await expect(page).toHaveURL(app.origin + '/carrinho');
     await expect(page.locator('#cart-count')).toHaveText('2');
-    await page.getByRole('button', { name: 'Agora não' }).click();
 
     // Abandono e retorno: o carrinho continua no navegador depois de recarregar.
     await page.reload();
@@ -65,7 +63,7 @@ test.describe('Jornadas de compra na homologação', () => {
     await expect(page.locator('#journey li[aria-current="step"]')).toHaveText('Escolha');
     const summary = page.locator('#cart-summary');
     await expect(summary.locator('.cart-total strong')).toHaveText('R$ 34,90');
-    await expect(summary).toContainText('Você economiza R$ 4,90');
+    await expect(summary).toContainText('Economia do combo: R$ 4,90 em relação à compra avulsa');
     await summary.getByRole('link', { name: 'Concluir inscrição' }).click();
     await expect(page).toHaveURL(app.origin + '/checkout?itens=excel-basico,ia-do-zero-na-pratica');
     await expect(page.getByRole('heading', { name: 'Identifique-se para continuar' })).toBeVisible();
@@ -138,11 +136,14 @@ test.describe('Jornadas de compra na homologação', () => {
     await page.goto(app.origin + '/');
     await expect(page.locator('#presets .preset')).toHaveCount(3);
     await page.locator('#presets .preset').filter({ hasText: 'Combo Excel Completo' }).getByRole('button', { name: 'Escolher este combo' }).click();
-    await expect(page).toHaveURL(app.origin + '/carrinho');
-    await expect(page.locator('#cart-summary .cart-total strong')).toHaveText('R$ 44,90');
-    await page.locator('#cart-summary').getByRole('link', { name: 'Concluir inscrição' }).click();
+    // O combo recomendado preenche o montador da própria página: Combo Triplo com os três cursos.
+    const builder = page.locator('[data-builder="home"]');
+    await expect(builder.locator('[data-builder-status]')).toHaveText('Seu combo está completo!');
+    await expect(page.locator('#home-mod-3')).toHaveClass(/active/);
+    await expect(builder.locator('.builder-sum dd.total')).toHaveText('R$ 44,90');
+    await builder.getByRole('link', { name: 'Continuar para a compra' }).click();
     await expect(page.locator('#sum-course')).toHaveText('Combo Triplo · 3 cursos');
-    await expect(page.locator('#sum-save')).toHaveText('Você economiza R$ 14,80 (24,79%)');
+    await expect(page.locator('#sum-save')).toHaveText('Você economiza R$ 14,80 com o Combo Triplo');
     // Cupom e combo não se acumulam: o campo nem aparece e o servidor recusa com mensagem clara.
     await expect(page.locator('#co-coupon')).toBeHidden();
     await expect(page.locator('#co-combo-note')).toBeVisible();
@@ -184,8 +185,8 @@ test.describe('Jornadas de compra na homologação', () => {
     await enter(page, app, 'student', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/cursos/rota-de-transicao-de-carreira');
-    await page.locator('#course-cta').getByRole('button', { name: /^Quero começar/ }).click();
-    await page.goto(app.origin + '/carrinho');
+    await page.locator('#course-cta').getByRole('button', { name: /^Comprar/ }).click();
+    await expect(page).toHaveURL(app.origin + '/carrinho');
     await expect(page.locator('#cart-summary .cart-total strong')).toHaveText('R$ 19,90');
     await expect(page.locator('#cart-summary')).toContainText('Que tal aprender ainda mais?');
     await page.locator('#cart-summary').getByRole('link', { name: 'Concluir inscrição' }).click();
@@ -210,13 +211,15 @@ test.describe('Jornadas de compra na homologação', () => {
     await enter(page, app, 'student', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/combos');
-    for (const t of [TITLES.ia, TITLES.rota, TITLES.basico]) await page.getByRole('button', { name: 'Adicionar: ' + t }).click();
-    const summary = page.locator('#combo-summary');
-    await expect(summary.locator('.cart-total strong')).toHaveText('R$ 44,90');
+    const builder = page.locator('[data-builder="combos"]');
+    await page.locator('#mod-3').click();
+    for (const t of [TITLES.ia, TITLES.rota, TITLES.basico]) await builder.getByRole('checkbox', { name: new RegExp(t.split(' — ')[0].replace(/[()]/g, '.')) }).check();
+    const summary = builder.locator('.builder-sum');
+    await expect(summary.locator('dd.total')).toHaveText('R$ 44,90');
     await summary.getByRole('button', { name: 'Remover ' + TITLES.rota }).click();
-    await expect(summary.locator('.cart-total strong')).toHaveText('R$ 34,90');
-    await page.getByRole('button', { name: 'Adicionar: ' + TITLES.automacoes }).click();
-    await expect(summary.locator('.cart-total strong')).toHaveText('R$ 44,90');
+    await expect(summary.locator('dd.total')).toHaveText('R$ 34,90');
+    await builder.getByRole('checkbox', { name: /Automações Sem Código/ }).check();
+    await expect(summary.locator('dd.total')).toHaveText('R$ 44,90');
 
     // O mesmo curso duas vezes no endereço é recusado pelo servidor.
     const ids = Object.fromEntries(app.sql.prepare('SELECT slug, version_id FROM catalog_courses').all().map(r => [r.slug, r.version_id]));
@@ -224,7 +227,7 @@ test.describe('Jornadas de compra na homologação', () => {
       body: JSON.stringify({ items }) })).status, [ids['excel-basico'], ids['excel-basico']]);
     expect(dup).toBe(400);
 
-    await summary.getByRole('link', { name: 'Concluir inscrição' }).click();
+    await summary.getByRole('link', { name: 'Continuar para a compra' }).click();
     await expect(page.locator('#sum-total')).toHaveText('R$ 44,90');
     // Falha de conexão no primeiro envio: nenhuma cobrança; o segundo clique gera um único pedido.
     let dropped = false;

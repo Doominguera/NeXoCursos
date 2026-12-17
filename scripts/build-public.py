@@ -178,7 +178,7 @@ FAQ_GROUPS = [
          'Alguns cursos usam ferramentas específicas, como planilhas, indicadas na seção "Antes de começar" da página do curso.'),
     ]),
     ('compra', 'Compra', [
-        ('Como compro um curso?', 'Na página do curso, use "Quero começar". O curso vai para o carrinho, onde você confere o resumo, entra ou '
+        ('Como compro um curso?', 'Na página do curso ou no catálogo, use "Comprar". O curso vai para o carrinho, onde você confere o resumo, entra ou '
          'cria sua conta e gera o Pix do pedido.'),
         ('Posso comprar mais de um curso?', 'Sim. Você pode montar um combo com dois ou três cursos de qualquer área no mesmo pedido. '
          'A partir de dois cursos, o valor de cada um diminui, e o desconto aparece no resumo antes do pagamento.'),
@@ -276,12 +276,34 @@ CERT_POINTS = '''<ul class="checklist">
 </ul>'''
 
 # Valores estáticos aprovados; carrinho.js reescreve [data-price], [data-per], [data-save] e [data-from] com as faixas publicadas.
-OFFER_ROWS = '''<div class="offer-panel"><ul class="offer-rows">
-<li data-mod="1"><span class="offer-n">Individual</span><strong data-price>R$ 19,90</strong><span class="offer-d">1 curso à sua escolha</span></li>
-<li data-mod="2"><span class="offer-n">Combo Duplo</span><strong data-price>R$ 34,90</strong><span class="offer-d" data-per>R$ 17,45 por curso</span><span class="offer-save" data-save>Economia de R$ 4,90</span></li>
-<li data-mod="3" class="best"><span class="offer-flag">Melhor custo-benefício</span><span class="offer-n">Combo Triplo</span><strong data-price>R$ 44,90</strong><span class="offer-d" data-per>Aproximadamente R$ 14,97 por curso</span><span class="offer-save" data-save>Economia de R$ 14,80</span></li>
-</ul>
-<p class="offer-note">Combine cursos de áreas diferentes. Pagamento único via Pix, com as matrículas liberadas na confirmação.</p></div>'''
+def mod_card(scope, size, title, price, lines, badge=''):
+    """Cartão de modalidade inteiro clicável (clique, toque e teclado): um rádio nativo por cartão."""
+    flag = f'<span class="mod-flag">{badge}</span>' if badge else ''
+    ident = f'mod-{size}' if scope == 'combos' else f'{scope}-mod-{size}'
+    items = ''.join(f'<li>{b}</li>' for b in lines)
+    return (f'<label class="mod-card{" best" if badge else ""}" id="{ident}" data-mod="{size}">'
+            f'<input class="mod-radio" type="radio" name="{scope}-modalidade" value="{size}">'
+            f'<span class="mod-top"><span class="mod-name">{title}</span>{flag}</span>'
+            f'<span class="mod-price"><strong data-price>{price}</strong></span>'
+            f'<ul class="mod-lines">{items}</ul>'
+            f'<span class="mod-pick" aria-hidden="true"><span class="when-off">Escolher</span><span class="when-on">Selecionada</span></span></label>')
+
+
+def builder(scope):
+    """Montador de combo: modalidade (uma por vez) e, no mesmo fluxo, a escolha dos cursos e o resumo."""
+    cards = (mod_card(scope, 1, 'Individual', 'R$ 19,90', ['1 curso à sua escolha', 'Carga horária a partir de 80 horas'])
+             + mod_card(scope, 2, 'Combo Duplo', 'R$ 34,90', ['2 cursos à sua escolha', '<span data-per>R$ 17,45 por curso</span>', '<span data-save>Economia de R$ 4,90</span>'])
+             + mod_card(scope, 3, 'Combo Triplo', 'R$ 44,90', ['3 cursos à sua escolha', '<span data-per>Aproximadamente R$ 14,97 por curso</span>', '<span data-save>Economia de R$ 14,80</span>'],
+                        'Melhor custo-benefício'))
+    step = scope == 'combos'
+    return (f'<div class="builder" data-builder="{scope}">'
+            f'<fieldset class="mod-choice"><legend>{"1. " if step else ""}Escolha a modalidade</legend><div class="mods">{cards}</div></fieldset>'
+            f'<div class="builder-pick" data-pick-area{" hidden" if scope == "home" else ""}>'
+            f'<h3 class="builder-step">{"2. " if step else ""}Escolha os cursos</h3>'
+            '<p class="builder-status" data-builder-status role="status" aria-live="polite" tabindex="-1">Escolha uma modalidade para começar.</p>'
+            '<div class="builder-grid"><div class="builder-list" data-builder-list></div><aside class="builder-aside" data-builder-sum aria-label="Resumo do combo"></aside></div>'
+            '</div><p class="offer-note">Combine cursos de áreas diferentes. Pagamento único via Pix, com as matrículas liberadas na confirmação.</p></div>')
+
 
 WHY = f'''<div class="why">
 <div><h2 id="por-que-titulo">Por que aprender com a NeXo</h2><p class="muted">Cursos pensados para quem quer aplicar o que aprende, com regras claras do início ao certificado.</p>
@@ -309,7 +331,7 @@ page('index', 'NeXo Cursos | Cursos online de IA, carreira e Excel',
 <h1 id="hero-t">Seu próximo passo profissional começa aqui.</h1>
 <p class="lead">Aprenda novas habilidades, desenvolva sua carreira e amplie suas oportunidades.</p>
 <div class="actions"><a class="btn btn-solid btn-lg" href="#catalogo">Explorar os cursos {ARROW}</a><a class="btn btn-line btn-lg" href="/combos">Montar meu combo</a></div>
-<p class="hero-price"><span>Cursos <span data-ref-wrap hidden>de <s data-ref></s> </span>por <strong data-from>R$ 19,90</strong></span><span class="sep" aria-hidden="true"></span><span>Pagamento via Pix</span></p>
+<p class="hero-price"><span>Cada curso por <strong data-from>R$ 19,90</strong></span><span class="sep" aria-hidden="true"></span><span>Pagamento via Pix</span></p>
 </div></div>
 </section>
 <section class="value-strip" aria-label="Diferenciais"><ul class="wrap">
@@ -325,11 +347,10 @@ page('index', 'NeXo Cursos | Cursos online de IA, carreira e Excel',
 <p class="pedagogy-all" id="vitrine-pedagogy" hidden>Programas em validação pedagógica: a carga horária mínima de 80 horas por curso é confirmada ao fim dessa validação.</p>
 </div>
 </section>
-<section class="section tight" aria-labelledby="offer-title"><div class="wrap"><div class="combo-panel">
-<div><h2 id="offer-title">Monte seu combo</h2><p>Escolha até três cursos de qualquer área e pague uma única vez com Pix. Quanto mais cursos, menor o valor de cada um.</p>
-<a class="btn btn-solid btn-lg" href="/combos#escolha">Escolher meus cursos {ARROW}</a></div>
-{OFFER_ROWS}
-</div></div></section>
+<section class="section tight" id="monte-seu-combo" aria-labelledby="offer-title"><div class="wrap">
+<div class="section-head"><div><h2 id="offer-title">Monte seu combo</h2><p>Escolha a modalidade e, em seguida, os cursos, de qualquer área. Quanto mais cursos, menor o valor de cada um.</p></div><a class="btn btn-line" href="/combos">Ver combos recomendados {ARROW}</a></div>
+{builder('home')}
+</div></section>
 <section class="section" aria-labelledby="t-presets">
 <div class="wrap">
 <div class="section-head"><div><h2 id="t-presets">Combos recomendados</h2><p>Três cursos que se completam, com o desconto do combo já aplicado.</p></div><a class="btn btn-line" href="/combos">Ver todos os combos {ARROW}</a></div>
@@ -385,7 +406,7 @@ page('index', 'NeXo Cursos | Cursos online de IA, carreira e Excel',
 <section class="final-cta" aria-labelledby="cta-titulo"><div class="wrap">
 <h2 id="cta-titulo">Comece a aprender hoje</h2>
 <p>Escolha um curso, estude no seu ritmo e conclua com certificado digital.</p>
-<div class="actions"><a class="btn btn-solid btn-lg" href="/cursos">Quero começar {ARROW}</a><a class="btn btn-line btn-lg" href="/combos">Montar meu combo</a></div>
+<div class="actions"><a class="btn btn-solid btn-lg" href="/cursos">Ver os cursos {ARROW}</a><a class="btn btn-line btn-lg" href="/combos">Montar meu combo</a></div>
 </div></section>
 ''', REVIEW_SCRIPTS + ('combos.js',), HERO_PRELOAD + jsonld(ORG), '/assets/images/site/hero-1280.webp')
 
@@ -399,9 +420,7 @@ FILTERS = '''<div class="filters">
 </div>
 <p class="count" id="count" role="status"></p>
 <p class="pedagogy-all" id="pedagogy-all" hidden>Programas em validação pedagógica: a carga horária mínima de 80 horas por curso é confirmada ao fim dessa validação.</p>
-<div class="grid" id="courses"></div>
-<div class="compare-tray" id="compare-tray" hidden><p id="compare-msg" role="status"></p><button class="btn btn-solid" id="compare-open" type="button">Comparar</button><button class="btn btn-line" id="compare-clear" type="button">Limpar</button></div>
-<dialog id="compare-dialog" aria-labelledby="compare-title"><form method="dialog"><h2 id="compare-title">Comparar cursos</h2><div class="table-scroll"><table id="compare-table"></table></div><button class="btn btn-solid" type="submit">Fechar</button></form></dialog>'''
+<div class="grid" id="courses"></div>'''
 
 page('cursos', 'Cursos online de IA, carreira e Excel | NeXo Cursos',
      'Pesquise os cursos online da NeXo por área e nível: inteligência artificial, carreira e Excel, com certificado digital.', '/cursos',
@@ -411,40 +430,20 @@ page('cursos', 'Cursos online de IA, carreira e Excel | NeXo Cursos',
 
 
 # ---------- Monte seu combo e carrinho ----------
-def modality(size, title, price, bullets, label, badge=''):
-    items = ''.join(f'<li>{b}</li>' for b in bullets)
-    flag = f'<p class="mod-flag">{badge}</p>' if badge else ''
-    cls = ' best' if badge else ''
-    return (f'<article class="mod{cls}" id="mod-{size}" data-mod="{size}" aria-labelledby="mod-{size}-t">{flag}<h3 id="mod-{size}-t">{title}</h3>'
-            f'<p class="mod-price"><strong data-price>{price}</strong></p><ul class="checklist">{items}</ul>'
-            f'<button class="btn {"btn-solid" if badge else "btn-line"} wide" type="button" data-target="{size}">{label}</button></article>')
-
-
-MODALITIES = (modality(1, 'Individual', 'R$ 19,90', ['1 curso à escolha', 'Carga horária mínima de 80 horas', 'Acesso individual', 'Aprendizagem online'], 'Escolher meu curso')
-              + modality(2, 'Combo Duplo', 'R$ 34,90', ['2 cursos à escolha', 'Carga horária mínima total de 160 horas', '<span data-per>R$ 17,45 por curso</span>', '<span data-save>Economia de R$ 4,90</span>'], 'Montar meu combo')
-              + modality(3, 'Combo Triplo', 'R$ 44,90', ['3 cursos à escolha', 'Carga horária mínima total de 240 horas', '<span data-per>Aproximadamente R$ 14,97 por curso</span>', '<span data-save>Economia de R$ 14,80</span>'], 'Quero escolher meus 3 cursos', 'Melhor custo-benefício'))
-
 page('combos', 'Monte seu combo | NeXo Cursos', 'Escolha 1, 2 ou 3 cursos online da NeXo: R$ 19,90 cada, R$ 34,90 por dois e R$ 44,90 por três.', '/cursos',
      f'''<section class="combo-hero"><div class="wrap">
 <p class="crumbs"><a href="/cursos">Cursos</a> / Monte seu combo</p>
 <h1>Monte seu combo</h1>
-<p class="lead">Escolha de um a três cursos, de qualquer área. A partir de dois, o valor de cada curso cai, e o desconto entra sozinho no resumo.</p>
-<div class="mods" aria-label="Modalidades">{MODALITIES}</div>
+<p class="lead">Escolha a modalidade e, no mesmo passo, os cursos, de qualquer área. A partir de dois cursos, o valor de cada um cai, e o desconto do combo entra sozinho no resumo.</p>
+</div></section>
+<section class="section flush combo-build" id="escolha" aria-labelledby="escolha-title"><div class="wrap">
+<h2 class="sr-only" id="escolha-title" tabindex="-1">Escolha a modalidade e os cursos</h2>
+{builder('combos')}
 <p class="hint">Cada curso informa a sua carga horária, sempre a partir de 80 horas. Pagamento único via Pix, com certificado digital incluído.</p>
 </div></section>
 <section class="section" aria-labelledby="t-presets"><div class="wrap">
 <div class="section-head"><div><h2 id="t-presets">Combos recomendados</h2><p>Sugestões prontas. Escolha uma e troque os cursos se quiser.</p></div></div>
 <div class="presets" id="presets"></div>
-</div></section>
-<section class="section flush combo-build" id="escolha" aria-labelledby="escolha-title"><div class="wrap combo-grid">
-<div>
-<h2 id="escolha-title" tabindex="-1">Escolha seus cursos</h2>
-<p class="muted" id="picker-hint">Selecione até três cursos. O resumo ao lado se atualiza a cada escolha.</p>
-<div class="area-tabs" role="group" aria-label="Filtrar por área"><button type="button" class="chip" data-area="" aria-pressed="true">Todas</button><button type="button" class="chip" data-area="Inteligência artificial" aria-pressed="false">Inteligência artificial</button><button type="button" class="chip" data-area="Carreira" aria-pressed="false">Carreira</button><button type="button" class="chip" data-area="Excel" aria-pressed="false">Excel</button></div>
-<p class="picker-count" id="picker-count" role="status">0 de 3 cursos escolhidos</p>
-<ul class="picker" id="picker"></ul>
-</div>
-<aside class="combo-summary" id="combo-summary" aria-labelledby="summary-title" tabindex="-1"></aside>
 </div></section>
 ''', CATALOG_SCRIPTS + ('combos.js',))
 
@@ -527,7 +526,7 @@ def course_body(c=None):
 </section>
 <section id="avaliacoes" aria-labelledby="t-aval"><div class="section-head"><div><h2 id="t-aval">Avaliações do curso</h2><p data-reviews-lead>Publicadas apenas por alunos matriculados neste curso, após moderação.</p></div></div><div data-reviews="course"></div></section>
 <section id="duvidas" aria-labelledby="t-duvidas" class="faq"><h2 id="t-duvidas">Dúvidas sobre este curso</h2>
-<details><summary>Como faço a inscrição?</summary><p>Use "Quero começar": o curso vai para o carrinho. Depois, entre ou crie a sua conta, confira o resumo do pedido e pague com o Pix gerado só para você.</p></details>
+<details><summary>Como faço a inscrição?</summary><p>Use "Comprar": o curso vai para o carrinho. Depois, entre ou crie a sua conta, confira o resumo do pedido e pague com o Pix gerado só para você.</p></details>
 <details><summary>Quais são as formas de pagamento?</summary><p>Pagamento único via Pix, à vista, sem mensalidade e sem taxas adicionais. Cupons válidos podem ser aplicados no pedido antes de gerar o Pix.</p></details>
 <details><summary>Quanto tempo leva para liberar o acesso?</summary><p>A matrícula é liberada automaticamente assim que o banco confirma o Pix, normalmente em poucos instantes. A página do pedido se atualiza sozinha e mostra o botão para começar.</p></details>
 <details><summary>Como é contada a carga horária?</summary><p>A carga horária deste curso aparece no topo da página e é a soma das horas dos módulos. O progresso é registrado na área do aluno, e a avaliação final é liberada quando toda a carga horária é cumprida.</p></details>
@@ -608,8 +607,8 @@ page('como-funciona', 'Como funciona | NeXo Cursos', 'Da escolha do curso ao cer
 <li><h3>Pague com Pix</h3><p>Um único Pix para todo o pedido, com confirmação automática.</p></li>
 <li><h3>Comece a estudar</h3><p>As matrículas aparecem na Área do Aluno assim que o pagamento é confirmado.</p></li>
 </ol></div></section>
-<section class="final-cta" aria-labelledby="cta"><div class="wrap"><h2 id="cta">Pronto para o primeiro passo?</h2><p>Conheça os cursos e escolha o que combina com o seu momento.</p>
-<div class="actions"><a class="btn btn-solid btn-lg" href="/cursos">Conheça os cursos {ARROW}</a><a class="btn btn-line btn-lg" href="/duvidas">Tirar dúvidas</a></div></div></section>
+<section class="final-cta" aria-labelledby="cta"><div class="wrap"><h2 id="cta">Pronto para o primeiro passo?</h2><p>Veja os cursos e escolha o que combina com o seu momento.</p>
+<div class="actions"><a class="btn btn-solid btn-lg" href="/cursos">Ver os cursos {ARROW}</a><a class="btn btn-line btn-lg" href="/duvidas">Tirar dúvidas</a></div></div></section>
 ''', ('nexo.js',))
 
 # ---------- Avaliações ----------
@@ -833,6 +832,7 @@ def redirect_stub(name, target, title):
 
 # Links antigos de confirmação por e-mail e do acesso por convite levam à entrada normal, sem permissão alguma.
 redirect_stub('confirmar-email', '/entrar', 'Entrar')
+redirect_stub('catalogo', '/cursos', 'Cursos')
 if not PRODUCTION:
     redirect_stub('acesso-homologacao', '/entrar', 'Entrar')
 
@@ -891,7 +891,7 @@ page('checkout', 'Inscrição | NeXo Cursos', 'Identificação, pagamento por Pi
 # ---------- Página não encontrada (o Cloudflare Pages serve 404.html com status 404) ----------
 page('404', 'Página não encontrada | NeXo Cursos', 'O endereço acessado não existe na NeXo Cursos.', '',
      f'''<div class="page-head"><div class="wrap"><h1>Página não encontrada</h1><p>O endereço pode ter mudado ou estar incompleto. Confira o link ou siga por um destes caminhos.</p>
-<div class="actions-row"><a class="btn btn-solid" href="/cursos">Conheça os cursos {ARROW}</a><a class="btn btn-line" href="/">Ir para o início</a><a class="btn btn-line" href="/student">Área do Aluno</a></div></div></div>
+<div class="actions-row"><a class="btn btn-solid" href="/cursos">Ver os cursos {ARROW}</a><a class="btn btn-line" href="/">Ir para o início</a><a class="btn btn-line" href="/student">Área do Aluno</a></div></div></div>
 ''')
 
 # ---------- Indexação: robots.txt, sitemap.xml e cabeçalhos ----------

@@ -637,6 +637,35 @@ def demo_plan():
 COMBO_PERSONA = 'aluno.combo@homologacao.invalid'
 
 
+BASE_PRICES = Path('infrastructure/cloudflare/precos-base-homologacao.json')
+BASE_MARK = 'Sorteio único de homologação'
+
+
+def apply_base_prices(db_id, actor):
+    """Preços-base do sorteio único (só homologação). Aplica uma vez; publicações seguintes não mudam nada,
+    e uma referência alterada pela gestão (outro fundamento) é preservada."""
+    data = json.loads(BASE_PRICES.read_text(encoding='utf8'))
+    basis = BASE_MARK + ' (' + data['sorteado_em'] + '): preço-base de teste, sem validação comercial; não vale para produção.'
+    changed = 0
+    for slug, cents in data['cursos'].items():
+        row = query(db_id, 'SELECT reference_cents,reference_basis,reference_validated FROM catalog_courses WHERE slug=?', slug)
+        require(row, 'Curso do sorteio ausente no catálogo: ' + slug)
+        current = row[0]
+        if current['reference_cents'] == cents and (current['reference_basis'] or '').startswith(BASE_MARK):
+            continue
+        if current['reference_basis'] and not current['reference_basis'].startswith(BASE_MARK):
+            print('Preço-base de', slug, 'definido pela gestão; sorteio não aplicado')
+            continue
+        query(db_id, 'UPDATE catalog_courses SET reference_cents=?, reference_basis=?, reference_validated=0 WHERE slug=?', cents, basis, slug)
+        query(db_id, "INSERT INTO catalog_history(id,slug,action,snapshot_json,actor_id) VALUES (?,?,'publish',?,?)", str(uuid.uuid4()), slug,
+              json.dumps({'referenceCents': cents, 'referenceBasis': basis, 'origem': 'sorteio único da homologação'}, ensure_ascii=False), actor)
+        changed += 1
+    live = {c['slug']: c for c in api('catalog')['items']}
+    require(all(live[s].get('referenceCents') == v and live[s].get('referenceSavingsCents') == v - live[s]['finalCents'] for s, v in data['cursos'].items()),
+            'Preço-base publicado diferente do sorteio')
+    print('Preços-base do sorteio único:', changed, 'aplicado(s) agora;', len(data['cursos']), 'conferidos no catálogo publicado')
+
+
 def seed_catalog(db_id, admin):
     # Homologação: cada curso do catálogo recebe uma versão identificada como "(homologação)", com plano
     # demonstrativo, para testar inscrição, combos e Pix simulado. Preços são os aprovados (migração 0021).
@@ -703,6 +732,7 @@ def seed_demo(db_id):
             api('admin/coupons', 201, {'code': 'HOMOLOGA10', 'kind': 'percent', 'value': 10, 'versionId': None,
                                        'startsAt': now - 60, 'endsAt': now + 90 * 86400, 'maxUses': None, 'maxPerUser': 1}, admin)
         print('Curso demonstrativo publicado com plano, oferta de R$ 19,90 e cupom HOMOLOGA10')
+        apply_base_prices(db_id, admin_id)
         for email, stage in PERSONAS:
             found = query(db_id, 'SELECT id FROM users WHERE email=?', email)
             student = found[0]['id'] if found else api('admin/students', 201, {'email': email}, admin)['id']

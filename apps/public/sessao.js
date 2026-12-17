@@ -21,6 +21,8 @@
       await fetch('/api/v1/logout' + (all ? '/all' : ''), { method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json' }, body: '{}' });
     } catch { /* sem conexão: o cookie expira no prazo e as outras abas são avisadas */ }
+    // Os favoritos ficam guardados na conta; a cópia deste navegador sai junto com a sessão.
+    try { localStorage.removeItem('nexo-favoritos'); } catch { /* sem armazenamento */ }
     channel?.postMessage({ type: 'logout' });
     pending = Promise.resolve({ role: null });
     notify({ role: null });

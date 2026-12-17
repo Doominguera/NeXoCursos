@@ -64,8 +64,10 @@
     return null;
   };
   const has = slug => state.items.some(i => i.slug === slug);
+  // Preço de referência e economia do curso vêm prontos da API (em centavos); o carrinho não recalcula descontos.
   const snapshot = c => ({ slug: c.slug, title: c.title, priceCents: c.finalCents ?? c.priceCents ?? 1990, hours: c.hours || 80, cover: c.cover || c.slug,
-    category: c.category });
+    category: c.category, wasCents: c.savingsCents > 0 ? c.priceCents : c.referenceCents > (c.finalCents ?? 0) ? c.referenceCents : null,
+    courseSaveCents: c.savingsCents > 0 ? c.savingsCents : c.referenceSavingsCents || 0 });
   const track = (event, slug) => window.NEXO_TRACK ? window.NEXO_TRACK(event, slug) : null;
   function change(kind, slug) {
     // Combo recomendado só continua marcado enquanto o carrinho for exatamente ele.
@@ -104,6 +106,14 @@
     return list.length;
   }
   function clear() { state.items = []; state.preset = null; state.presetItems = null; change('clear'); hideNote(); }
+  // Modalidade escolhida no "Monte seu combo" (1, 2 ou 3 cursos). Trocar a modalidade nunca inclui nem retira
+  // cursos sozinha: quem decide o que fica é o visitante.
+  const mode = () => (state.mode >= 1 && state.mode <= MAX ? state.mode : null);
+  function setMode(n) {
+    state.mode = n >= 1 && n <= MAX ? n : null;
+    save();
+    for (const fn of listeners) fn('mode');
+  }
   const checkoutUrl = () => '/checkout?itens=' + state.items.map(i => i.slug).join(',') + (state.preset ? '&combo=' + state.preset : '');
   const count = n => n === 1 ? '1 curso' : n + ' cursos';
 
@@ -152,7 +162,7 @@
   function note() {
     const box = byId('cart-note');
     // Nas páginas com o resumo completo (combos e carrinho), a sugestão já aparece no próprio resumo.
-    if (!box || ['/checkout', '/combos', '/carrinho'].includes(location.pathname)) return;
+    if (!box || ['/checkout', '/combos', '/carrinho'].includes(location.pathname) || document.querySelector('[data-builder]')) return;
     const p = price(), u = upsell();
     const onCombos = location.pathname === '/combos';
     box.replaceChildren(...[
@@ -183,7 +193,9 @@
         location.pathname === '/combos' ? null : el('a', { class: 'btn btn-solid', href: '/combos', text: 'Montar meu combo' })].filter(Boolean));
       return;
     }
-    const lines = [['Valor avulso (' + count(p.n) + ')', brl(p.sum)]];
+    // Duas economias diferentes, sem somar uma na outra: o desconto de cada curso já está no valor individual,
+    // e o desconto do combo é calculado sobre a soma desses valores individuais.
+    const lines = [[(p.n === 1 ? 'Valor do curso' : 'Soma dos valores individuais (' + count(p.n) + ')'), brl(p.sum)]];
     if (p.save) lines.push(['Desconto do ' + p.label, '− ' + brl(p.save)]);
     root.replaceChildren(...[
       el('h2', { text: heading }),
@@ -191,14 +203,16 @@
         const status = statusOf(i.slug);
         return el('li', {}, el('span', { class: 'thumb', 'aria-hidden': 'true' }, cover(i.cover || i.slug)),
           el('span', { class: 'cart-item-text' }, el('a', { href: courseUrl(i.slug), text: i.title }),
-            el('span', { class: 'muted', text: i.hours + ' horas · ' + brl(i.priceCents) }),
+            el('span', { class: 'muted' }, i.hours + ' horas · ', i.wasCents ? el('s', { text: brl(i.wasCents) }) : null, i.wasCents ? ' ' : null,
+              el('strong', { text: brl(i.priceCents) })),
+            i.courseSaveCents ? el('span', { class: 'save-badge small', text: 'Economize ' + brl(i.courseSaveCents) }) : null,
             status === 'owned' ? el('span', { class: 'warn', text: 'Você já tem este curso' }) : null),
           el('button', { type: 'button', class: 'linklike', 'data-remove': i.slug, 'aria-label': 'Remover ' + i.title, text: 'Remover' }));
       })),
       el('p', { class: 'cart-hours', text: 'Carga horária total: ' + p.hours + ' horas' }),
       el('dl', { class: 'cart-lines' }, ...lines.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })])),
       el('p', { class: 'cart-total' }, el('span', { text: 'Total à vista no Pix' }), el('strong', { text: brl(p.total) })),
-      p.save ? el('p', { class: 'cart-save', text: 'Você economiza ' + brl(p.save) + ' (' + pct(p.percent) + ')' + (p.n > 1 ? ' · ' + brl(Math.round(p.perCourse)) + ' por curso' : '') }) : null,
+      p.save ? el('p', { class: 'cart-save', text: 'Economia do combo: ' + brl(p.save) + ' em relação à compra avulsa · ' + brl(Math.round(p.perCourse)) + ' por curso' }) : null,
       u ? el('div', { class: 'cart-upsell', role: 'status' }, el('strong', { text: u.title }), el('span', { text: ' ' + u.text })) : null,
       el('a', { class: 'btn btn-solid wide', href: checkoutUrl(), text: 'Concluir inscrição' }),
       p.n > 1 && !state.couponStack ? el('p', { class: 'hint', text: 'O desconto do combo já está aplicado; cupons valem para compras de um curso.' }) : null,
@@ -225,6 +239,6 @@
   });
 
   window.NEXO_CART = { MAX, get: () => state, add, remove, set, clear, has, price, upsell, statusOf, checkoutUrl, summary, ready, brl, pct,
-    tiers, on: fn => listeners.add(fn), catalog: () => catalog };
+    tiers, mode, setMode, on: fn => listeners.add(fn), catalog: () => catalog };
   render();
 })();

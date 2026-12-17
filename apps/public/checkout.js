@@ -5,7 +5,6 @@
 (() => {
   const $ = id => document.getElementById(id);
   const brl = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  const pct = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
   const params = new URLSearchParams(location.search);
   const versionId = params.get('versao') || '';
   const slugParam = /^[a-z0-9-]{3,80}$/.test(params.get('curso') || '') ? params.get('curso') : '';
@@ -63,7 +62,7 @@
     $('sum-total').textContent = brl(total);
     const saving = offer.priceCents - total;
     $('sum-save').hidden = saving <= 0;
-    $('sum-save').textContent = saving > 0 ? 'Você economiza ' + brl(saving) + ' (' + pct(Math.round(saving * 10000 / offer.priceCents) / 100) + ')' : '';
+    $('sum-save').textContent = saving > 0 ? 'Você economiza ' + brl(saving) : '';
   }
   // Resumo do carrinho: com cotação do servidor quando há sessão; antes disso, prévia com as faixas publicadas.
   function cartSummary(q) {
@@ -79,12 +78,18 @@
     $('sum-items').replaceChildren(...courses.map(c => {
       const it = q?.items.find(i => i.versionId === c.versionId);
       const li = node('li');
-      li.append(node('span', c.title, 'sum-item-title'), node('span', c.hours + ' h · ' + brl(it?.priceCents ?? c.finalCents), 'sum-item-meta'));
+      // Preço-base riscado e economia do curso (da API, em centavos), separados do desconto do combo.
+      const meta = node('span', c.hours + ' h · ', 'sum-item-meta');
+      const ref = !c.savingsCents && c.referenceCents > c.finalCents ? c.referenceCents : null;
+      if (ref) meta.append(node('s', brl(ref)), ' ');
+      meta.append(node('strong', brl(it?.priceCents ?? c.finalCents)));
+      li.append(node('span', c.title, 'sum-item-title'), meta);
+      if (ref) li.append(node('span', 'Economize ' + brl(c.referenceSavingsCents), 'save-badge small'));
       return li;
     }));
     const regular = q?.regularCents ?? courses.reduce((s, c) => s + (c.priceCents ?? c.finalCents), 0);
     const promoOff = q ? q.promoDiscountCents : regular - (preview?.sum ?? regular);
-    const rows = [[n > 1 ? 'Valor avulso (' + n + ' cursos)' : 'Valor do curso', brl(regular)]];
+    const rows = [[n > 1 ? 'Soma dos valores individuais (' + n + ' cursos)' : 'Valor do curso', brl(regular)]];
     if (promoOff) rows.push(['Promoção', '− ' + brl(promoOff)]);
     const comboOff = q ? q.comboDiscountCents : preview?.save;
     if (comboOff) rows.push(['Desconto do ' + label, '− ' + brl(comboOff)]);
@@ -94,7 +99,7 @@
     $('sum-total').textContent = brl(total);
     const saving = regular - total;
     $('sum-save').hidden = saving <= 0;
-    $('sum-save').textContent = saving > 0 ? 'Você economiza ' + brl(saving) + ' (' + pct(Math.round(saving * 10000 / regular) / 100) + ')' : '';
+    $('sum-save').textContent = saving > 0 ? 'Você economiza ' + brl(saving) + (comboOff ? ' com o ' + label : '') : '';
   }
   function countdown(expiresMs) {
     clearInterval(timer);

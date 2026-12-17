@@ -65,13 +65,13 @@ test.describe('Capas e thumbnails dos cursos', () => {
     await expect(excel).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(app.origin + '/cursos/excel-avancado');
-    // Título e "Conheça o curso" continuam funcionando.
+    // O título continua levando ao curso; não existe mais o botão "Conheça o curso".
     await page.goto(app.origin + '/cursos');
     await page.locator('#courses article').filter({ hasText: 'Rota de Transição de Carreira' }).getByRole('link', { name: 'Rota de Transição de Carreira', exact: true }).click();
     await expect(page).toHaveURL(app.origin + '/cursos/rota-de-transicao-de-carreira');
     await page.goto(app.origin + '/cursos');
-    await page.locator('#courses article').filter({ hasText: 'Excel Básico' }).getByRole('link', { name: /^Conheça o curso/ }).click();
-    await expect(page).toHaveURL(app.origin + '/cursos/excel-basico');
+    await expect(page.getByRole('link', { name: /Conheça o curso/ })).toHaveCount(0);
+    await expect(page.getByText('Comparar', { exact: true })).toHaveCount(0);
     expect(problems).toEqual([]);
   });
 
@@ -89,7 +89,7 @@ test.describe('Capas e thumbnails dos cursos', () => {
       await loaded(thumb);
       // O cartão comercial continua igual: preço e inscrição.
       await expect(page.locator('#course-price')).toContainText('R$ 19,90');
-      await expect(page.locator('#course-cta').getByRole('button', { name: /^Quero começar/ })).toBeVisible();
+      await expect(page.locator('#course-cta').getByRole('button', { name: /^Comprar/ })).toBeVisible();
       // Fundo cinematográfico com a capa do próprio curso, decorativo (sem texto alternativo).
       await expect(page.locator('#course-backdrop img.cover')).toHaveAttribute('src', new RegExp('/' + slug + '/cover'));
       await expect(page.locator('#course-backdrop img.cover')).toHaveAttribute('alt', '');
@@ -116,12 +116,12 @@ test.describe('Capas e thumbnails dos cursos', () => {
     await expect(page.locator('#presets .preset-covers img.cover')).toHaveCount(9);
     await page.locator('#vitrine article').filter({ hasText: 'Automações Sem Código' }).locator('a.cover-link').tap();
     await expect(page).toHaveURL(app.origin + '/cursos/automacoes-sem-codigo');
-    await page.locator('#course-cta').getByRole('button', { name: /^Quero começar/ }).click();
-    await page.goto(app.origin + '/carrinho');
+    await page.locator('#course-cta').getByRole('button', { name: /^Comprar/ }).click();
+    await expect(page).toHaveURL(app.origin + '/carrinho');
     await expect(page.locator('#cart-summary .thumb img.cover')).toHaveAttribute('src', /\/automacoes-sem-codigo\/cover-640\.webp/);
     await expect(page.locator('#cart-summary .thumb img.cover')).toHaveAttribute('alt', '');
     await page.goto(app.origin + '/combos');
-    await loaded(page.locator('#picker img.cover').first());
+    await loaded(page.locator('[data-builder="combos"] .pick-list img.cover').first());
     expect(problems).toEqual([]);
   });
   });

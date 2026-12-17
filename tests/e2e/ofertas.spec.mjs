@@ -49,15 +49,16 @@ test.describe('Gestão de Ofertas e Inscrições', () => {
     const card = page.locator('#courses article').filter({ hasText: 'Excel Básico' });
     await expect(card.locator('.price strong')).toHaveText('R$ 29,90');
     await expect(card.locator('.price s')).toHaveText('R$ 199,90');
-    await expect(card).toContainText('85,04% de desconto');
-    await card.getByRole('button', { name: /^Quero começar/ }).click();
-    await expect(card.getByRole('button', { name: /^No carrinho/ })).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('#cart-note').getByRole('link', { name: 'Concluir inscrição' }).click();
+    await expect(card.locator('.save-badge')).toHaveText('Economize R$ 170,00');
+    await expect(card).not.toContainText('%');
+    await card.getByRole('button', { name: /^Comprar/ }).click();
+    await expect(page).toHaveURL(app.origin + '/carrinho');
+    await page.locator('#cart-summary').getByRole('link', { name: 'Concluir inscrição' }).click();
     await expect(page).toHaveURL(/\/checkout\?itens=excel-basico$/);
     await expect(page.locator('#sum-cover .cover')).toBeVisible();
     await expect(page.locator('#sum-course')).toHaveText(/^Excel Básico/);
     await expect(page.locator('#sum-total')).toHaveText('R$ 29,90');
-    await expect(page.locator('#sum-save')).toHaveText('Você economiza R$ 170,00 (85,04%)');
+    await expect(page.locator('#sum-save')).toHaveText('Você economiza R$ 170,00');
     await expect(page.getByRole('heading', { name: 'Identifique-se para continuar' })).toBeVisible();
     const counts = app.sql.prepare("SELECT event, sum(n) n FROM funnel_daily WHERE slug='excel-basico' GROUP BY event ORDER BY event").all();
     expect(counts.map(r => r.event)).toEqual(['cart_add', 'checkout_view', 'enroll_click']);
@@ -88,25 +89,32 @@ test.describe('Gestão de Ofertas e Inscrições', () => {
 });
 
 test.describe('Catálogo comercial', () => {
-  test('Visitante compara cursos e guarda favoritos', async ({ page, app }) => {
+  test('Catálogo sem comparador e sem "Conheça o curso": capa e título abrem o curso, "Comprar" inicia a compra e o coração vermelho guarda favoritos', async ({ page, app }) => {
     await page.goto(app.origin + '/cursos');
     await expect(page.locator('#courses article')).toHaveCount(10);
     await expect(page.locator('#courses article').first()).toContainText('R$ 19,90');
-    await page.getByLabel('Comparar IA do Zero na Prática').check();
-    await page.getByLabel('Comparar Excel Básico — Domínio da Rotina sem Medo de Errar').check();
-    await expect(page.locator('#compare-msg')).toHaveText('2 cursos selecionados para comparar');
-    await page.locator('#compare-tray').getByRole('button', { name: 'Comparar' }).click();
-    await expect(page.locator('#compare-dialog')).toBeVisible();
-    await expect(page.locator('#compare-table')).toContainText('Carga horária');
-    await expect(page.locator('#compare-table thead th')).toHaveCount(3);
-    await page.locator('#compare-dialog').getByRole('button', { name: 'Fechar' }).click();
-    await page.getByRole('button', { name: 'Favoritar: Rota de Transição de Carreira' }).click();
-    await expect(page.getByRole('button', { name: 'Remover dos favoritos: Rota de Transição de Carreira' })).toBeFocused();
+    await expect(page.getByText('Comparar', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Conheça o curso/ })).toHaveCount(0);
+    const heart = page.getByRole('button', { name: 'Favoritar: Rota de Transição de Carreira' });
+    await expect(heart.locator('svg path')).toHaveCSS('fill', 'none');
+    await heart.click();
+    const on = page.getByRole('button', { name: 'Remover dos favoritos: Rota de Transição de Carreira' });
+    await expect(on).toBeFocused();
+    await expect(on.locator('svg path')).toHaveCSS('fill', 'rgb(255, 48, 64)');
     await page.getByLabel('Preço e inscrição').selectOption('favoritos');
     await expect(page.locator('#courses article')).toHaveCount(1);
     await page.reload();
     await page.getByLabel('Preço e inscrição').selectOption('favoritos');
     await expect(page.locator('#courses article')).toHaveCount(1);
+    // Desmarcar volta ao contorno (com todos os cursos à vista).
+    await page.getByLabel('Preço e inscrição').selectOption('');
+    await page.getByRole('button', { name: 'Remover dos favoritos: Rota de Transição de Carreira' }).click();
+    await expect(page.getByRole('button', { name: 'Favoritar: Rota de Transição de Carreira' }).locator('svg path')).toHaveCSS('fill', 'none');
+    // Endereços antigos levam ao catálogo e à página nova de cada curso.
+    await page.goto(app.origin + '/catalogo');
+    await expect(page).toHaveURL(app.origin + '/cursos');
+    await page.goto(app.origin + '/curso?c=excel-basico');
+    await expect(page).toHaveURL(app.origin + '/cursos/excel-basico');
   });
 
   test('Página do curso apresenta as oito seções, trilha e relacionados', async ({ page, app }) => {
@@ -114,7 +122,7 @@ test.describe('Catálogo comercial', () => {
     for (const id of ['aprender', 'programa', 'publico', 'certificado', 'investimento', 'avaliacoes', 'duvidas'])
       await expect(page.locator('#' + id)).toBeVisible();
     await expect(page.locator('#course-modules details')).toHaveCount(5);
-    await expect(page.locator('#course-modules-total')).toHaveText('5 módulos · 80 horas · avaliação final com nota mínima 7');
+    await expect(page.locator('#course-modules-total')).toHaveText('5 módulos · 80 horas · avaliação final com aproveitamento mínimo de 70%');
     await expect(page.locator('#duvidas details')).toHaveCount(8);
     await expect(page.locator('#duvidas')).toContainText('suporteNeXo@outlook.com');
     await expect(page.locator('#trail li')).toHaveCount(3);
@@ -122,10 +130,12 @@ test.describe('Catálogo comercial', () => {
     await expect(page.locator('#course-price')).toContainText('R$ 19,90');
     await expect(page.locator('#course-pedagogy')).toBeVisible();
     await expect(page.locator('.cert-sample')).toContainText('Modelo ilustrativo');
-    // Preço de referência (homologação, ainda não validado): De R$ 219,90 por R$ 19,90, desconto calculado.
+    // Preço-base (homologação, ainda não validado): De R$ 219,90 / Por R$ 19,90 / Economize R$ 200,00, sem percentual.
     await expect(page.locator('#course-price .was s')).toHaveText('R$ 219,90');
-    await expect(page.locator('#course-price .off')).toHaveText('Aproximadamente 91% de desconto');
-    await expect(page.locator('#invest-lines')).toContainText('− R$ 200,00 (aprox. 91%)');
+    await expect(page.locator('#course-price .now strong')).toHaveText('R$ 19,90');
+    await expect(page.locator('#course-price .save-badge')).toHaveText('Economize R$ 200,00');
+    await expect(page.locator('#course-price')).not.toContainText('%');
+    await expect(page.locator('#invest-lines')).toContainText('Economize R$ 200,00');
     // Sem avaliações reais suficientes, a seção mostra a apresentação institucional.
     await expect(page.locator('#avaliacoes .reviews-empty')).toContainText('Este curso ainda não tem avaliações publicadas');
     await shot(page, 'curso-landing');
