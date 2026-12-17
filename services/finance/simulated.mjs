@@ -1,5 +1,5 @@
 // Provedor Pix simulado, exclusivo da homologação (NEXO_ENV=homologacao e PIX_MODE=simulated).
-// Não movimenta dinheiro. O pagamento só é marcado por uma ação explícita do próprio comprador,
+// Não movimenta dinheiro. O pagamento só é marcado por uma aprovação explícita da gestão (rota administrativa),
 // e a confirmação continua passando pela consulta ao provedor em reconcile(), como no Pix real.
 import { image } from '../education/qr.mjs';
 

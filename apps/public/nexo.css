@@ -294,7 +294,7 @@ input[aria-invalid="true"] { border-color: #a12a12; box-shadow: 0 0 0 1px #a12a1
 .checkout-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: clamp(24px, 4vw, 48px); align-items: start; }
 @media (max-width: 900px) { .checkout-grid { grid-template-columns: 1fr; } .order-summary { order: -1; } }
 .checkout-main { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: clamp(20px, 3vw, 30px); }
-.order-summary { background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--navy); border-radius: var(--radius-s); padding: 22px; position: sticky; top: 88px; }
+.order-summary { overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--navy); border-radius: var(--radius-s); padding: 22px; position: sticky; top: 88px; }
 .order-summary h2 { font-size: 1.2rem; }
 .sum-course { font-family: var(--display); font-weight: 650; font-size: 1.1rem; color: var(--navy); }
 .order-summary dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 12px 0; }
@@ -315,6 +315,24 @@ input[aria-invalid="true"] { border-color: #a12a12; box-shadow: 0 0 0 1px #a12a1
 .pix-amount { font-family: var(--display); font-size: 1.8rem; font-weight: 700; color: var(--navy); margin: 0; }
 .pix-expiry { color: var(--muted); margin: 0 0 12px; }
 .done-box h2 { color: #1f6e48; }
+.stepper li.done { color: #1f6e48; }
+.stepper li.done::before { content: "✓"; background: #e3f4ea; border-color: #1f8a5b; color: #1f6e48; }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 20px; padding: 12px 14px; background: #eef7f1; border: 1px solid #cfe8d8; border-radius: var(--radius-s); color: #1d4a33; }
+.ok-dot { width: 10px; height: 10px; border-radius: 50%; background: #1f8a5b; flex: none; }
+.linklike { background: none; border: 0; padding: 4px 0; min-height: 44px; color: var(--navy); text-decoration: underline; font: inherit; cursor: pointer; margin-left: auto; }
+.pay-method h2 { font-size: 1.15rem; margin: 0 0 10px; }
+.method-card { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 20px; padding: 14px 16px; border: 2px solid var(--navy); border-radius: var(--radius-s); background: var(--paper); }
+.method-mark { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: var(--navy); color: #fff; font-family: var(--display); font-weight: 700; }
+.sum-cover { margin: -22px -22px 16px; border-radius: var(--radius-s) var(--radius-s) 0 0; overflow: hidden; }
+.sum-cover:empty { display: none; }
+.sum-cover .cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.sum-meta { margin: -4px 0 10px; color: var(--muted); font-size: .92rem; }
+.sum-save { margin: -6px 0 14px; color: #1f6e48; font-weight: 700; }
+.watch { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; color: var(--navy); font-weight: 600; }
+.pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--cyan); flex: none; animation: nexo-pulse 1.6s ease-in-out infinite; }
+@keyframes nexo-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+@media (max-width: 900px) { .order-summary { position: static; } }
 .skeleton { display: grid; gap: 10px; }
 .skeleton span { display: block; height: 18px; border-radius: 4px; background: linear-gradient(90deg, #e8eef5, #f4f7fb, #e8eef5); background-size: 200% 100%; animation: shimmer 1.2s infinite linear; }
 .skeleton span:nth-child(2) { width: 70%; } .skeleton span:nth-child(3) { width: 40%; }
@@ -430,4 +448,22 @@ dialog#compare-dialog::backdrop { background: rgba(15,43,74,.55); }
   #mobile-price .price { margin: 0; } #mobile-price .price strong { font-size: 1.2rem; } #mobile-price .price span:last-child, #mobile-price .off, #mobile-price s { display: none; }
   #mobile-cta-action .btn, #mobile-cta-action .soon { min-height: 46px; padding: 8px 16px; white-space: nowrap; }
   .buy-card { position: static; }
+}
+.checkout-main .hint { margin: 14px 0 0; color: var(--muted); font-size: .95rem; }
+.checkout-main .actions-row + .hint { margin-top: 16px; }
+.who > span:nth-child(2) { flex: 1 1 220px; }
+/* No celular o resumo fica no topo, mas compacto: sem capa e sem lista, para o pagamento aparecer logo. */
+@media (max-width: 900px) {
+  .order-summary .sum-cover, .order-summary .checklist { display: none; }
+  .order-summary { padding: 16px 18px; }
+  .order-summary dl { margin: 8px 0; }
+  .sum-total { margin-bottom: 6px; }
+  .sum-total strong { font-size: 1.45rem; }
+}
+/* No celular quem paga está no próprio aparelho: o Copia e Cola vem antes do QR Code. */
+@media (max-width: 560px) {
+  .pix-box .pix-info { order: -1; }
+  .pix-box .coupon-row { flex-direction: column; }
+  #co-copy { width: 100%; min-height: 48px; }
+  .pix-qr img { width: 180px; height: 180px; }
 }

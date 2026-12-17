@@ -57,7 +57,7 @@
     const form = $('offerForm');
     form.elements.price.value = o?.priceCents ? (o.priceCents / 100).toFixed(2).replace('.', ',') : '';
     form.elements.discount.value = o?.discountCents ? (o.discountCents / 100).toFixed(2).replace('.', ',') : '';
-    form.elements.until.value = o?.discountUntil ? new Date(o.discountUntil * 1000).toISOString().slice(0, 10) : '';
+    form.elements.until.value = o?.discountUntil ? new Date(o.discountUntil * 1000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : '';
     form.elements.enabled.checked = !!o?.enabled;
   });
   $('offerForm').addEventListener('submit', async event => {
@@ -87,7 +87,8 @@
     } catch (e) { say('commerceStatus', e.message, 'error'); }
     finally { button.disabled = false; }
   });
-  const today = new Date().toISOString().slice(0, 10);
+  // Data de hoje no horário de Brasília (a data UTC já vira o dia seguinte às 21 h).
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   $('couponForm').elements.starts.value = today;
   new MutationObserver(() => management.hidden ? ($('offerRows').replaceChildren(), $('couponRows').replaceChildren()) : load())
     .observe(management, { attributes: true, attributeFilter: ['hidden'] });

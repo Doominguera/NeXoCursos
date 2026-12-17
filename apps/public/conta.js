@@ -91,7 +91,7 @@
           if (r.status === 200) {
             // Volta para a matrícula em andamento, se houver; só caminhos internos conhecidos são aceitos.
             const next = new URLSearchParams(location.search).get('next') || '';
-            const target = /^\/(?:checkout\?versao=[A-Za-z0-9-]{1,100}|student)$/.test(next) ? next : '/student';
+            const target = /^\/(?:checkout\?versao=[A-Za-z0-9-]{1,100}(?:&curso=[a-z0-9-]{3,80})?|student)$/.test(next) ? next : '/student';
             say('Entrada confirmada. Abrindo…', 'success'); location.assign(target); return;
           }
           if (r.data.code === 'unverified') byId('resend').hidden = false;

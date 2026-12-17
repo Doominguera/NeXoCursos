@@ -17,7 +17,8 @@ test.describe('Jornada de compra', () => {
     await page.locator('#offer-list').getByRole('link', { name: 'Planilhas para o trabalho' }).click();
     await expect(page).toHaveURL(app.origin + '/checkout?versao=' + versionOf(app));
     await expect(page.locator('#sum-total')).toHaveText('R$ 19,90');
-    await expect(page.getByRole('heading', { name: 'Entre para continuar' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Identifique-se para continuar' })).toBeVisible();
+    await expect(page.locator('#step-id')).toHaveAttribute('aria-current', 'step');
     await expect(page.locator('#co-login')).toHaveAttribute('href', '/entrar?next=' + encodeURIComponent('/checkout?versao=' + versionOf(app)));
   });
 
@@ -40,14 +41,19 @@ test.describe('Jornada de compra', () => {
     await expect(page.locator('#co-code')).toHaveValue(/^NEXO-TESTE-SEM-VALOR:[a-f0-9]{32}$/);
     await expect(page.locator('#step-pay')).toHaveAttribute('aria-current', 'step');
     await expect(page.locator('#co-expiry')).toContainText('Válido até');
-    await expect(page.locator('#co-simulate')).toBeHidden();
+    await expect(page.locator('#step-id')).toHaveClass(/done/);
+    await expect(page.locator('#co-who')).toContainText('Identificação concluída');
+    // Nenhum botão de aprovação para o comprador; fora da homologação simulada nem o aviso aparece.
+    await expect(page.getByRole('button', { name: /Simular|Aprovar/ })).toHaveCount(0);
+    await expect(page.locator('#co-sim-note')).toBeHidden();
+    await expect(page.locator('#co-watch')).toBeVisible();
     await page.reload();
     await expect(page.locator('#co-status')).toContainText('Retomamos o mesmo pedido');
     await page.getByRole('button', { name: 'Já paguei, consultar' }).click();
     await expect(page.locator('#co-status')).toContainText('Ainda não recebemos');
     expect((await app.confirm()).status).toBe(204);
-    await page.getByRole('button', { name: 'Já paguei, consultar' }).click();
-    await expect(page.getByRole('heading', { name: 'Pagamento confirmado' })).toBeVisible();
+    // A página avança sozinha pela consulta automática, sem clique.
+    await expect(page.getByRole('heading', { name: 'Pagamento confirmado' })).toBeVisible({ timeout: 15000 });
     await expect(page.locator('#step-done')).toHaveAttribute('aria-current', 'step');
     await page.getByRole('link', { name: 'Começar a estudar' }).click();
     await expect(page.locator('#myEnrollments')).toContainText('Planilhas para o trabalho');

@@ -18,6 +18,15 @@ for (const path of ['/', '/cursos', '/curso?c=excel-avancado', '/sobre', '/faq',
   });
 }
 
+test('Acessibilidade do comparador de cursos aberto', async ({ page, app }) => {
+  await page.goto(app.origin + '/cursos');
+  await page.getByLabel('Comparar IA do Zero na Prática').check();
+  await page.getByLabel('Comparar Automações Sem Código (No-Code)').check();
+  await page.locator('#compare-tray').getByRole('button', { name: 'Comparar' }).click();
+  await expect(page.locator('#compare-dialog')).toBeVisible();
+  await audit(page, 'comparador');
+});
+
 test('Acessibilidade sem falhas graves com sessão do aluno e da gestão', async ({ page, app, browser, browserName }) => {
   // O cookie de sessão é __Host- e Secure. O WebKit não o guarda em http://127.0.0.1; a homologação usa HTTPS.
   test.skip(browserName === 'webkit', 'Sessão Secure exige HTTPS no servidor local de testes');
@@ -30,5 +39,9 @@ test('Acessibilidade sem falhas graves com sessão do aluno e da gestão', async
     await enter(staff, app, 'gestao', app.admin.code);
     await expect(staff.locator('#management')).toBeVisible();
     await audit(staff, 'gestão autenticada');
+    await expect(staff.locator('#catalogRows tr')).toHaveCount(10);
+    await staff.getByRole('button', { name: /^Editar Excel Avançado/ }).click();
+    await expect(staff.locator('#catalogHistory')).toContainText('Sem alterações registradas.');
+    await audit(staff, 'editor de ofertas');
   } finally { await context.close(); }
 });

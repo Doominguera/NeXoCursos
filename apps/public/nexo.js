@@ -36,9 +36,19 @@
         el('strong', { text: brl(c.finalCents) }),
         c.savingsCents ? el('span', { class: 'off', text: c.discountPercent.toLocaleString('pt-BR') + '% de desconto' }) : null,
         el('span', { text: 'à vista no Pix' }));
-  const enrollAction = (c, cls = 'btn btn-solid') => c.open && c.versionId
-    ? el('a', { class: cls, href: '/checkout?versao=' + encodeURIComponent(c.versionId) + '&curso=' + c.slug, text: 'Inscrever-se' })
-    : el('span', { class: 'soon', text: 'Inscrições em breve' });
+  // Funil próprio: só { evento, curso }, sem cookie nem identificador; respeita "Não rastrear" e GPC.
+  const track = (event, slug) => {
+    if (!slug || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
+    fetch('/api/v1/funnel', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event, slug }) }).catch(() => {});
+  };
+  window.NEXO_TRACK = track;
+  const enrollAction = (c, cls = 'btn btn-solid') => {
+    if (!(c.open && c.versionId)) return el('span', { class: 'soon', text: 'Inscrições em breve' });
+    const a = el('a', { class: cls, href: '/checkout?versao=' + encodeURIComponent(c.versionId) + '&curso=' + c.slug, text: 'Inscrever-se' });
+    a.addEventListener('click', () => track('enroll_click', c.slug));
+    return a;
+  };
 
   // Menu móvel
   const toggle = document.querySelector('.menu-toggle');
@@ -65,10 +75,11 @@
     let compare = [];
     const card = c => {
       const fav = favorites.has(c.slug);
-      const favButton = el('button', { type: 'button', class: 'fav', 'aria-pressed': String(fav), 'aria-label': (fav ? 'Remover dos favoritos: ' : 'Favoritar: ') + c.title, text: fav ? '★' : '☆' });
+      const favButton = el('button', { type: 'button', class: 'fav', 'data-fav': c.slug, 'aria-pressed': String(fav), 'aria-label': (fav ? 'Remover dos favoritos: ' : 'Favoritar: ') + c.title, text: fav ? '★' : '☆' });
       favButton.addEventListener('click', () => {
         favorites.has(c.slug) ? favorites.delete(c.slug) : favorites.add(c.slug);
         store.set('nexo-favoritos', [...favorites]); render();
+        grid.querySelector('[data-fav="' + c.slug + '"]')?.focus();
       });
       const box = el('input', { type: 'checkbox', id: 'cmp-' + c.slug, checked: compare.includes(c.slug) });
       box.addEventListener('change', () => {
@@ -85,7 +96,7 @@
           el('li', { text: c.level }), el('li', { text: c.hours + ' h' }), el('li', { text: 'Online' }), el('li', { text: 'Certificado' })),
         priceBlock(c),
         el('div', { class: 'card-actions' }, enrollAction(c), el('a', { class: 'btn btn-line', href: '/curso?c=' + c.slug, text: 'Conhecer o curso' })),
-        el('label', { class: 'cmp', for: 'cmp-' + c.slug }, box, ' Comparar'));
+        el('label', { class: 'cmp', for: 'cmp-' + c.slug }, box, ' Comparar', el('span', { class: 'sr-only', text: ' ' + c.title })));
     };
     const value = c => c.finalCents ?? Infinity;
     const render = () => {
@@ -236,6 +247,7 @@
       root.closest('section')?.style.setProperty('--cat', 'var(' + ({ 'Carreira': '--cat-carreira', 'Excel': '--cat-excel' }[c.category] || '--cat-ia') + ')');
     };
     fill(course);
+    if (params.get('previa') !== '1') track('view', course.slug);
     // Barra de inscrição móvel some enquanto o cartão de compra ou a seção de investimento estão à vista.
     const bar = byId('mobile-cta');
     if (bar && 'IntersectionObserver' in window) {

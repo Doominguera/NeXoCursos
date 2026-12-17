@@ -138,12 +138,13 @@ def api(path, status=200, body=None, cookie=None, method=None):
 
 def verify_pages(revision):
     links = {'/': ['id="catalogo"', 'href="/gestao"', 'href="/student"', 'href="/certificado"', 'href="/admin"'],
-             '/student': ['src="/student.js"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"'],
+             '/student': ['src="/student.js"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"'],
              '/admin': ['nexo-demonstracao.csv'], '/certificado': ['id="lookup"', 'src="/certificado.js"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/sobre': ['href="/nexo.css"'], '/faq': ['<details>'], '/contato': ['href="/student"'],
              '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Cursos livres'],
-             '/entrar': ['id="login-form"', 'src="/conta.js"'], '/cadastro': ['id="register-form"']}
+             '/entrar': ['id="login-form"', 'src="/conta.js"'], '/cadastro': ['id="register-form"'],
+             '/checkout': ['id="step-id"', 'src="/checkout.js"', 'id="co-watch"']}
     for route, markers in links.items():
         code, _, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
         require(code == 200 and all(m.encode() in data for m in markers), 'Página de QA divergente em ' + route)
@@ -156,7 +157,7 @@ def check_version(revision):
         if health.get('revision') == revision and health.get('status') == 'ok':
             for asset in ['gestao.js', 'student.js', 'certificado.js', 'atendimento.js', 'atendimento.css',
                           'comunicacao.js', 'comunicacao.css', 'painel.js', 'painel.css',
-                          'nexo.css', 'nexo.js', 'catalogo-data.js', 'app.css', 'aluno.css', 'gestao.css', 'conta.js', 'caixa.js', 'capas.js']:
+                          'nexo.css', 'nexo.js', 'catalogo-data.js', 'app.css', 'aluno.css', 'gestao.css', 'conta.js', 'caixa.js', 'capas.js', 'ofertas.js', 'comercial.js', 'checkout.js']:
                 status, _, data = http(SITE + '/' + asset + '?qa=' + revision, {'Cache-Control': 'no-cache'})
                 if status != 200 or data != (Path('apps/public') / asset).read_bytes():
                     break
@@ -211,6 +212,8 @@ def smoke(db_id):
         api('admin/finance', 403, cookie=pupil)
         require(api('qa/checkout', cookie=pupil)['mode'] == 'simulation', 'Pix da homologação deveria ser simulado')
         api('pix/orders', 400, {}, pupil)
+        api('admin/pix/simulated', 403, cookie=pupil)
+        require('items' in api('admin/pix/simulated', cookie=admin), 'Aprovação simulada da gestão indisponível')
         catalog = api('catalog')['items']
         require(len(catalog) == 10 and all(c['hours'] >= 80 and len(c['modules']) >= 1 for c in catalog), 'Catálogo comercial incompleto')
         require(api('catalog/' + catalog[0]['slug'])['slug'] == catalog[0]['slug'], 'Página comercial indisponível')
@@ -429,8 +432,11 @@ def seed_demo(db_id):
             if not enrolled:
                 quote = api('pix/quote', body={'versionId': version}, cookie=pupil)
                 order = api('pix/orders', body={'versionId': version, 'requestId': str(uuid.uuid4()), 'quote': quote['quote']}, cookie=pupil)
-                require(api('pix/orders/' + order['orderId'] + '/simulate', body={}, cookie=pupil)['status'] == 'confirmed',
+                # A aprovação do Pix simulado é exclusiva da gestão; o aluno só consulta o próprio pedido.
+                require(api('admin/pix/simulated/' + order['orderId'] + '/approve', body={}, cookie=admin)['status'] == 'confirmed',
                         'Compra simulada não confirmada')
+                require(api('pix/orders/' + order['orderId'] + '/sync', body={}, cookie=pupil)['status'] == 'confirmed',
+                        'Consulta do aluno divergente')
             enrollment = next(e['id'] for e in api('enrollments', cookie=pupil)['items'] if e['version_id'] == version)
             # Retoma de onde parou: só valida o que ainda falta e só responde à avaliação ainda aberta.
             done = {r['activity_id'] for r in query(db_id, """SELECT k.activity_id FROM academic_credits k

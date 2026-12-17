@@ -28,6 +28,9 @@
 <p>Operação</p>
 <a href="#overview">Visão geral</a>
 <a href="#financeiro">Financeiro</a>
+<a href="#ofertas">Ofertas e inscrições</a>
+<a href="#simulador">Simulador comercial</a>
+<a href="#funil">Funil de inscrição</a>
 <a href="#commerce">Comercial e cupons</a>
 <p>Acadêmico</p>
 <a href="#cursos">Cursos</a>
@@ -70,6 +73,91 @@
 <section id="atendimento" class="panel"><h2>Atendimento e relacionamento</h2><div id="supportDesk" hidden></div>
 </section>
 <section id="outbox" class="panel" aria-labelledby="outboxTitle"><div class="panel-head"><h2 id="outboxTitle">Caixa de saída simulada</h2><button id="outboxRefresh" class="ghost" type="button">Atualizar</button></div><p class="lead">E-mails de confirmação e de nova senha gerados na homologação. Em produção, eles vão direto para o aluno e não ficam visíveis aqui.</p><p id="outboxStatus" class="lead"></p><ul id="outboxList" class="outbox"></ul></section>
+<section id="ofertas" class="panel" aria-labelledby="ofertasTitle">
+<div class="panel-head"><h2 id="ofertasTitle">Gestão de Ofertas e Inscrições</h2><button id="catalogRefresh" class="ghost" type="button">Atualizar</button></div>
+<p class="lead">Nome, capa, descrição, programa, preço, promoção, destaque, ordem e abertura das inscrições dos cursos do catálogo. Toda alteração fica em rascunho até a publicação; o histórico registra quem mudou o quê. Nenhum preço é publicado sem aprovação.</p>
+<p id="catalogStatus" class="lead" role="status"></p>
+<div class="table-wrap"><table><caption class="sr-only">Cursos do catálogo comercial</caption><thead><tr><th scope="col">Ordem</th><th scope="col">Curso</th><th scope="col">Área</th><th scope="col">Preço regular</th><th scope="col">Promoção</th><th scope="col">Valor final</th><th scope="col">Inscrições</th><th scope="col">Rascunho</th><th scope="col">Ação</th></tr></thead><tbody id="catalogRows"></tbody></table></div>
+<form id="catalogForm" class="offer-editor" hidden novalidate aria-labelledby="editorTitle">
+<div class="panel-head"><h3 id="editorTitle">Editar curso</h3><button id="editorClose" class="ghost small" type="button">Fechar</button></div>
+<p id="editorDraft" class="draft-note" hidden></p>
+<fieldset><legend>Apresentação</legend>
+<div class="editor-cover"><div id="coverPreview" class="cover-preview" aria-hidden="true"></div>
+<div class="grid-form">
+<label>Nome do curso <input name="title" required maxlength="140"></label>
+<label>Área <select name="category"><option>Inteligência artificial</option><option>Carreira</option><option>Excel</option></select></label>
+<label>Nível <select name="level"><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></label>
+<label>Capa <select name="cover" id="coverSelect"></select></label>
+</div></div>
+<label class="block">Frase principal <input name="headline" required maxlength="160"></label>
+<label class="block">Descrição comercial <textarea name="summary" rows="3" maxlength="400" required></textarea></label>
+</fieldset>
+<fieldset><legend>Público e aprendizado</legend>
+<label class="block">Para quem é <textarea name="audience" rows="2" maxlength="600"></textarea></label>
+<label class="block">Pré-requisitos <textarea name="requirements" rows="2" maxlength="600"></textarea></label>
+<label class="block">Para quem não é <textarea name="notFor" rows="2" maxlength="600"></textarea></label>
+<label class="block">O que você vai aprender <span class="hint">(uma competência por linha)</span><textarea name="practice" rows="3"></textarea></label>
+</fieldset>
+<fieldset><legend>Conteúdo programático</legend>
+<p class="hint">Um módulo por linha: <code>Título | horas | aula; aula; aula</code>. A carga horária total precisa ser a soma dos módulos, com mínimo de 80 horas. Mudanças acadêmicas passam pela validação pedagógica e não alteram versões já compradas.</p>
+<label class="block">Módulos <textarea name="modules" rows="6" spellcheck="false"></textarea></label>
+<div class="grid-form"><label>Carga horária total (h) <input name="hours" type="number" min="80" step="1" inputmode="numeric"></label><p class="hint" id="hoursSum"></p></div>
+</fieldset>
+<fieldset><legend>Preço e promoção</legend>
+<div class="grid-form">
+<label>Preço regular (R$) <input name="price" inputmode="decimal" placeholder="Em definição" autocomplete="off"></label>
+<label>Preço promocional (R$) <input name="promo" inputmode="decimal" placeholder="Sem promoção" autocomplete="off"></label>
+<label>Desconto (%) <input name="percent" inputmode="decimal" placeholder="Calcula o promocional" autocomplete="off"></label>
+<label>Desconto (R$) <input name="off" inputmode="decimal" placeholder="Calcula o promocional" autocomplete="off"></label>
+<label>Início da promoção <input name="promoStarts" type="date"></label>
+<label>Término da promoção <input name="promoEnds" type="date"></label>
+</div>
+<p class="price-check" id="priceCheck" role="status"></p>
+</fieldset>
+<fieldset><legend>Disponibilidade</legend>
+<div class="grid-form">
+<label>Versão vendável <select name="versionId" id="catalogVersion"></select></label>
+<label>Ordem no catálogo <input name="order" type="number" min="0" max="10000" step="10" inputmode="numeric"></label>
+<label class="inline"><input name="featured" type="checkbox"> Destaque no catálogo</label>
+<label class="inline"><input name="open" type="checkbox"> Inscrições abertas</label>
+</div>
+<label class="block">Condições de acesso <textarea name="access" rows="2" maxlength="600"></textarea></label>
+</fieldset>
+<div class="editor-actions">
+<button type="submit" id="draftSave">Salvar rascunho</button>
+<a class="btn-link" id="previewLink" href="/cursos" target="_blank" rel="noopener">Pré-visualizar página</a>
+<button type="button" id="publishBtn">Publicar</button>
+<button type="button" id="discardBtn" class="ghost">Descartar rascunho</button>
+</div>
+<h4>Histórico de alterações</h4>
+<ol id="catalogHistory" class="history"></ol>
+</form>
+<h3>Pagamentos Pix simulados aguardando aprovação</h3>
+<p class="lead" id="simIntro">Somente na homologação. Aprove aqui para testar a matrícula automática; o aluno não tem nenhum botão de confirmação.</p>
+<div class="table-wrap"><table><caption class="sr-only">Pedidos Pix simulados pendentes</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Valor</th><th scope="col">Cupom</th><th scope="col">Vence às</th><th scope="col">Ação</th></tr></thead><tbody id="simRows"></tbody></table></div>
+</section>
+<section id="simulador" class="panel" aria-labelledby="simTitle">
+<h2 id="simTitle">Simulador comercial</h2>
+<p class="lead">Calcule descontos, campanhas, cupons e combos antes de publicar. Nada aqui é salvo nem altera ofertas, pedidos ou registros financeiros.</p>
+<form id="simForm" class="grid-form" novalidate>
+<label>Preço regular (R$) <input name="price" inputmode="decimal" value="199,90"></label>
+<label>Preço promocional (R$) <input name="promo" inputmode="decimal" value="29,90"></label>
+<label>Tipo de cupom <select name="couponKind"><option value="">Sem cupom</option><option value="percent">Percentual (%)</option><option value="fixed">Valor fixo (R$)</option></select></label>
+<label>Valor do cupom <input name="coupon" inputmode="decimal" placeholder="0"></label>
+<label>Vendas estimadas <input name="qty" type="number" min="0" step="1" value="100" inputmode="numeric"></label>
+<label>Combo: cursos <input name="comboCount" type="number" min="0" max="10" value="0" inputmode="numeric"></label>
+<label>Combo: preço do pacote (R$) <input name="comboPrice" inputmode="decimal" placeholder="0,00"></label>
+</form>
+<dl class="sim-out" id="simOut"></dl>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Receita estimada por quantidade de vendas"><table><caption>Receita bruta estimada por quantidade de vendas (valores ilustrativos)</caption><thead><tr><th scope="col">Vendas</th><th scope="col">Preço regular</th><th scope="col">Com promoção</th><th scope="col">Promoção + cupom</th></tr></thead><tbody id="simTable"></tbody></table></div>
+<p class="hint">Exemplo do enunciado: R$ 199,90 com promoção de R$ 29,90 dá R$ 170,00 de economia, 85,04% de desconto. Valores ilustrativos, sem aprovação comercial.</p>
+</section>
+<section id="funil" class="panel" aria-labelledby="funilTitle">
+<div class="panel-head"><h2 id="funilTitle">Funil de inscrição</h2><label class="period">Período <select id="funnelDays"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label></div>
+<p class="lead" id="funnelScope">Contagens agregadas por dia, sem cookies nem identificação de visitantes. Os números deste ambiente ficam separados dos de produção.</p>
+<dl class="funnel-totals" id="funnelTotals"></dl>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Funil por curso"><table><caption class="sr-only">Funil por curso</caption><thead><tr><th scope="col">Curso</th><th scope="col">Visualizações</th><th scope="col">Cliques em inscrever</th><th scope="col">Checkouts</th><th scope="col">Pedidos</th><th scope="col">Cupons</th><th scope="col">Pagos</th><th scope="col">Abandonados</th><th scope="col">Matrículas</th><th scope="col">Conversão</th><th scope="col">Receita</th></tr></thead><tbody id="funnelRows"></tbody></table></div>
+</section>
 <section id="commerce" class="panel" aria-labelledby="commerceTitle">
 <h2 id="commerceTitle">Comercial e cupons</h2>
 <p class="lead">Preços, promoções e cupons valem sem mudar o código. O servidor recalcula tudo em cada pedido.</p>
@@ -102,6 +190,6 @@
 </div>
 </div>
 </main>
-<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script><script src="/comercial.js" defer></script>
+<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script><script src="/comercial.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script>
 </body>
 </html>

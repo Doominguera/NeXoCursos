@@ -78,7 +78,7 @@ class GuardTests(unittest.TestCase):
 
         with patch.object(staging, 'http', side_effect=local_site) as fetch, patch('builtins.print'):
             staging.verify_pages('a' * 40)
-            self.assertEqual(fetch.call_count, 14)
+            self.assertEqual(fetch.call_count, 15)
         with patch.object(staging, 'http', return_value=(200, {}, local_site(staging.SITE, {})[2])):
             with self.assertRaisesRegex(RuntimeError, 'Página'):
                 staging.verify_pages('b' * 40)

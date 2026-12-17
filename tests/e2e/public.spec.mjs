@@ -115,7 +115,7 @@ test('Endereço inexistente responde 404 com caminhos de saída', async ({ page,
 test('Sem rolagem horizontal de 320 px a 1920 px nas páginas principais', async ({ page, app }) => {
   for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/', '/cursos', '/curso?c=excel-avancado', '/student', '/gestao']) {
+    for (const path of ['/', '/cursos', '/curso?c=excel-avancado', '/student', '/gestao', '/checkout?versao=x', '/cadastro', '/entrar']) {
       await page.goto(app.origin + path);
       await expect(page.locator('h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} em ${width}px`).toBe(true);

@@ -58,6 +58,11 @@ function validate(d, current) {
     problems.push(['modules_json', 'Conteúdo programático inválido.']);
   else if (modules.reduce((s, m) => s + m.hours, 0) !== v.hours) problems.push(['hours', 'A carga horária precisa ser a soma das horas dos módulos.']);
   if (!int(v.hours) || v.hours < 80) problems.push(['hours', 'Mínimo de 80 horas por curso.']);
+  let practice;
+  try { practice = typeof v.practice_json === 'string' ? JSON.parse(v.practice_json) : v.practice_json; } catch { practice = null; }
+  if (!Array.isArray(practice) || practice.length < 1 || practice.length > 10 || practice.some(t => typeof t !== 'string' || !t.trim() || t.length > 300))
+    problems.push(['practice_json', 'Liste de 1 a 10 competências práticas.']);
+  if (typeof v.cover !== 'string' || !/^[a-z0-9-]{3,80}$/.test(v.cover)) problems.push(['cover', 'Capa inválida.']);
   if (!int(v.sort_order) || v.sort_order < 0 || v.sort_order > 10000) problems.push(['sort_order', 'Ordem entre 0 e 10000.']);
   for (const k of ['featured', 'open']) if (![0, 1].includes(v[k])) problems.push([k, 'Valor inválido.']);
   const p = v.price_cents, promo = v.promo_cents;
@@ -68,7 +73,7 @@ function validate(d, current) {
     if (v.promo_starts !== null && (!int(v.promo_starts) || v.promo_starts >= v.promo_ends)) problems.push(['promo_starts', 'O início precisa ser antes do término.']);
   }
   if (v.open === 1 && (p === null || !v.version_id)) problems.push(['open', 'Para abrir inscrições, defina o preço e a versão vendável do curso.']);
-  return { value: { ...v, modules_json: JSON.stringify(modules ?? []) }, problems };
+  return { value: { ...v, modules_json: JSON.stringify(modules ?? []), practice_json: JSON.stringify(practice ?? []) }, problems };
 }
 const FIELD = { title: 'title', category: 'category', level: 'level', headline: 'headline', summary: 'summary', audience: 'audience',
   requirements: 'requirements', notFor: 'not_for', practice: 'practice_json', modules: 'modules_json', hours: 'hours', cover: 'cover',
@@ -152,10 +157,11 @@ export async function catalogAdmin(req, env, user) {
   const { value, problems } = validate({ ...(draft ?? {}), ...changes }, row);
   if (problems.length) return reply({ error: problems[0][1], field: problems[0][0], problems }, 400);
   const pending = Object.fromEntries(COLUMNS.filter(c => JSON.stringify(value[c] ?? null) !== JSON.stringify(row[c] ?? null)).map(c => [c, value[c] ?? null]));
+  const empty = !Object.keys(pending).length;
   await db.batch([
-    db.prepare('UPDATE catalog_courses SET draft_json=?,draft_by=?,draft_at=unixepoch() WHERE slug=?')
-      .bind(Object.keys(pending).length ? JSON.stringify(pending) : null, user.id, slug),
-    history('draft', pending)
+    db.prepare('UPDATE catalog_courses SET draft_json=?,draft_by=?,draft_at=? WHERE slug=?')
+      .bind(empty ? null : JSON.stringify(pending), empty ? null : user.id, empty ? null : now(), slug),
+    ...(empty ? [] : [history('draft', pending)])
   ]);
   return reply({ status: 'draft', pending: Object.keys(pending) });
 }

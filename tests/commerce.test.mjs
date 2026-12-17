@@ -116,7 +116,7 @@ test('Gestão comercial: só administradores, oferta ativa exige versão publica
   assert.equal((await s.admin('admin/coupons')).data.items[0].enabled, 0);
 });
 
-test('Pix simulado da homologação: pagamento só pelo comprador, confirmação pela consulta e matrícula automática', async () => {
+test('Pix simulado da homologação: aprovação só pela gestão, confirmação pela consulta e matrícula automática', async () => {
   const s = await setup('homologacao');
   const shop = await (await worker.fetch(new Request(origin + '/api/v1/offers'), s.env)).json();
   assert.equal(shop.mode, 'simulation');
@@ -125,17 +125,28 @@ test('Pix simulado da homologação: pagamento só pelo comprador, confirmação
   assert.equal(o.data.status, 'pending');
   assert.match(o.data.copyPaste, /^NEXO-HOMOLOGACAO-SEM-VALOR:[a-f0-9]{32}$/);
   assert.match(o.data.qrImage, /^data:image\/svg\+xml;base64,/);
+  // Nenhum caminho público ou do próprio aluno confirma pagamento.
+  assert.equal((await s.student('pix/orders/' + o.data.orderId + '/simulate', {})).status, 404);
   const intruder = await s.session(await s.identity('student', 'intruso@example.invalid'));
-  assert.equal((await intruder('pix/orders/' + o.data.orderId + '/simulate', {})).status, 404);
+  assert.equal((await intruder('admin/pix/simulated')).status, 403);
+  assert.equal((await intruder('admin/pix/simulated/' + o.data.orderId + '/approve', {})).status, 403);
+  assert.equal((await s.student('admin/pix/simulated/' + o.data.orderId + '/approve', {})).status, 403);
   const webhook = await worker.fetch(new Request(origin + '/api/v1/pix/webhook/pix', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pix: [{ txid: s.sql.prepare('SELECT reference FROM financial_orders').get().reference }] }) }), s.env);
   assert.equal(webhook.status, 403);
   assert.equal(s.sql.prepare('SELECT count(*) n FROM enrollments').get().n, 0);
-  const paid = await s.student('pix/orders/' + o.data.orderId + '/simulate', {});
+  const pending = await s.admin('admin/pix/simulated');
+  assert.equal(pending.status, 200);
+  assert.deepEqual(pending.data.items.map(i => [i.orderId, i.amountCents]), [[o.data.orderId, o.data.amountCents]]);
+  assert.equal((await s.admin('admin/pix/simulated/' + o.data.orderId + '/approve', { extra: 1 })).status, 400);
+  const paid = await s.admin('admin/pix/simulated/' + o.data.orderId + '/approve', {});
   assert.equal(paid.status, 200);
   assert.equal(paid.data.status, 'confirmed');
   assert.equal(s.sql.prepare('SELECT count(*) n FROM enrollments').get().n, 1);
-  assert.equal((await s.student('pix/orders/' + o.data.orderId + '/simulate', {})).status, 409);
+  assert.equal((await s.admin('admin/pix/simulated/' + o.data.orderId + '/approve', {})).status, 409);
+  assert.deepEqual((await s.admin('admin/pix/simulated')).data.items, []);
+  const synced = await s.student('pix/orders/' + o.data.orderId + '/sync', {});
+  assert.equal(synced.data.status, 'confirmed');
   const actions = s.sql.prepare('SELECT action FROM audit_events WHERE action LIKE ? ORDER BY rowid').all('pix.%').map(r => r.action);
   assert.deepEqual(actions, ['pix.reserve', 'pix.simulated_payment']);
 });
@@ -144,6 +155,8 @@ test('Simulação de pagamento não existe no ambiente de testes nem em produç�
   const s = await setup();
   const o = await s.order();
   assert.equal((await s.student('pix/orders/' + o.data.orderId + '/simulate', {})).status, 404);
+  assert.equal((await s.admin('admin/pix/simulated')).status, 404);
+  assert.equal((await s.admin('admin/pix/simulated/' + o.data.orderId + '/approve', {})).status, 404);
   const prod = { DB: s.DB, NEXO_ENV: 'production', PIX_MODE: 'simulated' };
   const shop = await (await worker.fetch(new Request(origin + '/api/v1/offers'), prod)).json();
   assert.deepEqual(shop, { items: [], mode: 'disabled' });

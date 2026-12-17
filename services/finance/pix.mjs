@@ -214,3 +214,4 @@ export async function reconcile(db, provider, order, { issue = false } = {}) {
 
 export const ownedOrder = (db, provider, user, id) => find(db, provider, 'o.id=? AND o.user_id=?', id, user.id);
 export const notifiedOrder = (db, provider, ref) => find(db, provider, 'o.reference=?', ref);
+export const orderById = (db, provider, id) => find(db, provider, 'o.id=?', id);

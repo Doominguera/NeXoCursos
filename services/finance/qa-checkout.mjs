@@ -1,5 +1,5 @@
 import { readBody } from '../api/json-body.mjs';
-import { providerFor, offers, reserve, reconcile, ownedOrder, notifiedOrder, priceQuote } from './pix.mjs';
+import { providerFor, offers, reserve, reconcile, ownedOrder, notifiedOrder, orderById, priceQuote } from './pix.mjs';
 
 const reply = (body, status = 200) => Response.json(body, {
   status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
@@ -76,20 +76,48 @@ export async function checkoutOrder(req, env, user) {
     if (!order) return reply({ error: 'Oferta indisponível. Atualize a página.' }, 409);
     return reply(await reconcile(env.DB, provider, order, { issue: true }));
   }
-  const [, id, action] = url.pathname.match(/^\/api\/v1\/pix\/orders\/([^/]+)\/(sync|simulate)$/) ?? [];
+  const [, id] = url.pathname.match(/^\/api\/v1\/pix\/orders\/([^/]+)\/sync$/) ?? [];
   if (!id || !uuid.test(id)) return missing();
   if (Object.keys(body).length) return invalid();
   const order = await ownedOrder(env.DB, provider, user, id);
   if (!order) return missing();
-  if (action === 'simulate') {
-    // Só existe no provedor simulado da homologação; o pagamento real nunca passa por aqui.
-    if (!provider.simulated) return missing();
-    if (order.status !== 'pending' || order.issuedMs === null) return reply({ error: 'Pedido sem cobrança pendente.' }, 409);
-    await provider.pay(order.reference);
-    await env.DB.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'pix.simulated_payment',?)")
-      .bind(crypto.randomUUID(), user.id, order.id).run();
-  }
   return reply(await reconcile(env.DB, provider, order, { issue: true }));
+}
+
+// Aprovação de Pix simulado: só a gestão, só na homologação com provedor simulado. O aluno não tem
+// nenhum mecanismo para confirmar o próprio pagamento; a matrícula continua saindo de reconcile().
+export async function simulatedApprovals(req, env, user) {
+  const provider = providerFor(env);
+  if (!provider?.simulated) return missing();
+  if (user?.role !== 'admin') return reply({ error: 'Acesso negado' }, 403);
+  const url = new URL(req.url);
+  if (url.search) return invalid();
+  if (url.pathname === '/api/v1/admin/pix/simulated') {
+    if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
+    const { results } = await env.DB.prepare(`SELECT o.id AS orderId, c.title, u.email, o.amount_cents AS amountCents,
+      p.reserved_at AS createdAt, p.expires_ms AS expiresMs, r.code AS coupon
+      FROM financial_orders o JOIN pix_checkouts p ON p.order_id=o.id JOIN users u ON u.id=o.user_id
+      JOIN course_versions v ON v.id=o.version_id JOIN courses c ON c.id=v.course_id
+      LEFT JOIN coupon_redemptions r ON r.order_id=o.id
+      WHERE o.provider=? AND o.status='pending' AND p.issued_ms IS NOT NULL AND p.expires_ms>?
+      ORDER BY p.reserved_at DESC, o.id LIMIT 50`).bind(provider.name, Date.now()).all();
+    return reply({ items: results });
+  }
+  const id = url.pathname.match(/^\/api\/v1\/admin\/pix\/simulated\/([^/]+)\/approve$/)?.[1];
+  if (!id || !uuid.test(id)) return missing();
+  if (req.method !== 'POST') return reply({ error: 'Método não permitido' }, 405);
+  let body;
+  try { body = JSON.parse(await readBody(req, 64)); } catch { return invalid(); }
+  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length) return invalid();
+  const order = await orderById(env.DB, provider, id);
+  if (!order) return missing();
+  if (order.status !== 'pending' || order.issuedMs === null) return reply({ error: 'Pedido sem cobrança pendente.' }, 409);
+  await provider.pay(order.reference);
+  const result = await reconcile(env.DB, provider, order);
+  if (result.status !== 'confirmed') return reply({ error: 'O código Pix venceu antes da aprovação.' }, 409);
+  await env.DB.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'pix.simulated_payment',?)")
+    .bind(crypto.randomUUID(), user.id, order.id).run();
+  return reply(result);
 }
 
 export async function pixWebhook(req, env) {

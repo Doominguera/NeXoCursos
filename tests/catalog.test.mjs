@@ -94,3 +94,25 @@ test('Descartar rascunho mantém o publicado e registra a ação', async () => {
   assert.equal((await s.admin('admin/catalog/ia-do-zero-na-pratica/discard', {})).status, 409);
   assert.notEqual((await s.open('catalog/ia-do-zero-na-pratica')).headline, 'Uma nova frase principal para teste.');
 });
+
+test('Funil de inscrição: contagem agregada por dia e ambiente, sem identificação, e indicadores na gestão', async () => {
+  const s = await setup();
+  const hit = body => worker.fetch(new Request(origin + '/api/v1/funnel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), s.env);
+  assert.equal((await hit({ event: 'view', slug: 'excel-basico' })).status, 204);
+  assert.equal((await hit({ event: 'view', slug: 'excel-basico' })).status, 204);
+  assert.equal((await hit({ event: 'enroll_click', slug: 'excel-basico' })).status, 204);
+  assert.equal((await hit({ event: 'view', slug: 'nao-existe' })).status, 204);
+  assert.equal((await hit({ event: 'compra', slug: 'excel-basico' })).status, 400);
+  assert.equal((await hit({ event: 'view', slug: 'excel-basico', user: 'x' })).status, 400);
+  const rows = s.sql.prepare('SELECT * FROM funnel_daily').all();
+  assert.deepEqual(rows.map(r => [r.env, r.slug, r.event, r.n]).sort(), [['test', 'excel-basico', 'enroll_click', 1], ['test', 'excel-basico', 'view', 2]]);
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['day', 'env', 'event', 'n', 'slug']);
+  assert.equal((await s.student('admin/funnel')).status, 403);
+  assert.equal((await s.admin('admin/funnel?dias=5')).status, 400);
+  const report = await s.admin('admin/funnel?dias=30');
+  assert.equal(report.status, 200);
+  assert.equal(report.data.env, 'test');
+  const excel = report.data.items.find(i => i.slug === 'excel-basico');
+  assert.deepEqual([excel.views, excel.enrollClicks, excel.orders, excel.paid, excel.conversion], [2, 1, 0, 0, 0]);
+  assert.equal(report.data.items.length, 10);
+});

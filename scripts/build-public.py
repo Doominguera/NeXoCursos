@@ -425,21 +425,25 @@ auth_page('confirmar-email', 'Confirmar e-mail', 'Confirmação do e-mail da con
   '<h2>Não recebeu ou expirou?</h2><p>Na página de entrada, informe e-mail e senha e use "Reenviar link de confirmação".</p>')
 
 # Checkout ----------------------------------------------------------------------
-page('checkout', 'Matrícula | NeXo Cursos', 'Resumo do pedido, cupom e pagamento por Pix da matrícula na NeXo Cursos.', '',
+page('checkout', 'Matrícula | NeXo Cursos', 'Identificação, pagamento por Pix e confirmação da matrícula na NeXo Cursos.', '',
      """<section class="section checkout-page"><div class="wrap">
 <p class="crumbs"><a href="/cursos">Cursos</a> / Matrícula</p>
 <h1>Matrícula</h1>
-<ol class="stepper" aria-label="Etapas da matrícula"><li id="step-summary" aria-current="step">Resumo</li><li id="step-pay">Pagamento</li><li id="step-done">Confirmação</li></ol>
+<ol class="stepper" aria-label="Etapas da matrícula"><li id="step-id" aria-current="step">Identificação</li><li id="step-pay">Pagamento</li><li id="step-done">Confirmação</li></ol>
 <p class="sim-banner" id="sim-banner" hidden>Pagamento simulado de homologação. Nenhum valor é cobrado e o código Pix não funciona em bancos.</p>
 <div class="checkout-grid">
 <div class="checkout-main">
 <div id="co-loading" class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
-<div id="co-empty" hidden><h2>Nenhuma matrícula aberta no momento</h2><p>Os cursos estão em preparação. Veja o catálogo para conhecer as propostas.</p><a class="btn btn-solid" href="/cursos">Ver o catálogo</a></div>
-<div id="co-signin" hidden><h2>Entre para continuar</h2><p>A matrícula fica vinculada à sua conta, onde você acompanha as aulas e baixa o certificado.</p>
-<div class="actions-row"><a class="btn btn-solid" id="co-login" href="/entrar">Entrar</a><a class="btn btn-line" id="co-register" href="/cadastro">Criar conta</a></div></div>
+<div id="co-empty" hidden><h2>Nenhuma matrícula aberta para este curso</h2><p>Os cursos estão em preparação e as inscrições abrem quando o preço for definido. Veja o catálogo para conhecer as propostas.</p><a class="btn btn-solid" href="/cursos">Ver o catálogo</a></div>
+<div id="co-signin" hidden><h2>Identifique-se para continuar</h2><p>A matrícula fica vinculada à sua conta, onde você acompanha as aulas e baixa o certificado. Se já tem conta, é só entrar: seus dados são reaproveitados.</p>
+<div class="actions-row"><a class="btn btn-solid" id="co-login" href="/entrar">Entrar</a><a class="btn btn-line" id="co-register" href="/cadastro">Criar conta</a></div>
+<p class="hint">O curso escolhido e o cupom informado ficam guardados neste navegador até você voltar.</p></div>
 <div id="co-enrolled" hidden><h2>Você já está matriculado</h2><p>Continue de onde parou na área do aluno.</p><a class="btn btn-solid" href="/student#cursos">Ir para meus cursos</a></div>
+<p class="who" id="co-who" hidden><span class="ok-dot" aria-hidden="true"></span><span>Identificação concluída: <strong id="co-who-name"></strong></span><button class="linklike" id="co-logout" type="button">Não é você? Sair</button></p>
+<div id="co-method" class="pay-method" hidden><h2>Forma de pagamento</h2>
+<p class="method-card"><span class="method-mark" aria-hidden="true">Pix</span><span><strong>Pix à vista</strong><br>Pagamento único, sem mensalidade e sem taxas. A matrícula é liberada assim que o banco confirma.</span></p></div>
 <form id="co-coupon" hidden novalidate><label for="coupon">Cupom de desconto <span class="hint">(opcional)</span></label>
-<div class="coupon-row"><input id="coupon" name="coupon" maxlength="24" autocomplete="off" aria-describedby="coupon-msg"><button class="btn btn-line" type="submit">Aplicar</button></div>
+<div class="coupon-row"><input id="coupon" name="coupon" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-describedby="coupon-msg"><button class="btn btn-line" type="submit">Aplicar</button></div>
 <p id="coupon-msg" class="coupon-msg" role="status"></p></form>
 <button class="btn btn-solid wide" id="co-pay" type="button" hidden>Gerar Pix</button>
 <div id="co-pix" class="pix-box" hidden>
@@ -449,22 +453,27 @@ page('checkout', 'Matrícula | NeXo Cursos', 'Resumo do pedido, cupom e pagament
 <p class="pix-expiry" id="co-expiry"></p>
 <label for="co-code">Pix Copia e Cola</label>
 <div class="coupon-row"><input id="co-code" readonly><button class="btn btn-line" id="co-copy" type="button">Copiar</button></div>
-<p class="hint">A matrícula é liberada automaticamente quando o pagamento é confirmado. Não é preciso enviar comprovante.</p>
-<div class="actions-row"><button class="btn btn-solid" id="co-check" type="button">Já paguei, consultar</button><button class="btn btn-line" id="co-simulate" type="button" hidden>Simular pagamento aprovado</button></div>
+<p class="watch" id="co-watch"><span class="pulse" aria-hidden="true"></span>Aguardando a confirmação do banco. Esta página se atualiza sozinha.</p>
+<p class="hint" id="co-sim-note" hidden>Homologação: o pagamento simulado é aprovado pela equipe na gestão. Quando isso acontecer, esta página avança sozinha.</p>
+<p class="hint">Não é preciso enviar comprovante. Se fechar esta página, o mesmo Pix é retomado quando você voltar.</p>
+<div class="actions-row"><button class="btn btn-line" id="co-check" type="button">Já paguei, consultar</button></div>
 </div></div>
 <div id="co-done" class="done-box" hidden><h2>Pagamento confirmado</h2><p>Sua matrícula está liberada. O curso já aparece na área do aluno.</p><a class="btn btn-solid" href="/student#cursos">Começar a estudar</a></div>
 <div id="co-expired" hidden><h2>O código Pix venceu</h2><p>Nenhum valor foi cobrado. Gere um novo código para continuar.</p><button class="btn btn-solid" id="co-retry" type="button">Gerar novo Pix</button></div>
 <p id="co-status" class="form-status" role="status" aria-live="polite"></p>
 </div>
 <aside class="order-summary" aria-labelledby="sum-title">
+<div class="sum-cover" id="sum-cover" aria-hidden="true"></div>
 <h2 id="sum-title">Resumo do pedido</h2>
 <p class="sum-course" id="sum-course"></p>
+<p class="sum-meta" id="sum-meta">80 horas · Online · Certificado de curso livre</p>
 <dl id="sum-lines"></dl>
 <p class="sum-total"><span>Total</span><strong id="sum-total"></strong></p>
-<ul class="checklist small"><li>Pagamento único por Pix</li><li>Mínimo de 80 horas de curso</li><li>Certificado de curso livre com código de verificação</li></ul>
+<p class="sum-save" id="sum-save" hidden></p>
+<ul class="checklist small"><li>Pagamento único por Pix</li><li>Acesso liberado após a confirmação</li><li>Certificado com código de verificação</li></ul>
 </aside>
 </div></div></section>
-""", ('nexo.js', 'checkout.js'))
+""", ('catalogo-data.js', 'capas.js', 'nexo.js', 'checkout.js'))
 
 # Acesso do proprietário à homologação -------------------------------------------
 page('acesso-homologacao', 'Acesso à homologação | NeXo Cursos', 'Gere no seu navegador o código de acesso administrativo da homologação.', '',
