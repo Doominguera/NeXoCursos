@@ -287,3 +287,10 @@ test('Certificado: nomes e cursos longos cabem na largura útil, em até duas li
   const short = fitLines('Ana Lima', 'timesBold', 640, 36, 22);
   assert.deepEqual([short.size, short.lines.length], [36, 1]);
 });
+
+test('Esquema final respeita o limite do D1 de 50 bytes para padrões LIKE e GLOB', () => {
+  const s = setup();
+  const schema = s.sql.prepare("SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL").all();
+  const long = schema.flatMap(r => [...r.sql.matchAll(/(?:GLOB|LIKE)\s+'([^']*)'/gi)].filter(m => Buffer.byteLength(m[1]) > 50).map(m => r.name + ': ' + m[1]));
+  assert.deepEqual(long, []);
+});

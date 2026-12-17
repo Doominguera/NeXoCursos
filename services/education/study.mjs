@@ -248,7 +248,8 @@ export async function issue(db, env, origin, userId, slug) {
     } catch (error) {
       const again = await db.prepare('SELECT id, code FROM course_certificates WHERE user_id=? AND slug=? AND revoked_at IS NULL').bind(userId, slug).first();
       if (again) return again;
-      if (!/UNIQUE|constraint/i.test(String(error?.message))) throw error;
+      // Só uma colisão do código sorteado justifica nova tentativa; qualquer outra falha é devolvida.
+      if (!/UNIQUE constraint failed: course_certificates\.code/i.test(String(error?.message))) throw error;
     }
   }
   throw Error('Código de certificado indisponível');

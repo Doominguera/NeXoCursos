@@ -139,7 +139,9 @@ export default {
       if (pathname.startsWith('/api/v1/pix/orders')) return await checkoutOrder(req, env, user);
       const managed = await manage(req, env.DB, user);
       return managed || json({ error: 'Não encontrado' }, 404);
-    } catch {
+    } catch (error) {
+      // Registro técnico para diagnóstico (sem dados da requisição); a resposta continua genérica.
+      console.error('Falha na API:', error?.message || String(error));
       return json({ error: 'Serviço indisponível' }, 503);
     }
   }
