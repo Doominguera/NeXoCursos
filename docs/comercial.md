@@ -51,10 +51,40 @@ Seção `#simulador`. Calcula no navegador preço, promoção, economia, percent
 - **Ambientes separados:** cada linha guarda o ambiente (`homologacao`, `production` ou `test`), e a gestão só lê o do próprio ambiente.
 - **Indicadores:** `GET /api/v1/admin/funnel?dias=7|30|90` traz por curso visualizações, cliques, checkouts, pedidos, cupons, pagos, abandonados, matrículas, conversão (pagos ÷ visualizações) e receita, além de cadastros criados e confirmados no período.
 
+## Preços aprovados e combos (migração 0021)
+
+Aprovados pelo proprietário em 16/12/2026: **R$ 19,90** por curso, **R$ 34,90** por dois (Combo Duplo) e **R$ 44,90** por três (Combo Triplo), à escolha entre os cursos elegíveis, inclusive de áreas diferentes.
+
+- **Regra de preço (servidor):** cada curso vale o preço vigente do catálogo; com 2 ou 3 cursos, vale o menor entre a soma e a faixa ativa (`combo_tiers`). Economia e percentual são calculados no servidor (`POST /api/v1/pix/quote` com `items`).
+- **Pedido único:** `POST /api/v1/pix/orders` com `items` grava um pedido, um Pix e uma linha por curso em `order_items` (preço de tabela, desconto rateado e valor pago). O rateio é proporcional ao preço, pelo maior resto, e o banco recusa a confirmação se a soma dos itens não for o valor do pedido (`order_items_sum_guard`).
+- **Matrículas:** a confirmação do Pix cria todas as matrículas na mesma transação do recibo.
+- **Duplicidade:** `order_item_locks` impede o mesmo curso em dois Pix pendentes do mesmo aluno, sozinho ou em combo; a trava sai na confirmação ou no cancelamento. Cursos já adquiridos são recusados com o nome do curso.
+- **Expiração e cancelamento:** o pedido vencido fica cancelado, libera os cursos e um pagamento tardio não matricula.
+- **Estornos:** `refund_items` guarda o estorno por curso, limitado ao valor pago de cada item. A política de reembolso ainda não foi aprovada; nenhum estorno é automático.
+- **Cupons:** não acumulam com o desconto do combo (`combo_settings.coupon_stack=0`) até aprovação específica. Com a acumulação liberada, só cupons gerais valem em combos.
+- **Combos recomendados:** seis sugestões (`combo_presets`) que o visitante escolhe e pode alterar antes da compra.
+- **Situação pedagógica e prazo de acesso:** cada curso tem `pedagogy` (em validação ou validado, exibido no catálogo e na página) e `access_months` (em branco até a definição oficial).
+
+### Vitrine
+
+- `/combos` ("Monte seu combo"): as três modalidades lado a lado (o Combo Triplo com o selo "Melhor custo-benefício"), os combos recomendados, a escolha livre com filtro por área e o resumo lateral.
+- **Carrinho** (`carrinho.js`, guardado no navegador): até 3 cursos, sem repetição, com cursos já adquiridos ou em Pix pendente marcados. Mostra as sugestões de ampliar a compra; nunca adiciona nada sozinho.
+- **Páginas:** `/carrinho` traz o resumo completo e sugestões da mesma área. No celular, uma barra inferior mostra quantidade, valor e "Concluir inscrição".
+- **Checkout:** `/checkout?itens=a,b,c` mostra capas, horas, valor avulso, desconto do combo, total e economia. Se um curso já foi adquirido, diz qual e oferece seguir sem ele.
+
+### Gestão
+
+- **Combos e campanhas:** preço e ativação das faixas, regra de cupom e edição dos combos recomendados, com histórico imutável (`combo_history`) e o responsável de cada mudança.
+- **Simulador:** usa os preços aprovados e a mistura de vendas por modalidade, com campanha e cupom; não grava nada.
+- **Vendas por modalidade:** individual, duplo e triplo, ticket médio, cursos por pedido, participação de combos, descontos, abandonos, cursos mais escolhidos (receita após rateio) e combinações. `GET /api/v1/admin/sales?dias=7|30|90` e `sales.csv` com separador `;` e BOM para o Excel.
+
+### Homologação
+
+O passo `seed-demo` do `qa-stage` abre os dez cursos com versões identificadas como "(homologação)" e plano demonstrativo, e prepara a persona fictícia `aluno.combo@homologacao.invalid`, que compra o Combo Excel Completo por um Pix simulado de R$ 44,90 aprovado pela gestão.
+
 ## Pendências comerciais
 
-- **Combos:** o simulador calcula, mas a venda de mais de um curso num só Pix exige pedido com vários itens. Fica para depois da aprovação dos preços.
-- **Prazo de acesso e reembolso:** dependem de aprovação do proprietário (ver `docs/precos-sugeridos.md`).
+- **Prazo de acesso, reembolso e acumulação de cupom com combo:** dependem de aprovação do proprietário.
 - **Prévia de aula:** depende do conteúdo das aulas, ainda não produzido.
 
 ## Acesso do proprietário (sem dependência circular)

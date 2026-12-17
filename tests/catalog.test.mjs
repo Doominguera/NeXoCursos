@@ -22,15 +22,17 @@ async function setup() {
 }
 const day = 86400, now = () => Math.floor(Date.now() / 1000);
 
-test('Catálogo público traz os dez cursos com 80 h, programa e preço a definir', async () => {
+test('Catálogo público traz os dez cursos com 80 h, programa e o preço aprovado de R$ 19,90, sem inscrição aberta', async () => {
   const s = await setup();
   const { items } = await s.open('catalog');
   assert.equal(items.length, 10);
   for (const c of items) {
     assert.equal(c.hours, 80);
     assert.equal(c.modules.reduce((n, m) => n + m.hours, 0), 80);
-    assert.equal(c.priceCents, null);
-    assert.equal(c.open, false);
+    assert.deepEqual([c.priceCents, c.finalCents, c.savingsCents], [1990, 1990, 0]);
+    assert.equal(c.open, false, 'sem versão vendável, inscrição fechada');
+    assert.equal(c.pedagogy, 'em_validacao');
+    assert.equal(c.comboEligible, true);
   }
   assert.equal((await s.open('catalog/excel-avancado')).modules.length, 5);
 });
@@ -53,7 +55,7 @@ test('Rascunho valida preços e carga horária, não aparece ao público e fica 
   const saved = await s.admin('admin/catalog/excel-basico', { priceCents: 19990, promoCents: 2990, promoEnds: now() + 7 * day, featured: true });
   assert.equal(saved.status, 200);
   assert.deepEqual(saved.data.pending.sort(), ['featured', 'price_cents', 'promo_cents', 'promo_ends'].sort());
-  assert.equal((await s.open('catalog/excel-basico')).priceCents, null, 'rascunho não é público');
+  assert.equal((await s.open('catalog/excel-basico')).priceCents, 1990, 'rascunho não é público');
   const preview = await s.admin('admin/catalog/excel-basico/preview');
   assert.deepEqual([preview.data.priceCents, preview.data.finalCents, preview.data.discountPercent], [19990, 2990, 85.04]);
   assert.equal((await s.admin('admin/catalog/excel-basico/publish', {})).status, 200);

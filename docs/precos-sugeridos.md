@@ -1,4 +1,6 @@
-# Sugestões de preço (para aprovação do proprietário)
+# Sugestões de preço (substituídas pela decisão do proprietário)
+
+> Em 16/12/2026 o proprietário aprovou outra estratégia: R$ 19,90 por curso, R$ 34,90 por dois e R$ 44,90 por três (ver `docs/comercial.md`). Esta página fica como registro da pesquisa de mercado que antecedeu a decisão.
 
 Nada aqui está publicado. Na homologação os dez cursos seguem com "Preço em definição" e inscrições fechadas. Os valores só entram no catálogo quando alguém da gestão os salva em rascunho, confere a prévia e publica.
 

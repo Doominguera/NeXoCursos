@@ -1,4 +1,5 @@
 import { readBody } from '../api/json-body.mjs';
+import { cartQuote, reserveCart, itemsOf } from './combos.mjs';
 import { providerFor, offers, reserve, reconcile, ownedOrder, notifiedOrder, orderById, priceQuote } from './pix.mjs';
 
 const reply = (body, status = 200) => Response.json(body, {
@@ -36,7 +37,15 @@ export async function checkoutQuote(req, env, user) {
   if (user?.role !== 'student') return reply({ error: 'Acesso negado' }, 403);
   if (req.method !== 'POST') return reply({ error: 'Método não permitido' }, 405);
   let body;
-  try { body = JSON.parse(await readBody(req, 512)); } catch { return invalid(); }
+  try { body = JSON.parse(await readBody(req, 1024)); } catch { return invalid(); }
+  if (body && typeof body === 'object' && !Array.isArray(body) && 'items' in body) {
+    // Carrinho com 1 a 3 cursos: preço, combo, cupom e rateio calculados no servidor.
+    if (Object.keys(body).some(k => !['items', 'coupon', 'preset'].includes(k)) ||
+        (body.coupon !== undefined && (typeof body.coupon !== 'string' || body.coupon.length > 40)) ||
+        (body.preset !== undefined && typeof body.preset !== 'string')) return invalid();
+    const q = await cartQuote(env.DB, provider, user.id, body.items, body.coupon, body.preset);
+    return q.error ? reply({ error: q.error, field: q.field, versionId: q.versionId, reason: q.reason }, q.status) : reply(q);
+  }
   if (!body || typeof body !== 'object' || Array.isArray(body) ||
       typeof body.versionId !== 'string' || !body.versionId || body.versionId.length > 100 ||
       (body.coupon !== undefined && (typeof body.coupon !== 'string' || body.coupon.length > 40))) return invalid();
@@ -58,13 +67,26 @@ export async function checkoutOrder(req, env, user) {
       JOIN course_versions v ON v.id=o.version_id JOIN courses c ON c.id=v.course_id
       LEFT JOIN coupon_redemptions r ON r.order_id=o.id LEFT JOIN financial_receipts f ON f.order_id=o.id
       WHERE o.user_id=? AND o.provider=? ORDER BY p.reserved_at DESC, o.id LIMIT 50`).bind(user.id, provider.name).all();
-    return reply({ items: results, simulation: !!provider.simulated });
+    const items = await itemsOf(env.DB, results.map(r => r.orderId));
+    return reply({ items: results.map(r => ({ ...r, courses: (items[r.orderId] ?? []).map(i => ({ versionId: i.versionId, slug: i.slug, title: i.title, paidCents: i.paidCents })) })),
+      simulation: !!provider.simulated });
   }
   if (req.method !== 'POST') return reply({ error: 'Método não permitido' }, 405);
   if (url.search) return invalid();
   let body;
   try { body = JSON.parse(await readBody(req, 1024)); } catch { return invalid(); }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return invalid();
+  if (url.pathname === '/api/v1/pix/orders' && 'items' in body) {
+    if (Object.keys(body).some(k => !['items', 'requestId', 'quote', 'coupon', 'preset'].includes(k)) ||
+        !Array.isArray(body.items) || body.items.length < 1 || body.items.length > 3 || body.items.some(v => typeof v !== 'string' || !v || v.length > 100) ||
+        (body.coupon !== undefined && (typeof body.coupon !== 'string' || !/^[A-Za-z0-9 ]{3,30}$/.test(body.coupon))) ||
+        (body.preset !== undefined && (typeof body.preset !== 'string' || !/^[a-z0-9-]{3,80}$/.test(body.preset))) ||
+        typeof body.requestId !== 'string' || !uuid.test(body.requestId) ||
+        typeof body.quote !== 'string' || !/^[a-f0-9]{64}$/.test(body.quote)) return invalid();
+    const result = await reserveCart(env.DB, provider, user.id, body);
+    if (result.error) return reply({ error: result.error, changed: !!result.changed }, result.status);
+    return reply(await reconcile(env.DB, provider, result.order, { issue: true }));
+  }
   if (url.pathname === '/api/v1/pix/orders') {
     const keys = Object.keys(body).sort().join();
     if (!['quote,requestId,versionId', 'coupon,quote,requestId,versionId'].includes(keys) ||
@@ -94,7 +116,10 @@ export async function simulatedApprovals(req, env, user) {
   if (url.search) return invalid();
   if (url.pathname === '/api/v1/admin/pix/simulated') {
     if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
-    const { results } = await env.DB.prepare(`SELECT o.id AS orderId, c.title, u.email, o.amount_cents AS amountCents,
+    const { results } = await env.DB.prepare(`SELECT o.id AS orderId,
+      COALESCE((SELECT group_concat(COALESCE(cc.title, cx.title), ' + ') FROM order_items i JOIN course_versions vx ON vx.id=i.version_id
+        JOIN courses cx ON cx.id=vx.course_id LEFT JOIN catalog_courses cc ON cc.slug=i.slug WHERE i.order_id=o.id), c.title) AS title,
+      u.email, o.amount_cents AS amountCents,
       p.reserved_at AS createdAt, p.expires_ms AS expiresMs, r.code AS coupon
       FROM financial_orders o JOIN pix_checkouts p ON p.order_id=o.id JOIN users u ON u.id=o.user_id
       JOIN course_versions v ON v.id=o.version_id JOIN courses c ON c.id=v.course_id

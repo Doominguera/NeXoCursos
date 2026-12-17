@@ -29,7 +29,9 @@
 <a href="#overview">Visão geral</a>
 <a href="#financeiro">Financeiro</a>
 <a href="#ofertas">Ofertas e inscrições</a>
+<a href="#combosAdmin">Combos e campanhas</a>
 <a href="#simulador">Simulador comercial</a>
+<a href="#vendas">Vendas por modalidade</a>
 <a href="#funil">Funil de inscrição</a>
 <a href="#commerce">Comercial e cupons</a>
 <p>Acadêmico</p>
@@ -120,6 +122,9 @@
 <label>Ordem no catálogo <input name="order" type="number" min="0" max="10000" step="10" inputmode="numeric"></label>
 <label class="inline"><input name="featured" type="checkbox"> Destaque no catálogo</label>
 <label class="inline"><input name="open" type="checkbox"> Inscrições abertas</label>
+<label class="inline"><input name="comboEligible" type="checkbox"> Participa de combos</label>
+<label>Situação pedagógica <select name="pedagogy"><option value="em_validacao">Em validação pedagógica</option><option value="validado">Validado</option></select></label>
+<label>Prazo de acesso (meses) <input name="accessMonths" type="number" min="1" max="120" step="1" inputmode="numeric" placeholder="A definir"></label>
 </div>
 <label class="block">Condições de acesso <textarea name="access" rows="2" maxlength="600"></textarea></label>
 </fieldset>
@@ -136,22 +141,64 @@
 <p class="lead" id="simIntro">Somente na homologação. Aprove aqui para testar a matrícula automática; o aluno não tem nenhum botão de confirmação.</p>
 <div class="table-wrap"><table><caption class="sr-only">Pedidos Pix simulados pendentes</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Valor</th><th scope="col">Cupom</th><th scope="col">Vence às</th><th scope="col">Ação</th></tr></thead><tbody id="simRows"></tbody></table></div>
 </section>
+<section id="combosAdmin" class="panel" aria-labelledby="combosTitle">
+<h2 id="combosTitle">Combos e campanhas</h2>
+<p class="lead">Preço do combo duplo e do triplo, regra de cupom e combos recomendados. O preço individual fica em cada curso, em "Ofertas e inscrições". O servidor recalcula tudo em cada pedido.</p>
+<p id="comboStatus" class="lead" role="status"></p>
+<form id="comboTiers" class="grid-form" novalidate>
+<label>Combo Duplo (R$) <input name="price2" inputmode="decimal" autocomplete="off"></label>
+<label class="inline"><input name="enabled2" type="checkbox"> Combo Duplo ativo</label>
+<label>Combo Triplo (R$) <input name="price3" inputmode="decimal" autocomplete="off"></label>
+<label class="inline"><input name="enabled3" type="checkbox"> Combo Triplo ativo</label>
+<button type="submit">Salvar faixas</button>
+</form>
+<p class="price-check" id="tierCheck"></p>
+<label class="inline stack-toggle"><input id="couponStack" type="checkbox"> Permitir cupom junto com o desconto do combo <span class="hint">(desligado até aprovação específica)</span></label>
+<h3>Combos recomendados</h3>
+<div class="table-wrap"><table><caption class="sr-only">Combos recomendados</caption><thead><tr><th scope="col">Ordem</th><th scope="col">Combo</th><th scope="col">Cursos</th><th scope="col">Preço</th><th scope="col">Destaque</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead><tbody id="presetRows"></tbody></table></div>
+<form id="presetForm" class="offer-editor" hidden novalidate aria-labelledby="presetTitle">
+<div class="panel-head"><h3 id="presetTitle">Editar combo</h3><button id="presetClose" class="ghost small" type="button">Fechar</button></div>
+<div class="grid-form">
+<label>Nome <input name="title" maxlength="80" required></label>
+<label>Ordem <input name="order" type="number" min="0" max="10000" step="10" inputmode="numeric"></label>
+<label class="inline"><input name="featured" type="checkbox"> Destaque</label>
+<label class="inline"><input name="active" type="checkbox"> Ativo na vitrine</label>
+</div>
+<label class="block">Descrição <input name="summary" maxlength="240" required></label>
+<div class="grid-form"><label>Curso 1 <select name="c1"></select></label><label>Curso 2 <select name="c2"></select></label><label>Curso 3 <select name="c3"></select></label></div>
+<div class="editor-actions"><button type="submit">Salvar combo</button></div>
+</form>
+<h4>Histórico de alterações dos combos</h4>
+<ol id="comboHistory" class="history"></ol>
+</section>
 <section id="simulador" class="panel" aria-labelledby="simTitle">
 <h2 id="simTitle">Simulador comercial</h2>
-<p class="lead">Calcule descontos, campanhas, cupons e combos antes de publicar. Nada aqui é salvo nem altera ofertas, pedidos ou registros financeiros.</p>
+<p class="lead">Teste preços, campanhas, cupons e a mistura de vendas por modalidade antes de publicar. Nada aqui é salvo nem altera ofertas, pedidos ou registros financeiros.</p>
 <form id="simForm" class="grid-form" novalidate>
-<label>Preço regular (R$) <input name="price" inputmode="decimal" value="199,90"></label>
-<label>Preço promocional (R$) <input name="promo" inputmode="decimal" value="29,90"></label>
+<label>Preço individual (R$) <input name="single" inputmode="decimal" value="19,90"></label>
+<label>Combo Duplo (R$) <input name="duo" inputmode="decimal" value="34,90"></label>
+<label>Combo Triplo (R$) <input name="trio" inputmode="decimal" value="44,90"></label>
+<label>Campanha: individual por (R$) <input name="promo" inputmode="decimal" placeholder="Sem campanha"></label>
 <label>Tipo de cupom <select name="couponKind"><option value="">Sem cupom</option><option value="percent">Percentual (%)</option><option value="fixed">Valor fixo (R$)</option></select></label>
 <label>Valor do cupom <input name="coupon" inputmode="decimal" placeholder="0"></label>
-<label>Vendas estimadas <input name="qty" type="number" min="0" step="1" value="100" inputmode="numeric"></label>
-<label>Combo: cursos <input name="comboCount" type="number" min="0" max="10" value="0" inputmode="numeric"></label>
-<label>Combo: preço do pacote (R$) <input name="comboPrice" inputmode="decimal" placeholder="0,00"></label>
+<label class="inline"><input name="stack" type="checkbox"> Cupom também nos combos</label>
+<label>Vendas individuais <input name="q1" type="number" min="0" step="1" value="60" inputmode="numeric"></label>
+<label>Vendas de Combo Duplo <input name="q2" type="number" min="0" step="1" value="25" inputmode="numeric"></label>
+<label>Vendas de Combo Triplo <input name="q3" type="number" min="0" step="1" value="15" inputmode="numeric"></label>
 </form>
 <dl class="sim-out" id="simOut"></dl>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Receita estimada por quantidade de vendas"><table><caption>Receita bruta estimada por quantidade de vendas (valores ilustrativos)</caption><thead><tr><th scope="col">Vendas</th><th scope="col">Preço regular</th><th scope="col">Com promoção</th><th scope="col">Promoção + cupom</th></tr></thead><tbody id="simTable"></tbody></table></div>
-<p class="hint">Exemplo do enunciado: R$ 199,90 com promoção de R$ 29,90 dá R$ 170,00 de economia, 85,04% de desconto. Valores ilustrativos, sem aprovação comercial.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Receita estimada por quantidade de pedidos"><table><caption>Receita bruta estimada por quantidade de pedidos, mantendo a mistura acima (valores ilustrativos)</caption><thead><tr><th scope="col">Pedidos</th><th scope="col">Cursos vendidos</th><th scope="col">Receita bruta</th><th scope="col">Ticket médio</th><th scope="col">Descontos concedidos</th></tr></thead><tbody id="simTable"></tbody></table></div>
+<p class="hint">Valores aprovados em 16/12/2026: R$ 19,90 por curso, R$ 34,90 por dois e R$ 44,90 por três. Simulações não representam aprovação de novas condições.</p>
 </section>
+<section id="vendas" class="panel" aria-labelledby="salesTitle"><div id="salesDesk">
+<div class="panel-head"><h2 id="salesTitle">Vendas por modalidade</h2><label class="period">Período <select id="salesDays"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label></div>
+<p class="lead">Pedidos confirmados deste ambiente. A receita por curso já considera o rateio do desconto do combo, centavo a centavo.</p>
+<dl class="funnel-totals" id="salesTotals"></dl>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Vendas por modalidade"><table><caption class="sr-only">Vendas por modalidade</caption><thead><tr><th scope="col">Modalidade</th><th scope="col">Pedidos</th><th scope="col">Receita</th><th scope="col">Ticket médio</th></tr></thead><tbody id="salesModality"></tbody></table></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Cursos mais escolhidos"><table><caption class="sr-only">Cursos mais escolhidos</caption><thead><tr><th scope="col">Curso</th><th scope="col">Vendas</th><th scope="col">Em combos</th><th scope="col">Receita após rateio</th></tr></thead><tbody id="salesCourses"></tbody></table></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Combinações mais escolhidas"><table><caption class="sr-only">Combinações mais escolhidas</caption><thead><tr><th scope="col">Combinação</th><th scope="col">Pedidos</th><th scope="col">Receita</th></tr></thead><tbody id="salesCombos"></tbody></table></div>
+<a id="salesCsv" href="/api/v1/admin/sales.csv?dias=30" download="nexo-vendas-combos.csv">Exportar vendas em CSV (Excel)</a>
+</div></section>
 <section id="funil" class="panel" aria-labelledby="funilTitle">
 <div class="panel-head"><h2 id="funilTitle">Funil de inscrição</h2><label class="period">Período <select id="funnelDays"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label></div>
 <p class="lead" id="funnelScope">Contagens agregadas por dia, sem cookies nem identificação de visitantes. Os números deste ambiente ficam separados dos de produção.</p>
@@ -190,6 +237,6 @@
 </div>
 </div>
 </main>
-<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script><script src="/comercial.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script>
+<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script><script src="/comercial.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script><script src="/combos-gestao.js" defer></script>
 </body>
 </html>

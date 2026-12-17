@@ -151,3 +151,7 @@ button.small { min-height: 32px; padding: 2px 10px; font-size: .85rem; }
 #simulador caption { caption-side: top; text-align: left; font-weight: 600; padding: 10px 12px 4px; color: var(--muted); }
 .period { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 td.title { white-space: normal; min-width: 220px; font-weight: 600; color: var(--navy); }
+.stack-toggle { display: flex; align-items: center; gap: 8px; margin: 4px 0 14px; font-weight: 600; }
+#comboStatus[data-kind="success"] { color: #1f6e48; font-weight: 600; }
+#comboStatus[data-kind="error"] { color: #a12a12; font-weight: 600; }
+td.wrap { white-space: normal; min-width: 240px; }

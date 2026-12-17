@@ -8,7 +8,7 @@ import staging
 
 class GuardTests(unittest.TestCase):
     def test_plan_and_deadline(self):
-        date = dt.datetime(2026, 12, 16, tzinfo=dt.timezone.utc)
+        date = dt.datetime(2026, 12, 17, tzinfo=dt.timezone.utc)
         self.assertTrue(staging.free_plan([], date))
         self.assertFalse(staging.free_plan([], date + dt.timedelta(days=1)))
         free = {'rate_plan': {'id': 'workers_free'}}
@@ -78,7 +78,7 @@ class GuardTests(unittest.TestCase):
 
         with patch.object(staging, 'http', side_effect=local_site) as fetch, patch('builtins.print'):
             staging.verify_pages('a' * 40)
-            self.assertEqual(fetch.call_count, 15)
+            self.assertEqual(fetch.call_count, 17)
         with patch.object(staging, 'http', return_value=(200, {}, local_site(staging.SITE, {})[2])):
             with self.assertRaisesRegex(RuntimeError, 'Página'):
                 staging.verify_pages('b' * 40)

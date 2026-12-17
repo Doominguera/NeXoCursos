@@ -1,65 +1,53 @@
 import { test, expect, enter } from './fixture.mjs';
+import { openCatalog } from './catalogo.mjs';
 
 // Capturas para avaliação humana da jornada de inscrição. Só roda com NEXO_SHOTS=<pasta>; não é teste de regressão.
 const dir = process.env.NEXO_SHOTS;
 const sizes = { desktop: { width: 1366, height: 900 }, celular: { width: 390, height: 844 } };
-const inDays = n => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 
 test.describe('Capturas da jornada de inscrição', () => {
   test.skip(!dir, 'Defina NEXO_SHOTS para gerar as capturas');
   test.skip(({ browserName }) => browserName !== 'chromium', 'Capturas só no Chromium');
-  test.setTimeout(120000);
+  test.setTimeout(180000);
 
   for (const [label, viewport] of Object.entries(sizes)) {
     test('Capturas ' + label, async ({ page, app }) => {
+      openCatalog(app);
       await page.setViewportSize(viewport);
       const shot = (name, full = true) => page.screenshot({ path: `${dir}/${label}-${name}.png`, fullPage: full });
-      // Oferta fictícia de homologação só no banco local de testes, para mostrar o fluxo completo.
-      await enter(page, app, 'gestao', app.admin.code);
-      await expect(page.locator('#catalogRows tr')).toHaveCount(10);
-      await page.getByRole('button', { name: /^Editar Excel Intermediário/ }).click();
-      const editor = page.locator('#catalogForm');
-      await editor.getByLabel('Preço regular (R$)').fill('199,90');
-      await editor.getByLabel('Preço promocional (R$)').fill('29,90');
-      await editor.getByLabel('Término da promoção').fill(inDays(10));
-      await editor.getByLabel('Versão vendável').selectOption({ index: 1 });
-      await editor.getByLabel('Inscrições abertas').check();
-      await page.getByRole('button', { name: 'Salvar rascunho' }).click();
-      await expect(page.locator('#catalogStatus')).toContainText('Rascunho salvo');
-      await editor.scrollIntoViewIfNeeded();
-      await editor.screenshot({ path: `${dir}/${label}-gestao-precos.png` });
-      page.once('dialog', d => d.accept());
-      await page.getByRole('button', { name: 'Publicar' }).click();
-      await expect(page.locator('#catalogStatus')).toContainText('publicado');
-      await page.locator('#ofertas').screenshot({ path: `${dir}/${label}-gestao-ofertas.png` });
-      await page.locator('#simulador').screenshot({ path: `${dir}/${label}-gestao-simulador.png` });
-      const f = page.locator('#couponForm');
-      await f.getByLabel('Código').fill('BOASVINDAS');
-      await f.getByLabel('Valor', { exact: true }).fill('10');
-      await f.getByLabel('Fim').fill(inDays(30));
-      await page.getByRole('button', { name: 'Criar cupom' }).click();
-      await expect(page.locator('#couponRows')).toContainText('BOASVINDAS');
-      await page.locator('#commerce').screenshot({ path: `${dir}/${label}-gestao-campanhas.png` });
-      await page.locator('#funil').screenshot({ path: `${dir}/${label}-gestao-funil.png` });
-      await page.context().clearCookies();
+      const part = (sel, name) => page.locator(sel).screenshot({ path: `${dir}/${label}-${name}.png` });
 
       await page.goto(app.origin + '/'); await shot('inicio');
       await page.goto(app.origin + '/cursos'); await shot('catalogo');
-      await page.locator('#courses').screenshot({ path: `${dir}/${label}-cards.png` });
+      await part('#courses', 'cards');
+      await page.goto(app.origin + '/combos'); await shot('combos');
+      await part('.mods', 'modalidades');
+      await part('#presets', 'combos-recomendados');
       await page.goto(app.origin + '/curso?c=excel-intermediario'); await shot('curso', false); await shot('curso-completo');
-      await page.locator('#programa').screenshot({ path: `${dir}/${label}-programa.png` });
-      await page.locator('#certificado').screenshot({ path: `${dir}/${label}-certificado.png` });
-      await page.locator('#investimento').screenshot({ path: `${dir}/${label}-investimento.png` });
+      await part('#programa', 'programa');
+      await part('#certificado', 'certificado');
+      await part('#investimento', 'investimento');
       await page.goto(app.origin + '/cadastro'); await shot('cadastro');
+
+      // Visitante monta o combo; depois entra como aluno e conclui.
+      await page.goto(app.origin + '/combos');
+      await page.getByRole('button', { name: 'Adicionar: Excel Intermediário — Análise de Dados e Produtividade Corporativa' }).click();
+      await expect(page.locator('#combo-summary')).toContainText('Que tal aprender ainda mais?');
+      await shot('combo-1-curso', false);
+      await page.getByRole('button', { name: 'Adicionar: Automações Sem Código (No-Code)' }).click();
+      await page.getByRole('button', { name: 'Adicionar: Criando seu Próprio Assistente de Trabalho' }).click();
+      await expect(page.locator('#combo-summary')).toContainText('melhor custo-benefício');
+      await page.locator('#escolha').scrollIntoViewIfNeeded();
+      await shot('combo-3-cursos', false);
+      await page.goto(app.origin + '/carrinho'); await shot('carrinho');
+      await page.goto(app.origin + '/sobre');
+      if (label === 'celular') await shot('barra-carrinho', false);
 
       await enter(page, app, 'student', app.student.code);
       await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
-      await page.goto(app.origin + '/cursos');
-      await page.locator('#courses article').filter({ hasText: 'Excel Intermediário' }).getByRole('link', { name: 'Inscrever-se' }).click();
+      await page.goto(app.origin + '/carrinho');
+      await page.locator('#cart-summary').getByRole('link', { name: 'Concluir inscrição' }).click();
       await expect(page.locator('#co-pay')).toBeVisible();
-      await page.getByLabel(/Cupom de desconto/).fill('boasvindas');
-      await page.getByRole('button', { name: 'Aplicar' }).click();
-      await expect(page.locator('#coupon-msg')).toContainText('Cupom aplicado');
       await shot('checkout');
       await page.getByRole('button', { name: 'Gerar Pix' }).click();
       await expect(page.locator('#co-code')).toHaveValue(/SEM-VALOR/);
@@ -67,6 +55,23 @@ test.describe('Capturas da jornada de inscrição', () => {
       expect((await app.confirm()).status).toBe(204);
       await expect(page.getByRole('heading', { name: 'Pagamento confirmado' })).toBeVisible({ timeout: 15000 });
       await shot('confirmacao');
+      await page.goto(app.origin + '/student');
+      await expect(page.locator('#myEnrollments')).toContainText('Automações');
+      await shot('area-do-aluno');
+      await page.context().clearCookies();
+
+      await enter(page, app, 'gestao', app.admin.code);
+      await expect(page.locator('#catalogRows tr')).toHaveCount(10);
+      await part('#ofertas', 'gestao-ofertas');
+      await page.getByRole('button', { name: /^Editar Excel Intermediário/ }).click();
+      await part('#catalogForm', 'gestao-precos');
+      await expect(page.locator('#presetRows tr')).toHaveCount(6);
+      await part('#combosAdmin', 'gestao-combos');
+      await part('#simulador', 'gestao-simulador');
+      await expect(page.locator('#salesModality')).toContainText('Combo Triplo');
+      await part('#vendas', 'gestao-vendas');
+      await part('#commerce', 'gestao-campanhas');
+      await part('#funil', 'gestao-funil');
     });
   }
 });

@@ -12,11 +12,11 @@ LOGO = ('<svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect wid
         '<path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
         '<circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg>')
 
-NAV = [('/cursos', 'Cursos'), ('/#como-funciona', 'Como funciona'), ('/faq', 'Perguntas frequentes'), ('/sobre', 'Sobre'), ('/entrar', 'Entrar')]
+NAV = [('/cursos', 'Cursos'), ('/combos', 'Combos'), ('/faq', 'Perguntas frequentes'), ('/sobre', 'Sobre'), ('/entrar', 'Entrar')]
 
 FAQ = [
-    ('Os cursos já estão à venda?',
-     'Ainda não. O catálogo está em preparação e esta versão do site é um ambiente de homologação, usado para testes. Nenhuma cobrança real é feita aqui.'),
+    ('Quanto custam os cursos?',
+     'R$ 19,90 por curso. Em combo, dois cursos saem por R$ 34,90 e três por R$ 44,90, à sua escolha. Esta versão do site é um ambiente de homologação: os pagamentos são simulados e nenhuma cobrança real é feita aqui.'),
     ('Que tipo de curso a NeXo oferece?',
      'Cursos livres, em português, com carga horária mínima de 80 horas cada, nas áreas de inteligência artificial, carreira e Excel.'),
     ('Como funciona a aprovação?',
@@ -54,7 +54,7 @@ def head(title, description, path):
 </head>
 <body>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<div class="env" role="region" aria-label="Aviso de homologação"><div class="wrap"><strong>Ambiente de homologação.</strong> Os cursos estão em preparação e nenhuma cobrança real é feita neste site.</div></div>
+<div class="env" role="region" aria-label="Aviso de homologação"><div class="wrap"><strong>Ambiente de homologação.</strong> Pagamentos simulados: nenhuma cobrança real é feita neste site.</div></div>
 <header class="site-header">
 <div class="wrap">
 <a class="brand" href="/">{LOGO}NeXo Cursos</a>
@@ -62,20 +62,26 @@ def head(title, description, path):
 <form class="nav-search" action="/cursos" role="search"><label class="sr-only" for="site-q">Pesquisar cursos</label><input id="site-q" name="q" type="search" placeholder="Pesquisar cursos" maxlength="80" autocomplete="off"></form>
 {''.join(f'<a href="{h}"' + (' aria-current="page"' if h == path else '') + f'>{t}</a>' for h, t in NAV)}
 </nav>
-<div class="nav-end"><a class="btn btn-solid" href="/student">Área do aluno</a> <button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>
+<div class="nav-end"><a class="cart-link" id="cart-link" href="/carrinho" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 7h12l-1.2 10.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 7a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sr-only">Carrinho</span><span class="cart-count" id="cart-count">0</span></a><a class="btn btn-solid" href="/student">Área do aluno</a> <button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>
 </div>
 </header>
 <main id="conteudo">
 '''
 
 
+CART_UI = '''<div class="cart-bar" id="cart-bar" role="region" aria-label="Carrinho de inscrição" hidden><div class="wrap">
+<a class="cart-bar-info" href="/carrinho"><strong id="cart-bar-text"></strong><span id="cart-bar-save"></span></a>
+<a class="btn btn-solid" id="cart-bar-go" href="/carrinho">Concluir inscrição</a></div></div>
+<div class="cart-note" id="cart-note" role="status" aria-live="polite" hidden></div>
+'''
+
 FOOTER = f'''</main>
 <footer class="site-footer">
 <div class="wrap">
 <div class="cols">
 <div><a class="brand" href="/">{LOGO}NeXo Cursos</a><p>Cursos livres de inteligência artificial, carreira e Excel, em português.</p></div>
-<div><h2>Plataforma</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/admin">Painel demonstrativo</a></li><li><a href="/gestao">Gestão</a></li></ul></div>
-<div><h2>Institucional</h2><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/faq">Dúvidas</a></li><li><a href="/contato">Contato e suporte</a></li></ul></div>
+<div><h2>Plataforma</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/combos">Monte seu combo</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/admin">Painel demonstrativo</a></li><li><a href="/gestao">Gestão</a></li></ul></div>
+<div><h2>Institucional</h2><ul><li><a href="/#como-funciona">Como funciona</a></li><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/faq">Dúvidas</a></li><li><a href="/contato">Contato e suporte</a></li></ul></div>
 <div><h2>Documentos</h2><ul><li><a href="/privacidade">Privacidade</a></li><li><a href="/termos">Termos de uso</a></li></ul></div>
 </div>
 <p class="legal">NeXo Cursos · Ambiente de homologação. Cursos livres não conferem diploma nem equivalem a cursos regulados pelo MEC.</p>
@@ -86,8 +92,11 @@ FOOTER = f'''</main>
 
 def page(name, title, description, path, body, scripts=('nexo.js',)):
     # Sem defer: os scripts ficam no fim do corpo e preenchem o catálogo antes da primeira pintura (evita CLS).
-    tags = ''.join(f'<script src="/{s}"></script>\n' for s in scripts)
-    html = head(title, description, path) + body + FOOTER + tags + '</body>\n</html>\n'
+    # O carrinho entra em todas as páginas públicas, antes do nexo.js, que usa window.NEXO_CART.
+    scripts = tuple(s for s in scripts if s != 'nexo.js' and s != 'carrinho.js')
+    order = [s for s in scripts if s in ('catalogo-data.js', 'capas.js')] + ['carrinho.js', 'nexo.js'] + [s for s in scripts if s not in ('catalogo-data.js', 'capas.js')]
+    tags = ''.join(f'<script src="/{s}"></script>\n' for s in order)
+    html = head(title, description, path) + body + FOOTER + CART_UI + tags + '</body>\n</html>\n'
     (OUT / f'{name}.html').write_text(html, encoding='utf-8')
 
 
@@ -152,7 +161,7 @@ page('index', 'NeXo Cursos | Cursos livres de IA, carreira e Excel',
 </section>
 <section class="section" id="catalogo" aria-labelledby="catalogo-titulo">
 <div class="wrap">
-<div class="section-head"><h2 id="catalogo-titulo">Catálogo</h2><p>Dez cursos em preparação, em três áreas.</p></div>
+<div class="section-head"><h2 id="catalogo-titulo">Catálogo</h2><p>Dez cursos em três áreas, a R$ 19,90 cada. Em combo, três saem por R$ 44,90.</p></div>
 {FILTERS}
 </div>
 </section>
@@ -196,6 +205,56 @@ page('cursos', 'Catálogo de cursos | NeXo Cursos',
 <section class="section" aria-labelledby="lista"><div class="wrap"><h2 class="sr-only" id="lista">Lista de cursos</h2>{FILTERS}</div></section>
 ''', CATALOG_SCRIPTS)
 
+# Monte seu combo e carrinho ------------------------------------------------
+def modality(size, title, price, bullets, label, badge=''):
+    items = ''.join(f'<li>{b}</li>' for b in bullets)
+    flag = f'<p class="mod-flag">{badge}</p>' if badge else ''
+    cls = ' best' if badge else ''
+    return (f'<article class="mod{cls}" id="mod-{size}" aria-labelledby="mod-{size}-t">{flag}<h3 id="mod-{size}-t">{title}</h3>'
+            f'<p class="mod-price"><strong data-price>{price}</strong></p><ul class="checklist">{items}</ul>'
+            f'<button class="btn {"btn-solid" if badge else "btn-line"} wide" type="button" data-target="{size}">{label}</button></article>')
+
+
+MODALITIES = (modality(1, 'Individual', 'R$ 19,90', ['1 curso à escolha', 'Carga horária mínima de 80 horas', 'Acesso individual', 'Aprendizagem online'], 'Escolher meu curso')
+              + modality(2, 'Combo Duplo', 'R$ 34,90', ['2 cursos à escolha', 'Carga horária mínima total de 160 horas', '<span data-per>R$ 17,45 por curso</span>', '<span data-save>Economia de R$ 4,90</span>'], 'Montar meu combo')
+              + modality(3, 'Combo Triplo', 'R$ 44,90', ['3 cursos à escolha', 'Carga horária mínima total de 240 horas', '<span data-per>Aproximadamente R$ 14,97 por curso</span>', '<span data-save>Economia de R$ 14,80</span>'], 'Quero escolher meus 3 cursos', 'Melhor custo-benefício'))
+
+page('combos', 'Monte seu combo | NeXo Cursos', 'Escolha 1, 2 ou 3 cursos livres da NeXo: R$ 19,90 cada, R$ 34,90 por dois e R$ 44,90 por três.', '/combos',
+     f'''<section class="combo-hero"><div class="wrap">
+<p class="crumbs"><a href="/cursos">Cursos</a> / Monte seu combo</p>
+<h1>Monte seu combo</h1>
+<p class="lead">Escolha de um a três cursos, de qualquer área. A partir de dois, o valor de cada curso cai, e o desconto entra sozinho no resumo.</p>
+<div class="mods" aria-label="Modalidades">{MODALITIES}</div>
+<p class="hint">Cargas horárias sujeitas à validação pedagógica de cada curso. Pagamento único via Pix, com certificado digital incluído.</p>
+</div></section>
+<section class="section" aria-labelledby="t-presets"><div class="wrap">
+<div class="section-head"><h2 id="t-presets">Combos recomendados</h2><p>Sugestões prontas. Escolha uma e troque os cursos se quiser.</p></div>
+<div class="presets" id="presets"></div>
+</div></section>
+<section class="section combo-build" id="escolha" aria-labelledby="escolha-title"><div class="wrap combo-grid">
+<div>
+<h2 id="escolha-title" tabindex="-1">Escolha seus cursos</h2>
+<p class="muted" id="picker-hint">Selecione até três cursos. O resumo ao lado se atualiza a cada escolha.</p>
+<div class="area-tabs" role="group" aria-label="Filtrar por área"><button type="button" class="chip" data-area="" aria-pressed="true">Todas</button><button type="button" class="chip" data-area="Inteligência artificial" aria-pressed="false">Inteligência artificial</button><button type="button" class="chip" data-area="Carreira" aria-pressed="false">Carreira</button><button type="button" class="chip" data-area="Excel" aria-pressed="false">Excel</button></div>
+<p class="picker-count" id="picker-count" role="status">0 de 3 cursos escolhidos</p>
+<ul class="picker" id="picker"></ul>
+</div>
+<aside class="combo-summary" id="combo-summary" aria-labelledby="summary-title" tabindex="-1"></aside>
+</div></section>
+''', CATALOG_SCRIPTS + ('combos.js',))
+
+page('carrinho', 'Carrinho | NeXo Cursos', 'Resumo dos cursos escolhidos na NeXo, com o desconto do combo e o valor final no Pix.', '',
+     '''<section class="section cart-page"><div class="wrap">
+<p class="crumbs"><a href="/cursos">Cursos</a> / Carrinho</p>
+<h1>Carrinho</h1>
+<div class="cart-grid">
+<div class="cart-main" id="cart-summary" aria-live="polite"></div>
+<section class="cart-more" aria-labelledby="t-more" hidden><h2 id="t-more">Complete o seu combo</h2><p class="muted">Cursos que combinam com a sua escolha. Nada é adicionado sem você clicar.</p><ul class="picker" id="cart-suggest"></ul>
+<p><a href="/combos">Ver todos os cursos e combos</a></p></section>
+</div>
+</div></section>
+''', CATALOG_SCRIPTS + ('combos.js',))
+
 # Página do curso ------------------------------------------------------------
 page('curso', 'Curso | NeXo Cursos', 'Página de inscrição do curso livre NeXo: programa, carga horária, certificado e investimento.', '',
      '''<div class="pending" id="course-page">
@@ -212,6 +271,7 @@ page('curso', 'Curso | NeXo Cursos', 'Página de inscrição do curso livre NeXo
 <li><strong id="course-level"></strong><span>nível</span></li>
 <li><strong>Certificado</strong><span>curso livre, verificável</span></li>
 </ul>
+<p class="pedagogy-note" id="course-pedagogy">Programa e carga horária em validação pedagógica: o conteúdo pode ser ajustado antes da oferta definitiva.</p>
 </div>
 <aside class="buy-card" id="course-aside" aria-label="Inscrição">
 <div class="aside-cover" id="course-cover"></div>
@@ -434,7 +494,7 @@ page('checkout', 'Matrícula | NeXo Cursos', 'Identificação, pagamento por Pix
 <div class="checkout-grid">
 <div class="checkout-main">
 <div id="co-loading" class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
-<div id="co-empty" hidden><h2>Nenhuma matrícula aberta para este curso</h2><p>Os cursos estão em preparação e as inscrições abrem quando o preço for definido. Veja o catálogo para conhecer as propostas.</p><a class="btn btn-solid" href="/cursos">Ver o catálogo</a></div>
+<div id="co-empty" hidden><h2>Inscrições ainda não abertas</h2><p>As inscrições deste curso ainda não estão abertas. Veja o catálogo e monte seu combo com os cursos disponíveis.</p><a class="btn btn-solid" href="/cursos">Ver o catálogo</a></div>
 <div id="co-signin" hidden><h2>Identifique-se para continuar</h2><p>A matrícula fica vinculada à sua conta, onde você acompanha as aulas e baixa o certificado. Se já tem conta, é só entrar: seus dados são reaproveitados.</p>
 <div class="actions-row"><a class="btn btn-solid" id="co-login" href="/entrar">Entrar</a><a class="btn btn-line" id="co-register" href="/cadastro">Criar conta</a></div>
 <p class="hint">O curso escolhido e o cupom informado ficam guardados neste navegador até você voltar.</p></div>
@@ -442,6 +502,7 @@ page('checkout', 'Matrícula | NeXo Cursos', 'Identificação, pagamento por Pix
 <p class="who" id="co-who" hidden><span class="ok-dot" aria-hidden="true"></span><span>Identificação concluída: <strong id="co-who-name"></strong></span><button class="linklike" id="co-logout" type="button">Não é você? Sair</button></p>
 <div id="co-method" class="pay-method" hidden><h2>Forma de pagamento</h2>
 <p class="method-card"><span class="method-mark" aria-hidden="true">Pix</span><span><strong>Pix à vista</strong><br>Pagamento único, sem mensalidade e sem taxas. A matrícula é liberada assim que o banco confirma.</span></p></div>
+<p class="hint" id="co-combo-note" hidden>O desconto do combo já está aplicado. Cupons valem para compras de um curso e não se acumulam com o combo.</p>
 <form id="co-coupon" hidden novalidate><label for="coupon">Cupom de desconto <span class="hint">(opcional)</span></label>
 <div class="coupon-row"><input id="coupon" name="coupon" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-describedby="coupon-msg"><button class="btn btn-line" type="submit">Aplicar</button></div>
 <p id="coupon-msg" class="coupon-msg" role="status"></p></form>
@@ -458,7 +519,8 @@ page('checkout', 'Matrícula | NeXo Cursos', 'Identificação, pagamento por Pix
 <p class="hint">Não é preciso enviar comprovante. Se fechar esta página, o mesmo Pix é retomado quando você voltar.</p>
 <div class="actions-row"><button class="btn btn-line" id="co-check" type="button">Já paguei, consultar</button></div>
 </div></div>
-<div id="co-done" class="done-box" hidden><h2>Pagamento confirmado</h2><p>Sua matrícula está liberada. O curso já aparece na área do aluno.</p><a class="btn btn-solid" href="/student#cursos">Começar a estudar</a></div>
+<div id="co-done" class="done-box" hidden><h2 tabindex="-1">Pagamento confirmado</h2><p id="co-done-text">Sua matrícula está liberada. O curso já aparece na área do aluno.</p><ul class="checklist" id="co-done-list" hidden></ul><a class="btn btn-solid" href="/student#cursos">Começar a estudar</a></div>
+<div id="co-conflict" class="conflict-box" hidden><h2>Ajuste o seu pedido</h2><p id="co-conflict-text"></p><div class="actions-row"><a class="btn btn-solid" id="co-conflict-fix" href="/carrinho">Continuar sem esse curso</a><a class="btn btn-line" href="/carrinho">Voltar ao carrinho</a></div></div>
 <div id="co-expired" hidden><h2>O código Pix venceu</h2><p>Nenhum valor foi cobrado. Gere um novo código para continuar.</p><button class="btn btn-solid" id="co-retry" type="button">Gerar novo Pix</button></div>
 <p id="co-status" class="form-status" role="status" aria-live="polite"></p>
 </div>
@@ -467,6 +529,7 @@ page('checkout', 'Matrícula | NeXo Cursos', 'Identificação, pagamento por Pix
 <h2 id="sum-title">Resumo do pedido</h2>
 <p class="sum-course" id="sum-course"></p>
 <p class="sum-meta" id="sum-meta">80 horas · Online · Certificado de curso livre</p>
+<ul class="sum-items" id="sum-items" hidden></ul>
 <dl id="sum-lines"></dl>
 <p class="sum-total"><span>Total</span><strong id="sum-total"></strong></p>
 <p class="sum-save" id="sum-save" hidden></p>

@@ -5,7 +5,7 @@ import { Script, createContext } from 'node:vm';
 
 const dir = new URL('../apps/public/', import.meta.url);
 const read = name => readFileSync(new URL(name, dir), 'utf8');
-const publicPages = ['index', 'cursos', 'curso', 'sobre', 'faq', 'contato', 'privacidade', 'termos', '404',
+const publicPages = ['index', 'cursos', 'curso', 'combos', 'carrinho', 'sobre', 'faq', 'contato', 'privacidade', 'termos', '404',
   'entrar', 'cadastro', 'recuperar-senha', 'redefinir-senha', 'confirmar-email'];
 
 test('Páginas públicas têm metadados, bloqueio de indexação e nenhum script ou estilo inline', () => {
@@ -51,5 +51,11 @@ test('Catálogo tem dez cursos únicos, três áreas e nenhuma alegação comerc
     assert.equal(c.practice.length, 3);
   }
   const all = publicPages.map(n => read(n + '.html')).join(' ') + JSON.stringify(list);
-  assert.doesNotMatch(all, /depoimento|avaliações? de alunos|\d+\s*mil alunos|R\$\s*\d/i);
+  assert.doesNotMatch(all, /depoimento|avaliações? de alunos|\d+\s*mil alunos|mais vendido/i);
+  // Só aparecem nas páginas estáticas os valores aprovados pelo proprietário em 16/12/2026 (e os derivados deles).
+  const approved = new Set(['19,90', '34,90', '44,90', '17,45', '14,97', '4,90', '14,80']);
+  const amounts = [...all.matchAll(/R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/g)].map(m => m[1]);
+  assert.ok(amounts.length > 0);
+  assert.deepEqual(amounts.filter(a => !approved.has(a)), []);
+  assert.doesNotMatch(all, /R\$\s*\d+(?![\d.,])/, 'valores sempre com centavos');
 });

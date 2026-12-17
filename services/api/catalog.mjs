@@ -9,7 +9,7 @@ const CATEGORIES = ['Inteligência artificial', 'Carreira', 'Excel'];
 const LEVELS = ['Iniciante', 'Intermediário', 'Avançado'];
 const COLUMNS = ['title', 'category', 'level', 'headline', 'summary', 'audience', 'requirements', 'not_for', 'practice_json',
   'modules_json', 'hours', 'cover', 'featured', 'sort_order', 'access_text', 'version_id', 'price_cents', 'promo_cents',
-  'promo_starts', 'promo_ends', 'open'];
+  'promo_starts', 'promo_ends', 'open', 'combo_eligible', 'pedagogy', 'access_months'];
 
 // Preço vigente: promoção só dentro do período; percentual e economia calculados aqui, nunca no navegador.
 export function pricing(row, at = now()) {
@@ -25,7 +25,8 @@ function present(row, extra = {}) {
     slug: row.slug, title: row.title, category: row.category, level: row.level, headline: row.headline, summary: row.summary,
     audience: row.audience, requirements: row.requirements, notFor: row.not_for, practice: JSON.parse(row.practice_json),
     modules: JSON.parse(row.modules_json), hours: row.hours, cover: row.cover, featured: !!row.featured, order: row.sort_order,
-    access: row.access_text, ...pricing(row), open: !!row.open_now, versionId: row.open_now ? row.version_id : null, ...extra
+    access: row.access_text, accessMonths: row.access_months ?? null, comboEligible: !!row.combo_eligible, pedagogy: row.pedagogy,
+    ...pricing(row), open: !!row.open_now, versionId: row.open_now ? row.version_id : null, ...extra
   };
 }
 const OPEN_NOW = `(c.open=1 AND EXISTS(SELECT 1 FROM active_pix_offers a WHERE a.version_id=c.version_id)) AS open_now`;
@@ -64,7 +65,10 @@ function validate(d, current) {
     problems.push(['practice_json', 'Liste de 1 a 10 competências práticas.']);
   if (typeof v.cover !== 'string' || !/^[a-z0-9-]{3,80}$/.test(v.cover)) problems.push(['cover', 'Capa inválida.']);
   if (!int(v.sort_order) || v.sort_order < 0 || v.sort_order > 10000) problems.push(['sort_order', 'Ordem entre 0 e 10000.']);
-  for (const k of ['featured', 'open']) if (![0, 1].includes(v[k])) problems.push([k, 'Valor inválido.']);
+  for (const k of ['featured', 'open', 'combo_eligible']) if (![0, 1].includes(v[k])) problems.push([k, 'Valor inválido.']);
+  if (!['em_validacao', 'validado'].includes(v.pedagogy)) problems.push(['pedagogy', 'Situação pedagógica inválida.']);
+  if (v.access_months !== null && v.access_months !== undefined && (!int(v.access_months) || v.access_months < 1 || v.access_months > 120))
+    problems.push(['access_months', 'Prazo de acesso entre 1 e 120 meses, ou em branco enquanto não houver definição.']);
   const p = v.price_cents, promo = v.promo_cents;
   if (p !== null && (!int(p) || p < 100 || p > 100000000)) problems.push(['price_cents', 'Preço entre R$ 1,00 e R$ 1.000.000,00.']);
   if (promo !== null) {
@@ -78,7 +82,8 @@ function validate(d, current) {
 const FIELD = { title: 'title', category: 'category', level: 'level', headline: 'headline', summary: 'summary', audience: 'audience',
   requirements: 'requirements', notFor: 'not_for', practice: 'practice_json', modules: 'modules_json', hours: 'hours', cover: 'cover',
   featured: 'featured', order: 'sort_order', access: 'access_text', versionId: 'version_id', priceCents: 'price_cents',
-  promoCents: 'promo_cents', promoStarts: 'promo_starts', promoEnds: 'promo_ends', open: 'open' };
+  promoCents: 'promo_cents', promoStarts: 'promo_starts', promoEnds: 'promo_ends', open: 'open', comboEligible: 'combo_eligible',
+  pedagogy: 'pedagogy', accessMonths: 'access_months' };
 
 export async function catalogAdmin(req, env, user) {
   const db = env.DB;
@@ -152,7 +157,7 @@ export async function catalogAdmin(req, env, user) {
     const column = FIELD[key];
     if (!column) return reply({ error: 'Campo desconhecido: ' + key }, 400);
     changes[column] = ['practice_json', 'modules_json'].includes(column) && typeof value !== 'string' ? JSON.stringify(value)
-      : ['featured', 'open'].includes(column) ? (value ? 1 : 0) : value === '' ? null : value;
+      : ['featured', 'open', 'combo_eligible'].includes(column) ? (value ? 1 : 0) : value === '' ? null : value;
   }
   const { value, problems } = validate({ ...(draft ?? {}), ...changes }, row);
   if (problems.length) return reply({ error: problems[0][1], field: problems[0][0], problems }, 400);

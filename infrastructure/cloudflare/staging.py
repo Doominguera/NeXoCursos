@@ -67,8 +67,9 @@ def free_plan(subscriptions, now):
     worker_plans = [p for p in plans if 'workers' in p]
     if worker_plans:
         return all(p in ('workers_free', 'workers-free') for p in worker_plans)
-    # Confirmação datada do titular no run 49723118405. Não estender a vigência.
-    return not subscriptions and now.date() == dt.date(2026, 12, 16)
+    # Confirmação datada do titular: run 49723118405 (16/12) e nova confirmação no chat em 16/12 às 22h55
+    # de Brasília, após conferir Workers Free no painel. Vale só para 17/12 (UTC). Não estender a vigência.
+    return not subscriptions and now.date() == dt.date(2026, 12, 17)
 
 
 def check_resources(revision):
@@ -144,7 +145,9 @@ def verify_pages(revision):
              '/sobre': ['href="/nexo.css"'], '/faq': ['<details>'], '/contato': ['href="/student"'],
              '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Cursos livres'],
              '/entrar': ['id="login-form"', 'src="/conta.js"'], '/cadastro': ['id="register-form"'],
-             '/checkout': ['id="step-id"', 'src="/checkout.js"', 'id="co-watch"']}
+             '/checkout': ['id="step-id"', 'src="/checkout.js"', 'id="co-watch"', 'id="sum-items"'],
+             '/combos': ['id="mod-3"', 'Melhor custo-benefício', 'src="/combos.js"', 'src="/carrinho.js"'],
+             '/carrinho': ['id="cart-summary"', 'src="/combos.js"']}
     for route, markers in links.items():
         code, _, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
         require(code == 200 and all(m.encode() in data for m in markers), 'Página de QA divergente em ' + route)
@@ -157,7 +160,7 @@ def check_version(revision):
         if health.get('revision') == revision and health.get('status') == 'ok':
             for asset in ['gestao.js', 'student.js', 'certificado.js', 'atendimento.js', 'atendimento.css',
                           'comunicacao.js', 'comunicacao.css', 'painel.js', 'painel.css',
-                          'nexo.css', 'nexo.js', 'catalogo-data.js', 'app.css', 'aluno.css', 'gestao.css', 'conta.js', 'caixa.js', 'capas.js', 'ofertas.js', 'comercial.js', 'checkout.js']:
+                          'nexo.css', 'nexo.js', 'catalogo-data.js', 'app.css', 'aluno.css', 'gestao.css', 'conta.js', 'caixa.js', 'capas.js', 'ofertas.js', 'comercial.js', 'checkout.js', 'carrinho.js', 'combos.js', 'combos-gestao.js']:
                 status, _, data = http(SITE + '/' + asset + '?qa=' + revision, {'Cache-Control': 'no-cache'})
                 if status != 200 or data != (Path('apps/public') / asset).read_bytes():
                     break
@@ -216,6 +219,15 @@ def smoke(db_id):
         require('items' in api('admin/pix/simulated', cookie=admin), 'Aprovação simulada da gestão indisponível')
         catalog = api('catalog')['items']
         require(len(catalog) == 10 and all(c['hours'] >= 80 and len(c['modules']) >= 1 for c in catalog), 'Catálogo comercial incompleto')
+        require(all(c['priceCents'] == 1990 for c in catalog), 'Preço aprovado ausente')
+        combos = api('combos')
+        require([t['priceCents'] for t in combos['tiers']] == [3490, 4490] and not combos['couponStack'] and len(combos['presets']) == 6,
+                'Faixas de combo divergentes')
+        require(api('session') == {'role': None}, 'Sessão anônima inesperada')
+        api('admin/combos', 403, cookie=pupil)
+        api('admin/sales', 403, cookie=pupil)
+        require(len(api('admin/combos', cookie=admin)['presets']) == 6, 'Gestão de combos indisponível')
+        require(len(api('admin/sales', cookie=admin)['modality']) == 3, 'Indicadores de vendas indisponíveis')
         require(api('catalog/' + catalog[0]['slug'])['slug'] == catalog[0]['slug'], 'Página comercial indisponível')
         api('admin/catalog', 403, cookie=pupil)
         require(len(api('admin/catalog', cookie=admin)['items']) == 10, 'Gestão de ofertas indisponível')
@@ -400,6 +412,52 @@ def demo_plan():
     }
 
 
+COMBO_PERSONA = 'aluno.combo@homologacao.invalid'
+
+
+def seed_catalog(db_id, admin):
+    # Homologação: cada curso do catálogo recebe uma versão identificada como "(homologação)", com plano
+    # demonstrativo, para testar inscrição, combos e Pix simulado. Preços são os aprovados (migração 0021).
+    for course in api('admin/catalog', cookie=admin)['items']:
+        if course['versionLink'] and course['openFlag']:
+            continue
+        title = course['title'] + ' (homologação)'
+        rows = query(db_id, 'SELECT v.id FROM course_versions v JOIN courses c ON c.id=v.course_id WHERE c.title=?', title)
+        if rows:
+            version = rows[0]['id']
+        else:
+            cid, version = str(uuid.uuid4()), str(uuid.uuid4())
+            query(db_id, 'INSERT INTO courses(id,title) VALUES (?,?)', cid, title)
+            query(db_id, "INSERT INTO course_versions(id,course_id,version,status) VALUES (?,?,1,'published')", version, cid)
+        if not query(db_id, 'SELECT 1 FROM academic_plans WHERE version_id=?', version):
+            api('admin/learning/plans', 201, {'versionId': version, 'plan': demo_plan()}, admin)
+        api('admin/catalog/' + course['slug'], 200, {'versionId': version, 'open': True}, admin)
+        api('admin/catalog/' + course['slug'] + '/publish', 200, {}, admin)
+    live = api('catalog')['items']
+    require(len(live) == 10 and all(c['open'] and c['finalCents'] == 1990 for c in live), 'Catálogo de homologação não abriu')
+    combos = api('combos')
+    require([t['priceCents'] for t in combos['tiers']] == [3490, 4490] and not combos['couponStack'] and len(combos['presets']) == 6,
+            'Faixas de combo divergentes')
+    require(api('session') == {'role': None}, 'Sessão anônima inesperada')
+    require(len(api('admin/sales', cookie=admin)['modality']) == 3, 'Indicadores de vendas indisponíveis')
+    print('Dez cursos abertos na homologação a R$ 19,90, com versões identificadas como homologação')
+    # Persona fictícia que compra o Combo Excel Completo pelo Pix simulado, aprovado pela gestão.
+    found = query(db_id, 'SELECT id FROM users WHERE email=?', COMBO_PERSONA)
+    student = found[0]['id'] if found else api('admin/students', 201, {'email': COMBO_PERSONA}, admin)['id']
+    pupil = api('login', body={'code': api('admin/invites', 201, {'userId': student}, admin)['code']})
+    owned = {e['version_id'] for e in api('enrollments', cookie=pupil)['items']}
+    excel = [next(c['versionId'] for c in live if c['slug'] == s) for s in ('excel-basico', 'excel-intermediario', 'excel-avancado')]
+    if not set(excel) <= owned:
+        quote = api('pix/quote', body={'items': excel, 'preset': 'excel-completo'}, cookie=pupil)
+        require(quote['amountCents'] == 4490 and quote['savingsCents'] == 1480, 'Preço do combo divergente')
+        order = api('pix/orders', body={'items': excel, 'requestId': str(uuid.uuid4()), 'quote': quote['quote'], 'preset': 'excel-completo'}, cookie=pupil)
+        require(api('admin/pix/simulated/' + order['orderId'] + '/approve', body={}, cookie=admin)['status'] == 'confirmed', 'Combo simulado não confirmado')
+        owned = {e['version_id'] for e in api('enrollments', cookie=pupil)['items']}
+    require(set(excel) <= owned, 'Matrículas do combo ausentes')
+    api('logout', 200, {}, pupil)
+    print('Persona de combo pronta: três matrículas de Excel em um único Pix simulado de R$ 44,90')
+
+
 def seed_demo(db_id):
     # Dados fictícios e identificados. A compra das personas passa pelo Pix simulado real da homologação.
     admin_id, code = str(uuid.uuid4()), secrets.token_hex(32)
@@ -452,6 +510,7 @@ def seed_demo(db_id):
                                                         'answers': [i % 2 for i in range(10)]}, pupil)
             api('logout', 200, {}, pupil)
         print('Personas fictícias prontas: matriculada, em andamento e com curso concluído')
+        seed_catalog(db_id, admin)
     finally:
         query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', admin_id)
         query(db_id, 'UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', admin_id)

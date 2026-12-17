@@ -19,15 +19,15 @@
 </head>
 <body>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<div class="env" role="region" aria-label="Aviso de homologação"><div class="wrap"><strong>Ambiente de homologação.</strong> Os cursos estão em preparação e nenhuma cobrança real é feita neste site.</div></div>
+<div class="env" role="region" aria-label="Aviso de homologação"><div class="wrap"><strong>Ambiente de homologação.</strong> Pagamentos simulados: nenhuma cobrança real é feita neste site.</div></div>
 <header class="site-header">
 <div class="wrap">
 <a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg>NeXo Cursos</a>
 <nav class="nav" id="site-nav" aria-label="Principal">
 <form class="nav-search" action="/cursos" role="search"><label class="sr-only" for="site-q">Pesquisar cursos</label><input id="site-q" name="q" type="search" placeholder="Pesquisar cursos" maxlength="80" autocomplete="off"></form>
-<a href="/cursos">Cursos</a><a href="/#como-funciona">Como funciona</a><a href="/faq">Perguntas frequentes</a><a href="/sobre">Sobre</a><a href="/entrar">Entrar</a>
+<a href="/cursos">Cursos</a><a href="/combos">Combos</a><a href="/faq">Perguntas frequentes</a><a href="/sobre">Sobre</a><a href="/entrar">Entrar</a>
 </nav>
-<div class="nav-end"><a class="btn btn-solid" href="/student">Área do aluno</a> <button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>
+<div class="nav-end"><a class="cart-link" id="cart-link" href="/carrinho" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 7h12l-1.2 10.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 7a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sr-only">Carrinho</span><span class="cart-count" id="cart-count">0</span></a><a class="btn btn-solid" href="/student">Área do aluno</a> <button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>
 </div>
 </header>
 <main id="conteudo">
@@ -45,6 +45,7 @@
 <li><strong id="course-level"></strong><span>nível</span></li>
 <li><strong>Certificado</strong><span>curso livre, verificável</span></li>
 </ul>
+<p class="pedagogy-note" id="course-pedagogy">Programa e carga horária em validação pedagógica: o conteúdo pode ser ajustado antes da oferta definitiva.</p>
 </div>
 <aside class="buy-card" id="course-aside" aria-label="Inscrição">
 <div class="aside-cover" id="course-cover"></div>
@@ -96,15 +97,20 @@
 <div class="wrap">
 <div class="cols">
 <div><a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg>NeXo Cursos</a><p>Cursos livres de inteligência artificial, carreira e Excel, em português.</p></div>
-<div><h2>Plataforma</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/admin">Painel demonstrativo</a></li><li><a href="/gestao">Gestão</a></li></ul></div>
-<div><h2>Institucional</h2><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/faq">Dúvidas</a></li><li><a href="/contato">Contato e suporte</a></li></ul></div>
+<div><h2>Plataforma</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/combos">Monte seu combo</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/admin">Painel demonstrativo</a></li><li><a href="/gestao">Gestão</a></li></ul></div>
+<div><h2>Institucional</h2><ul><li><a href="/#como-funciona">Como funciona</a></li><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/faq">Dúvidas</a></li><li><a href="/contato">Contato e suporte</a></li></ul></div>
 <div><h2>Documentos</h2><ul><li><a href="/privacidade">Privacidade</a></li><li><a href="/termos">Termos de uso</a></li></ul></div>
 </div>
 <p class="legal">NeXo Cursos · Ambiente de homologação. Cursos livres não conferem diploma nem equivalem a cursos regulados pelo MEC.</p>
 </div>
 </footer>
+<div class="cart-bar" id="cart-bar" role="region" aria-label="Carrinho de inscrição" hidden><div class="wrap">
+<a class="cart-bar-info" href="/carrinho"><strong id="cart-bar-text"></strong><span id="cart-bar-save"></span></a>
+<a class="btn btn-solid" id="cart-bar-go" href="/carrinho">Concluir inscrição</a></div></div>
+<div class="cart-note" id="cart-note" role="status" aria-live="polite" hidden></div>
 <script src="/catalogo-data.js"></script>
 <script src="/capas.js"></script>
+<script src="/carrinho.js"></script>
 <script src="/nexo.js"></script>
 </body>
 </html>

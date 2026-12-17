@@ -83,15 +83,25 @@ export async function reserve(db, provider, userId, body) {
     (code ? ` AND EXISTS(SELECT 1 FROM coupons c WHERE c.code=? AND ${couponOpen})` : '') +
     ' ON CONFLICT DO NOTHING').bind(id, userId, provider.name, ref, amount, body.versionId, offer.price_cents,
       offer.discount_cents, userId, body.versionId, requestHash, ...(code ? [code, body.versionId, userId] : []));
-  await db.batch([
+  const statements = [
     insert,
     db.prepare(`INSERT INTO pix_checkouts(order_id,request_hash,price_cents,discount_cents)
       SELECT id,?,?,? FROM financial_orders WHERE id=?`).bind(requestHash, offer.price_cents, offer.discount_cents + couponCents, id),
     ...(code ? [db.prepare(`INSERT INTO coupon_redemptions(order_id,code,user_id,discount_cents)
       SELECT id,?,user_id,? FROM financial_orders WHERE id=?`).bind(code, couponCents, id)] : []),
+    // Mesmo modelo dos combos: um item, dados do pedido e trava do curso enquanto o Pix estiver pendente.
+    db.prepare(`INSERT INTO order_items(order_id,position,version_id,slug,list_cents,discount_cents,paid_cents)
+      SELECT id,1,version_id,(SELECT slug FROM catalog_courses WHERE version_id=?),?,?,? FROM financial_orders WHERE id=?`)
+      .bind(body.versionId, offer.price_cents, offer.discount_cents + couponCents, amount, id),
+    db.prepare(`INSERT INTO order_combos(order_id,size,list_cents,combo_discount_cents,coupon_discount_cents)
+      SELECT id,1,?,0,? FROM financial_orders WHERE id=?`).bind(offer.price_cents, couponCents, id),
+    db.prepare(`INSERT INTO order_item_locks(user_id,version_id,provider,order_id)
+      SELECT user_id,version_id,provider,id FROM financial_orders WHERE id=?`).bind(id),
     db.prepare(`INSERT INTO audit_events(id,actor_id,action,entity_id)
       SELECT ?,user_id,'pix.reserve',id FROM financial_orders WHERE id=?`).bind(crypto.randomUUID(), id)
-  ]);
+  ];
+  try { await db.batch(statements); }
+  catch { /* O curso está em um combo pendente: a transação inteira foi desfeita. */ }
   const saved = await byKey();
   if (saved) return saved.version_id === body.versionId ? saved : null;
   // Aba concorrente com outra chave. Não abrir uma segunda cobrança.

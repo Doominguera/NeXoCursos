@@ -1,25 +1,34 @@
 // NeXo Cursos — checkout em três etapas: identificação, pagamento por Pix e confirmação.
+// Aceita um curso (?versao=) ou o carrinho com até 3 cursos (?itens=slug,slug,slug&combo=preset).
 // Todos os valores vêm do servidor; o navegador só exibe e envia o código do cupom. O status do Pix
 // é consultado sozinho enquanto o pedido está pendente; não existe confirmação manual pelo comprador.
 (() => {
   const $ = id => document.getElementById(id);
   const brl = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const pct = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
   const params = new URLSearchParams(location.search);
   const versionId = params.get('versao') || '';
   const slugParam = /^[a-z0-9-]{3,80}$/.test(params.get('curso') || '') ? params.get('curso') : '';
+  const itemSlugs = /^[a-z0-9-]{3,80}(,[a-z0-9-]{3,80}){0,2}$/.test(params.get('itens') || '') ? [...new Set(params.get('itens').split(','))] : null;
+  const preset = /^[a-z0-9-]{3,80}$/.test(params.get('combo') || '') ? params.get('combo') : undefined;
+  const cartMode = !!itemSlugs;
   const status = (text, kind = '') => { $('co-status').textContent = text; $('co-status').dataset.kind = kind; };
-  const PANELS = ['co-loading', 'co-empty', 'co-signin', 'co-enrolled', 'co-who', 'co-method', 'co-coupon', 'co-pay', 'co-pix', 'co-done', 'co-expired'];
-  const show = (...ids) => { for (const id of PANELS) $(id).hidden = !ids.includes(id); };
+  const PANELS = ['co-loading', 'co-empty', 'co-signin', 'co-enrolled', 'co-who', 'co-method', 'co-combo-note', 'co-coupon', 'co-pay', 'co-pix', 'co-done', 'co-expired', 'co-conflict'];
+  const show = (...ids) => { for (const id of PANELS) if ($(id)) $(id).hidden = !ids.includes(id); };
+  const payPanels = () => ['co-who', 'co-method', ...(couponAllowed() ? ['co-coupon'] : ['co-combo-note']), 'co-pay'];
   const STEPS = ['step-id', 'step-pay', 'step-done'];
   const step = name => STEPS.forEach((id, i) => {
     if (id === name) $(id).setAttribute('aria-current', 'step'); else $(id).removeAttribute('aria-current');
     $(id).classList.toggle('done', i < STEPS.indexOf(name));
   });
   // Cupom digitado fica só nesta aba, para sobreviver à ida até "Entrar" e à volta.
-  const saved = { key: 'nexo-cupom:' + versionId,
+  const saved = { key: 'nexo-cupom:' + (versionId || (itemSlugs || []).join(',')),
     get() { try { return sessionStorage.getItem(this.key) || ''; } catch { return ''; } },
     set(v) { try { v ? sessionStorage.setItem(this.key, v) : sessionStorage.removeItem(this.key); } catch { /* indisponível */ } } };
-  let offer, course, quote = null, orderId, requestId = crypto.randomUUID(), timer, poll, pollStarted = 0, simulation = false;
+  let offer, course, courses = [], combos = null, quote = null, orderId, requestId = crypto.randomUUID(), timer, poll, pollStarted = 0, simulation = false;
+  const items = () => courses.map(c => c.versionId);
+  const couponAllowed = () => !cartMode || courses.length < 2 || combos?.couponStack;
+  const quoteBody = code => cartMode ? { items: items(), ...(code ? { coupon: code } : {}), ...(preset ? { preset } : {}) } : { versionId, ...(code ? { coupon: code } : {}) };
 
   async function api(path, body) {
     const response = await fetch('/api/v1/' + path, { credentials: 'same-origin', cache: 'no-store',
@@ -28,23 +37,59 @@
     try { data = await response.json(); } catch { /* sem corpo */ }
     return { status: response.status, data };
   }
-  function courseCard(course) {
-    const art = (window.NEXO_COVERS || {})[course?.cover || course?.slug || slugParam] || window.NEXO_COVER_FALLBACK;
-    if (art) { const t = document.createElement('template'); t.innerHTML = art; $('sum-cover').replaceChildren(t.content); }
-    if (course) $('sum-meta').textContent = course.category + ' · ' + course.hours + ' horas · Online · Certificado de curso livre';
+  const art = slug => { const t = document.createElement('template'); t.innerHTML = (window.NEXO_COVERS || {})[slug] || window.NEXO_COVER_FALLBACK || ''; return t.content; };
+  const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+  function courseCard(c) {
+    $('sum-cover').replaceChildren(art(c?.cover || c?.slug || slugParam));
+    if (c) $('sum-meta').textContent = c.category + ' · ' + c.hours + ' horas · Online · Certificado de curso livre';
+  }
+  function lines(list) {
+    $('sum-lines').replaceChildren(...list.flatMap(([k, v]) => [node('dt', k), node('dd', v)]));
   }
   function summary(q) {
+    if (cartMode) return cartSummary(q);
     $('sum-course').textContent = course?.title || offer.title;
-    const lines = [['Valor do curso', brl(offer.priceCents)]];
+    const rows = [['Valor do curso', brl(offer.priceCents)]];
     const promo = q ? q.offerDiscountCents : offer.discountCents;
-    if (promo) lines.push(['Promoção' + (offer.discountUntil ? ' até ' + new Date(offer.discountUntil * 1000).toLocaleDateString('pt-BR') : ''), '− ' + brl(promo)]);
-    if (q?.coupon) lines.push(['Cupom ' + q.coupon.code, '− ' + brl(q.coupon.discountCents)]);
-    $('sum-lines').replaceChildren(...lines.flatMap(([k, v]) => [Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v })]));
+    if (promo) rows.push(['Promoção' + (offer.discountUntil ? ' até ' + new Date(offer.discountUntil * 1000).toLocaleDateString('pt-BR') : ''), '− ' + brl(promo)]);
+    if (q?.coupon) rows.push(['Cupom ' + q.coupon.code, '− ' + brl(q.coupon.discountCents)]);
+    lines(rows);
     const total = q ? q.amountCents : offer.priceCents - offer.discountCents;
     $('sum-total').textContent = brl(total);
     const saving = offer.priceCents - total;
     $('sum-save').hidden = saving <= 0;
-    $('sum-save').textContent = saving > 0 ? 'Você economiza ' + brl(saving) + ' (' + (Math.round(saving * 10000 / offer.priceCents) / 100).toLocaleString('pt-BR') + '%)' : '';
+    $('sum-save').textContent = saving > 0 ? 'Você economiza ' + brl(saving) + ' (' + pct(Math.round(saving * 10000 / offer.priceCents) / 100) + ')' : '';
+  }
+  // Resumo do carrinho: com cotação do servidor quando há sessão; antes disso, prévia com as faixas publicadas.
+  function cartSummary(q) {
+    const preview = window.NEXO_CART?.price(courses.map(c => ({ priceCents: c.finalCents, hours: c.hours })));
+    const n = courses.length;
+    const label = q?.label || preview?.label || '';
+    $('sum-cover').replaceChildren(...courses.map(c => { const s = node('span', undefined, 'sum-thumb'); s.append(art(c.cover || c.slug)); return s; }));
+    $('sum-cover').classList.toggle('multi', n > 1);
+    $('sum-course').textContent = n === 1 ? courses[0].title : label + ' · ' + n + ' cursos';
+    const hours = q?.hours ?? preview?.hours ?? n * 80;
+    $('sum-meta').textContent = hours + ' horas no total · Online · Certificado em cada curso';
+    $('sum-items').hidden = n < 2;
+    $('sum-items').replaceChildren(...courses.map(c => {
+      const it = q?.items.find(i => i.versionId === c.versionId);
+      const li = node('li');
+      li.append(node('span', c.title, 'sum-item-title'), node('span', c.hours + ' h · ' + brl(it?.priceCents ?? c.finalCents), 'sum-item-meta'));
+      return li;
+    }));
+    const regular = q?.regularCents ?? courses.reduce((s, c) => s + (c.priceCents ?? c.finalCents), 0);
+    const promoOff = q ? q.promoDiscountCents : regular - (preview?.sum ?? regular);
+    const rows = [[n > 1 ? 'Valor avulso (' + n + ' cursos)' : 'Valor do curso', brl(regular)]];
+    if (promoOff) rows.push(['Promoção', '− ' + brl(promoOff)]);
+    const comboOff = q ? q.comboDiscountCents : preview?.save;
+    if (comboOff) rows.push(['Desconto do ' + label, '− ' + brl(comboOff)]);
+    if (q?.coupon) rows.push(['Cupom ' + q.coupon.code, '− ' + brl(q.coupon.discountCents)]);
+    lines(rows);
+    const total = q?.amountCents ?? preview?.total ?? 0;
+    $('sum-total').textContent = brl(total);
+    const saving = regular - total;
+    $('sum-save').hidden = saving <= 0;
+    $('sum-save').textContent = saving > 0 ? 'Você economiza ' + brl(saving) + ' (' + pct(Math.round(saving * 10000 / regular) / 100) + ')' : '';
   }
   function countdown(expiresMs) {
     clearInterval(timer);
@@ -87,6 +132,13 @@
     orderId = data.orderId;
     if (data.status === 'confirmed') {
       stop(); saved.set(''); show('co-who', 'co-done'); step('step-done'); status('');
+      if (cartMode && courses.length > 1) {
+        $('co-done-text').textContent = 'As ' + courses.length + ' matrículas estão liberadas e já aparecem na área do aluno:';
+        $('co-done-list').hidden = false;
+        $('co-done-list').replaceChildren(...courses.map(c => node('li', c.title)));
+      }
+      // O que foi comprado sai do carrinho.
+      if (cartMode && window.NEXO_CART) for (const c of courses) window.NEXO_CART.remove(c.slug);
       $('co-done').querySelector('h2').focus?.();
       return;
     }
@@ -107,7 +159,7 @@
     finally { button.disabled = false; button.textContent = label; }
   }
   async function applyCoupon(code) {
-    const r = await api('pix/quote', { versionId, ...(code ? { coupon: code } : {}) });
+    const r = await api('pix/quote', quoteBody(code));
     if (r.status === 200) {
       quote = r.data; summary(quote); saved.set(quote.coupon ? quote.coupon.code : '');
       $('coupon-msg').textContent = quote.coupon ? 'Cupom aplicado: ' + brl(quote.coupon.discountCents) + ' de desconto.' : code ? '' : 'Cupom removido.';
@@ -118,6 +170,17 @@
     }
     return r;
   }
+  // Curso já adquirido ou em outro Pix: mostra qual e oferece continuar sem ele.
+  function conflict(data) {
+    const c = courses.find(x => x.versionId === data.versionId);
+    $('co-conflict-text').textContent = data.error;
+    const rest = courses.filter(x => x !== c).map(x => x.slug);
+    const fix = $('co-conflict-fix');
+    fix.hidden = !c || !rest.length;
+    fix.href = '/checkout?itens=' + rest.join(',');
+    fix.onclick = () => { if (c && window.NEXO_CART) window.NEXO_CART.remove(c.slug); };
+    show('co-who', 'co-conflict'); step('step-pay');
+  }
 
   $('co-coupon').addEventListener('submit', event => {
     event.preventDefault();
@@ -126,12 +189,14 @@
   });
   $('coupon').addEventListener('input', () => { if (!$('co-signin').hidden) saved.set($('coupon').value.trim()); });
   $('co-pay').addEventListener('click', () => busy($('co-pay'), async () => {
-    if (!quote) { const q = await api('pix/quote', { versionId }); if (q.status !== 200) { status(q.data.error || 'Oferta indisponível.', 'error'); return; } quote = q.data; summary(quote); }
-    const body = { versionId, requestId, quote: quote.quote, ...(quote.coupon ? { coupon: quote.coupon.code } : {}) };
+    if (!quote) { const q = await api('pix/quote', quoteBody()); if (q.status !== 200) { status(q.data.error || 'Oferta indisponível.', 'error'); return; } quote = q.data; summary(quote); }
+    const body = cartMode
+      ? { items: items(), requestId, quote: quote.quote, ...(quote.coupon ? { coupon: quote.coupon.code } : {}), ...(preset ? { preset } : {}) }
+      : { versionId, requestId, quote: quote.quote, ...(quote.coupon ? { coupon: quote.coupon.code } : {}) };
     const r = await api('pix/orders', body);
     if (r.status === 200) { status(''); render(r.data); }
-    else status(r.status === 409 ? 'O preço ou o cupom mudou. Confira o resumo atualizado.' : (r.data.error || 'Não foi possível gerar o Pix.'), 'error');
-    if (r.status === 409) { quote = null; requestId = crypto.randomUUID(); const q = await api('pix/quote', { versionId }); if (q.status === 200) { quote = q.data; summary(quote); } }
+    else status(r.status === 409 ? (cartMode && r.data.error ? r.data.error : 'O preço ou o cupom mudou. Confira o resumo atualizado.') : (r.data.error || 'Não foi possível gerar o Pix.'), 'error');
+    if (r.status === 409) { quote = null; requestId = crypto.randomUUID(); const q = await api('pix/quote', quoteBody()); if (q.status === 200) { quote = q.data; summary(quote); } }
   }));
   $('co-copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('co-code').value); $('co-copy').textContent = 'Copiado'; status('Código copiado. Cole no app do seu banco, na opção Pix Copia e Cola.', 'success'); }
@@ -142,24 +207,72 @@
     const r = await sync();
     if (r.status === 200 && r.data.status === 'pending') status('Ainda não recebemos a confirmação do banco. Seguimos consultando automaticamente.');
   }));
-  $('co-retry').addEventListener('click', () => { show('co-who', 'co-method', 'co-coupon', 'co-pay'); step('step-pay'); quote = null; summary(null); });
+  $('co-retry').addEventListener('click', () => { show(...payPanels()); step('step-pay'); quote = null; summary(null); });
   $('co-logout').addEventListener('click', async () => {
     await api('logout', {}).catch(() => null);
     location.reload();
   });
 
+  async function signedIn() {
+    const me = await api('me');
+    if (me.status !== 200 || me.data.role !== 'student') {
+      const next = encodeURIComponent(location.pathname + location.search);
+      $('co-login').href = '/entrar?next=' + next; $('co-register').href = '/cadastro?next=' + next;
+      show('co-signin'); step('step-id'); return false;
+    }
+    $('co-who-name').textContent = me.data.name || 'conta de aluno';
+    step('step-pay');
+    return true;
+  }
+
+  async function startCart(catalogItems) {
+    const map = new Map(catalogItems.map(c => [c.slug, c]));
+    courses = itemSlugs.map(s => map.get(s)).filter(Boolean);
+    const closed = itemSlugs.filter(s => !map.get(s)?.open || !map.get(s)?.versionId);
+    if (!courses.length || closed.length) {
+      show('co-empty');
+      if (closed.length && courses.length) $('co-empty').querySelector('p').textContent = 'Um dos cursos escolhidos não está com inscrições abertas. Volte ao carrinho e ajuste a seleção.';
+      $('sum-title').closest('aside').hidden = !courses.length;
+      if (courses.length) cartSummary(null);
+      return;
+    }
+    document.title = 'Matrícula: ' + (courses.length > 1 ? courses.length + ' cursos' : courses[0].title) + ' | NeXo Cursos';
+    if (window.NEXO_TRACK) for (const c of courses) window.NEXO_TRACK('checkout_view', c.slug);
+    cartSummary(null);
+    const pendingCode = saved.get();
+    if (pendingCode && couponAllowed()) $('coupon').value = pendingCode;
+    if (!await signedIn()) return;
+    const history = await api('pix/orders');
+    const wanted = items().slice().sort().join();
+    const mine = history.data.items || [];
+    const same = mine.find(o => o.status === 'pending' && (o.courses || []).map(c => c.versionId).sort().join() === wanted);
+    if (same) {
+      status('Você já tem um Pix gerado para estes cursos. Retomamos o mesmo pedido.');
+      orderId = same.orderId;
+      const r = await api('pix/orders/' + same.orderId + '/sync', {});
+      if (r.status === 200) { render(r.data); return; }
+    }
+    const q = pendingCode && couponAllowed() ? await applyCoupon(pendingCode) : await api('pix/quote', quoteBody());
+    if (q.status === 409) { conflict(q.data); return; }
+    if (q.status === 200 && !(pendingCode && couponAllowed())) { quote = q.data; summary(quote); }
+    if (q.status !== 200 && pendingCode) { const plain = await api('pix/quote', quoteBody()); if (plain.status === 200) { quote = plain.data; summary(quote); } else if (plain.status === 409) { conflict(plain.data); return; } }
+    show(...payPanels());
+  }
+
   (async () => {
     try {
-      const [shop, catalog] = await Promise.all([api('offers'), api('catalog')]);
+      const [shop, catalog, comboRules] = await Promise.all([api('offers'), api('catalog'), api('combos')]);
       simulation = shop.data.mode === 'simulation';
+      combos = comboRules.status === 200 ? comboRules.data : null;
       $('sim-banner').hidden = !['simulation', 'test', 'sandbox'].includes(shop.data.mode);
+      if (cartMode) { await startCart(catalog.data.items || []); return; }
       offer = (shop.data.items || []).find(item => item.versionId === versionId);
       course = (catalog.data.items || []).find(c => c.versionId === versionId) ||
         (window.NEXO_CATALOG || []).map(c => ({ ...c, hours: 80, cover: c.slug })).find(c => c.slug === slugParam && !offer);
       courseCard(course);
       if (!offer) {
         show('co-empty');
-        if (course) { $('sum-course').textContent = course.title; $('sum-total').textContent = 'Em definição'; } else $('sum-title').closest('aside').hidden = true;
+        if (course) { $('sum-course').textContent = course.title; $('sum-total').textContent = 'Inscrições em breve'; } else $('sum-title').closest('aside').hidden = true;
         return;
       }
       document.title = 'Matrícula: ' + offer.title + ' | NeXo Cursos';
@@ -167,14 +280,7 @@
       summary(null);
       const pendingCode = saved.get();
       if (pendingCode) $('coupon').value = pendingCode;
-      const me = await api('me');
-      if (me.status !== 200 || me.data.role !== 'student') {
-        const next = encodeURIComponent(location.pathname + location.search);
-        $('co-login').href = '/entrar?next=' + next; $('co-register').href = '/cadastro?next=' + next;
-        show('co-signin'); step('step-id'); return;
-      }
-      $('co-who-name').textContent = me.data.name || 'conta de aluno';
-      step('step-pay');
+      if (!await signedIn()) return;
       const history = await api('pix/orders');
       const mine = (history.data.items || []).filter(o => o.versionId === versionId);
       if (mine.some(o => o.status === 'confirmed')) { show('co-who', 'co-enrolled'); step('step-done'); return; }
@@ -185,11 +291,11 @@
         const r = await api('pix/orders/' + pending.orderId + '/sync', {});
         if (r.status === 200) { render(r.data); return; }
       }
-      const q = pendingCode ? await applyCoupon(pendingCode) : await api('pix/quote', { versionId });
+      const q = pendingCode ? await applyCoupon(pendingCode) : await api('pix/quote', quoteBody());
       if (q.status === 409) { show('co-who', 'co-enrolled'); step('step-done'); return; }
       if (q.status === 200 && !pendingCode) { quote = q.data; summary(quote); }
-      if (q.status !== 200 && pendingCode) { const plain = await api('pix/quote', { versionId }); if (plain.status === 200) { quote = plain.data; summary(quote); } }
-      show('co-who', 'co-method', 'co-coupon', 'co-pay');
+      if (q.status !== 200 && pendingCode) { const plain = await api('pix/quote', quoteBody()); if (plain.status === 200) { quote = plain.data; summary(quote); } }
+      show(...payPanels());
     } catch { show(); status('Não foi possível carregar a matrícula. Recarregue a página.', 'error'); }
   })();
 })();

@@ -4,7 +4,7 @@
 import { readBody } from './json-body.mjs';
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
-const EVENTS = ['view', 'enroll_click', 'checkout_view'];
+const EVENTS = ['view', 'enroll_click', 'checkout_view', 'cart_add', 'cart_remove', 'combo_view'];
 const envOf = env => ['homologacao', 'production'].includes(env.NEXO_ENV) ? env.NEXO_ENV : 'test';
 const day = (offset = 0) => new Date(Date.now() - offset * 864e5).toISOString().slice(0, 10);
 
@@ -44,6 +44,7 @@ export async function funnelAdmin(req, env, user) {
     const o = orders.find(r => r.slug === c.slug) ?? {};
     const paid = o.paid ?? 0;
     return { slug: c.slug, title: c.title, views: ev.view, enrollClicks: ev.enroll_click, checkouts: ev.checkout_view,
+      cartAdds: ev.cart_add, cartRemoves: ev.cart_remove,
       orders: o.orders ?? 0, paid, abandoned: o.abandoned ?? 0, coupons: o.coupons ?? 0, enrollments: o.enrollments ?? 0,
       revenueCents: o.revenue ?? 0, conversion: ev.view ? Math.round(paid * 10000 / ev.view) / 100 : null };
   });

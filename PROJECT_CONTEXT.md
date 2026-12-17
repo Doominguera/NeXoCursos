@@ -158,3 +158,16 @@ Prioridade definida pelo proprietário às 16h51: a jornada de inscrição, da a
 - Pesquisa de Prime Cursos, Escola Educação, Fundação Bradesco, Sebrae, Udemy, Hotmart, Kiwify, Alura, Coursera e Domestika em [benchmarking](docs/benchmarking.md). Sugestões de preço, não aplicadas, em [preços sugeridos](docs/precos-sugeridos.md).
 
 Local: 178 testes Node.js, 79 Playwright no Chromium (mais 2 de captura, só com `NEXO_SHOTS`), 7 Python, 20 interfaces e 20 migrações. Nenhum preço foi publicado.
+
+## Preços aprovados e combos · 16/12/2026 (noite)
+
+O proprietário aprovou R$ 19,90 por curso, R$ 34,90 por dois e R$ 44,90 por três, com combos à escolha.
+
+- Migração 0021: preço individual, faixas de combo, combos recomendados, itens do pedido com rateio, travas contra duplicidade, estornos por curso, situação pedagógica e prazo de acesso.
+- Pedido único com 1 a 3 cursos, um Pix e todas as matrículas na mesma transação da confirmação. O banco recusa confirmar se a soma dos itens divergir do valor.
+- `/combos`, `/carrinho`, carrinho persistente com barra móvel e sugestões discretas, e checkout com vários cursos.
+- Gestão de combos e campanhas, simulador com os preços aprovados e vendas por modalidade com CSV.
+- Na homologação, o seed abre os dez cursos com versões "(homologação)" e uma persona que compra o Combo Excel Completo.
+- A publicação de 16/12 parou na trava de custo. O titular conferiu Workers Free no painel e confirmou no chat às 22h55. A trava registra essa confirmação com validade só para 17/12 (UTC).
+
+Local: 189 testes Node.js, 88 Playwright no Chromium, 7 Python e 21 migrações.

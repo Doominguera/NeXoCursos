@@ -11,7 +11,7 @@ test.describe('Gestão de Ofertas e Inscrições', () => {
     await enter(page, app, 'gestao', app.admin.code);
     await expect(page.locator('#status')).toHaveText('Sessão administrativa ativa');
     await expect(page.locator('#catalogRows tr')).toHaveCount(10);
-    await expect(page.locator('#catalogRows')).toContainText('Em definição');
+    await expect(page.locator('#catalogRows')).toContainText('R$ 19,90');
     await page.getByRole('button', { name: /^Editar Excel Básico/ }).click();
     const editor = page.locator('#catalogForm');
     await expect(editor).toBeVisible();
@@ -31,10 +31,9 @@ test.describe('Gestão de Ofertas e Inscrições', () => {
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await expect(page.locator('#catalogStatus')).toHaveText('Rascunho salvo. Confira a prévia e publique quando aprovar.');
     await expect(page.locator('#editorDraft')).toContainText('preço regular');
-    await shot(page, 'gestao-ofertas');
     // Rascunho não é público.
     const before = await (await page.request.get(app.origin + '/api/v1/catalog/excel-basico')).json();
-    expect([before.priceCents, before.open]).toEqual([null, false]);
+    expect([before.priceCents, before.open]).toEqual([1990, false]);
     const preview = await page.context().newPage();
     await preview.goto(app.origin + '/curso?c=excel-basico&previa=1');
     await expect(preview.locator('#preview-banner')).toBeVisible();
@@ -50,36 +49,39 @@ test.describe('Gestão de Ofertas e Inscrições', () => {
     await expect(card.locator('.price strong')).toHaveText('R$ 29,90');
     await expect(card.locator('.price s')).toHaveText('R$ 199,90');
     await expect(card).toContainText('85,04% de desconto');
-    await card.getByRole('link', { name: 'Inscrever-se' }).click();
-    await expect(page).toHaveURL(/\/checkout\?versao=.+&curso=excel-basico$/);
+    await card.getByRole('button', { name: /^Inscrever-se/ }).click();
+    await expect(card.getByRole('button', { name: /^No carrinho/ })).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#cart-note').getByRole('link', { name: 'Concluir inscrição' }).click();
+    await expect(page).toHaveURL(/\/checkout\?itens=excel-basico$/);
     await expect(page.locator('#sum-cover svg')).toBeVisible();
     await expect(page.locator('#sum-course')).toHaveText(/^Excel Básico/);
     await expect(page.locator('#sum-total')).toHaveText('R$ 29,90');
     await expect(page.locator('#sum-save')).toHaveText('Você economiza R$ 170,00 (85,04%)');
     await expect(page.getByRole('heading', { name: 'Identifique-se para continuar' })).toBeVisible();
-    await shot(page, 'checkout-identificacao');
     const counts = app.sql.prepare("SELECT event, sum(n) n FROM funnel_daily WHERE slug='excel-basico' GROUP BY event ORDER BY event").all();
-    expect(counts.map(r => r.event)).toEqual(['checkout_view', 'enroll_click']);
+    expect(counts.map(r => r.event)).toEqual(['cart_add', 'checkout_view', 'enroll_click']);
   });
 
-  test('Simulador comercial calcula desconto, cupom, combo e receita sem gravar nada', async ({ page, app }) => {
+  test('Simulador comercial usa os preços aprovados, calcula mistura, campanha e cupom sem gravar nada', async ({ page, app }) => {
     await enter(page, app, 'gestao', app.admin.code);
     await expect(page.locator('#status')).toHaveText('Sessão administrativa ativa');
     const out = page.locator('#simOut');
-    await expect(out).toContainText('Economia com a promoção' + 'R$ 170,00');
-    await expect(out).toContainText('Desconto calculado' + '85,04%');
+    await expect(out).toContainText('Combo Duplo' + 'R$ 34,90 · R$ 17,45 por curso · economia R$ 4,90 (12,31%)');
+    await expect(out).toContainText('Combo Triplo' + 'R$ 44,90 · R$ 14,97 por curso · economia R$ 14,80 (24,79%)');
+    // 60 individuais, 25 duplos e 15 triplos: 100 pedidos, 155 cursos.
+    await expect(out).toContainText('Cursos vendidos' + '155');
+    await expect(out).toContainText('Receita bruta estimada' + 'R$ 2.740,00');
+    await expect(out).toContainText('Ticket médio' + 'R$ 27,40');
     const sim = page.locator('#simForm');
     await sim.getByLabel('Tipo de cupom').selectOption('percent');
     await sim.getByLabel('Valor do cupom').fill('10');
-    await sim.getByLabel('Vendas estimadas').fill('10');
-    await expect(out).toContainText('Valor final ao aluno' + 'R$ 26,91');
-    await expect(out).toContainText('Receita bruta estimada (10 vendas)' + 'R$ 269,10');
-    await sim.getByLabel('Combo: cursos').fill('3');
-    await sim.getByLabel('Combo: preço do pacote (R$)').fill('399,00');
-    await expect(out).toContainText('Combo de 3 cursos');
+    await expect(out).toContainText('Individual' + 'R$ 17,91');
+    await expect(out).toContainText('Combo Duplo' + 'R$ 34,90');
+    await sim.getByLabel('Cupom também nos combos').check();
+    await expect(out).toContainText('Combo Duplo' + 'R$ 31,41');
     await expect(page.locator('#simTable tr')).toHaveCount(5);
     await shot(page, 'gestao-simulador');
-    const rows = app.sql.prepare("SELECT count(*) n FROM audit_events WHERE action LIKE 'catalog.%' OR action LIKE 'offer.%'").get();
+    const rows = app.sql.prepare("SELECT count(*) n FROM audit_events WHERE action LIKE 'catalog.%' OR action LIKE 'offer.%' OR action LIKE 'combo.%'").get();
     expect(rows.n).toBe(0);
   });
 });
@@ -88,7 +90,7 @@ test.describe('Catálogo comercial', () => {
   test('Visitante compara cursos e guarda favoritos', async ({ page, app }) => {
     await page.goto(app.origin + '/cursos');
     await expect(page.locator('#courses article')).toHaveCount(10);
-    await expect(page.locator('#courses article').first()).toContainText('Preço em definição');
+    await expect(page.locator('#courses article').first()).toContainText('R$ 19,90');
     await page.getByLabel('Comparar IA do Zero na Prática').check();
     await page.getByLabel('Comparar Excel Básico — Domínio da Rotina sem Medo de Errar').check();
     await expect(page.locator('#compare-msg')).toHaveText('2 cursos selecionados para comparar');
@@ -115,7 +117,8 @@ test.describe('Catálogo comercial', () => {
     await expect(page.locator('#duvidas details')).toHaveCount(10);
     await expect(page.locator('#trail li')).toHaveCount(3);
     await expect(page.locator('#trail [aria-current="step"]')).toHaveText('Excel Intermediário');
-    await expect(page.locator('#course-price')).toContainText('Preço em definição');
+    await expect(page.locator('#course-price')).toContainText('R$ 19,90');
+    await expect(page.locator('#course-pedagogy')).toBeVisible();
     await expect(page.locator('.cert-sample')).toContainText('Exemplo de homologação');
     await shot(page, 'curso-landing');
   });

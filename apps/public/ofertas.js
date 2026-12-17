@@ -32,11 +32,12 @@
   const LABEL = { title: 'nome', category: 'área', level: 'nível', headline: 'frase principal', summary: 'descrição', audience: 'público',
     requirements: 'pré-requisitos', not_for: 'para quem não é', practice_json: 'aprendizado', modules_json: 'programa', hours: 'carga horária',
     cover: 'capa', featured: 'destaque', sort_order: 'ordem', access_text: 'condições de acesso', version_id: 'versão vendável',
-    price_cents: 'preço regular', promo_cents: 'preço promocional', promo_starts: 'início da promoção', promo_ends: 'término da promoção', open: 'inscrições' };
+    price_cents: 'preço regular', promo_cents: 'preço promocional', promo_starts: 'início da promoção', promo_ends: 'término da promoção', open: 'inscrições',
+    combo_eligible: 'participação em combos', pedagogy: 'situação pedagógica', access_months: 'prazo de acesso' };
   const FIELD_OF = { title: 'title', category: 'category', level: 'level', headline: 'headline', summary: 'summary', audience: 'audience',
     requirements: 'requirements', not_for: 'notFor', practice_json: 'practice', modules_json: 'modules', hours: 'hours', cover: 'cover',
     featured: 'featured', sort_order: 'order', access_text: 'access', version_id: 'versionId', price_cents: 'price', promo_cents: 'promo',
-    promo_starts: 'promoStarts', promo_ends: 'promoEnds', open: 'open' };
+    promo_starts: 'promoStarts', promo_ends: 'promoEnds', open: 'open', combo_eligible: 'comboEligible', pedagogy: 'pedagogy', access_months: 'accessMonths' };
   const form = $('catalogForm');
   let items = [], versions = [], current = null;
 
@@ -52,7 +53,8 @@
       modules: d.modules_json ? JSON.parse(d.modules_json) : item.modules, hours: pick('hours', item.hours), cover: pick('cover', item.cover),
       featured: !!pick('featured', item.featured ? 1 : 0), order: pick('sort_order', item.order), access: pick('access_text', item.access),
       versionId: pick('version_id', item.versionLink), price: pick('price_cents', item.priceCents), promo: pick('promo_cents', item.rawPromoCents),
-      promoStarts: pick('promo_starts', item.promoStarts), promoEnds: pick('promo_ends', item.rawPromoEnds), open: !!pick('open', item.openFlag ? 1 : 0)
+      promoStarts: pick('promo_starts', item.promoStarts), promoEnds: pick('promo_ends', item.rawPromoEnds), open: !!pick('open', item.openFlag ? 1 : 0),
+      comboEligible: !!pick('combo_eligible', item.comboEligible ? 1 : 0), pedagogy: pick('pedagogy', item.pedagogy), accessMonths: pick('access_months', item.accessMonths)
     };
   }
   const modulesText = modules => modules.map(m => [m.title, m.hours, m.lessons.join('; ')].join(' | ')).join('\n');
@@ -108,6 +110,7 @@
     f.practice.value = v.practice.join('\n');
     f.modules.value = modulesText(v.modules);
     f.hours.value = v.hours; f.order.value = v.order; f.featured.checked = v.featured; f.open.checked = v.open;
+    f.comboEligible.checked = v.comboEligible; f.pedagogy.value = v.pedagogy || 'em_validacao'; f.accessMonths.value = v.accessMonths ?? '';
     f.price.value = money(v.price); f.promo.value = money(v.promo); f.percent.value = ''; f.off.value = '';
     f.promoStarts.value = isoDay(v.promoStarts); f.promoEnds.value = isoDay(v.promoEnds);
     $('coverSelect').replaceChildren(...Object.keys(window.NEXO_COVERS || {}).map(k => new Option(items.find(i => i.slug === k)?.title || k, k)));
@@ -144,7 +147,8 @@
       practice: f.practice.value.split('\n').map(x => x.trim()).filter(Boolean), modules: parseModules(f.modules.value),
       hours: Number(f.hours.value), cover: f.cover.value, featured: f.featured.checked, order: Number(f.order.value), access: f.access.value.trim(),
       versionId: f.versionId.value || null, priceCents: cents(f.price.value), promoCents: cents(f.promo.value),
-      promoStarts: tsOf(f.promoStarts.value), promoEnds: tsOf(f.promoEnds.value, true), open: f.open.checked };
+      promoStarts: tsOf(f.promoStarts.value), promoEnds: tsOf(f.promoEnds.value, true), open: f.open.checked,
+      comboEligible: f.comboEligible.checked, pedagogy: f.pedagogy.value, accessMonths: f.accessMonths.value ? Number(f.accessMonths.value) : null };
   }
   async function load(keep) {
     if (management.hidden) return;
@@ -227,37 +231,6 @@
   });
   $('editorClose').addEventListener('click', () => { form.hidden = true; current = null; $('catalogRows').querySelector('button')?.focus(); });
   $('catalogRefresh').addEventListener('click', () => load(true));
-
-  // Simulador: cálculo local, nada é enviado ao servidor.
-  const sim = $('simForm');
-  function simulate() {
-    const f = sim.elements, price = cents(f.price.value) || 0, promo = cents(f.promo.value);
-    const base = promo !== null && !Number.isNaN(promo) && promo < price ? promo : price;
-    const raw = Number(String(f.coupon.value || '0').replace(',', '.'));
-    const couponCents = f.couponKind.value === 'percent' ? Math.floor(base * Math.min(Math.max(raw, 0), 100) / 100)
-      : f.couponKind.value === 'fixed' ? Math.min(cents(f.coupon.value) || 0, base) : 0;
-    const final = Math.max(base - couponCents, 0), save = price - final, qty = Math.max(0, Math.floor(Number(f.qty.value) || 0));
-    const rows = [['Preço regular', brl(price)], ['Preço promocional', promo !== null && base === promo ? brl(promo) : '—'],
-      ['Economia com a promoção', brl(price - base)], ['Desconto calculado', price ? pct(Math.round((price - base) * 10000 / price) / 100) : '—'],
-      ['Desconto do cupom', couponCents ? brl(couponCents) : '—'], ['Valor final ao aluno', brl(final)],
-      ['Desconto total', price ? brl(save) + ' (' + pct(Math.round(save * 10000 / price) / 100) + ')' : '—'],
-      ['Receita bruta estimada (' + qty + ' vendas)', brl(final * qty)]];
-    const n = Math.floor(Number(f.comboCount.value) || 0), combo = cents(f.comboPrice.value);
-    if (n >= 2 && combo) {
-      const full = price * n;
-      rows.push(['Combo de ' + n + ' cursos', brl(combo) + ' (economia de ' + brl(Math.max(full - combo, 0)) + ', ' + pct(full ? Math.round((full - combo) * 10000 / full) / 100 : 0) + ' sobre o regular)'],
-        ['Por curso no combo', brl(Math.round(combo / n))]);
-    }
-    $('simOut').replaceChildren(...rows.map(([k, v]) => pair(k, v)));
-    $('simTable').replaceChildren(...[10, 50, 100, 250, 500].map(q => {
-      const tr = el('tr');
-      for (const [t, c] of [[String(q), 'num'], [brl(price * q), 'num'], [brl(base * q), 'num'], [brl(final * q), 'num']]) tr.append(el('td', t, c));
-      return tr;
-    }));
-  }
-  sim.addEventListener('input', simulate);
-  sim.addEventListener('submit', e => e.preventDefault());
-  simulate();
 
   // Funil de inscrição.
   async function funnel() {

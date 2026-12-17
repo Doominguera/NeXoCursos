@@ -8,7 +8,9 @@ export async function settleVerifiedPayment(db,event){
  const receipt=db.prepare("INSERT INTO financial_receipts(order_id,provider,event_id) VALUES (?,?,?)").bind(order.id,event.provider,event.eventId);
  const update=db.prepare("UPDATE financial_orders SET status='confirmed' WHERE id=? AND status='pending'").bind(order.id);
  const enrollment=db.prepare("INSERT INTO enrollments(id,user_id,version_id) SELECT ?,user_id,version_id FROM financial_orders WHERE id=? AND status='confirmed' AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.user_id=financial_orders.user_id AND e.version_id=financial_orders.version_id)").bind(crypto.randomUUID(),order.id);
+ // Combos: uma matrícula por curso do pedido, na mesma transação do recibo e da confirmação.
+ const items=[2,3].map(position=>db.prepare("INSERT INTO enrollments(id,user_id,version_id) SELECT ?,o.user_id,i.version_id FROM financial_orders o JOIN order_items i ON i.order_id=o.id AND i.position=? WHERE o.id=? AND o.status='confirmed' AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.user_id=o.user_id AND e.version_id=i.version_id)").bind(crypto.randomUUID(),position,order.id));
  const audit=db.prepare("INSERT INTO audit_events(id,action,entity_id) VALUES (?,'payment.confirm',?)").bind(crypto.randomUUID(),order.id);
- await db.batch([receipt,update,enrollment,audit]);
+ await db.batch([receipt,update,enrollment,...items,audit]);
  return true;
 }

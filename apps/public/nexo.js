@@ -24,18 +24,22 @@
   const seed = (window.NEXO_CATALOG || []).map((c, i) => ({
     ...c, headline: programs[c.slug]?.headline || c.summary, hours: 80, cover: c.slug, featured: i < 3, order: (i + 1) * 10,
     modules: (programs[c.slug]?.modules || []).map(([title, hours, lessons]) => ({ title, hours, lessons })),
-    access: 'Acesso liberado automaticamente após a confirmação do Pix.', priceCents: null, finalCents: null, open: false, versionId: null
+    access: 'Acesso liberado automaticamente após a confirmação do Pix.', priceCents: 1990, finalCents: 1990, savingsCents: 0, discountPercent: 0,
+    open: false, versionId: null, comboEligible: true, pedagogy: 'em_validacao'
   }));
   const store = { get(key) { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } },
     set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* armazenamento indisponível */ } } };
   const fetchCatalog = path => fetch('/api/v1/' + path, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const cart = window.NEXO_CART;
+  const tier3 = () => cart?.tiers().find(t => t.size === 3 && t.enabled);
   const priceBlock = c => c.finalCents === null || c.finalCents === undefined
     ? el('p', { class: 'price tbd' }, el('strong', { text: 'Preço em definição' }), el('span', { text: 'Pagamento via Pix' }))
     : el('p', { class: 'price' },
         c.savingsCents ? el('s', { text: brl(c.priceCents), 'aria-label': 'Preço regular ' + brl(c.priceCents) }) : null,
         el('strong', { text: brl(c.finalCents) }),
         c.savingsCents ? el('span', { class: 'off', text: c.discountPercent.toLocaleString('pt-BR') + '% de desconto' }) : null,
-        el('span', { text: 'à vista no Pix' }));
+        el('span', { text: 'à vista no Pix' }),
+        c.comboEligible && tier3() ? el('span', { class: 'combo-hint', text: 'ou 3 cursos por ' + brl(tier3().priceCents) + ' no combo' }) : null);
   // Funil próprio: só { evento, curso }, sem cookie nem identificador; respeita "Não rastrear" e GPC.
   const track = (event, slug) => {
     if (!slug || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
@@ -43,12 +47,37 @@
       body: JSON.stringify({ event, slug }) }).catch(() => {});
   };
   window.NEXO_TRACK = track;
+  // "Inscrever-se" coloca o curso no carrinho (até 3); o carrinho mostra o combo e leva ao checkout.
+  const cartLabel = slug => {
+    const status = cart?.statusOf(slug);
+    if (status === 'owned') return ['Você já tem este curso', true];
+    if (status === 'pending') return ['Em um Pix pendente', true];
+    if (cart?.has(slug)) return ['No carrinho', false];
+    return ['Inscrever-se', false];
+  };
+  const syncCartButton = b => {
+    const [label, blocked] = cartLabel(b.dataset.cart);
+    // Nome acessível começa pelo texto visível e completa com o curso (WCAG 2.5.3).
+    b.textContent = label;
+    b.setAttribute('aria-label', label + ': ' + b.dataset.title);
+    b.setAttribute('aria-pressed', String(!!cart?.has(b.dataset.cart)));
+    b.disabled = blocked;
+    b.classList.toggle('in-cart', !!cart?.has(b.dataset.cart));
+  };
   const enrollAction = (c, cls = 'btn btn-solid') => {
     if (!(c.open && c.versionId)) return el('span', { class: 'soon', text: 'Inscrições em breve' });
-    const a = el('a', { class: cls, href: '/checkout?versao=' + encodeURIComponent(c.versionId) + '&curso=' + c.slug, text: 'Inscrever-se' });
-    a.addEventListener('click', () => track('enroll_click', c.slug));
-    return a;
+    if (!cart) return el('a', { class: cls, href: '/checkout?itens=' + c.slug, text: 'Inscrever-se' });
+    const b = el('button', { type: 'button', class: cls + ' cart-toggle', 'data-cart': c.slug, 'data-title': c.title });
+    b.addEventListener('click', () => {
+      if (cart.has(c.slug)) { cart.remove(c.slug); return; }
+      track('enroll_click', c.slug);
+      const r = cart.add(c);
+      if (!r.ok && r.reason === 'full') { b.textContent = 'Carrinho completo (3 cursos)'; b.setAttribute('aria-label', 'Carrinho completo (3 cursos): ' + c.title); setTimeout(() => syncCartButton(b), 2500); }
+    });
+    syncCartButton(b);
+    return b;
   };
+  cart?.on(() => { for (const b of document.querySelectorAll('[data-cart]')) syncCartButton(b); });
 
   // Menu móvel
   const toggle = document.querySelector('.menu-toggle');
@@ -94,6 +123,7 @@
         el('p', { class: 'sum', text: c.summary }),
         el('ul', { class: 'meta', 'aria-label': 'Características' },
           el('li', { text: c.level }), el('li', { text: c.hours + ' h' }), el('li', { text: 'Online' }), el('li', { text: 'Certificado' })),
+        c.pedagogy === 'em_validacao' ? el('p', { class: 'pedagogy', text: 'Programa em validação pedagógica' }) : null,
         priceBlock(c),
         el('div', { class: 'card-actions' }, enrollAction(c), el('a', { class: 'btn btn-line', href: '/curso?c=' + c.slug, text: 'Conhecer o curso' })),
         el('label', { class: 'cmp', for: 'cmp-' + c.slug }, box, ' Comparar', el('span', { class: 'sr-only', text: ' ' + c.title })));
@@ -227,6 +257,9 @@
       byId('course-modules-total').textContent = c.modules.length + ' módulos · ' + c.hours + ' horas · avaliação final com nota mínima 7';
       for (const id of ['course-price', 'invest-price', 'mobile-price']) byId(id).replaceChildren(priceBlock(c));
       for (const id of ['course-cta', 'invest-cta', 'mobile-cta-action']) byId(id).replaceChildren(enrollAction(c));
+      for (const id of ['course-cta', 'invest-cta']) if (c.open && c.comboEligible) byId(id).append(el('a', { class: 'btn btn-line', href: '/combos?com=' + c.slug, text: 'Montar combo com este curso' }));
+      const ped = byId('course-pedagogy');
+      if (ped) ped.hidden = c.pedagogy !== 'em_validacao';
       byId('invest-lines').replaceChildren(...(c.finalCents === null
         ? [el('dt', { text: 'Valor' }), el('dd', { text: 'Em definição pela NeXo' })]
         : [el('dt', { text: 'Valor do curso' }), el('dd', { text: brl(c.priceCents) }),
