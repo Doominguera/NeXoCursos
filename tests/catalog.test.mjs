@@ -33,7 +33,10 @@ test('Catálogo público traz os dez cursos com 80 h, programa e o preço aprova
     assert.equal(c.pedagogy, 'em_validacao');
     assert.equal(c.comboEligible, true);
   }
-  assert.equal((await s.open('catalog/excel-avancado')).modules.length, 5);
+  // Conteúdo programático com o módulo de boas-vindas (2 h) e os cinco módulos aprovados; projeto final com 18 h.
+  const modules = (await s.open('catalog/excel-avancado')).modules;
+  assert.deepEqual(modules.map(m => m.hours), [2, 12, 16, 16, 16, 18]);
+  assert.equal(modules[0].title, 'Boas-vindas e plano de estudos');
 });
 
 test('Cálculo do preço: promoção só dentro do período, com economia e percentual exatos', () => {

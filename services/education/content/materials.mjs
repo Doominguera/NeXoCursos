@@ -1,0 +1,43 @@
+// Materiais complementares: só conteúdos de acesso gratuito, publicados pelos próprios autores, com crédito.
+// A NeXo indica o link e não reproduz o conteúdo. Endereços conferidos em 17/12/2026.
+const m = (title, author, url, note) => Object.freeze({ title, author, url, note });
+
+export const MATERIALS = Object.freeze({
+  genAI: m('Introdução à IA gerativa e aos agentes', 'Microsoft Learn (Microsoft)', 'https://learn.microsoft.com/pt-br/training/modules/fundamentals-generative-ai/',
+    'Módulo de treinamento em português, sem custo, sobre grandes modelos de linguagem, solicitações (prompts) e agentes de IA.'),
+  elementsAI: m('Elements of AI', 'MinnaLearn e Universidade de Helsinque', 'https://www.elementsofai.com/',
+    'Curso online gratuito e aberto a todos, no seu ritmo, sobre os fundamentos da inteligência artificial. Confira no site os idiomas disponíveis.'),
+  lgpd: m('Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018)', 'Presidência da República', 'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm',
+    'Texto oficial compilado da LGPD, no portal da legislação federal.'),
+  anpd: m('Agência Nacional de Proteção de Dados (ANPD)', 'ANPD, Governo Federal', 'https://www.gov.br/anpd/pt-br',
+    'Site oficial da autoridade nacional de proteção de dados, com guias orientativos gratuitos.'),
+  powerAutomate: m('Introdução ao Power Automate', 'Microsoft Learn (Microsoft)', 'https://learn.microsoft.com/pt-br/training/modules/get-started-flows/',
+    'Módulo de treinamento em português, sem custo, sobre fluxos automatizados, com exercícios guiados e solução de problemas.'),
+  excelFormulas: m('Visão geral de fórmulas no Excel', 'Suporte da Microsoft', 'https://support.microsoft.com/pt-br/office/vis%C3%A3o-geral-de-f%C3%B3rmulas-no-excel-ecfdc708-9162-49e8-b993-c311f47ca173',
+    'Artigo oficial em português sobre os elementos de uma fórmula e as referências relativas, absolutas e mistas.'),
+  excelTables: m('Visão geral de tabelas do Excel', 'Suporte da Microsoft', 'https://support.microsoft.com/pt-br/Excel/overview-of-excel-tables',
+    'Artigo oficial em português sobre como converter um intervalo em tabela e usar cabeçalhos, colunas calculadas e linha de totais.'),
+  excelClean: m('As dez principais maneiras de limpar os dados', 'Suporte da Microsoft', 'https://support.microsoft.com/pt-br/office/dez-principais-maneiras-de-limpar-seus-dados-2844b620-677c-47a7-ac3e-c2e157d1db19',
+    'Artigo oficial em português com ferramentas e funções para corrigir duplicatas, espaços, maiúsculas, números e datas.'),
+  excelProcx: m('Função PROCX', 'Suporte da Microsoft', 'https://support.microsoft.com/pt-br/office/fun%C3%A7%C3%A3o-procx-b7fd680e-6d10-43e6-84f9-88eae8bf5929',
+    'Artigo oficial em português com a sintaxe, os argumentos e exemplos da função PROCX.'),
+  excelPivot: m('Criar uma Tabela Dinâmica para analisar os dados da planilha', 'Suporte da Microsoft',
+    'https://support.microsoft.com/pt-br/office/criar-uma-tabela-din%C3%A2mica-para-analisar-dados-da-planilha-a9a84538-bfe9-40a9-a8e9-f99134456576',
+    'Artigo oficial em português sobre criação e configuração de tabelas dinâmicas.'),
+  powerQuery: m('Sobre o Power Query no Excel', 'Suporte da Microsoft', 'https://support.microsoft.com/pt-br/office/sobre-o-power-query-no-excel-7104fbee-9e62-4cb9-a02e-5bfb1a6c536a',
+    'Artigo oficial em português: conectar, transformar, combinar e carregar dados com o Power Query.'),
+  powerQueryDocs: m('Documentação do Power Query', 'Microsoft Learn (Microsoft)', 'https://learn.microsoft.com/pt-br/power-query/',
+    'Documentação oficial em português, com conceitos, conectores e referências das transformações.'),
+  evg: m('Escola Virtual de Governo (EV.G)', 'Escola Nacional de Administração Pública (Enap)', 'https://www.escolavirtual.gov.br/',
+    'Portal de cursos online da Enap. Segundo o gov.br, o serviço é gratuito para o cidadão; confira as condições de cada curso.'),
+  curriculo: m('Como preparar um currículo', 'Prefeitura de São Paulo, Secretaria Municipal de Desenvolvimento Econômico e Trabalho',
+    'https://prefeitura.sp.gov.br/desenvolvimento/w/dicas/preparar_um_curriculo/619',
+    'Orientações públicas e gratuitas sobre estrutura, conteúdo e cuidados do currículo.'),
+  entrevista: m('Dicas para se destacar em uma entrevista de emprego (infográfico)', 'Gupy',
+    'https://candidatos.gupy.io/hubfs/Infografico_14_dicas_para_se_destacar_em_uma_entrevista_de_emprego.pdf',
+    'Infográfico gratuito em PDF com dicas práticas de preparação para entrevistas.'),
+  mei: m('Portal do Empreendedor (MEI)', 'Governo Federal (gov.br)', 'https://www.gov.br/empresas-e-negocios/pt-br/empreendedor',
+    'Informações e serviços oficiais para o Microempreendedor Individual: atividades permitidas, cadastro, obrigações e programas.'),
+  simples: m('Portal do Simples Nacional', 'Receita Federal', 'https://www8.receita.fazenda.gov.br/SimplesNacional/',
+    'Portal oficial do regime do Simples Nacional, com legislação, perguntas frequentes e serviços.')
+});

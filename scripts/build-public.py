@@ -582,16 +582,31 @@ VALUES = [('Educação transformadora', 'Aprender para abrir caminhos e mudar re
           ('Inovação', 'Formatos e temas conectados ao trabalho de hoje.'), ('Ética e transparência', 'Regras e preços claros, sem letras miúdas.'),
           ('Acessibilidade', 'Aprendizagem possível para mais pessoas, em qualquer lugar.'), ('Desenvolvimento contínuo', 'Cada curso como um passo de uma jornada maior.'),
           ('Respeito ao aluno', 'Ouvir, responder e tratar cada pessoa com cuidado.'), ('Compromisso com o conhecimento', 'Ensinar o que funciona, com rigor e responsabilidade.')]
+# Propósito, Missão e Visão: imagem e texto alternam de lado; a foto inteira aparece, sem recorte, em qualquer largura.
+STORIES = [
+    ('proposito', 'Nosso propósito', 'Acreditamos que a educação é uma das ferramentas mais poderosas para transformar vidas, ampliar oportunidades e construir novos caminhos. '
+     'A NeXo Cursos nasceu com o propósito de aproximar pessoas do conhecimento, tornando o aprendizado mais acessível, relevante e conectado às exigências de um mundo em constante evolução.',
+     'sobre-proposito', 'Estudante com livros nos braços sorri diante do horizonte de São Paulo, com o sol baixo no céu'),
+    ('missao', 'Missão', 'Democratizar o acesso ao conhecimento e proporcionar experiências educacionais capazes de contribuir para o desenvolvimento pessoal e profissional dos alunos.',
+     'sobre-missao', 'Uma senhora e um jovem estudam juntos diante de um notebook em uma biblioteca'),
+    ('visao', 'Visão', 'Tornar-se uma referência em educação digital, reconhecida pela qualidade de seus conteúdos, inovação, acessibilidade e compromisso com a aprendizagem.',
+     'sobre-visao', 'Professor fala com alunos que acompanham a aula ao vivo por vídeo, em um estúdio de educação digital'),
+]
+
+
+def story(ident, title, text, image, alt):
+    side = ' story-flip' if ident == 'missao' else ''
+    base = f'/assets/images/site/{image}'
+    load = 'loading="eager" fetchpriority="high"' if ident == 'proposito' else 'loading="lazy"'
+    return (f'<section class="story{side}" aria-labelledby="{ident}"><div class="wrap story-grid">'
+            f'<figure class="story-media"><img src="{base}-1080.webp" srcset="{base}-720.webp 720w, {base}-1080.webp 1080w, {base}-1600.webp 1600w" '
+            f'sizes="(max-width: 899px) calc(100vw - 40px), 700px" width="1600" height="900" alt="{alt}" {load} decoding="async"></figure>'
+            f'<div class="story-text"><h2 id="{ident}">{title}</h2><p>{text}</p></div></div></section>\n')
+
+
 page('sobre', 'Sobre a NeXo | NeXo Cursos', f'NeXo Cursos: {SLOGAN} Conheça o propósito, a missão, a visão e os valores da escola.', '/sobre',
      f'''<div class="page-head"><div class="wrap"><p class="crumbs"><a href="/">Início</a> / Sobre a NeXo</p><h1>Sobre a NeXo</h1><p>NeXo Cursos — {SLOGAN}</p></div></div>
-<section class="section" aria-labelledby="proposito"><div class="wrap"><div class="manifest">
-<h2 id="proposito">Nosso propósito</h2>
-<p>Acreditamos que a educação é uma das ferramentas mais poderosas para transformar vidas, ampliar oportunidades e construir novos caminhos. A NeXo Cursos nasceu com o propósito de aproximar pessoas do conhecimento, tornando o aprendizado mais acessível, relevante e conectado às exigências de um mundo em constante evolução.</p>
-</div></div></section>
-<section class="section flush" aria-label="Missão e visão"><div class="wrap mv">
-<article><h2>Missão</h2><p>Democratizar o acesso ao conhecimento e proporcionar experiências educacionais capazes de contribuir para o desenvolvimento pessoal e profissional dos alunos.</p></article>
-<article><h2>Visão</h2><p>Tornar-se uma referência em educação digital, reconhecida pela qualidade de seus conteúdos, inovação, acessibilidade e compromisso com a aprendizagem.</p></article>
-</div></section>
+{''.join(story(*item) for item in STORIES)}
 <section class="section" aria-labelledby="valores"><div class="wrap">
 <div class="section-head"><div><h2 id="valores">Valores</h2><p>O que orienta cada curso, cada regra e cada atendimento.</p></div></div>
 <ul class="values">{''.join(f'<li><strong>{t}</strong><span>{d}</span></li>' for t, d in VALUES)}</ul>

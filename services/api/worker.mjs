@@ -19,6 +19,7 @@ import { publicCombos, combosAdmin, salesAdmin } from './combos-admin.mjs';
 import { ordersAdmin } from './orders-admin.mjs';
 import { courseMedia, courseImagesAdmin } from './course-images.mjs';
 import { publicReviews, studentReviews, reviewsAdmin } from './reviews.mjs';
+import { publicCertificate, certificatePdfRoute, studentCertificates, profileRoute, studyRoute, learningAdmin } from './study-routes.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -42,8 +43,9 @@ export default {
           JOIN course_versions v ON v.course_id=c.id WHERE v.status='published' ORDER BY c.title LIMIT 100`).all();
         return json({ items: rows.results });
       }
-      if (/^\/api\/v1\/certificates\/[a-f0-9-]{36}\/verify$/.test(pathname))
-        return await certificateRoute(req, env.DB);
+      // Verificação pública de certificados: pelo identificador do QR Code ou pelo código impresso.
+      if (/^\/api\/v1\/certificates\/(?:[a-f0-9-]{36}\/verify|code\/[^/]+)$/.test(pathname))
+        return await publicCertificate(req, env) || await certificateRoute(req, env.DB);
       if (pathname.startsWith('/api/v1/account/')) return await accounts(req, env);
       if (pathname === '/api/v1/offers') return await publicOffers(req, env);
       if (/^\/api\/v1\/catalog(?:\/[a-z0-9-]{3,80})?$/.test(pathname)) return await publicCatalog(req, env);
@@ -73,6 +75,12 @@ export default {
       if (pathname === '/api/v1/favorites') return await favorites(req, env, user);
       if (pathname === '/api/v1/admin/settings') return await settingsAdmin(req, env, user);
       if (pathname.startsWith('/api/v1/admin/pix/simulated')) return await simulatedApprovals(req, env, user);
+      if (pathname === '/api/v1/profile') return await profileRoute(req, env, user);
+      if (pathname === '/api/v1/study' || pathname.startsWith('/api/v1/study/')) return await studyRoute(req, env, user);
+      if (pathname.startsWith('/api/v1/admin/learning/') || pathname.startsWith('/api/v1/admin/certificates')) {
+        const academic = await learningAdmin(req, env, user);
+        if (academic) return academic;
+      }
       if (pathname === '/api/v1/admin/orders' || pathname === '/api/v1/admin/orders.csv' || pathname.startsWith('/api/v1/admin/pix/late'))
         return await ordersAdmin(req, env, user);
       if (pathname === '/api/v1/admin/funnel') return await funnelAdmin(req, env, user);
@@ -96,6 +104,16 @@ export default {
         return await operations(req, env, user);
       if (pathname === '/api/v1/admin/contacts' || pathname === '/api/v1/support' || pathname.startsWith('/api/v1/support/'))
         return await support(req, env, user);
+      if (pathname === '/api/v1/certificates' && req.method === 'GET' && user.role === 'student') {
+        // Certificados de conclusão (modelo atual) e, se houver, os do modelo anterior, no mesmo histórico.
+        const legacy = await (await certificateRoute(req, env.DB, user)).json();
+        return json({ items: [...(await studentCertificates(env, user)).map(c => ({ ...c, kind: 'conclusao', revoked_at: c.revokedAt ?? null })),
+          ...(legacy.items ?? []).map(c => ({ ...c, kind: 'anterior' }))] });
+      }
+      if (pathname.startsWith('/api/v1/certificates/')) {
+        const own = await certificatePdfRoute(req, env, user);
+        if (own) return own;
+      }
       if (pathname === '/api/v1/certificates' || pathname.startsWith('/api/v1/certificates/'))
         return await certificateRoute(req, env.DB, user);
       if (pathname.startsWith('/api/v1/admin/learning/')) return await academicAdmin(req, env.DB, user);

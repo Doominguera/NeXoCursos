@@ -331,11 +331,26 @@ img.cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; obj
   radial-gradient(50% 120% at 0% 100%, rgba(47, 211, 223, .14), transparent 60%), var(--panel); }
 .manifest .slogan { font-family: var(--display); font-weight: 650; font-size: clamp(1.6rem, 3.6vw, 2.7rem); line-height: 1.12; letter-spacing: -0.025em; color: #fff; max-width: 24ch; margin-bottom: 18px; }
 .manifest p { color: var(--soft); font-size: 1.08rem; max-width: 62ch; }
-.mv { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.mv article { padding: clamp(22px, 3vw, 32px); border: 1px solid var(--line); border-radius: var(--r-l); background: linear-gradient(180deg, var(--panel), var(--bg-2)); }
-.mv h2 { font-size: 1.5rem; }
-.mv p { color: var(--soft); margin: 0; }
-@media (max-width: 760px) { .mv { grid-template-columns: 1fr; } }
+/* Sobre: Propósito, Missão e Visão. A luz laranja nasce atrás da foto e se espalha pelo fundo escuro. */
+.story { --glow-x: 28%; position: relative; padding: clamp(48px, 8vw, 104px) 0; overflow: hidden;
+  background: radial-gradient(52% 70% at var(--glow-x) 50%, rgba(255, 148, 62, .13), rgba(255, 148, 62, 0) 70%), linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%); }
+.story + .story { border-top: 1px solid rgba(255, 160, 77, .10); }
+.story-flip { --glow-x: 72%; background-color: var(--bg-2); }
+.story-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+.story-flip .story-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.story-flip .story-media { order: 2; }
+.story-media { position: relative; margin: 0; }
+.story-media::before { content: ""; position: absolute; inset: 12% 10% 2%; border-radius: 50%; background: rgba(255, 140, 50, .22); filter: blur(64px); z-index: 0; pointer-events: none; }
+.story-media img { position: relative; z-index: 1; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 40%;
+  border-radius: var(--r-l); border: 1px solid rgba(255, 186, 120, .22); box-shadow: 0 28px 70px -32px rgba(255, 128, 40, .55), 0 18px 40px -24px rgba(0, 0, 0, .8); }
+.story-text h2 { font-size: clamp(2rem, 3.6vw, 3rem); margin-bottom: .45em; }
+.story-text p { color: var(--soft); font-size: clamp(1.08rem, 1.5vw, 1.24rem); line-height: 1.65; max-width: 46ch; margin: 0; }
+@media (max-width: 899px) {
+  .story-grid, .story-flip .story-grid { grid-template-columns: 1fr; }
+  .story-flip .story-media { order: 0; }
+  .story { --glow-x: 50%; background-position: center top; }
+  .story-text p { max-width: 60ch; }
+}
 .values { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
 .values li { padding: 22px 20px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .values strong { display: block; font-family: var(--display); font-size: 1.1rem; color: #fff; font-weight: 650; margin-bottom: 4px; }

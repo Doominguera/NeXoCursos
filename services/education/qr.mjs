@@ -15,3 +15,12 @@ export function image(payload) {
     '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="' + path + '"/></svg>';
   return 'data:image/svg+xml;base64,' + btoa(svg); // SVG só com ASCII; funciona no Node e no Worker
 }
+
+// Matriz do QR Code (correção de erro nível M) para desenhar em vetor, por exemplo no PDF do certificado.
+export function matrix(payload) {
+  const qr = new QRCode(-1, levels.M);
+  qr.addData(payload);
+  qr.make();
+  const size = qr.getModuleCount();
+  return { size, dark: (y, x) => qr.isDark(y, x) };
+}
