@@ -143,3 +143,18 @@ Ver [comercial](docs/comercial.md). Local: 172 testes Node.js e 74 Playwright no
 Pendente: ambiente de aulas, metas semanais e conquistas, tabelas da gestão, HTTPS local para o WebKit e medição de CPU do PBKDF2.
 
 Acesso do proprietário registrado em 16/12/2026 às 16h38 (run 49886823659). Os dados demonstrativos e as três personas foram preparados pelo Pix simulado real. Avaliação de senhas e CPU em [senhas e CPU](docs/senhas-e-cpu.md): CPU P99 de 48,5 ms e máximo de 60,9 ms, sem `exceededCpu`, e 12 entradas simultâneas sem erro.
+
+## Painel de inscrição e comercialização · 16/12/2026
+
+Prioridade definida pelo proprietário às 16h51: a jornada de inscrição, da apresentação à matrícula. Os demais módulos ficam como estão.
+
+- Migração 0019: catálogo comercial dos dez cursos (80 h, cinco módulos cada, preço em definição, inscrições fechadas), com rascunho, prévia, publicação, histórico imutável e sincronização com a oferta Pix.
+- Dez capas SVG próprias, uma direção de arte por curso (`capas.js`).
+- Catálogo com favoritos, comparador de até três cursos, filtros de preço e inscrição, pesquisa em duas camadas (nome e resumo, depois programa).
+- Página do curso em oito seções, com trilha da área, relacionados com capa, FAQ de dez perguntas e barra de inscrição móvel.
+- Gestão de Ofertas e Inscrições, simulador comercial e funil de inscrição (migração 0020, contagens diárias por ambiente, sem identificação).
+- Checkout em Identificação, Pagamento e Confirmação, com consulta automática do status. A aprovação do Pix simulado passou a ser exclusiva da gestão.
+- Correção: datas de cupom e promoção usavam a data UTC e, à noite no Brasil, criavam cupom "ainda não valendo".
+- Pesquisa de Prime Cursos, Escola Educação, Fundação Bradesco, Sebrae, Udemy, Hotmart, Kiwify, Alura, Coursera e Domestika em [benchmarking](docs/benchmarking.md). Sugestões de preço, não aplicadas, em [preços sugeridos](docs/precos-sugeridos.md).
+
+Local: 178 testes Node.js, 79 Playwright no Chromium (mais 2 de captura, só com `NEXO_SHOTS`), 7 Python, 20 interfaces e 20 migrações. Nenhum preço foi publicado.

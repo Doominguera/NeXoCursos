@@ -454,7 +454,8 @@ dialog#compare-dialog::backdrop { background: rgba(15,43,74,.55); }
 .who > span:nth-child(2) { flex: 1 1 220px; }
 /* No celular o resumo fica no topo, mas compacto: sem capa e sem lista, para o pagamento aparecer logo. */
 @media (max-width: 900px) {
-  .order-summary .sum-cover, .order-summary .checklist { display: none; }
+  .order-summary .checklist { display: none; }
+  .order-summary .sum-cover { width: 112px; margin: 0 0 12px; border-radius: 8px; }
   .order-summary { padding: 16px 18px; }
   .order-summary dl { margin: 8px 0; }
   .sum-total { margin-bottom: 6px; }

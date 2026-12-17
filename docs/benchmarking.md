@@ -42,6 +42,46 @@ Padrões comuns: prova social por números e parceiros, preço ou desconto logo 
 
 Padrão dominante: 5 de 9 páginas iniciais inspecionadas (Alura, DIO, Udemy, Domestika e MasterClass) usam faixa de prazo ou contador de oferta. A NeXo se diferencia por não usar pressão de tempo e por mostrar regras verificáveis no lugar de números de prova social.
 
+## Terceira rodada: páginas de curso, preços e checkout (16/12/2026, noite)
+
+Feita no navegador integrado, em desktop e celular (375 px), sem cadastro, sem login e sem compra. Os formulários de pagamento foram só lidos; nenhum campo foi preenchido. Números citados são os que as páginas mostravam nesse horário.
+
+| Referência | Página analisada | O que a página mostra | Leitura para a NeXo |
+| --- | --- | --- | --- |
+| [Prime Cursos](https://www.primecursos.com.br/excel-do-basico-ao-avancado-vba/) | Curso de Excel do básico ao avançado + VBA | Conteúdo grátis (21 videoaulas), certificado de 30 h opcional a partir de R$ 49,90 (digital) ou R$ 59,90 + frete (impresso); faixa "Oferta prorrogada: 3 certificados pelo preço de 2"; contador de "alunos online". | O mercado de curso livre cobra pelo certificado, não pelo conteúdo. A NeXo inclui o certificado no valor e diz isso na página. |
+| [Escola Educação](https://cursos.escolaeducacao.com.br/curso/agente-administrativo-educacional) | Curso de Agente Administrativo Educacional | Botão "Matricular grátis" repetido em cada bloco; certificado opcional Básico R$ 64,90 ou Premium R$ 89,90 (carga maior); "50 a 70 horas"; contagem de matrículas e de alunos online; módulos com número de tópicos. | Carga horária variável conforme o certificado comprado confunde. A NeXo tem uma carga fixa por curso, somada pelos módulos. |
+| [Fundação Bradesco](https://www.ev.org.br/cursos/iaempregos) | Cursos de IA para emprego (2 h), FluêncIA (4 h) e Excel na Prática (16 h) | Tudo gratuito; "Duração" e "Nível" logo abaixo do título; botões "Favoritar" e "Compartilhar"; avaliação final com 70% e certificado gratuito. Há curso gratuito de currículo e entrevista com IA. | Concorrente gratuito direto em IA, currículo e Excel. A NeXo só se justifica pela profundidade (80 h, projeto, avaliação com recuperação) e precisa de preço modesto. "Duração e nível sob o título" já é o padrão adotado. |
+| [Sebrae](https://loja.sebrae.com.br/cursos/cursos-online) | Loja de cursos online | 527 itens, quase todos gratuitos, de 3 h a 20 h; cartão com "Duração Xh · Gratuito"; filtros por tema, público e faixa de valor; cursos também por WhatsApp. | Filtro por faixa de valor só faz sentido com preço publicado; a NeXo mostra as faixas só quando houver preços. |
+| [Udemy](https://www.udemy.com/course/excel-curso-completo/) | Curso de Excel completo e tópico Excel | Preço atual R$ 24,90 a R$ 27,90 contra "original" de R$ 79,90 a R$ 196,90, com "2 dias restantes neste preço"; 26 a 56 h de vídeo; conteúdo por seção com número de aulas e duração; no celular, barra fixa com preço e "Adicionar ao carrinho". | A barra fixa no celular confirma a escolha da NeXo. Desconto permanente com prazo renovado é o que a NeXo não faz. |
+| [Hotmart](https://hotmart.com/pt-br/marketplace/produtos/adaptacoes-curriculares-para-educacao-inclusiva/E50670706T) | Produto de 80 h no marketplace e o checkout | Curso livre de "80 horas" a R$ 7,99. Checkout de uma página: e-mail, confirmação de e-mail, nome e CPF/CNPJ (teclado numérico), cupom recolhido em "Tem um cupom?", escolha do meio de pagamento, total e "Comprar agora"; no celular, cabeçalho compacto com miniatura e barra fixa com o total. Compra sem criar senha. | O resumo compacto com miniatura no celular foi adotado. A compra sem senha reduz atrito; na NeXo, o cadastro exige confirmação de e-mail antes do Pix (decisão de segurança a reavaliar com o proprietário). |
+| [Kiwify](https://kiwify.com.br) | Página comercial | Promete liberação imediata, compra em 1 clique com dados salvos e taxa de 8,99% + R$ 2,49 por venda. | Referência de custo de intermediação: a NeXo, com Pix próprio via Efí, não paga essa taxa por venda. |
+| [Alura](https://www.alura.com.br/planos-cursos-online) | Planos | Assinatura em 12 parcelas (12x R$ 170,80 a 12x R$ 448,00 no plano de dois anos), "até 30% off por tempo limitado", 7 dias para cancelar com reembolso. | Prazo de arrependimento explícito perto do botão. A NeXo ainda precisa aprovar a política de reembolso. |
+| [Coursera](https://www.coursera.org/learn/excel-basics-data-analysis-ibm) | Excel para Análise de Dados (IBM) | Bloco "Informações a saber" (certificado, 12 tarefas, idioma), "Habilidades que você terá" em etiquetas, 5 módulos, ritmo sugerido ("1 semana, 10 horas"), número de inscritos e nota. | Ritmo sugerido ajuda a planejar 80 h; pode entrar na página do curso quando a meta semanal existir. |
+| [Domestika](https://www.domestika.org/pt/courses/5704-especializacao-de-marketing-de-midia-social-estrategia-marca-e-conteudo) | Especialização de marketing | Contador regressivo no topo de todas as páginas (inclusive no erro 404); R$ 5,60 com "97% de desconto" e "esta oferta termina em"; abas Informação, Conteúdo, Professores, Certificado, Projetos; caixa de compra fixa à direita. | As abas e a caixa fixa à direita são o mesmo arranjo da página da NeXo, sem o contador. |
+
+### Reclamações recorrentes de consumidores
+
+Busca no [Reclame Aqui](https://www.reclameaqui.com.br) por cursos online pagos com Pix (só títulos, sem contagem estatística). Os temas que mais se repetem:
+
+- Pagamento via Pix confirmado e acesso ou matrícula não liberados ([exemplo](https://www.reclameaqui.com.br/ava-educacao/nao-recebi-acesso-ao-curso-e-matricula-nao-realizada-apos-pagamento-via-pix-solicito-estorno_YSfUpBrKPrEqh8ad/)).
+- Certificado pago e não emitido ([exemplo](https://www.reclameaqui.com.br/go-kursos/reclamacao-sobre-cursos-online-pagamento-confirmado-mas-certificado-nao-emitido-e-falta-de-resposta_H-saeWvUjAmYHsuu/)).
+- Taxa de emissão de certificado cobrada à parte ([exemplo](https://www.reclameaqui.com.br/portal-educa/cobranca-editado-pelo-reclame-aqui-de-taxa-para-emissao-de-certificado-em-curso-online_AcHOplPYEKnQWuZk/)).
+- Prazo para certificação não informado ([exemplo](https://www.reclameaqui.com.br/grupo-pbe-por-fernanda-landeiro/curso-de-formacao-grupo-pbe-limitacao-de-prazo-para-certificacao-nao-informada-e-dificuldade-de-contato_qfMAR1CqbJg7aqKY/)).
+- Reembolso recusado e suporte sem resposta.
+
+Respostas da NeXo: matrícula criada pela própria confirmação do Pix, com a página do pedido se atualizando sozinha; certificado incluído no valor, sem taxa; regras de avaliação e recuperação na página antes da compra. Ainda faltam duas definições do proprietário: o prazo de acesso de cada matrícula e a política de cancelamento e reembolso.
+
+### O que mudou na NeXo por causa desta rodada
+
+| Achado | Implementação |
+| --- | --- |
+| Barra fixa com preço e botão no celular (Udemy, Hotmart) | Barra de inscrição fixa na página do curso, que some quando o cartão de compra está à vista |
+| Cabeçalho compacto no checkout móvel (Hotmart) | Resumo do pedido com miniatura da capa, sem a lista, acima do pagamento |
+| Quem paga pelo celular usa o Copia e Cola (padrão dos checkouts Pix) | No celular, o código Copia e Cola e o botão "Copiar" vêm antes do QR Code |
+| Certificado cobrado à parte gera reclamação (Prime, Escola Educação, Reclame Aqui) | "Certificado digital incluído, sem taxa de emissão" no investimento e no FAQ |
+| Duração e nível logo sob o título (Fundação Bradesco, Sebrae) | Já presente nos cartões e na página do curso |
+| Concorrentes gratuitos em IA, currículo e Excel (Fundação Bradesco, Sebrae) | Sugestão de preços modestos e destaque da profundidade de 80 h (ver `docs/precos-sugeridos.md`) |
+
 ## Fontes buscadas e não acessadas
 
 - Página da Alura no Reclame Aqui: erro do site na leitura. Nenhuma conclusão sobre a Alura foi registrada.
@@ -65,4 +105,4 @@ Padrão dominante: 5 de 9 páginas iniciais inspecionadas (Alura, DIO, Udemy, Do
 
 ## Próxima rodada
 
-Inspecionar visualmente as páginas públicas (catálogo, página de curso, checkout sem compra) de ao menos Alura, DIO, Udemy, Coursera e Hotmart, com capturas registradas e data, e comparar com a NeXo usando os mesmos critérios: tempo até a primeira informação de preço e carga horária, número de passos até o pagamento, Lighthouse da página de curso e clareza das regras de certificado.
+DIO e MasterClass ficaram só na página inicial (as páginas de planos da DIO responderam 404). Repetir com elas, medir o número de passos até o pagamento em cada checkout e comparar o tempo até a primeira informação de preço.

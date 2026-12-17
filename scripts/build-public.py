@@ -239,7 +239,7 @@ page('curso', 'Curso | NeXo Cursos', 'Página de inscrição do curso livre NeXo
 </section>
 <section id="investimento" aria-labelledby="t-invest" class="invest">
 <div><h2 id="t-invest">Investimento</h2><div id="invest-price"></div><dl class="invest-lines" id="invest-lines"></dl><div id="invest-cta" class="cta-slot"></div></div>
-<div><h3>Condições de acesso</h3><p id="invest-access"></p><ul class="checklist"><li>Pagamento único via Pix, sem mensalidade</li><li>Matrícula liberada automaticamente, sem envio de comprovante</li><li>Comece a estudar logo após a confirmação</li></ul></div>
+<div><h3>Condições de acesso</h3><p id="invest-access"></p><ul class="checklist"><li>Pagamento único via Pix, sem mensalidade</li><li>Certificado digital incluído, sem taxa de emissão</li><li>Matrícula liberada automaticamente, sem envio de comprovante</li><li>Comece a estudar logo após a confirmação</li></ul></div>
 </section>
 <section id="duvidas" aria-labelledby="t-duvidas" class="faq"><h2 id="t-duvidas">Dúvidas sobre a inscrição</h2>
 <details><summary>Como faço a inscrição?</summary><p>Clique em "Inscrever-se", entre ou crie a sua conta, confira o resumo do pedido e pague com o Pix gerado só para você. Se já tem conta, os seus dados são reaproveitados.</p></details>
@@ -249,7 +249,7 @@ page('curso', 'Curso | NeXo Cursos', 'Página de inscrição do curso livre NeXo
 <details><summary>Como é contada a carga horária?</summary><p>São 80 horas por curso, distribuídas em módulos. O progresso é registrado na área do aluno, e a avaliação final libera quando toda a carga horária é cumprida.</p></details>
 <details><summary>Como funcionam as avaliações?</summary><p>A avaliação final tem dez questões e nota mínima 7. Você tem três tentativas regulares.</p></details>
 <details><summary>E se eu não atingir a nota?</summary><p>Depois das três tentativas, abrem-se duas recuperações. Sem aprovação nelas, o curso recomeça com progresso zerado, sem nova cobrança, e o seu histórico é preservado.</p></details>
-<details><summary>Como recebo o certificado?</summary><p>Com a aprovação, o certificado de curso livre fica disponível em PDF na área do aluno, com código único para consulta pública de autenticidade.</p></details>
+<details><summary>Como recebo o certificado?</summary><p>Com a aprovação, o certificado de curso livre fica disponível em PDF na área do aluno, com código único para consulta pública de autenticidade. Ele está incluído no valor do curso: não há taxa de emissão.</p></details>
 <details><summary>Posso cancelar e pedir reembolso?</summary><p>A política de cancelamento e reembolso está em aprovação e será publicada nos termos de uso antes da abertura das inscrições, respeitando o Código de Defesa do Consumidor.</p></details>
 <details><summary>Como peço ajuda?</summary><p>Pela área do aluno, em Suporte. Antes da compra, use a página de contato.</p></details>
 </section>
