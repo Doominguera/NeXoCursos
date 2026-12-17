@@ -54,6 +54,68 @@ def cloud(path, data=None):
     return result['result']
 
 
+def probe(path, data=None, root=False):
+    """Leitura que nunca falha: devolve (HTTP, sucesso, resultado). Não imprime corpo nem credencial."""
+    base = 'https://api.cloudflare.com/client/v4' + ('' if root else '/accounts/' + os.environ['CLOUDFLARE_ACCOUNT_ID'])
+    try:
+        status, _, raw = http(base + path, {'Authorization': 'Bearer ' + os.environ['CLOUDFLARE_API_TOKEN']}, data,
+                              'POST' if data is not None else None)
+        body = json.loads(raw or b'{}')
+    except (OSError, ValueError):
+        return 0, False, None
+    return status, body.get('success') is True or ('data' in body and not body.get('errors')), body.get('result', body.get('data'))
+
+
+def cost_report():
+    """Diagnóstico somente leitura do que a API oficial permite comprovar sobre plano, cobrança e consumo."""
+    lines = []
+    status, ok, subs = probe('/subscriptions')
+    lines.append(f'Assinaturas: HTTP {status}, ' + (f'{len(subs)} ativa(s), planos {sorted(str((x.get("rate_plan") or {}).get("id")) for x in subs)}'
+                                                     if ok and isinstance(subs, list) else 'não legível'))
+    status, ok, profile = probe('/billing/profile')
+    lines.append(f'Perfil de cobrança: HTTP {status}, ' + ('legível' if ok else 'não legível') +
+                 (', forma de pagamento cadastrada: ' + ('sim' if any(profile.get(k) for k in ('payment_gateway', 'card_number', 'card_expiry_month')) else 'não')
+                  if ok and isinstance(profile, dict) else ''))
+    for label, path, root in [('Histórico de cobrança (conta)', '/billing/history?per_page=50', False),
+                              ('Histórico de cobrança (usuário)', '/user/billing/history?per_page=50', True)]:
+        status, ok, hist = probe(path, root=root)
+        lines.append(f'{label}: HTTP {status}, ' + (f'{len(hist)} lançamento(s), soma {sum(float(h.get("amount") or 0) for h in hist):.2f}'
+                                                     if ok and isinstance(hist, list) else 'não legível'))
+    status, ok, r2 = probe('/r2/buckets')
+    lines.append(f'R2: HTTP {status}, ' + (f'{len((r2 or {}).get("buckets", []))} bucket(s)' if ok else 'não habilitado ou não legível'))
+    status, ok, kv = probe('/storage/kv/namespaces?per_page=100')
+    lines.append(f'KV: HTTP {status}, ' + (f'{len(kv)} namespace(s)' if ok and isinstance(kv, list) else 'não legível'))
+    status, ok, dbs = probe('/d1/database?per_page=100')
+    if ok and isinstance(dbs, list):
+        for db in dbs:
+            _, ok2, info = probe('/d1/database/' + db['uuid'])
+            size = (info or {}).get('file_size') if ok2 else None
+            lines.append(f'D1 {db.get("name")}: ' + (f'{size / 1048576:.2f} MB' if isinstance(size, (int, float)) else 'tamanho não legível'))
+    status, ok, scripts = probe('/workers/scripts')
+    lines.append(f'Workers: HTTP {status}, ' + (f'{len(scripts)} script(s), modelos de uso {sorted({str(x.get("usage_model")) for x in scripts})}'
+                                                 if ok and isinstance(scripts, list) else 'não legível'))
+    today = dt.datetime.now(dt.timezone.utc).date()
+    gql = {'query': 'query($a:String!,$s:Date!,$e:Date!){viewer{accounts(filter:{accountTag:$a}){'
+                    'workersInvocationsAdaptive(limit:100,filter:{date_geq:$s,date_leq:$e}){sum{requests errors} dimensions{date}}'
+                    'd1AnalyticsAdaptiveGroups(limit:100,filter:{date_geq:$s,date_leq:$e}){sum{rowsRead rowsWritten readQueries writeQueries} dimensions{date}}}}}',
+           'variables': {'a': os.environ['CLOUDFLARE_ACCOUNT_ID'], 's': str(today - dt.timedelta(days=2)), 'e': str(today)}}
+    status, ok, data = probe('/graphql', gql, root=True)
+    if ok and data:
+        acc = (data.get('viewer') or {}).get('accounts') or [{}]
+        for name, key in [('Workers (requisições por dia)', 'workersInvocationsAdaptive'), ('D1 (linhas por dia)', 'd1AnalyticsAdaptiveGroups')]:
+            rows = acc[0].get(key) or []
+            days = {}
+            for r in rows:
+                d = r['dimensions']['date']; days.setdefault(d, {})
+                for k, v in r['sum'].items(): days[d][k] = days[d].get(k, 0) + (v or 0)
+            lines.append(f'{name}: ' + (json.dumps(days, sort_keys=True) if days else 'sem uso registrado'))
+    else:
+        lines.append(f'Análises (GraphQL): HTTP {status}, não legíveis')
+    status, ok, verify = probe('/user/tokens/verify', root=True)
+    lines.append(f'Token: HTTP {status}, ' + (str((verify or {}).get('status')) if ok else 'não verificável'))
+    return lines
+
+
 def query(database, sql, *params):
     result = cloud('/d1/database/' + database + '/query', {'sql': sql, 'params': list(params)})
     require(len(result) == 1 and result[0]['success'], 'Consulta D1 não confirmada')
@@ -521,6 +583,9 @@ def main():
     mode = sys.argv[1]
     revision = os.environ['QA_REVISION']
     db_id, applied = check_resources(revision)
+    if mode == 'cost-report':
+        print('\n'.join(cost_report()))
+        return
     if mode == 'preflight':
         configure(db_id, revision)
     elif mode == 'owner-access':
