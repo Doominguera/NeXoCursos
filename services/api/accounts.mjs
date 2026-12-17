@@ -1,19 +1,29 @@
-// Cadastro público de alunos, confirmação de e-mail, entrada com senha e recuperação de acesso.
-// Respostas genéricas evitam revelar quais e-mails existem; tentativas são limitadas por e-mail e por IP.
+// Cadastro de alunos e entrada por e-mail e senha com código de confirmação enviado ao e-mail da própria conta.
+// O código tem 6 dígitos, vale 10 minutos, fica só como hash ligado à conta e à tentativa, e a sessão só abre depois
+// dele. Respostas genéricas evitam revelar quais e-mails existem; tentativas e reenvios são limitados.
 import { hash } from './auth.mjs';
 import { readBody } from './json-body.mjs';
+import { sendMail, mailReady, mask } from './mail.mjs';
+import { openSession, revokeAll } from './sessions.mjs';
 
 const ITERATIONS = 100000; // maior valor relatado como aceito pelo Workers (não documentado oficialmente); OWASP recomenda 600 mil. Ver docs/senhas-e-cpu.md
-const SESSION_SECONDS = 7200;
-const VERIFY_SECONDS = 86400, RESET_SECONDS = 1800;
-const WINDOW = 900;
+const RESET_SECONDS = 1800, WINDOW = 900;
+export const CODE = Object.freeze({ seconds: 600, resendAfter: 60, attempts: 5, resends: 3, window: 1800 });
 const EMAIL = /^[^\s@<>()"',;:]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
-const reply = (body, status = 200, headers = {}) => Response.json(body, { status, headers: {
-  'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
+const reply = (body, status = 200, cookies = [], headers = {}) => {
+  const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers });
+  for (const cookie of cookies) h.append('Set-Cookie', cookie);
+  return new Response(JSON.stringify(body), { status, headers: h });
+};
 const hex = bytes => Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2, '0')).join('');
 const random = size => hex(crypto.getRandomValues(new Uint8Array(size)));
 const unhex = text => new Uint8Array(text.match(/../g).map(x => parseInt(x, 16)));
+
+const CHALLENGE = '__Host-nexo-desafio';
+const challengeCookie = id => CHALLENGE + '=' + id + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + CODE.window;
+const clearChallenge = CHALLENGE + '=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0';
+const challengeOf = req => req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-nexo-desafio=([a-f0-9]{64})(?:;|$)/)?.[1] ?? null;
 
 export function normalizeEmail(value) {
   if (typeof value !== 'string') return null;
@@ -28,16 +38,23 @@ export function passwordProblem(password, email = '') {
   if (local.length >= 4 && password.toLowerCase().includes(local)) return 'A senha não pode conter o seu e-mail.';
   return null;
 }
-async function derive(password, salt, iterations = ITERATIONS) {
+export async function derive(password, salt, iterations = ITERATIONS) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unhex(salt), iterations }, key, 256));
 }
 function same(a, b) {
-  if (a.length !== b.length) return false;
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+// Código de 6 dígitos com distribuição uniforme (descarta o resto que enviesaria a divisão).
+function newCode() {
+  const buffer = new Uint32Array(1);
+  do crypto.getRandomValues(buffer); while (buffer[0] >= 4294000000);
+  return String(buffer[0] % 1000000).padStart(6, '0');
+}
+const codeHash = (idHash, code) => hash(idHash + ':' + code);
 
 async function input(req) {
   if (req.method !== 'POST') return { error: reply({ error: 'Método não permitido' }, 405) };
@@ -65,29 +82,39 @@ async function blocked(db, purpose, key, limit) {
     .bind(bucket).first();
   return (row?.count ?? 0) >= limit;
 }
-const tooMany = () => reply({ error: 'Muitas tentativas. Aguarde 15 minutos e tente de novo.' }, 429, { 'Retry-After': String(WINDOW) });
+const tooMany = () => reply({ error: 'Muitas tentativas. Aguarde 15 minutos e tente de novo.' }, 429, [], { 'Retry-After': String(WINDOW) });
 const clientIp = req => (req.headers.get('CF-Connecting-IP') || 'local').slice(0, 64);
+const unavailable = () => reply({ error: 'Não conseguimos enviar o e-mail com o código agora. Tente novamente em alguns minutos ou fale com o suporte.', code: 'mail_unavailable' }, 503);
+const restart = (message = 'Este código não vale mais. Entre novamente para receber outro.') =>
+  reply({ error: message, restart: true }, 400, [clearChallenge]);
+// O e-mail da conta administrativa não pode ser usado no cadastro público, nem antes de ela existir.
+const reserved = (env, email) => !!env.NEXO_ADMIN_EMAIL && email === normalizeEmail(env.NEXO_ADMIN_EMAIL);
 
-function mailReady(env) {
-  return ['test', 'homologacao'].includes(env.NEXO_ENV) && env.MAIL_MODE === 'simulated';
+function codeMessage(origin, name, code) {
+  return 'Olá' + (name ? ', ' + name : '') + '.\n\nSeu código de acesso à NeXo Cursos é:\n\n' + code +
+    '\n\nEle vale por 10 minutos e só pode ser usado uma vez. Não compartilhe este código com ninguém: a equipe da NeXo nunca pede códigos.' +
+    '\n\nSe você não tentou entrar, ignore esta mensagem e, por segurança, troque sua senha em ' + origin + '/recuperar-senha.' +
+    '\n\nEquipe NeXo Cursos';
 }
-// Entrega de e-mail desacoplada: na homologação vai para a caixa simulada; sem provedor configurado, nada sai.
-async function deliver(env, to, subject, body) {
-  await env.DB.prepare('INSERT INTO mail_simulated(id,to_email,subject,body) VALUES (?,?,?,?)')
-    .bind(crypto.randomUUID(), to, subject, body).run();
-}
-async function issue(env, userId, purpose) {
-  const token = random(32);
-  await env.DB.batch([
-    env.DB.prepare('UPDATE account_tokens SET used_at=unixepoch() WHERE user_id=? AND purpose=? AND used_at IS NULL').bind(userId, purpose),
-    env.DB.prepare('INSERT INTO account_tokens(token_hash,user_id,purpose,expires_at) VALUES (?,?,?,unixepoch()+?)')
-      .bind(await hash(token), userId, purpose, purpose === 'verify' ? VERIFY_SECONDS : RESET_SECONDS)
-  ]);
-  return token;
+
+// Abre a etapa "Confirme seu e-mail". Sem conta (user nulo), cria um desafio neutro que nunca é aceito.
+async function startChallenge(env, origin, user, email, purpose) {
+  const id = random(32), idHash = await hash(id), code = user ? newCode() : null;
+  const statements = [];
+  if (user) statements.push(env.DB.prepare('UPDATE login_challenges SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL').bind(user.id));
+  statements.push(env.DB.prepare(`INSERT INTO login_challenges(id_hash,user_id,code_hash,destination,purpose,sent_at,expires_at)
+    VALUES (?,?,?,?,?,unixepoch(),unixepoch()+?)`).bind(idHash, user?.id ?? null, code ? await codeHash(idHash, code) : null,
+    mask(email), purpose, CODE.seconds));
+  await env.DB.batch(statements);
+  if (code && !await sendMail(env, { to: email, subject: 'Seu código de acesso à NeXo Cursos', text: codeMessage(origin, user.name, code), kind: 'code' })) {
+    await env.DB.prepare('UPDATE login_challenges SET used_at=unixepoch() WHERE id_hash=?').bind(idHash).run();
+    return null;
+  }
+  return reply({ status: 'code', destination: mask(email), resendIn: CODE.resendAfter, expiresIn: CODE.seconds }, 202, [challengeCookie(id)]);
 }
 
 async function register(req, env) {
-  if (!mailReady(env)) return reply({ error: 'Cadastro indisponível no momento.' }, 503);
+  if (!mailReady(env)) return unavailable();
   const { data, error } = await input(req);
   if (error) return error;
   const email = normalizeEmail(data.email);
@@ -99,51 +126,27 @@ async function register(req, env) {
   if (data.acceptTerms !== true) return reply({ error: 'É preciso aceitar os Termos de Uso e o Aviso de Privacidade.', field: 'acceptTerms' }, 400);
   if (await exceeded(env.DB, 'register-ip', clientIp(req), 10) || await exceeded(env.DB, 'register-email', email, 3)) return tooMany();
   const origin = new URL(req.url).origin;
+  if (reserved(env, email)) return startChallenge(env, origin, null, email, 'register');
   const existing = await env.DB.prepare(`SELECT u.id,u.role,c.user_id AS has_password FROM users u
     LEFT JOIN account_credentials c ON c.user_id=u.id WHERE u.email=?`).bind(email).first();
-  if (existing) {
-    // Mesma resposta de um cadastro novo; o titular é avisado por e-mail.
-    await deliver(env, email, 'Você já tem cadastro na NeXo Cursos',
-      'Recebemos um pedido de cadastro com este e-mail, que já está em uso.\n\n' +
-      (existing.has_password ? 'Para entrar, use ' + origin + '/entrar ou recupere a senha em ' + origin + '/recuperar-senha.'
-        : 'Entre pela área do aluno com o convite enviado pela equipe.') +
-      '\n\nSe não foi você, ignore esta mensagem.');
-    return reply({ status: 'pending' }, 202);
+  if (existing && (existing.has_password || existing.role !== 'student')) {
+    // Mesma tela de um cadastro novo; o titular recebe um aviso, nunca um código.
+    if (existing.role === 'student')
+      await sendMail(env, { to: email, subject: 'Você já tem cadastro na NeXo Cursos', kind: 'notice',
+        text: 'Recebemos um pedido de cadastro com este e-mail, que já está em uso.\n\nPara entrar, use ' + origin +
+          '/entrar com sua senha. Se esqueceu a senha, crie outra em ' + origin + '/recuperar-senha.\n\nSe não foi você, ignore esta mensagem.' });
+    return startChallenge(env, origin, null, email, 'register');
   }
-  const id = crypto.randomUUID(), salt = random(16);
-  const passwordHash = await derive(data.password, salt);
+  const salt = random(16), passwordHash = await derive(data.password, salt);
+  const id = existing?.id ?? crypto.randomUUID();
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO users(id,email,role) VALUES (?,?,'student')").bind(id, email),
+    ...(existing ? [] : [env.DB.prepare("INSERT INTO users(id,email,role) VALUES (?,?,'student')").bind(id, email)]),
     env.DB.prepare(`INSERT INTO account_credentials(user_id,display_name,password_hash,salt,iterations,terms_accepted_at)
       VALUES (?,?,?,?,?,unixepoch())`).bind(id, name, passwordHash, salt, ITERATIONS),
-    env.DB.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'account.register',?)").bind(crypto.randomUUID(), id, id)
+    env.DB.prepare('INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,?,?)')
+      .bind(crypto.randomUUID(), id, existing ? 'account.claim' : 'account.register', id)
   ]);
-  const token = await issue(env, id, 'verify');
-  await deliver(env, email, 'Confirme seu e-mail na NeXo Cursos',
-    'Olá, ' + name + '.\n\nConfirme seu e-mail para ativar a conta:\n' + origin + '/confirmar-email#' + token +
-    '\n\nO link vale por 24 horas e só pode ser usado uma vez.');
-  return reply({ status: 'pending' }, 202);
-}
-
-async function consume(env, token, purpose) {
-  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return null;
-  const digest = await hash(token);
-  const row = await env.DB.prepare(`UPDATE account_tokens SET used_at=unixepoch()
-    WHERE token_hash=? AND purpose=? AND used_at IS NULL AND expires_at>unixepoch() RETURNING user_id`).bind(digest, purpose).first();
-  return row?.user_id ?? null;
-}
-
-async function verify(req, env) {
-  const { data, error } = await input(req);
-  if (error) return error;
-  if (await exceeded(env.DB, 'token-ip', clientIp(req), 30)) return tooMany();
-  const userId = await consume(env, data.token, 'verify');
-  if (!userId) return reply({ error: 'Link inválido ou expirado. Peça um novo na página de entrada.' }, 400);
-  await env.DB.batch([
-    env.DB.prepare('UPDATE account_credentials SET email_verified_at=COALESCE(email_verified_at,unixepoch()),updated_at=unixepoch() WHERE user_id=?').bind(userId),
-    env.DB.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'account.verify',?)").bind(crypto.randomUUID(), userId, userId)
-  ]);
-  return reply({ status: 'verified' });
+  return await startChallenge(env, origin, { id, name }, email, 'register') ?? unavailable();
 }
 
 async function passwordLogin(req, env) {
@@ -153,46 +156,135 @@ async function passwordLogin(req, env) {
   if (!email || typeof data.password !== 'string' || data.password.length > 128)
     return reply({ error: 'E-mail ou senha incorretos.' }, 401);
   if (await blocked(env.DB, 'login-email', email, 5) || await exceeded(env.DB, 'login-ip', clientIp(req), 30)) return tooMany();
-  const account = await env.DB.prepare(`SELECT u.id,c.password_hash,c.salt,c.iterations,c.email_verified_at FROM users u
-    JOIN account_credentials c ON c.user_id=u.id WHERE u.email=? AND u.role='student'`).bind(email).first();
+  const account = await env.DB.prepare(`SELECT u.id,c.display_name AS name,c.password_hash,c.salt,c.iterations FROM users u
+    JOIN account_credentials c ON c.user_id=u.id WHERE u.email=?`).bind(email).first();
   // Sem conta, o cálculo acontece do mesmo jeito para não revelar a existência do e-mail pelo tempo de resposta.
   const candidate = await derive(data.password, account?.salt ?? '0'.repeat(32), account?.iterations ?? ITERATIONS);
   if (!account || !same(candidate, account.password_hash)) {
     await exceeded(env.DB, 'login-email', email, 5);
     return reply({ error: 'E-mail ou senha incorretos.' }, 401);
   }
-  if (!account.email_verified_at)
-    return reply({ error: 'Confirme seu e-mail antes de entrar. Se o link expirou, use "Reenviar link de confirmação".', code: 'unverified' }, 403);
-  const token = random(32);
-  await env.DB.batch([
-    env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES (?,?,unixepoch()+?)').bind(await hash(token), account.id, SESSION_SECONDS),
-    env.DB.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'account.login',?)").bind(crypto.randomUUID(), account.id, account.id)
-  ]);
-  return reply({ status: 'ok' }, 200, { 'Set-Cookie': '__Host-nexo=' + token + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + SESSION_SECONDS });
+  if (!mailReady(env)) return unavailable();
+  if (await exceeded(env.DB, 'code-email', email, 6) || await exceeded(env.DB, 'code-ip', clientIp(req), 20)) return tooMany();
+  return await startChallenge(env, new URL(req.url).origin, account, email, 'login') ?? unavailable();
 }
 
-// Atende "esqueci a senha" e "reenviar confirmação" com resposta sempre igual.
-async function recover(req, env, purpose) {
-  if (!mailReady(env)) return reply({ error: 'Recuperação indisponível no momento.' }, 503);
+// O relógio é sempre o do banco (unixepoch), o mesmo que grava prazos e envios.
+async function challengeRow(env, id) {
+  return env.DB.prepare(`SELECT user_id,code_hash,destination,attempts,resends,sent_at,expires_at,used_at,created_at,unixepoch() AS now
+    FROM login_challenges WHERE id_hash=?`).bind(await hash(id)).first();
+}
+
+async function confirmCode(req, env) {
+  const id = challengeOf(req);
+  const { data, error } = await input(req);
+  if (error) return error;
+  if (!id) return restart('Sua confirmação expirou. Entre novamente.');
+  if (await exceeded(env.DB, 'confirm-ip', clientIp(req), 60)) return tooMany();
+  const code = typeof data.code === 'string' ? data.code.replace(/[\s.-]/g, '') : '';
+  const idHash = await hash(id);
+  const row = await challengeRow(env, id);
+  if (!row || row.used_at || row.attempts >= CODE.attempts) return restart();
+  if (row.expires_at <= row.now) return reply({ error: 'O código expirou. Peça um novo código.', expired: true }, 400);
+  if (!/^\d{6}$/.test(code)) return reply({ error: 'Digite os 6 números do código.', field: 'code' }, 400);
+  if (!row.code_hash || !same(await codeHash(idHash, code), row.code_hash)) {
+    const after = await env.DB.prepare(`UPDATE login_challenges SET attempts=attempts+1,
+      used_at=CASE WHEN attempts+1>=? THEN unixepoch() ELSE used_at END WHERE id_hash=? AND used_at IS NULL RETURNING attempts`)
+      .bind(CODE.attempts, idHash).first();
+    const left = CODE.attempts - (after?.attempts ?? CODE.attempts);
+    if (left <= 0) return restart('Código incorreto. Por segurança, este código foi cancelado. Entre novamente para receber outro.');
+    return reply({ error: 'Código incorreto. Você tem mais ' + left + (left === 1 ? ' tentativa.' : ' tentativas.'), field: 'code', remaining: left }, 400);
+  }
+  // Uso único: só uma requisição consegue marcar o desafio como usado.
+  const used = await env.DB.prepare(`UPDATE login_challenges SET used_at=unixepoch()
+    WHERE id_hash=? AND used_at IS NULL AND expires_at>unixepoch() AND attempts<? RETURNING user_id`).bind(idHash, CODE.attempts).first();
+  if (!used?.user_id) return restart();
+  const user = await env.DB.prepare('SELECT id,role FROM users WHERE id=?').bind(used.user_id).first();
+  if (!user) return restart();
+  const session = await openSession(env.DB, user.id, user.role);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE account_credentials SET email_verified_at=COALESCE(email_verified_at,unixepoch()),updated_at=unixepoch() WHERE user_id=?').bind(user.id),
+    session.statement,
+    env.DB.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'account.login',?)").bind(crypto.randomUUID(), user.id, user.id)
+  ]);
+  return reply({ status: 'ok', role: user.role }, 200, [session.cookie, clearChallenge]);
+}
+
+async function resendCode(req, env) {
+  const id = challengeOf(req);
+  const { error } = await input(req);
+  if (error) return error;
+  if (!id) return restart('Sua confirmação expirou. Entre novamente.');
+  if (await exceeded(env.DB, 'resend-ip', clientIp(req), 20)) return tooMany();
+  const idHash = await hash(id);
+  const row = await env.DB.prepare(`SELECT c.user_id,c.destination,c.resends,c.sent_at,c.used_at,c.created_at,u.email,k.display_name AS name,
+    unixepoch() AS now FROM login_challenges c LEFT JOIN users u ON u.id=c.user_id LEFT JOIN account_credentials k ON k.user_id=c.user_id
+    WHERE c.id_hash=?`).bind(idHash).first();
+  if (!row || row.used_at || row.now - row.created_at > CODE.window) return restart('Sua confirmação expirou. Entre novamente.');
+  const wait = row.sent_at + CODE.resendAfter - row.now;
+  if (wait > 0) return reply({ error: 'Aguarde ' + wait + ' segundos para pedir outro código.', resendIn: wait }, 429);
+  if (row.resends >= CODE.resends)
+    return reply({ error: 'Você atingiu o limite de reenvios. Entre novamente para receber um novo código.', restart: true }, 429, [clearChallenge]);
+  if (row.user_id && !mailReady(env)) return unavailable();
+  const code = row.user_id ? newCode() : null;
+  const updated = await env.DB.prepare(`UPDATE login_challenges SET code_hash=?,resends=resends+1,attempts=0,
+    sent_at=unixepoch(),expires_at=unixepoch()+? WHERE id_hash=? AND used_at IS NULL AND resends<? AND sent_at<=unixepoch()-?
+    RETURNING destination`).bind(code ? await codeHash(idHash, code) : null, CODE.seconds, idHash, CODE.resends, CODE.resendAfter).first();
+  if (!updated) return reply({ error: 'Aguarde alguns segundos para pedir outro código.', resendIn: CODE.resendAfter }, 429);
+  // O código anterior deixou de valer no mesmo comando que gravou o novo.
+  if (code && !await sendMail(env, { to: row.email, subject: 'Seu código de acesso à NeXo Cursos',
+    text: codeMessage(new URL(req.url).origin, row.name, code), kind: 'code' })) return unavailable();
+  return reply({ status: 'code', destination: updated.destination, resendIn: CODE.resendAfter, expiresIn: CODE.seconds }, 202);
+}
+
+async function challengeInfo(req, env) {
+  const id = challengeOf(req);
+  const row = id ? await challengeRow(env, id) : null;
+  if (!row || row.used_at || row.attempts >= CODE.attempts || row.now - row.created_at > CODE.window)
+    return reply({ error: 'Nenhuma confirmação em andamento.' }, 404, id ? [clearChallenge] : []);
+  return reply({ status: 'code', destination: row.destination, resendIn: Math.max(0, row.sent_at + CODE.resendAfter - row.now),
+    expiresIn: Math.max(0, row.expires_at - row.now), attemptsLeft: CODE.attempts - row.attempts, resendsLeft: CODE.resends - row.resends });
+}
+
+// "Corrigir e-mail": encerra esta tentativa e volta para a primeira etapa.
+async function cancelChallenge(req, env) {
+  const id = challengeOf(req);
+  const { error } = await input(req);
+  if (error) return error;
+  if (id) await env.DB.prepare('UPDATE login_challenges SET used_at=unixepoch() WHERE id_hash=? AND used_at IS NULL').bind(await hash(id)).run();
+  return reply({ status: 'cancelled' }, 200, [clearChallenge]);
+}
+
+async function issueReset(env, userId) {
+  const token = random(32);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE account_tokens SET used_at=unixepoch() WHERE user_id=? AND purpose='reset' AND used_at IS NULL").bind(userId),
+    env.DB.prepare("INSERT INTO account_tokens(token_hash,user_id,purpose,expires_at) VALUES (?,?,'reset',unixepoch()+?)")
+      .bind(await hash(token), userId, RESET_SECONDS)
+  ]);
+  return token;
+}
+
+// "Esqueci minha senha": resposta sempre igual, exista a conta ou não.
+async function forgot(req, env) {
+  if (!mailReady(env)) return unavailable();
   const { data, error } = await input(req);
   if (error) return error;
   const email = normalizeEmail(data.email);
   if (!email) return reply({ error: 'Informe um e-mail válido.', field: 'email' }, 400);
-  if (await exceeded(env.DB, 'recover-ip', clientIp(req), 10) || await exceeded(env.DB, 'recover-email', purpose + email, 3)) return tooMany();
-  const account = await env.DB.prepare(`SELECT u.id,c.display_name,c.email_verified_at FROM users u
-    JOIN account_credentials c ON c.user_id=u.id WHERE u.email=? AND u.role='student'`).bind(email).first();
+  if (await exceeded(env.DB, 'recover-ip', clientIp(req), 10) || await exceeded(env.DB, 'recover-email', 'reset' + email, 3)) return tooMany();
+  const account = await env.DB.prepare(`SELECT u.id,u.role,c.user_id AS has_password FROM users u
+    LEFT JOIN account_credentials c ON c.user_id=u.id WHERE u.email=?`).bind(email).first();
   const origin = new URL(req.url).origin;
-  if (account && purpose === 'reset') {
-    const token = await issue(env, account.id, 'reset');
-    await deliver(env, email, 'Redefina sua senha na NeXo Cursos',
-      'Recebemos um pedido para redefinir a senha.\n\nCrie uma nova senha:\n' + origin + '/redefinir-senha#' + token +
-      '\n\nO link vale por 30 minutos e só pode ser usado uma vez. Se não foi você, ignore esta mensagem; sua senha continua a mesma.');
-  }
-  if (account && purpose === 'verify' && !account.email_verified_at) {
-    const token = await issue(env, account.id, 'verify');
-    await deliver(env, email, 'Confirme seu e-mail na NeXo Cursos',
-      'Olá, ' + account.display_name + '.\n\nConfirme seu e-mail para ativar a conta:\n' + origin + '/confirmar-email#' + token +
-      '\n\nO link vale por 24 horas e só pode ser usado uma vez.');
+  if (account?.has_password) {
+    const token = await issueReset(env, account.id);
+    await sendMail(env, { to: email, subject: 'Redefina sua senha na NeXo Cursos', kind: 'reset',
+      text: 'Recebemos um pedido para redefinir a senha.\n\nCrie uma nova senha:\n' + origin + '/redefinir-senha#' + token +
+        '\n\nO link vale por 30 minutos e só pode ser usado uma vez. Se não foi você, ignore esta mensagem; sua senha continua a mesma.' });
+  } else if (account?.role === 'student') {
+    await sendMail(env, { to: email, subject: 'Crie sua senha na NeXo Cursos', kind: 'notice',
+      text: 'Recebemos um pedido de nova senha para este e-mail, que ainda não tem senha cadastrada.\n\nPara criar sua senha, use ' +
+        origin + '/cadastro com este mesmo e-mail. Depois, confirme o código que enviaremos.\n\nSe não foi você, ignore esta mensagem.' });
   }
   return reply({ status: 'pending' }, 202);
 }
@@ -203,20 +295,23 @@ async function reset(req, env) {
   if (await exceeded(env.DB, 'token-ip', clientIp(req), 30)) return tooMany();
   if (typeof data.token !== 'string' || !/^[a-f0-9]{64}$/.test(data.token))
     return reply({ error: 'Link inválido ou expirado. Peça um novo.' }, 400);
+  const digest = await hash(data.token);
   const owner = await env.DB.prepare(`SELECT u.email FROM account_tokens t JOIN users u ON u.id=t.user_id
-    WHERE t.token_hash=? AND t.purpose='reset' AND t.used_at IS NULL AND t.expires_at>unixepoch()`).bind(await hash(data.token)).first();
+    WHERE t.token_hash=? AND t.purpose='reset' AND t.used_at IS NULL AND t.expires_at>unixepoch()`).bind(digest).first();
   if (!owner) return reply({ error: 'Link inválido ou expirado. Peça um novo.' }, 400);
   const problem = passwordProblem(data.password, owner.email);
   if (problem) return reply({ error: problem, field: 'password' }, 400);
-  const userId = await consume(env, data.token, 'reset');
-  if (!userId) return reply({ error: 'Link inválido ou expirado. Peça um novo.' }, 400);
-  const salt = random(16);
-  const passwordHash = await derive(data.password, salt);
+  const row = await env.DB.prepare(`UPDATE account_tokens SET used_at=unixepoch()
+    WHERE token_hash=? AND purpose='reset' AND used_at IS NULL AND expires_at>unixepoch() RETURNING user_id`).bind(digest).first();
+  if (!row) return reply({ error: 'Link inválido ou expirado. Peça um novo.' }, 400);
+  const salt = random(16), passwordHash = await derive(data.password, salt);
+  // Troca de senha encerra todas as sessões e qualquer confirmação em andamento.
   await env.DB.batch([
-    env.DB.prepare(`UPDATE account_credentials SET password_hash=?,salt=?,iterations=?,
-      email_verified_at=COALESCE(email_verified_at,unixepoch()),updated_at=unixepoch() WHERE user_id=?`).bind(passwordHash, salt, ITERATIONS, userId),
-    env.DB.prepare('UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL').bind(userId),
-    env.DB.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'account.reset',?)").bind(crypto.randomUUID(), userId, userId)
+    env.DB.prepare('UPDATE account_credentials SET password_hash=?,salt=?,iterations=?,updated_at=unixepoch() WHERE user_id=?')
+      .bind(passwordHash, salt, ITERATIONS, row.user_id),
+    revokeAll(env.DB, row.user_id),
+    env.DB.prepare('UPDATE login_challenges SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL').bind(row.user_id),
+    env.DB.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'account.reset',?)").bind(crypto.randomUUID(), row.user_id, row.user_id)
   ]);
   return reply({ status: 'reset' });
 }
@@ -224,20 +319,12 @@ async function reset(req, env) {
 export async function accounts(req, env) {
   const path = new URL(req.url).pathname;
   if (path === '/api/v1/account/register') return register(req, env);
-  if (path === '/api/v1/account/verify') return verify(req, env);
   if (path === '/api/v1/account/login') return passwordLogin(req, env);
-  if (path === '/api/v1/account/forgot') return recover(req, env, 'reset');
-  if (path === '/api/v1/account/resend') return recover(req, env, 'verify');
+  if (path === '/api/v1/account/code') return confirmCode(req, env);
+  if (path === '/api/v1/account/code/resend') return resendCode(req, env);
+  if (path === '/api/v1/account/challenge' && req.method === 'GET') return challengeInfo(req, env);
+  if (path === '/api/v1/account/challenge/cancel') return cancelChallenge(req, env);
+  if (path === '/api/v1/account/forgot') return forgot(req, env);
   if (path === '/api/v1/account/reset') return reset(req, env);
   return reply({ error: 'Não encontrado' }, 404);
-}
-
-// Caixa de saída simulada, visível só para a equipe e só em ambiente de testes.
-export async function simulatedMail(req, env, user) {
-  if (!['test', 'homologacao'].includes(env.NEXO_ENV)) return reply({ error: 'Não encontrado' }, 404);
-  if (user.role !== 'admin') return reply({ error: 'Acesso negado' }, 403);
-  if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
-  const { results } = await env.DB.prepare(`SELECT id,to_email,subject,body,created_at FROM mail_simulated
-    ORDER BY created_at DESC, id LIMIT 30`).all();
-  return reply({ items: results });
 }

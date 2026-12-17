@@ -1,4 +1,4 @@
-import { test, expect, enter } from './fixture.mjs';
+import { test, expect, enter, openPanel } from './fixture.mjs';
 import { openCatalog } from './catalogo.mjs';
 
 const shot = async (page, name) => { if (process.env.NEXO_SHOTS) await page.screenshot({ path: process.env.NEXO_SHOTS + '/' + name + '.png', fullPage: true }); };
@@ -50,7 +50,7 @@ test.describe('Monte seu combo', () => {
 
   test('Combo recomendado pode ser trocado; compra gera um Pix e três matrículas', async ({ page, app }) => {
     openCatalog(app);
-    await enter(page, app, 'student', app.student.code);
+    await enter(page, app, 'student', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/combos');
     await page.locator('#presets .preset').filter({ hasText: 'Combo Excel Completo' }).getByRole('button', { name: 'Escolher este combo' }).click();
@@ -92,7 +92,7 @@ test.describe('Monte seu combo', () => {
     openCatalog(app);
     const basic = app.sql.prepare("SELECT version_id FROM catalog_courses WHERE slug='excel-basico'").get().version_id;
     app.sql.prepare('INSERT INTO enrollments(id,user_id,version_id) VALUES (?,?,?)').run(crypto.randomUUID(), app.student.id, basic);
-    await enter(page, app, 'student', app.student.code);
+    await enter(page, app, 'student', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/checkout?itens=excel-basico,excel-avancado');
     await expect(page.locator('#co-conflict')).toBeVisible();
@@ -138,8 +138,8 @@ test.describe('Monte seu combo', () => {
 test.describe('Gestão de combos e vendas', () => {
   test('Gestão altera a faixa do combo duplo e o valor muda na vitrine; acumulação de cupom começa desligada', async ({ page, app }) => {
     openCatalog(app);
-    await enter(page, app, 'gestao', app.admin.code);
-    await expect(page.locator('#status')).toHaveText('Sessão administrativa ativa');
+    await enter(page, app, 'gestao#combos', app.admin);
+    await expect(page.locator('body')).toHaveAttribute('data-session', 'on');
     const tiers = page.locator('#comboTiers');
     await expect(tiers.getByLabel('Combo Duplo (R$)')).toHaveValue('34,90');
     await expect(tiers.getByLabel('Combo Triplo (R$)')).toHaveValue('44,90');
@@ -150,7 +150,7 @@ test.describe('Gestão de combos e vendas', () => {
     await expect(page.locator('#comboStatus')).toHaveText('Faixas salvas.');
     await expect(page.locator('#comboHistory')).toContainText('Combo Duplo');
     await expect(page.locator('#presetRows tr')).toHaveCount(6);
-    await page.locator('#salesDesk').scrollIntoViewIfNeeded();
+    await openPanel(page, 'Vendas por modalidade');
     await expect(page.locator('#salesModality')).toContainText('Combo Triplo');
     await shot(page, 'gestao-combos');
     await page.goto(app.origin + '/combos');

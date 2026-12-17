@@ -12,8 +12,6 @@ const TITLES = {
   rota: 'Rota de Transição de Carreira',
   automacoes: 'Automações Sem Código (No-Code)'
 };
-const mailLink = (app, email, path) => app.sql.prepare('SELECT body FROM mail_simulated WHERE to_email=? ORDER BY rowid DESC')
-  .all(email).map(r => r.body.match(new RegExp(path + '#[a-f0-9]{64}'))?.[0]).find(Boolean);
 const userId = (app, email) => app.sql.prepare('SELECT id FROM users WHERE email=?').get(email).id;
 const enrolled = (app, id) => app.sql.prepare('SELECT count(*) n FROM enrollments WHERE user_id=?').get(id).n;
 const orders = (app, id) => app.sql.prepare('SELECT id, status, amount_cents FROM financial_orders WHERE user_id=? ORDER BY rowid').all(id);
@@ -21,8 +19,8 @@ const orders = (app, id) => app.sql.prepare('SELECT id, status, amount_cents FRO
 async function gestao(browser, app) {
   const context = await browser.newContext({ ignoreHTTPSErrors: true });
   const staff = await context.newPage();
-  await enter(staff, app, 'gestao', app.admin.code);
-  await expect(staff.locator('#status')).toHaveText('Sessão administrativa ativa');
+  await enter(staff, app, 'gestao#pedidos', app.admin);
+  await expect(staff.locator('body')).toHaveAttribute('data-session', 'on');
   return { staff, close: () => context.close() };
 }
 async function approve(staff, email) {
@@ -81,29 +79,19 @@ test.describe('Jornadas de compra na homologação', () => {
     await expect(page.locator('#auth-order-total')).toHaveText('R$ 34,90');
     await expect(page.locator('#auth-order-save')).toHaveText('Combo Duplo: economia de R$ 4,90');
     const email = 'jornada.duplo@example.invalid';
-    await page.getByLabel('Nome').fill('Jornada Duplo');
-    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Nome completo').fill('Jornada Duplo');
+    await page.getByLabel('E-mail', { exact: true }).fill(email);
     await page.getByLabel('Senha', { exact: true }).fill('combo2026duplo');
     await page.getByLabel(/Li e aceito/).check();
     await page.getByRole('button', { name: 'Criar conta' }).click();
-    await expect(page.locator('#form-status')).toContainText('Enviamos um link de confirmação para ' + email);
-
-    // Sem e-mail confirmado não há Pix: a entrada é recusada até a confirmação.
-    await page.goto(app.origin + '/entrar');
-    await page.getByLabel('E-mail').fill(email);
-    await page.getByLabel('Senha', { exact: true }).fill('combo2026duplo');
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await expect(page.locator('#form-status')).toContainText('Confirme seu e-mail');
+    // Sem confirmar o código não há sessão nem Pix.
+    await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
+    await expect(page.locator('#code-dest')).toHaveText('jo•••@example.invalid');
     expect(orders(app, userId(app, email))).toHaveLength(0);
-
-    await page.goto(app.origin + mailLink(app, email, '/confirmar-email'));
-    await expect(page.locator('#form-status')).toHaveText('E-mail confirmado. Sua conta está ativa.');
-    const next = page.getByRole('link', { name: 'Entrar e concluir a inscrição' });
-    await expect(next).toHaveAttribute('href', '/entrar?next=' + encodeURIComponent('/checkout?itens=excel-basico,ia-do-zero-na-pratica'));
-    await next.click();
-    await page.getByLabel('E-mail').fill(email);
-    await page.getByLabel('Senha', { exact: true }).fill('combo2026duplo');
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    expect(await page.evaluate(async () => (await fetch('/api/v1/me')).status)).toBe(401);
+    // O código do e-mail confirma a conta e volta direto ao pagamento dos cursos escolhidos.
+    await page.getByLabel('Código de confirmação').fill(app.lastCode(email));
+    await page.getByRole('button', { name: 'Confirmar e entrar' }).click();
 
     // Checkout já com os dois cursos, sem escolher de novo.
     await expect(page).toHaveURL(app.origin + '/checkout?itens=excel-basico,ia-do-zero-na-pratica');
@@ -145,7 +133,7 @@ test.describe('Jornadas de compra na homologação', () => {
 
   test('Combo Triplo recomendado na página inicial: um Pix, três matrículas, sem duplicar na segunda aprovação e com curso comprado bloqueado', async ({ page, app, browser }) => {
     openCatalog(app);
-    await enter(page, app, 'student', app.student.code);
+    await enter(page, app, 'student', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/');
     await expect(page.locator('#presets .preset')).toHaveCount(3);
@@ -193,7 +181,7 @@ test.describe('Jornadas de compra na homologação', () => {
 
   test('Curso individual por R$ 19,90 a partir da página do curso, com cupom disponível só fora do combo', async ({ page, app, browser }) => {
     openCatalog(app);
-    await enter(page, app, 'student', app.student.code);
+    await enter(page, app, 'student', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/cursos/rota-de-transicao-de-carreira');
     await page.locator('#course-cta').getByRole('button', { name: /^Quero começar/ }).click();
@@ -219,7 +207,7 @@ test.describe('Jornadas de compra na homologação', () => {
 
   test('Combo personalizado: remoção recalcula, item repetido é recusado, falha de conexão não duplica e mudança de preço é avisada', async ({ page, app }) => {
     openCatalog(app);
-    await enter(page, app, 'student', app.student.code);
+    await enter(page, app, 'student', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/combos');
     for (const t of [TITLES.ia, TITLES.rota, TITLES.basico]) await page.getByRole('button', { name: 'Adicionar: ' + t }).click();
@@ -263,7 +251,7 @@ test.describe('Jornadas de compra na homologação', () => {
 
   test('Pix vencido: pagamento tardio fica registrado para conciliação, a decisão é rastreável e um novo pedido é seguro', async ({ page, app, browser }) => {
     openCatalog(app);
-    await enter(page, app, 'student', app.student.code);
+    await enter(page, app, 'student', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/checkout?itens=excel-intermediario');
     await page.getByRole('button', { name: 'Gerar Pix' }).click();

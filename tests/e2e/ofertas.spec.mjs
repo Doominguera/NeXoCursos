@@ -7,8 +7,8 @@ const inDays = n => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA',
 test.describe('Gestão de Ofertas e Inscrições', () => {
 
   test('Preço vai a rascunho, aparece na prévia e só chega ao catálogo e ao checkout depois de publicado', async ({ page, app }) => {
-    await enter(page, app, 'gestao', app.admin.code);
-    await expect(page.locator('#status')).toHaveText('Sessão administrativa ativa');
+    await enter(page, app, 'gestao#cursos-ofertas', app.admin);
+    await expect(page.locator('body')).toHaveAttribute('data-session', 'on');
     await expect(page.locator('#catalogRows tr')).toHaveCount(10);
     await expect(page.locator('#catalogRows')).toContainText('R$ 19,90');
     await page.getByRole('button', { name: /^Editar Excel Básico/ }).click();
@@ -64,8 +64,8 @@ test.describe('Gestão de Ofertas e Inscrições', () => {
   });
 
   test('Simulador comercial usa os preços aprovados, calcula mistura, campanha e cupom sem gravar nada', async ({ page, app }) => {
-    await enter(page, app, 'gestao', app.admin.code);
-    await expect(page.locator('#status')).toHaveText('Sessão administrativa ativa');
+    await enter(page, app, 'gestao#simulador', app.admin);
+    await expect(page.locator('body')).toHaveAttribute('data-session', 'on');
     const out = page.locator('#simOut');
     await expect(out).toContainText('Combo Duplo' + 'R$ 34,90 · R$ 17,45 por curso · economia R$ 4,90 (12,31%)');
     await expect(out).toContainText('Combo Triplo' + 'R$ 44,90 · R$ 14,97 por curso · economia R$ 14,80 (24,79%)');

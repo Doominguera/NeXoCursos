@@ -1,4 +1,4 @@
-import { test, expect, enter } from './fixture.mjs';
+import { test, expect, enter, openPanel } from './fixture.mjs';
 import { openCatalog } from './catalogo.mjs';
 
 // Gerenciador de imagens da gestão (envio, enquadramento, prévia, cancelamento, versões, volta ao original e
@@ -20,8 +20,8 @@ async function sourceImage(page, width, height) {
 test.describe('Imagens dos cursos pela gestão', () => {
   test('Envio com enquadramento e prévia, cancelamento, troca imediata no site, versões, original e histórico', async ({ page, app, browser }) => {
     openCatalog(app);
-    await enter(page, app, 'gestao', app.admin.code);
-    await expect(page.locator('#status')).toHaveText('Sessão administrativa ativa');
+    await enter(page, app, 'gestao#imagens', app.admin);
+    await expect(page.locator('body')).toHaveAttribute('data-session', 'on');
     const panel = page.locator('#imagens');
     await panel.getByLabel('Curso').selectOption('excel-avancado');
     const cover = panel.locator('.images-kind[data-kind="cover"]');
@@ -86,8 +86,10 @@ test.describe('Imagens dos cursos pela gestão', () => {
     await expect(page.locator('#imagesHistory')).toContainText('Arte original do site restaurada');
     await expect(page.locator('#imagesHistory')).toContainText('Versão anterior colocada em uso');
     // Atalho do editor do curso abre o gerenciador no curso escolhido.
+    await openPanel(page, 'Cursos e ofertas');
     await page.getByRole('button', { name: /^Editar Excel Básico/ }).click();
     await page.getByRole('button', { name: 'Trocar capa e thumbnail' }).click();
+    await expect(page.locator('#panelTitle')).toHaveText('Imagens dos cursos');
     await expect(page.locator('#imagesCourse')).toHaveValue('excel-basico');
   });
 });
@@ -108,7 +110,7 @@ test.describe('Área do aluno', () => {
     app.sql.prepare("INSERT INTO academic_cycles VALUES (?,?,1,'active')").run(cycle, started);
     app.sql.prepare('INSERT INTO academic_credits(cycle_id,activity_id,minutes,reviewer_id,evidence_id) VALUES (?,?,?,?,?)').run(cycle, 'a0', 2400, app.admin.id, 'ev-1');
 
-    await enter(page, app, 'student', app.student.code);
+    await enter(page, app, 'student', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     const cards = page.locator('#myEnrollments li.course-card');
     await expect(cards).toHaveCount(2);

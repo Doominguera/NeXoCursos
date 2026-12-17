@@ -25,9 +25,7 @@ async function setup(mode = 'test') {
     versions[slug] = version;
   }
   const session = async user => {
-    const r = await worker.fetch(new Request(origin + '/api/v1/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: user.code }) }), env);
-    const cookie = r.headers.get('set-cookie').split(';')[0];
+    const cookie = user.cookie;
     return async (path, body) => {
       const response = await worker.fetch(new Request(origin + '/api/v1/' + path, {
         method: body === undefined ? 'GET' : 'POST', headers: { Cookie: cookie, 'Content-Type': 'application/json' },

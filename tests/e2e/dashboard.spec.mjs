@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test,expect,button,enter } from './fixture.mjs';
+import { test,expect,button,enter,openPanel,adminLogout } from './fixture.mjs';
 import { checkout } from '../support/order.mjs';
 
 const panel = page => page.locator('#overview');
@@ -10,7 +10,7 @@ function consent(app) {
     VALUES (?,1,1,1,1)`).run(app.student.id);
 }
 async function manage(page,app) {
-  await enter(page,app,'gestao',app.admin.code);
+  await enter(page,app,'gestao',app.admin);
   await expect(panel(page)).toContainText('Dados acumulados de homologação');
 }
 async function download(page,control,name) {
@@ -36,7 +36,7 @@ test('Portal reúne os quatro acessos e mantém busca e categoria combináveis n
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   // O rodapé leva à Área do Aluno e à verificação de certificado; a gestão não tem atalho público.
   const footer = page.locator('footer');
-  for (const [name,path] of [['Área do Aluno','/student'],['Verificar certificado','/certificado'],['Termos de Uso','/termos'],['Aviso de Privacidade','/privacidade']]) {
+  for (const [name,path] of [['Área do Aluno','/entrar?next=%2Fstudent'],['Verificar certificado','/certificado'],['Termos de Uso','/termos'],['Aviso de Privacidade','/privacidade']]) {
     await footer.getByRole('link',{name,exact:true}).click();
     await expect(page).toHaveURL(app.origin+path);
     await expect(page.locator('h1')).toBeVisible();
@@ -78,9 +78,8 @@ test('Painel móvel sem vendas diferencia taxas sem base e limpa os contatos ao 
   await expect(panel(page)).toContainText('student@example.invalid');
   await panel(page).getByText('Detalhamento dos indicadores').click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await button(page,'Sair').click();
-  await expect(panel(page)).toBeHidden();
-  await expect(panel(page)).toBeEmpty();
+  await adminLogout(page);
+  await expect(panel(page)).toHaveCount(0);
   expect((await page.request.get(app.origin+'/api/v1/admin/overview')).status()).toBe(401);
 });
 
@@ -99,7 +98,7 @@ test('Filtrar a lista paginada do CRM substitui a seleção anterior, inclusive 
 });
 
 test('O protocolo do aluno é o mesmo da fila filtrada pela equipe e a prioridade persiste',async ({ app,page,browser }) => {
-  await enter(page,app,'student',app.student.code);
+  await enter(page,app,'student',app.student);
   await button(page,'Novo chamado').click();
   await page.getByLabel('Categoria do chamado').selectOption('certificate');
   await page.getByLabel('Assunto do chamado').fill('Dúvida sobre o PDF');
@@ -109,6 +108,7 @@ test('O protocolo do aluno é o mesmo da fila filtrada pela equipe e a prioridad
   const staff = await browser.newPage();
   try {
     await manage(staff,app);
+    await openPanel(staff,'Suporte');
     await button(staff,'Fila de atendimento').click();
     const category = staff.getByLabel('Filtrar por categoria');
     await category.selectOption('payment');
@@ -135,6 +135,7 @@ test('A espera vencida sai da fila de atrasos assim que a equipe responde',async
     VALUES (?,?,1,?,'student',?,'open','Revisar prazo','Preciso de ajuda',unixepoch()-7200)`)
     .run(id,id,app.student.id,crypto.randomUUID());
   await manage(page,app);
+  await openPanel(page,'Suporte');
   await button(page,'Fila de atendimento').click();
   await button(page,'Revisar prazo').click();
   await page.getByText('Definir prioridade e prazo').click();
@@ -157,7 +158,7 @@ test('O clique voluntário do aluno aparece uma única vez no segmento de intere
   consent(app);
   app.sql.prepare(`INSERT INTO comm_events(user_id,kind,actor_id,request_id,version_id,body)
     VALUES (?,'sent',?,?,?,'Conheça as atividades')`).run(app.student.id,app.admin.id,crypto.randomUUID(),version(app));
-  await enter(page,app,'student',app.student.code);
+  await enter(page,app,'student',app.student);
   await button(page,'Caixa de entrada').click();
   await button(page,'Abrir conversa').click();
   await expect(page.locator('#commDesk')).toContainText('registra seu interesse');
@@ -175,13 +176,16 @@ test('O clique voluntário do aluno aparece uma única vez no segmento de intere
 test('Bloquear um endereço inválido remove a ação comercial e registra a razão no CRM',async ({ app,page }) => {
   consent(app);
   await manage(page,app);
+  await openPanel(page,'Comunicação');
   await button(page,'Contatos e preferências').click();
   page.once('dialog',dialog => dialog.accept());
   await button(page,'Marcar endereço inválido').click();
   await expect(page.locator('#commDesk')).toContainText('Endereço inválido registrado');
+  await openPanel(page,'Visão geral');
   await segment(page).selectOption('invalid');
   await expect(panel(page).locator('li')).toContainText('Endereço inválido');
   await expect(panel(page).locator('li')).toContainText('Sem ação comercial');
+  await openPanel(page,'Comunicação');
   await expect(button(page,'Nova simulação')).toHaveCount(0);
 });
 
@@ -190,11 +194,13 @@ test('Expiração permite uma única simulação de recuperação sem pagamento 
   checkout(app.sql,app.student.id,version(app),'expired');
   await manage(page,app);
   await expect(panel(page)).toContainText('1 elegível para simulação');
+  await openPanel(page,'Comunicação');
   await button(page,'Checkouts expirados').click();
   await button(page,'Simular recuperação').click();
   await expect(page.locator('#commDesk')).toContainText('Nenhuma cobrança foi criada');
   await button(page,'Checkouts expirados').click();
   await expect(page.locator('#commDesk')).toContainText('Nenhum checkout elegível');
+  await openPanel(page,'Visão geral');
   await button(page,'Atualizar indicadores').click();
   await expect(panel(page)).toContainText('0 elegíveis para simulação');
   expect(app.sql.prepare('SELECT count(*) AS n FROM financial_orders').get().n).toBe(1);
@@ -203,7 +209,7 @@ test('Expiração permite uma única simulação de recuperação sem pagamento 
 
 test('Um novo Pix confirmado após uma expiração aparece no painel e no CSV agregado',async ({ page,app,browser }) => {
   checkout(app.sql,app.student.id,version(app),'expired');
-  await enter(page,app,'student?qa=1',app.student.code);
+  await enter(page,app,'student?qa=1',app.student);
   await page.getByRole('button',{name:/Gerar Pix de teste/}).click();
   await expect(page.locator('#qaResult')).toContainText('Aguardando confirmação');
   const staff = await browser.newPage();
@@ -227,10 +233,10 @@ test('Perda de autorização ao atualizar remove da tela os dados privados da se
   await manage(page,app);
   await expect(panel(page)).toContainText('student@example.invalid');
   // Revogar só depois que a carga inicial da gestão terminar; antes disso, a própria carga bloqueia a tela.
-  await expect(page.locator('#status')).toHaveText('Sessão administrativa ativa');
+  await expect(page.locator('body')).toHaveAttribute('data-session','on');
   app.sql.prepare('UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=?').run(app.admin.id);
   await button(page,'Atualizar indicadores').click();
-  await expect(panel(page)).toBeEmpty();
-  await expect(page.getByLabel('Convite descartável')).toBeVisible();
-  await expect(page.locator('#management')).toBeHidden();
+  await expect(page).toHaveURL(/\/entrar\?next=%2Fgestao/);
+  await expect(page.getByText('student@example.invalid')).toHaveCount(0);
+  await expect(page.getByLabel('Senha',{exact:true})).toBeVisible();
 });

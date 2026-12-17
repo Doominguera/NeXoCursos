@@ -1,17 +1,5 @@
-/* NeXo Cursos — Área do Aluno. Mesma identidade do site (Streaming Cinematográfico): noite azul-marinho,
+/* NeXo Cursos — Área do Aluno (depende de /base.css). Mesma identidade do site (Streaming Cinematográfico): noite azul-marinho,
    luz ciano e âmbar, fontes próprias. Componentes de mensagens e suporte recebem as cores do tema aqui. */
-@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 200 800; font-display: swap; src: url('/fonts/bricolage-grotesque.woff2') format('woff2'); }
-@font-face { font-family: 'Source Sans 3'; font-style: normal; font-weight: 200 900; font-display: swap; src: url('/fonts/source-sans-3.woff2') format('woff2'); }
-:root {
-  color-scheme: dark;
-  --bg: #050b12; --bg-2: #08131e; --panel: #0c1a27; --panel-2: #112335; --raise: #173049;
-  --line: rgba(150, 196, 230, .14); --line-2: rgba(150, 196, 230, .28);
-  --text: #eef5fa; --soft: #c9d8e4; --muted: #9aaec0;
-  --teal: #2fd3df; --teal-2: #8beef5; --teal-ink: #02262b; --ember: #ffa04d; --ok: #5ddaa3; --warn: #ffc27a; --danger: #ff9584;
-  --display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
-  /* Nomes usados pelas capas vetoriais. */
-  --ink: var(--text); --navy: var(--text); --cyan: var(--teal); --cyan-text: var(--teal); --paper: var(--bg); --surface: var(--panel);
-}
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; font: 17px/1.55 'Source Sans 3', 'Segoe UI', system-ui, sans-serif; color: var(--text); overflow-x: hidden;
@@ -162,27 +150,3 @@ h2.subtle { font-size: 1.05rem; color: var(--muted); margin: 18px 0 8px; border-
 .dialog-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 
 /* Mensagens e suporte (componentes compartilhados com a gestão), nas cores do tema escuro */
-.aluno #commDesk { color: var(--text); background: linear-gradient(180deg, var(--panel), var(--bg-2)); border: 1px solid var(--line); border-top: 3px solid var(--teal); border-radius: 16px; }
-.aluno #commDesk h2, .aluno #commDesk h4 { color: #fff; }
-.aluno #commDesk .commBadge { color: var(--teal-2); background: rgba(47, 211, 223, .14); }
-.aluno #commDesk button { background: #fff; color: #06111b; border-color: #fff; border-radius: 10px; }
-.aluno #commDesk button:hover { background: var(--teal-2); border-color: var(--teal-2); color: #06111b; }
-.aluno #commDesk button.commLight, .aluno #commDesk button.commMore { color: #fff; background: transparent; border-color: var(--line-2); }
-.aluno #commDesk button.commLight:hover, .aluno #commDesk button.commMore:hover { border-color: #fff; background: rgba(255, 255, 255, .06); }
-.aluno #commDesk a { color: var(--teal); }
-.aluno #commDesk .commStatus { color: var(--teal-2); }
-.aluno #commDesk article { background: rgba(5, 11, 18, .45); border-left-color: var(--line-2); }
-.aluno #commDesk article.commNew { border-color: var(--teal); }
-.aluno #commDesk small { color: var(--muted); }
-.aluno #commDesk select, .aluno #commDesk textarea { background: var(--bg-2); color: var(--text); border-color: var(--line-2); }
-.aluno #commDesk input { accent-color: var(--teal); }
-.aluno #commDesk .commMetrics div { background: rgba(5, 11, 18, .45); }
-.aluno #commDesk .commMetrics strong { color: var(--teal-2); }
-.aluno #commDesk :focus-visible { outline-color: var(--teal); }
-.aluno #supportDesk article { background: rgba(5, 11, 18, .45); border-left-color: var(--teal); color: var(--soft); }
-.aluno #supportDesk article small { color: var(--muted); }
-.aluno #supportDesk article.overdue { background: rgba(255, 149, 132, .08); border-color: var(--danger); }
-.aluno #supportDesk article.overdue small { color: var(--danger); }
-.aluno #supportDesk textarea, .aluno #supportDesk input, .aluno #supportDesk select { background: var(--bg-2); color: var(--text); border-color: var(--line-2); font-family: inherit; }
-.aluno #supportDesk button + button, .aluno #supportDesk form + button { background: transparent; color: #fff; border: 1.5px solid var(--line-2); }
-.aluno #supportDesk article button { color: var(--teal); background: transparent; border: 0; }

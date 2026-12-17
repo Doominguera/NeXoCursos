@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 test('Certificado experimental permite conferir PDF, detectar alteração e consultar revogação', async ({ page, app, browser, browserName }, info) => {
-  await enter(page, app, 'student?qa=1', app.student.code);
+  await enter(page, app, 'student?qa=1', app.student);
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#paymentCode')).toBeVisible();
   expect((await app.confirm()).status).toBe(204);

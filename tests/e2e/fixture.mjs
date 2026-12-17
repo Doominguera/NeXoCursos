@@ -20,12 +20,37 @@ export const test = base.extend({
   }
 });
 
-export async function enter(page, app, path, code) {
+// Entrada real: e-mail e senha, depois o código enviado ao e-mail da conta. Volta para a página pedida.
+export async function enter(page, app, path, who) {
   await page.goto(app.origin + '/' + path);
-  await page.getByLabel('Convite descartável').fill(code);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await page.waitForURL(/\/entrar\?next=/);
+  await page.getByLabel('E-mail', { exact: true }).fill(who.email);
+  await page.getByLabel('Senha', { exact: true }).fill(who.password);
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
+  await page.getByLabel('Código de confirmação').fill(app.lastCode(who.email));
+  await page.getByRole('button', { name: 'Confirmar e entrar' }).click();
+  await page.waitForURL(url => url.pathname === '/' + path.split(/[?#]/)[0]);
 }
 export const button = (page, name) => page.getByRole('button', { name, exact: true });
+// Administração: abre um painel pelo menu lateral (no celular, pela gaveta "Menu") e espera o título.
+export async function openPanel(page, label, title) {
+  if ((page.viewportSize()?.width ?? 1280) <= 960) {
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await expect(page.locator('body')).toHaveAttribute('data-drawer', 'open');
+  }
+  const link = page.getByRole('navigation', { name: 'Painéis da Administração' }).getByRole('link', { name: label, exact: true });
+  await link.click();
+  await expect(link).toHaveAttribute('aria-current', 'page');
+  if (title) await expect(page.locator('#panelTitle')).toHaveText(title);
+}
 
 
 export { expect };
+
+// Administração: "Sair" fica no rodapé do menu lateral (no celular, dentro da gaveta).
+export async function adminLogout(page) {
+  if ((page.viewportSize()?.width ?? 1280) <= 960) await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.locator('#logout').click();
+  await page.waitForURL(url => url.pathname === '/');
+}

@@ -1,6 +1,5 @@
 import {financeFilter} from '../finance/filters.mjs';
 import {summaryCsv} from '../finance/summary-csv.mjs';
-import {hash} from './auth.mjs';
 export async function manage(req,db,user){
  const path=new URL(req.url).pathname;
  if(path==='/api/v1/enrollments'||path==='/api/v1/admin/enrollments'){
@@ -35,31 +34,29 @@ export async function manage(req,db,user){
  if(path.endsWith('.csv'))return new Response(summaryCsv(totals),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="nexo-financeiro.csv"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
  return reply({totals});
  }
- const routes=['/api/v1/admin/courses','/api/v1/admin/students','/api/v1/admin/invites'];
+ const routes=['/api/v1/admin/courses','/api/v1/admin/students','/api/v1/admin/students/sessions'];
  if(!routes.includes(path))return null;
  const respond=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
+ // A permissão é conferida no servidor em cada operação administrativa.
  if(user?.role!=='admin')return respond({error:'Acesso negado'},403);
- if(path.endsWith('/invites')){
- if(!['POST','DELETE'].includes(req.method))return respond({error:'Método não permitido'},405);
+ // Revogação: encerra todas as sessões de um aluno (ele precisará entrar de novo com senha e código).
+ if(path.endsWith('/sessions')){
+ if(req.method!=='POST')return respond({error:'Método não permitido'},405);
  if(!req.headers.get('content-type')?.startsWith('application/json'))return respond({error:'Formato inválido'},415);
  const raw=await req.text();if(raw.length>1024)return respond({error:'Dados inválidos'},400);
  let id;try{id=JSON.parse(raw)?.userId}catch{return respond({error:'Dados inválidos'},400)}
  if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))return respond({error:'Dados inválidos'},400);
  const target=await db.prepare("SELECT id FROM users WHERE id=? AND role='student'").bind(id).first();
  if(!target)return respond({error:'Aluno não encontrado'},404);
- if(req.method==='DELETE'){
  const results=await db.batch([
- db.prepare("UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL AND expires_at>unixepoch()").bind(id),
- db.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'invite.revoke',?)").bind(crypto.randomUUID(),user.id,id)]);
+ db.prepare('UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL').bind(id),
+ db.prepare('UPDATE login_challenges SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL').bind(id),
+ db.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'session.admin_revoke',?)").bind(crypto.randomUUID(),user.id,id)]);
  return respond({revoked:results[0].meta.changes});
- }
- const code=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
- await db.batch([db.prepare("UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL").bind(id),db.prepare("INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,?,unixepoch()+600)").bind(await hash(code),id),db.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'invite.create',?)").bind(crypto.randomUUID(),user.id,id)]);
- return respond({code,expiresIn:600},201);
  }
  const course=path.endsWith('/courses');
  if(req.method==='GET'){
- const result=await db.prepare(course?"SELECT c.id,c.title,v.id AS version_id,v.version,v.status FROM courses c JOIN course_versions v ON v.course_id=c.id ORDER BY c.title LIMIT 100":"SELECT id,email FROM users WHERE role='student' ORDER BY id LIMIT 100").all();
+ const result=await db.prepare(course?"SELECT c.id,c.title,v.id AS version_id,v.version,v.status FROM courses c JOIN course_versions v ON v.course_id=c.id ORDER BY c.title LIMIT 100":"SELECT u.id,u.email,c.display_name AS name,c.email_verified_at IS NOT NULL AS verified,(SELECT count(*) FROM sessions s WHERE s.user_id=u.id AND s.revoked_at IS NULL AND s.expires_at>unixepoch() AND (s.absolute_at IS NULL OR s.absolute_at>unixepoch())) AS sessions FROM users u LEFT JOIN account_credentials c ON c.user_id=u.id WHERE u.role='student' ORDER BY u.email LIMIT 100").all();
  return respond({items:result.results});
  }
  if(req.method!=='POST')return respond({error:'Método não permitido'},405);

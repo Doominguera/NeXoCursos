@@ -195,7 +195,8 @@
   $('coverManage')?.addEventListener('click', () => {
     const slug = $('coverSelect').value;
     if (courses.some(c => c.slug === slug)) { $('imagesCourse').value = slug; load(slug); }
-    $('imagens').scrollIntoView({ block: 'start' });
+    // Abre o painel Imagens no menu lateral (rota própria) já com o curso escolhido.
+    if (location.hash !== '#imagens') location.hash = '#imagens';
     $('imagesCourse').focus();
   });
   new MutationObserver(() => { if (!management.hidden) start(); }).observe(management, { attributes: true, attributeFilter: ['hidden'] });

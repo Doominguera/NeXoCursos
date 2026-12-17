@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, enter } from './fixture.mjs';
+import { test, expect, enter, openPanel } from './fixture.mjs';
 import { openCatalog } from './catalogo.mjs';
 
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -48,19 +48,20 @@ test('Acessibilidade do comparador de cursos aberto', async ({ page, app }) => {
 });
 
 test('Acessibilidade sem falhas graves com sessão do aluno e da gestão', async ({ page, app, browser, browserName }) => {
-  await enter(page, app, 'student', app.student.code);
+  await enter(page, app, 'student', app.student);
   await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
   await audit(page, 'aluno autenticado');
   const context = await browser.newContext({ locale: 'pt-BR' });
   const staff = await context.newPage();
   try {
-    await enter(staff, app, 'gestao', app.admin.code);
+    await enter(staff, app, 'gestao#cursos-ofertas', app.admin);
     await expect(staff.locator('#management')).toBeVisible();
     await audit(staff, 'gestão autenticada');
     await expect(staff.locator('#catalogRows tr')).toHaveCount(10);
     await staff.getByRole('button', { name: /^Editar Excel Avançado/ }).click();
     await expect(staff.locator('#catalogHistory')).toContainText('Sem alterações registradas.');
     await audit(staff, 'editor de ofertas');
+    await openPanel(staff, 'Avaliações');
     await staff.locator('#samplesCreate').click();
     await expect(staff.locator('#samplesStatus')).toContainText('avaliações sintéticas');
     await staff.goto(app.origin + '/avaliacoes?amostra=1');

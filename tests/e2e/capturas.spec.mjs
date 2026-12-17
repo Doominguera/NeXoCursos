@@ -120,8 +120,8 @@ test.describe('Capturas da jornada de inscrição', () => {
       // Gestão aprova o Pix simulado (o aluno não tem botão de confirmação).
       const staffContext = await browser.newContext({ ignoreHTTPSErrors: true, viewport });
       const staff = await staffContext.newPage();
-      await enter(staff, app, 'gestao', app.admin.code);
-      await expect(staff.locator('#status')).toHaveText('Sessão administrativa ativa');
+      await enter(staff, app, 'gestao', app.admin);
+      await expect(staff.locator('body')).toHaveAttribute('data-session', 'on');
       // Só para as fotos: o cabeçalho fixo não cobre as seções recortadas.
       await staff.addStyleTag({ content: 'header, .topbar { position: static !important; }' });
       const row = staff.locator('#simRows tr').filter({ hasText: email });
@@ -205,14 +205,14 @@ test.describe('Capturas da jornada de inscrição', () => {
     await page.goto(app.origin + '/carrinho'); await shot('carrinho-3');
     const version = slug => app.sql.prepare('SELECT version_id FROM catalog_courses WHERE slug=?').get(slug).version_id;
     for (const slug of ['excel-basico', 'ia-do-zero-na-pratica']) app.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(crypto.randomUUID(), app.student.id, version(slug));
-    await enter(page, app, 'student', app.student.code);
+    await enter(page, app, 'student', app.student);
     await expect(page.locator('#myEnrollments li.course-card')).toHaveCount(2);
     await page.locator('#cursos').scrollIntoViewIfNeeded(); await settle(page);
     await page.locator('#cursos').screenshot({ path: `${dir}/tablet-area-do-aluno-cursos.png` });
     const staffContext = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 768, height: 1024 } });
     const staff = await staffContext.newPage();
-    await enter(staff, app, 'gestao', app.admin.code);
-    await expect(staff.locator('#status')).toHaveText('Sessão administrativa ativa');
+    await enter(staff, app, 'gestao', app.admin);
+    await expect(staff.locator('body')).toHaveAttribute('data-session', 'on');
     await staff.addStyleTag({ content: 'header, .topbar { position: static !important; }' });
     await staff.locator('#imagesCourse').selectOption('ia-do-zero-na-pratica');
     await expect(staff.locator('.images-kind[data-kind="thumbnail"]')).toContainText('Em uso');

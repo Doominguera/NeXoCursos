@@ -94,6 +94,7 @@ def head(title, description, path, canonical_path, extra_head='', og_image=None)
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/nexo.css">
 {extra_head}</head>
 <body>
@@ -136,13 +137,13 @@ FOOTER = f'''</main>
 def page(name, title, description, path, body, scripts=('nexo.js',), extra_head='', og_image=None, canonical=None):
     """name é o arquivo (sem .html) relativo à pasta pública; path marca o item ativo do menu."""
     canonical_path = canonical or ('/' if name == 'index' else '/' + name)
-    scripts = tuple(s for s in scripts if s not in ('nexo.js', 'carrinho.js'))
+    scripts = tuple(s for s in scripts if s not in ('nexo.js', 'carrinho.js', 'sessao.js'))
     # O manifesto das imagens dos cursos acompanha capas.js sempre que a página mostra capas.
     if 'capas.js' in scripts:
         scripts = tuple(s for s in scripts if s != 'capas-imagens.js')
         scripts = scripts[:scripts.index('capas.js')] + ('capas-imagens.js',) + scripts[scripts.index('capas.js'):]
     first = ('catalogo-data.js', 'capas-imagens.js', 'capas.js')
-    order = [s for s in scripts if s in first] + ['carrinho.js', 'nexo.js'] + [s for s in scripts if s not in first]
+    order = ['sessao.js'] + [s for s in scripts if s in first] + ['carrinho.js', 'nexo.js'] + [s for s in scripts if s not in first]
     tags = ''.join(f'<script src="/{s}"></script>\n' for s in order)
     html = head(title, description, path, canonical_path, extra_head, og_image) + body + FOOTER + CART_UI + tags + '</body>\n</html>\n'
     target = OUT / f'{name}.html'
@@ -220,7 +221,7 @@ FAQ_GROUPS = [
          'Sem aprovação nas recuperações, o curso recomeça do início, sem nova cobrança, e o seu histórico de tentativas fica guardado.'),
     ]),
     ('senha', 'Recuperação de senha', [
-        ('Esqueci a minha senha. E agora?', 'Use <a href="/recuperar-senha">Recuperar acesso</a> e informe o e-mail da conta. O link enviado vale por '
+        ('Esqueci a minha senha. E agora?', 'Use <a href="/recuperar-senha">Esqueci minha senha</a> e informe o e-mail da conta. O link enviado vale por '
          '30 minutos e uma única vez; ao criar a nova senha, as sessões abertas em outros aparelhos são encerradas.'),
         ('Não recebi o e-mail de confirmação.', 'Confira a caixa de spam. Na página de entrada, informe e-mail e senha e use "Reenviar link de confirmação".'),
     ]),
@@ -772,49 +773,68 @@ BENEFITS = '''<h2>Com a sua conta</h2><ul class="checklist">
 <li>Pague por Pix e tenha a matrícula liberada automaticamente</li>
 <li>Baixe certificados com código de verificação pública</li></ul>'''
 
+# Etapa "Confirme seu e-mail", comum à entrada e ao cadastro. O código chega ao e-mail da própria conta.
+CODE_STEP = ('<section class="code-step" id="code-step" aria-labelledby="code-title" hidden>'
+             '<h2 id="code-title" tabindex="-1">Confirme seu e-mail</h2>'
+             '<p>Enviamos um código de 6 dígitos para <strong id="code-dest"></strong>. Ele vale por 10 minutos e só pode ser usado uma vez.</p>'
+             '<form id="code-form" data-step="code" novalidate>'
+             '<div class="field"><label for="code">Código de confirmação</label><span class="hint" id="code-hint">Não chegou? Confira também a caixa de spam ou lixo eletrônico.</span>'
+             '<input id="code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="code-hint code-error">'
+             '<span class="field-error" id="code-error"></span></div>'
+             '<button class="btn btn-solid wide" type="submit">Confirmar e entrar</button></form>'
+             '<div class="code-actions"><button class="btn btn-line" id="code-resend" type="button" disabled>Reenviar código</button><span class="code-timer" id="code-timer"></span></div>'
+             '<p class="switch"><button class="linklike" id="code-change" type="button">Corrigir e-mail</button></p>'
+             '</section>')
+
 auth_page('cadastro', 'Criar conta', 'Crie sua conta de aluno na NeXo Cursos para estudar e emitir certificados.', 'Criar conta',
-          'Leva menos de um minuto. Depois, confirme o e-mail para ativar o acesso.',
+          'Leva menos de um minuto. Em seguida, confirme o código que enviaremos para o seu e-mail.',
           '<form id="register-form" data-action="register" novalidate>' +
-          field('name', 'Nome', auto='name', extra='maxlength="80"') +
+          field('name', 'Nome completo', auto='name', hint='Como deve aparecer no certificado.', extra='maxlength="80"') +
           field('email', 'E-mail', 'email', 'email', extra='maxlength="254"') +
           password_field('password', 'Senha', 'new-password', PASSWORD_HINT) +
           '<div class="field check"><input id="acceptTerms" name="acceptTerms" type="checkbox" required aria-describedby="acceptTerms-error">'
           '<label for="acceptTerms">Li e aceito os <a href="/termos">Termos de Uso</a> e o <a href="/privacidade">Aviso de Privacidade</a>.</label>'
           '<span class="field-error" id="acceptTerms-error"></span></div>'
-          '<button class="btn btn-solid wide" type="submit">Criar conta</button></form>'
-          '<p class="switch">Já tem conta? <a href="/entrar">Entrar</a></p>', BENEFITS)
+          '<button class="btn btn-solid wide" type="submit">Criar conta</button>'
+          '<p class="switch">Já tem conta? <a href="/entrar">Entrar</a></p></form>' + CODE_STEP, BENEFITS)
 
-auth_page('entrar', 'Entrar', 'Entre na sua conta de aluno da NeXo Cursos.', 'Entrar',
-          'Use o e-mail e a senha da sua conta.',
+auth_page('entrar', 'Entrar', 'Entre na sua conta da NeXo Cursos com e-mail, senha e código de confirmação.', 'Entrar',
+          'Use o e-mail e a senha da sua conta. Na primeira entrada neste navegador, confirmamos com um código enviado ao seu e-mail.',
           '<form id="login-form" data-action="login" novalidate>' +
           field('email', 'E-mail', 'email', 'email', extra='maxlength="254"') +
           password_field('password', 'Senha', 'current-password') +
-          '<p class="inline-link"><a href="/recuperar-senha">Esqueci a senha</a></p>'
-          '<button class="btn btn-solid wide" type="submit">Entrar</button></form>'
-          '<button class="btn btn-line wide" id="resend" type="button" hidden>Reenviar link de confirmação</button>'
-          '<p class="switch">Ainda não tem conta? <a href="/cadastro">Criar conta</a></p>'
-          '<p class="switch">Recebeu um convite? <a href="/student">Entrar com convite</a></p>', BENEFITS)
+          '<p class="inline-link"><a href="/recuperar-senha">Esqueci minha senha</a></p>'
+          '<button class="btn btn-solid wide" type="submit">Continuar</button>'
+          '<p class="switch">Ainda não tem conta? <a href="/cadastro">Criar conta</a></p></form>' + CODE_STEP, BENEFITS)
 
-auth_page('recuperar-senha', 'Recuperar acesso', 'Peça um link para redefinir a senha da sua conta.', 'Recuperar acesso',
+auth_page('recuperar-senha', 'Esqueci minha senha', 'Peça um link para criar uma nova senha da sua conta.', 'Esqueci minha senha',
           'Informe o e-mail da conta. Se ele estiver cadastrado, enviaremos um link para criar uma nova senha.',
           '<form id="forgot-form" data-action="forgot" novalidate>' +
           field('email', 'E-mail', 'email', 'email', extra='maxlength="254"') +
           '<button class="btn btn-solid wide" type="submit">Enviar link</button></form>'
           '<p class="switch"><a href="/entrar">Voltar para entrar</a></p>',
-          '<h2>Como funciona</h2><p>O link vale por 30 minutos e só pode ser usado uma vez. Ao criar a nova senha, as sessões abertas em outros aparelhos são encerradas.</p>')
+          '<h2>Como funciona</h2><p>O link vale por 30 minutos e só pode ser usado uma vez. Ao criar a nova senha, as sessões abertas em todos os aparelhos são encerradas e você entra de novo com a nova senha.</p>')
 
-auth_page('redefinir-senha', 'Nova senha', 'Crie uma nova senha para a sua conta de aluno na NeXo Cursos.', 'Criar nova senha',
+auth_page('redefinir-senha', 'Nova senha', 'Crie uma nova senha para a sua conta na NeXo Cursos.', 'Criar nova senha',
           'Escolha uma senha que você não use em outros sites.',
           '<form id="reset-form" data-action="reset" novalidate>' +
           password_field('password', 'Nova senha', 'new-password', PASSWORD_HINT) +
           password_field('confirm', 'Repita a nova senha', 'new-password') +
           '<button class="btn btn-solid wide" type="submit">Salvar nova senha</button></form>',
-          '<h2>Depois de salvar</h2><p>Você entra com a nova senha. Por segurança, as sessões abertas em outros aparelhos são encerradas.</p>')
+          '<h2>Depois de salvar</h2><p>Por segurança, as sessões abertas em todos os aparelhos são encerradas. Entre com a nova senha e confirme o código enviado ao seu e-mail.</p>')
 
-auth_page('confirmar-email', 'Confirmar e-mail', 'Confirmação do e-mail da conta NeXo Cursos.', 'Confirmar e-mail',
-          'Estamos conferindo o seu link.',
-          '<div id="verify-box" data-action="verify"><a class="btn btn-solid wide" id="verify-next" href="/entrar" hidden>Entrar</a></div>',
-          '<h2>Não recebeu ou expirou?</h2><p>Na página de entrada, informe e-mail e senha e use "Reenviar link de confirmação".</p>')
+
+def redirect_stub(name, target, title):
+    """Endereço antigo que continua funcionando: leva ao destino atual sem script e sem conceder nada."""
+    (OUT / f'{name}.html').write_text('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex">'
+                                      f'<meta http-equiv="refresh" content="0; url={target}"><title>{title} | NeXo Cursos</title></head>'
+                                      f'<body><p><a href="{target}">Continuar para {title}</a></p></body></html>\n', encoding='utf-8')
+
+
+# Links antigos de confirmação por e-mail e do acesso por convite levam à entrada normal, sem permissão alguma.
+redirect_stub('confirmar-email', '/entrar', 'Entrar')
+if not PRODUCTION:
+    redirect_stub('acesso-homologacao', '/entrar', 'Entrar')
 
 # ---------- Checkout ----------
 page('checkout', 'Inscrição | NeXo Cursos', 'Identificação, pagamento por Pix e confirmação da matrícula na NeXo Cursos.', '',
@@ -868,32 +888,6 @@ page('checkout', 'Inscrição | NeXo Cursos', 'Identificação, pagamento por Pi
 </div></div></section>
 """, ('catalogo-data.js', 'capas.js', 'nexo.js', 'checkout.js'))
 
-# ---------- Acesso do proprietário à homologação (ferramenta interna; não existe em produção) ----------
-if not PRODUCTION:
-    page('acesso-homologacao', 'Acesso do proprietário | NeXo Cursos', 'Ferramenta interna de acesso inicial à gestão.', '',
-         """<section class="auth"><div class="wrap auth-grid">
-<div class="auth-card">
-<h1>Acesso do proprietário</h1>
-<p class="lead">Ferramenta interna para o proprietário entrar na gestão pela primeira vez, sem depender de outro administrador.</p>
-<ol class="access-steps">
-<li><button class="btn btn-solid" id="gen" type="button">Gerar código de acesso</button></li>
-<li>Copie o <strong>resumo</strong> e cole no campo do workflow
-<a href="https://github.com/Doominguera/NeXoCursos/actions/workflows/qa-access.yml" rel="noopener" target="_blank">Acesso do proprietário à homologação</a>
-(botão "Run workflow").</li>
-<li>Quando o workflow terminar (cerca de 1 minuto), abra a gestão e cole o <strong>código</strong> em "Convite descartável".</li>
-</ol>
-<div id="result" hidden>
-<div class="field"><label for="hash">Resumo para o GitHub (pode ser compartilhado)</label><div class="coupon-row"><input id="hash" readonly><button class="btn btn-line" type="button" data-copy="hash">Copiar</button></div></div>
-<div class="field"><label for="code">Código para a gestão (guarde só para você)</label><div class="coupon-row"><input id="code" readonly><button class="btn btn-line" type="button" data-copy="code">Copiar</button></div></div>
-<p class="hint">O código é gerado neste aparelho e não é enviado a lugar nenhum. Ele vale uma única entrada, por até 60 minutos depois do workflow. A sessão da gestão dura 15 minutos; para entrar de novo, gere outro código.</p>
-</div>
-</div>
-<aside class="auth-aside" aria-label="Segurança"><h2>Segurança</h2>
-<ul class="checklist"><li>O código não sai deste aparelho</li><li>Vale para uma única entrada</li><li>Sem links nem atalhos nas páginas públicas</li></ul>
-</aside>
-</div></section>
-""", ('nexo.js', 'acesso.js'))
-
 # ---------- Página não encontrada (o Cloudflare Pages serve 404.html com status 404) ----------
 page('404', 'Página não encontrada | NeXo Cursos', 'O endereço acessado não existe na NeXo Cursos.', '',
      f'''<div class="page-head"><div class="wrap"><h1>Página não encontrada</h1><p>O endereço pode ter mudado ou estar incompleto. Confira o link ou siga por um destes caminhos.</p>
@@ -915,7 +909,7 @@ else:
 
 CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; "
        "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
-NO_REFERRER = {'/entrar', '/cadastro', '/recuperar-senha', '/redefinir-senha', '/confirmar-email', '/acesso-homologacao', '/certificado'}
+NO_REFERRER = {'/entrar', '/cadastro', '/recuperar-senha', '/redefinir-senha', '/certificado'}
 rules = ['/*', '  X-Content-Type-Options: nosniff', '  Referrer-Policy: strict-origin-when-cross-origin',
          '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()', '  X-Frame-Options: DENY']
 if not PRODUCTION:

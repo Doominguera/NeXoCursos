@@ -25,7 +25,7 @@ test.describe('Jornada de compra', () => {
 
   test('Aluno aplica cupom, gera Pix exclusivo, paga e recebe a matrícula com histórico de compra', async ({ page, app }) => {
     coupon(app, 'BOASVINDAS');
-    await enter(page, app, 'student', app.student.code);
+    await enter(page, app, 'student', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/checkout?versao=' + versionOf(app));
     await page.getByLabel(/Cupom de desconto/).fill('naovale');
@@ -64,7 +64,7 @@ test.describe('Jornada de compra', () => {
   });
 
   test('Gestão salva preço e promoção, cria e desativa cupom com confirmação', async ({ page, app }) => {
-    await enter(page, app, 'gestao', app.admin.code);
+    await enter(page, app, 'gestao#cupons', app.admin);
     await expect(page.locator('#offerRows tr')).toHaveCount(1);
     await page.locator('#offerVersion').selectOption({ index: 1 });
     await page.getByLabel('Preço (R$)').fill('197,00');

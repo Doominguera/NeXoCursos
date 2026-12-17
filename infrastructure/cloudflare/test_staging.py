@@ -81,8 +81,7 @@ class GuardTests(unittest.TestCase):
                    (admin, 'qa-' + admin + '@example.invalid', 'aluno-' + admin + '@example.invalid'))
         db.execute("INSERT INTO courses VALUES ('test',?)", ('QA de homologação ' + admin[:8],))
         db.execute("INSERT INTO course_versions VALUES ('v1','test',1,'draft')")
-        db.execute("INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,'pupil',unixepoch()+60)",
-                   ('a' * 64,))
+        db.execute("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES (?,'pupil',unixepoch()+60)", ('a' * 64,))
 
         def local_query(_, sql):
             return [dict(row) for row in db.execute(sql)]
@@ -92,7 +91,7 @@ class GuardTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'Histórico'):
                 staging.verify_upgrade('local')
             api.assert_not_called()
-            db.execute("UPDATE login_invites SET used_at=unixepoch()")
+            db.execute("UPDATE sessions SET revoked_at=unixepoch()")
             db.execute("PRAGMA query_only=ON")
             staging.verify_upgrade('local')
             self.assertEqual([c.args[1] for c in api.call_args_list], [401, 401, 401, 401, 401, 401, 404])
@@ -105,7 +104,7 @@ class GuardTests(unittest.TestCase):
 
         with patch.object(staging, 'http', side_effect=local_site) as fetch, patch('builtins.print'):
             staging.verify_pages('a' * 40)
-            self.assertEqual(fetch.call_count, 20)
+            self.assertEqual(fetch.call_count, 22)
         with patch.object(staging, 'http', return_value=(200, {}, local_site(staging.SITE, {})[2])):
             with self.assertRaisesRegex(RuntimeError, 'Página'):
                 staging.verify_pages('b' * 40)
@@ -133,7 +132,7 @@ class GuardTests(unittest.TestCase):
                          [('old', 1704067200), ('u', None)])
         self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
 
-    def test_communication_login_failure_closes_invites_and_admin(self):
+    def test_communication_login_failure_closes_sessions_and_admin(self):
         db = sqlite3.connect(':memory:')
         self.addCleanup(db.close)
         for migration in staging.MIGRATIONS:
@@ -147,8 +146,61 @@ class GuardTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'interrupção após convite'):
                 staging.verify_communications('local')
         self.assertEqual(db.execute("SELECT count(*) FROM users WHERE role='student'").fetchone()[0], 2)
-        self.assertEqual(db.execute('SELECT count(*) FROM login_invites WHERE used_at IS NULL').fetchone()[0], 0)
+        self.assertEqual(db.execute('SELECT count(*) FROM sessions WHERE revoked_at IS NULL').fetchone()[0], 0)
+        self.assertEqual(db.execute('SELECT count(*) FROM login_invites').fetchone()[0], 0, 'nenhum convite criado')
         self.assertEqual(db.execute('SELECT count(*) FROM comm_events').fetchone()[0], 0)
+
+    def migrated(self):
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.row_factory = sqlite3.Row
+        for migration in staging.MIGRATIONS:
+            db.executescript((staging.Path('database/migrations') / migration).read_text(encoding='utf8'))
+        return db, (lambda _, sql, *args: [dict(r) for r in db.execute(sql, args).fetchall()])
+
+    def test_admin_provisioning_uses_only_the_secret_and_never_resets(self):
+        db, local_query = self.migrated()
+        out = []
+        def run(env):
+            with patch.dict(os.environ, env, clear=False), patch.object(staging, 'query', side_effect=local_query), \
+                    patch('builtins.print', side_effect=lambda *a: out.append(' '.join(map(str, a)))):
+                staging.provision_admin('local')
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('NEXO_HML_ADMIN_INITIAL_PASSWORD', None)
+            run({})
+        self.assertIn('Configuração pendente: segredo NEXO_HML_ADMIN_INITIAL_PASSWORD ausente', out[-1])
+        self.assertEqual(db.execute('SELECT count(*) FROM users').fetchone()[0], 0)
+        run({'NEXO_HML_ADMIN_INITIAL_PASSWORD': 'curta'})
+        self.assertIn('não atende à política', out[-1])
+        secret = 'Inicial2026segura'
+        run({'NEXO_HML_ADMIN_INITIAL_PASSWORD': secret})
+        row = db.execute("SELECT u.role,c.password_hash,c.salt,c.iterations FROM users u JOIN account_credentials c ON c.user_id=u.id WHERE u.email='nexocursos@outlook.com'").fetchone()
+        self.assertEqual(row['role'], 'admin')
+        self.assertEqual(row['password_hash'], staging.pbkdf2(secret, row['salt']))
+        self.assertEqual(row['iterations'], 100000)
+        self.assertTrue(all(secret not in line for line in out), 'a senha nunca aparece no registro')
+        run({'NEXO_HML_ADMIN_INITIAL_PASSWORD': 'OutraSenha2027x'})
+        self.assertIn('senha preservada', out[-1])
+        self.assertEqual(db.execute('SELECT password_hash FROM account_credentials').fetchone()[0], row['password_hash'])
+        self.assertEqual(db.execute("SELECT count(*) FROM audit_events WHERE action='admin.provision'").fetchone()[0], 1)
+
+    def test_admin_email_used_by_student_is_never_promoted(self):
+        db, local_query = self.migrated()
+        db.execute("INSERT INTO users VALUES ('x','nexocursos@outlook.com','student')")
+        with patch.dict(os.environ, {'NEXO_HML_ADMIN_INITIAL_PASSWORD': 'Inicial2026segura'}), \
+                patch.object(staging, 'query', side_effect=local_query), patch('builtins.print'):
+            with self.assertRaisesRegex(RuntimeError, 'perfil de aluno'):
+                staging.provision_admin('local')
+        self.assertEqual(db.execute("SELECT role FROM users WHERE id='x'").fetchone()[0], 'student')
+
+    def test_pending_invites_are_retired_and_history_kept(self):
+        db, local_query = self.migrated()
+        db.execute("INSERT INTO users VALUES ('s','s@example.invalid','student')")
+        db.execute("INSERT INTO login_invites VALUES (?, 's', unixepoch()+600, NULL), (?, 's', unixepoch()-600, unixepoch())", ('a' * 64, 'b' * 64))
+        with patch.object(staging, 'query', side_effect=local_query), patch('builtins.print'):
+            staging.retire_invites('local')
+        self.assertEqual(db.execute('SELECT count(*) FROM login_invites').fetchone()[0], 2)
+        self.assertEqual(db.execute('SELECT count(*) FROM login_invites WHERE used_at IS NULL').fetchone()[0], 0)
 
 
 if __name__ == '__main__':

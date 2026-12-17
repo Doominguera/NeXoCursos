@@ -17,6 +17,8 @@ WORKER = PROJECT + '-api'
 DATABASE = PROJECT + '-db'
 SITE = 'https://homologacao.' + PROJECT + '.pages.dev'
 CONFIG = Path('wrangler.homologacao.json')
+ADMIN_EMAIL = 'nexocursos@outlook.com'
+PBKDF2_ITERATIONS = 100000
 MIGRATIONS = sorted(p.name for p in Path('database/migrations').glob('*.sql'))
 
 
@@ -204,8 +206,8 @@ def check_resources(revision):
     bindings = cloud(path + '/settings')['bindings']
     require(any(b.get('type') == 'd1' and b.get('name') == 'DB' and b.get('id') == db_id for b in bindings),
             'Binding D1 não corresponde ao banco exclusivo')
-    require(all(b.get('name') in ('DB', 'QA_REVISION', 'NEXO_ENV', 'PIX_MODE', 'MAIL_MODE') for b in bindings),
-            'Configuração adicional do Worker requer preservação')
+    require(all(b.get('name') in ('DB', 'QA_REVISION', 'NEXO_ENV', 'PIX_MODE', 'MAIL_MODE', 'MAIL_FROM', 'EMAIL', 'NEXO_ADMIN_EMAIL')
+                for b in bindings), 'Configuração adicional do Worker requer preservação')
     sub = cloud(path + '/subdomain')
     require(sub.get('enabled') is False and sub.get('previews_enabled') is False, 'Worker público')
     pages = cloud('/pages/projects/' + PROJECT)
@@ -222,14 +224,48 @@ def check_resources(revision):
     return db_id, applied
 
 
+def sending_domain():
+    """Domínio já habilitado no Cloudflare Email Sending desta conta, se houver (somente leitura).
+    Sem domínio, o Worker fica sem binding de envio e a entrada para na etapa do código (acesso protegido)."""
+    status, ok, zones = probe('/zones?per_page=50', root=True)
+    if not ok or not isinstance(zones, list):
+        print('Envio de e-mail: zonas não legíveis (HTTP', status, '); entrada protegida até a configuração')
+        return None
+    for zone in zones:
+        if zone.get('account', {}).get('id') not in (None, os.environ['CLOUDFLARE_ACCOUNT_ID']) or zone.get('status') != 'active':
+            continue
+        status, ok, subs = probe('/zones/' + zone['id'] + '/email/sending/subdomains', root=True)
+        for sub in (subs if ok and isinstance(subs, list) else []):
+            name = sub.get('name') or sub.get('subdomain') or zone['name']
+            if str(sub.get('status', 'verified')).lower() in ('verified', 'active', 'enabled', 'ready') and re.fullmatch(r'[a-z0-9.-]+', name):
+                return name
+    print('Envio de e-mail: nenhum domínio habilitado no Email Sending desta conta; entrada protegida até a configuração')
+    return None
+
+
+def verified_destinations():
+    """Quantos endereços de destino verificados existem (o envio gratuito só alcança esses endereços)."""
+    status, ok, items = probe('/email/routing/addresses?per_page=50')
+    return sorted({(i.get('email') or '').lower() for i in items if i.get('verified')}) if ok and isinstance(items, list) else []
+
+
 def configure(db_id, revision):
+    domain = sending_domain()
     config = {
         'name': WORKER, 'main': 'services/api/worker.mjs', 'compatibility_date': '2026-12-01',
         'workers_dev': False, 'preview_urls': False,
-        'vars': {'QA_REVISION': revision, 'NEXO_ENV': 'homologacao', 'PIX_MODE': 'simulated', 'MAIL_MODE': 'simulated'},
+        'vars': {'QA_REVISION': revision, 'NEXO_ENV': 'homologacao', 'PIX_MODE': 'simulated', 'MAIL_MODE': 'simulated',
+                 'NEXO_ADMIN_EMAIL': ADMIN_EMAIL},
         'd1_databases': [{'binding': 'DB', 'database_name': DATABASE, 'database_id': db_id,
                           'migrations_dir': 'database/migrations'}]
     }
+    if domain:
+        sender = 'acesso@' + domain
+        config['vars']['MAIL_FROM'] = sender
+        config['send_email'] = [{'name': 'EMAIL', 'allowed_sender_addresses': [sender]}]
+        verified = verified_destinations()
+        print('Envio de e-mail: Cloudflare Email Sending com remetente no domínio habilitado;',
+              len(verified), 'destino(s) verificado(s); conta administrativa', 'verificada' if ADMIN_EMAIL in verified else 'ainda não verificada')
     CONFIG.write_text(json.dumps(config), encoding='utf8')
 
 
@@ -247,32 +283,123 @@ def api(path, status=200, body=None, cookie=None, method=None):
         require(raw.startswith(b'\xef\xbb\xbfIndicador;Valor') and b'@' not in raw, 'CSV inválido')
         return None
     require('application/json' in response.get('content-type', ''), 'Contrato de resposta inválido')
-    if path == 'login' and status == 200:
-        value = response.get('set-cookie', '')
-        require(all(k in value for k in ['__Host-nexo=', 'HttpOnly', 'Secure', 'SameSite=Strict']), 'Cookie inválido')
-        return value.split(';')[0]
     return json.loads(raw)
+
+
+def session_for(db_id, user_id, seconds=300):
+    """Sessão efêmera criada pela própria esteira, que já tem acesso de escrita ao D1 dedicado.
+    Não existe rota na aplicação para isso; o token não é impresso e a sessão é revogada ao final."""
+    token = secrets.token_hex(32)
+    query(db_id, 'INSERT INTO sessions(token_hash,user_id,expires_at,absolute_at,created_at,last_seen_at) '
+                 'VALUES (?,?,unixepoch()+?,unixepoch()+?,unixepoch(),unixepoch())',
+          hashlib.sha256(token.encode()).hexdigest(), user_id, seconds, seconds)
+    return '__Host-nexo=' + token
+
+
+def pbkdf2(password, salt):
+    return hashlib.pbkdf2_hmac('sha256', password.encode(), bytes.fromhex(salt), PBKDF2_ITERATIONS, 32).hex()
+
+
+def password_ok(password, email):
+    local = email.split('@')[0]
+    return (isinstance(password, str) and 10 <= len(password) <= 128 and re.search(r'[A-Za-zÀ-ÿ]', password)
+            and re.search(r'\d', password) and not (len(local) >= 4 and local in password.lower()))
+
+
+def provision_admin(db_id):
+    """Conta administrativa inicial: e-mail fixo, senha só pelo segredo NEXO_HML_ADMIN_INITIAL_PASSWORD.
+    Cria uma única vez e nunca redefine a senha numa publicação. Nada é impresso além da situação."""
+    password = os.environ.get('NEXO_HML_ADMIN_INITIAL_PASSWORD', '')
+    found = query(db_id, 'SELECT u.id,u.role,c.user_id AS cred FROM users u LEFT JOIN account_credentials c ON c.user_id=u.id WHERE u.email=?', ADMIN_EMAIL)
+    if found and found[0]['role'] == 'admin' and found[0]['cred']:
+        print('Conta administrativa inicial já provisionada; senha preservada')
+        return
+    require(not found or found[0]['role'] == 'admin', 'E-mail administrativo em uso por perfil de aluno: intervenção manual necessária')
+    if not password:
+        print('Configuração pendente: segredo NEXO_HML_ADMIN_INITIAL_PASSWORD ausente; conta administrativa inicial não provisionada')
+        return
+    if not password_ok(password, ADMIN_EMAIL):
+        print('Configuração pendente: a senha inicial definida no segredo não atende à política (10+ caracteres, letras e números)')
+        return
+    uid = found[0]['id'] if found else str(uuid.uuid4())
+    salt = secrets.token_hex(16)
+    if not found:
+        query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin')", uid, ADMIN_EMAIL)
+    query(db_id, 'INSERT INTO account_credentials(user_id,display_name,password_hash,salt,iterations,terms_accepted_at) '
+                 'VALUES (?,?,?,?,?,unixepoch())', uid, 'Equipe NeXo', pbkdf2(password, salt), salt, PBKDF2_ITERATIONS)
+    query(db_id, "INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'admin.provision',?)", str(uuid.uuid4()), uid, uid)
+    print('Conta administrativa inicial provisionada com a senha do segredo (valor não exibido)')
+
+
+def retire_invites(db_id):
+    """Convites ficam só como histórico: os pendentes são invalidados nesta homologação."""
+    pending = query(db_id, 'SELECT count(*) AS n FROM login_invites WHERE used_at IS NULL')[0]['n']
+    if pending:
+        query(db_id, 'UPDATE login_invites SET used_at=unixepoch() WHERE used_at IS NULL')
+    print('Convites pendentes invalidados:', pending, '(histórico preservado; nenhuma rota emite, aceita ou renova convites)')
+
+
+def verify_access(db_id):
+    """Entrada real na homologação publicada: senha errada recusada, código errado, certo e reutilizado.
+    O desafio de código é gravado pela esteira com um código aleatório que não é impresso."""
+    uid, password = str(uuid.uuid4()), 'Qa' + secrets.token_hex(8) + '7'
+    email = 'acesso-' + uid + '@example.invalid'
+    salt = secrets.token_hex(16)
+    try:
+        query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'student')", uid, email)
+        query(db_id, 'INSERT INTO account_credentials(user_id,display_name,password_hash,salt,iterations,terms_accepted_at) '
+                     'VALUES (?,?,?,?,?,unixepoch())', uid, 'QA de acesso', pbkdf2(password, salt), salt, PBKDF2_ITERATIONS)
+        api('account/login', 401, {'email': email, 'password': 'Errada123456'})
+        code, response, raw = http(SITE + '/api/v1/account/login', {'Origin': SITE, 'Cache-Control': 'no-cache'},
+                                   {'email': email, 'password': password}, 'POST')
+        require(code in (202, 503) and '__Host-nexo=' not in ''.join(response.get_all('Set-Cookie') or []),
+                'Senha certa não pode abrir sessão sem o código')
+        print('Senha errada HTTP 401; senha certa HTTP', code, '(' + ('código enviado' if code == 202 else 'sem envio para endereço fictício') + '), sem sessão')
+        challenge, pin = secrets.token_hex(32), str(secrets.randbelow(1000000)).zfill(6)
+        digest = hashlib.sha256(challenge.encode()).hexdigest()
+        query(db_id, 'UPDATE login_challenges SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', uid)
+        query(db_id, 'INSERT INTO login_challenges(id_hash,user_id,code_hash,destination,purpose,sent_at,expires_at) '
+                     "VALUES (?,?,?,?,'login',unixepoch(),unixepoch()+300)",
+              digest, uid, hashlib.sha256((digest + ':' + pin).encode()).hexdigest(), 'ac•••@example.invalid')
+        cookie = '__Host-nexo-desafio=' + challenge
+        wrong = str((int(pin) + 1) % 1000000).zfill(6)
+        api('account/code', 400, {'code': wrong}, cookie)
+        code, response, raw = http(SITE + '/api/v1/account/code', {'Origin': SITE, 'Cookie': cookie, 'Cache-Control': 'no-cache'}, {'code': pin}, 'POST')
+        session = next((c.split(';')[0] for c in (response.get_all('Set-Cookie') or []) if c.startswith('__Host-nexo=')), None)
+        require(code == 200 and session and all(k in ''.join(response.get_all('Set-Cookie')) for k in ['HttpOnly', 'Secure', 'SameSite=Strict']), 'Código certo não abriu a sessão')
+        require(api('me', cookie=session)['id'] == uid, 'Sessão de outra conta')
+        require(api('account/code', 400, {'code': pin}, cookie).get('restart') is True, 'Código reutilizado aceito')
+        api('admin/students', 403, cookie=session)
+        api('logout', body={}, cookie=session)
+        api('me', 401, cookie=session)
+        api('admin/invites', 401)
+        print('Código errado HTTP 400, código certo HTTP 200 com cookie HttpOnly/Secure/SameSite, reutilizado recusado; aluno sem Administração; saída encerra a sessão')
+    finally:
+        query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', uid)
+        query(db_id, 'UPDATE login_challenges SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', uid)
 
 
 def verify_pages(revision):
     links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/student"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"'],
-             '/student': ['src="/student.js"', 'src="/capas.js"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"'],
+             '/student': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"'],
              '/certificado': ['id="lookup"', 'src="/certificado.js"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"'],
              '/sobre': ['href="/nexo.css"', 'mailto:suporteNeXo@outlook.com'], '/como-funciona': ['como-funciona-720.webp'],
              '/avaliacoes': ['data-reviews="page"'], '/duvidas': ['<details>', 'mailto:suporteNeXo@outlook.com'], '/contato': ['mailto:suporteNeXo@outlook.com'],
              '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Direito de arrependimento', 'Lei nº 8.078/1990'],
-             '/entrar': ['id="login-form"', 'src="/conta.js"'], '/cadastro': ['id="register-form"'],
+             '/entrar': ['id="login-form"', 'src="/conta.js"', 'id="code-step"', 'src="/sessao.js"'], '/cadastro': ['id="register-form"', 'id="code-step"'],
+             '/confirmar-email': ['url=/entrar'], '/acesso-homologacao': ['url=/entrar'],
              '/checkout': ['id="step-id"', 'src="/checkout.js"', 'id="co-watch"', 'id="sum-items"'],
              '/combos': ['id="mod-3"', 'Melhor custo-benefício', 'src="/combos.js"', 'src="/carrinho.js"'],
              '/carrinho': ['id="cart-summary"', 'src="/combos.js"']}
     # Páginas públicas: nenhum atalho administrativo e nenhuma menção ao ambiente de teste.
-    forbidden = [b'href="/gestao"', b'href="/admin"', b'Ambiente de homologa', b'curso livre', b'Cursos livres', b'Painel demonstrativo']
+    forbidden = [b'href="/gestao"', b'href="/admin"', b'Ambiente de homologa', b'curso livre', b'Cursos livres', b'Painel demonstrativo',
+                 b'Convite descart', b'com convite']
     for route, markers in links.items():
         code, _, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
         require(code == 200 and all(m.encode() in data for m in markers), 'Página de QA divergente em ' + route)
-        if route not in ('/gestao', '/student'):
+        if route not in ('/gestao', '/student', '/confirmar-email', '/acesso-homologacao'):
             require(not any(f in data for f in forbidden), 'Página pública com atalho administrativo ou texto de teste em ' + route)
     code, _, _ = http(SITE + '/admin?qa=' + revision, {'Cache-Control': 'no-cache'})
     require(code == 404, 'O painel demonstrativo público deveria ter sido retirado (/admin)')
@@ -283,10 +410,9 @@ def check_version(revision):
     for attempt in range(12):
         health = api('health')
         if health.get('revision') == revision and health.get('status') == 'ok':
-            for asset in ['gestao.js', 'student.js', 'certificado.js', 'atendimento.js', 'atendimento.css',
-                          'comunicacao.js', 'comunicacao.css', 'painel.js', 'painel.css',
-                          'nexo.css', 'nexo.js', 'catalogo-data.js', 'app.css', 'aluno.css', 'gestao.css', 'conta.js', 'caixa.js', 'capas.js', 'ofertas.js', 'comercial.js', 'checkout.js', 'carrinho.js', 'combos.js', 'combos-gestao.js',
-                          'pedidos.js', 'capas-imagens.js', 'imagens.js', 'avaliacoes.js', 'avaliacoes-gestao.js'] + sorted(str(p.relative_to('apps/public')) for p in Path('apps/public/assets/images').rglob('*.webp')):
+            for asset in sorted(p.name for p in Path('apps/public').glob('*.js') if p.name != '_worker.js') + \
+                         sorted(p.name for p in Path('apps/public').glob('*.css')) + \
+                         sorted(str(p.relative_to('apps/public')) for p in Path('apps/public/assets').rglob('*') if p.suffix in ('.webp', '.svg')):
                 status, _, data = http(SITE + '/' + asset + '?qa=' + revision, {'Cache-Control': 'no-cache'})
                 if status != 200 or data != (Path('apps/public') / asset).read_bytes():
                     break
@@ -307,16 +433,12 @@ def smoke(db_id):
     # Dados fictícios persistem como histórico. O acesso de QA é efêmero e não usa segredo institucional.
     admin_id = str(uuid.uuid4())
     qa_email = 'qa-' + admin_id + '@example.invalid'
-    admin_code = secrets.token_hex(32)
     student_id = None
     try:
         query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin')", admin_id, qa_email)
-        query(db_id, 'INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,?,unixepoch()+120)',
-              hashlib.sha256(admin_code.encode()).hexdigest(), admin_id)
-        admin = api('login', body={'code': admin_code})
+        admin = session_for(db_id, admin_id)
         require(api('me', cookie=admin)['role'] == 'admin', 'Perfil de QA inesperado')
-        api('login', 401, {'code': admin_code})
-        print('Admin efêmero autenticado. Reuso do código bloqueado')
+        print('Admin efêmero com sessão da esteira')
         course = api('admin/courses', 201, {'title': 'QA de homologação ' + admin_id[:8]}, admin)
         require(course.get('status') == 'draft', 'O curso deveria ser rascunho')
         student_email = 'aluno-' + admin_id + '@example.invalid'
@@ -330,12 +452,11 @@ def smoke(db_id):
         require(query(db_id, 'SELECT status FROM course_versions WHERE course_id=?', course['id']) ==
                 [{'status': 'draft'}], 'Persistência de rascunho não confirmada')
         print('API → D1 → nova leitura por Pages: rascunho e aluno persistiram')
-        target = {'userId': student_id}
-        revoked = api('admin/invites', 201, target, admin)['code']
-        require(api('admin/invites', 200, target, admin, 'DELETE')['revoked'] == 1, 'Revogação não confirmada')
-        api('login', 401, {'code': revoked})
-        fresh = api('admin/invites', 201, target, admin)['code']
-        pupil = api('login', body={'code': fresh})
+        api('admin/invites', 404, {'userId': student_id}, admin)
+        pupil = session_for(db_id, student_id)
+        require(api('admin/students/sessions', body={'userId': student_id}, cookie=admin)['revoked'] == 1, 'Revogação não confirmada')
+        api('me', 401, cookie=pupil)
+        pupil = session_for(db_id, student_id)
         require(api('me', cookie=pupil)['id'] == student_id, 'Aluno divergente')
         require(api('enrollments', cookie=pupil)['items'] == [], 'Matrícula sem pagamento')
         api('admin/finance', 403, cookie=pupil)
@@ -357,7 +478,7 @@ def smoke(db_id):
         require(api('catalog/' + catalog[0]['slug'])['slug'] == catalog[0]['slug'], 'Página comercial indisponível')
         api('admin/catalog', 403, cookie=pupil)
         require(len(api('admin/catalog', cookie=admin)['items']) == 10, 'Gestão de ofertas indisponível')
-        print('Revogação, login do aluno, matrícula vazia e RBAC confirmados. Pix somente simulado. Catálogo com 10 cursos')
+        print('Sem rota de convites, revogação de sessões, matrícula vazia e RBAC confirmados. Pix somente simulado. Catálogo com 10 cursos')
         filters = '?status=confirmed&provider=pix_test'
         require('totals' in api('admin/finance' + filters, cookie=admin), 'Indicador indisponível')
         api('admin/finance.csv' + filters, cookie=admin)
@@ -370,12 +491,11 @@ def smoke(db_id):
             if not uid:
                 continue
             query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', uid)
-            query(db_id, 'UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', uid)
         query(db_id, "UPDATE users SET role='student' WHERE id=? AND email=? AND role='admin'", admin_id, qa_email)
         require(not query(db_id, "SELECT id FROM users WHERE id=? AND role='admin'", admin_id), 'Perfil de QA ativo')
         require(not query(db_id, 'SELECT 1 FROM sessions WHERE user_id IN (?,?) AND revoked_at IS NULL',
                           admin_id, student_id or admin_id), 'Sessões ainda ativas')
-        print('Sessões e convites de QA encerrados. Administrador temporário desativado. Histórico preservado')
+        print('Sessões de QA encerradas. Administrador temporário desativado. Histórico preservado')
 
 
 def verify_upgrade(db_id):
@@ -386,7 +506,6 @@ def verify_upgrade(db_id):
         JOIN course_versions v ON v.course_id=c.id AND v.status='draft'
         WHERE a.email='qa-'||a.id||'@example.invalid' AND a.role='student' AND s.role='student'
         AND NOT EXISTS (SELECT 1 FROM sessions WHERE user_id IN (a.id,s.id) AND revoked_at IS NULL)
-        AND NOT EXISTS (SELECT 1 FROM login_invites WHERE user_id IN (a.id,s.id) AND used_at IS NULL)
         LIMIT 1
     """)
     require(marker == [{'ok': 1}], 'Histórico da homologação anterior não confirmado')
@@ -416,10 +535,7 @@ def verify_communications(db_id):
     pupil_email = 'caixa-' + pupil + '@example.invalid'
 
     def temporary_login(uid):
-        code = secrets.token_hex(32)
-        query(db_id, 'INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,?,unixepoch()+120)',
-              hashlib.sha256(code.encode()).hexdigest(), uid)
-        return api('login', body={'code': code})
+        return session_for(db_id, uid)
 
     try:
         query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin'),(?,?,'student')",
@@ -490,35 +606,15 @@ def verify_communications(db_id):
         query(db_id, "UPDATE users SET role='student' WHERE id=? AND email=? AND role='admin'", staff, staff_email)
         query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id IN (?,?) AND revoked_at IS NULL',
               staff, pupil)
-        query(db_id, 'UPDATE login_invites SET used_at=unixepoch() WHERE user_id IN (?,?) AND used_at IS NULL',
-              staff, pupil)
         require(not query(db_id, """SELECT 1 FROM users u WHERE u.id IN (?,?) AND
-            (role='admin' OR EXISTS (SELECT 1 FROM sessions WHERE user_id=u.id AND revoked_at IS NULL)
-             OR EXISTS (SELECT 1 FROM login_invites WHERE user_id=u.id AND used_at IS NULL))""", staff, pupil),
+            (role='admin' OR EXISTS (SELECT 1 FROM sessions WHERE user_id=u.id AND revoked_at IS NULL))""", staff, pupil),
                 'Acessos temporários pendentes')
-        print('Sessões, convites e privilégio da equipe de QA encerrados. Histórico preservado')
+        print('Sessões e privilégio da equipe de QA encerrados. Histórico preservado')
 
 
-OWNER_EMAIL = 'proprietario@homologacao.invalid'
 DEMO_TITLE = 'Curso demonstrativo de homologação'
 PERSONAS = [('aluno.matriculado@homologacao.invalid', 0), ('aluno.andamento@homologacao.invalid', 1),
             ('aluno.concluido@homologacao.invalid', 2)]
-
-
-def owner_access(db_id):
-    # Só o hash chega aqui. O código fica no navegador do proprietário e nunca aparece em logs.
-    digest = os.environ.get('OWNER_CODE_HASH', '').strip().lower()
-    require(re.fullmatch(r'[a-f0-9]{64}', digest) is not None, 'Resumo do convite inválido')
-    owner = query(db_id, "SELECT id FROM users WHERE email=? AND role='admin'", OWNER_EMAIL)
-    owner_id = owner[0]['id'] if owner else str(uuid.uuid4())
-    if not owner:
-        query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin')", owner_id, OWNER_EMAIL)
-    require(not query(db_id, 'SELECT 1 FROM login_invites WHERE code_hash=?', digest), 'Resumo já usado. Gere um novo código')
-    query(db_id, 'UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', owner_id)
-    query(db_id, 'INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,?,unixepoch()+3600)', digest, owner_id)
-    query(db_id, "INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'owner.invite',?)",
-          str(uuid.uuid4()), owner_id, owner_id)
-    print('Convite do proprietário registrado: uso único, válido por 60 minutos')
 
 
 def demo_plan():
@@ -570,7 +666,7 @@ def seed_catalog(db_id, admin):
     # Persona fictícia que compra o Combo Excel Completo pelo Pix simulado, aprovado pela gestão.
     found = query(db_id, 'SELECT id FROM users WHERE email=?', COMBO_PERSONA)
     student = found[0]['id'] if found else api('admin/students', 201, {'email': COMBO_PERSONA}, admin)['id']
-    pupil = api('login', body={'code': api('admin/invites', 201, {'userId': student}, admin)['code']})
+    pupil = session_for(db_id, student)
     owned = {e['version_id'] for e in api('enrollments', cookie=pupil)['items']}
     excel = [next(c['versionId'] for c in live if c['slug'] == s) for s in ('excel-basico', 'excel-intermediario', 'excel-avancado')]
     if not set(excel) <= owned:
@@ -586,12 +682,11 @@ def seed_catalog(db_id, admin):
 
 def seed_demo(db_id):
     # Dados fictícios e identificados. A compra das personas passa pelo Pix simulado real da homologação.
-    admin_id, code = str(uuid.uuid4()), secrets.token_hex(32)
-    query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin')", admin_id, 'seed-' + admin_id + '@example.invalid')
-    query(db_id, 'INSERT INTO login_invites(code_hash,user_id,expires_at) VALUES (?,?,unixepoch()+300)',
-          hashlib.sha256(code.encode()).hexdigest(), admin_id)
+    admin_id = str(uuid.uuid4())
+    admin_email = 'seed-' + admin_id + '@example.invalid'
+    query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin')", admin_id, admin_email)
     try:
-        admin = api('login', body={'code': code})
+        admin = session_for(db_id, admin_id, 600)
         rows = query(db_id, 'SELECT v.id FROM course_versions v JOIN courses c ON c.id=v.course_id WHERE c.title=?', DEMO_TITLE)
         if rows:
             version = rows[0]['id']
@@ -611,7 +706,7 @@ def seed_demo(db_id):
         for email, stage in PERSONAS:
             found = query(db_id, 'SELECT id FROM users WHERE email=?', email)
             student = found[0]['id'] if found else api('admin/students', 201, {'email': email}, admin)['id']
-            pupil = api('login', body={'code': api('admin/invites', 201, {'userId': student}, admin)['code']})
+            pupil = session_for(db_id, student)
             enrolled = query(db_id, 'SELECT id FROM enrollments WHERE user_id=? AND version_id=?', student, version)
             if not enrolled:
                 quote = api('pix/quote', body={'versionId': version}, cookie=pupil)
@@ -647,7 +742,8 @@ def seed_demo(db_id):
         print('Amostras sintéticas de avaliações isoladas:', samples['total'], '(fora da vitrine pública, que mostra', public['count'], 'reais)')
     finally:
         query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', admin_id)
-        query(db_id, 'UPDATE login_invites SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', admin_id)
+        # O administrador temporário do preparo deixa de ser administrador (histórico preservado).
+        query(db_id, "UPDATE users SET role='student' WHERE id=? AND email=? AND role='admin'", admin_id, admin_email)
 
 
 def main():
@@ -670,8 +766,11 @@ def main():
     db_id, applied = check_resources(revision)
     if mode == 'preflight':
         configure(db_id, revision)
-    elif mode == 'owner-access':
-        owner_access(db_id)
+    elif mode == 'access':
+        require(applied == MIGRATIONS, 'Migrações incompletas')
+        retire_invites(db_id)
+        provision_admin(db_id)
+        verify_access(db_id)
     elif mode == 'seed-demo':
         require(applied == MIGRATIONS, 'Migrações incompletas')
         seed_demo(db_id)

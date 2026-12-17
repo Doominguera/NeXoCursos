@@ -22,9 +22,7 @@ async function setup(t) {
     NEXO_API: { fetch: req => worker.fetch(req, env) }
   });
   async function login(user) {
-    const response = await run('login', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: user.code }) });
-    const Cookie = response.headers.get('set-cookie').split(';')[0];
+    const Cookie = user.cookie;
     return (path, data) => run(path, { headers: { Cookie, Origin: origin, 'Content-Type': 'application/json' },
       method: data === undefined ? 'GET' : 'POST', body: JSON.stringify(data) });
   }

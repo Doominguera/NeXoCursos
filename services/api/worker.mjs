@@ -3,12 +3,15 @@ import { communications, processDue } from './communications.mjs';
 import { support } from './support.mjs';
 import { certificateRoute } from '../education/certificates.mjs';
 import { qaCheckout, checkoutOrder, simulatedApprovals, pixWebhook, publicOffers, checkoutQuote } from '../finance/qa-checkout.mjs';
-import { login, logout, hash as digest } from './auth.mjs';
+import { logout, hash as digest } from './auth.mjs';
+import { currentUser } from './sessions.mjs';
+import { favorites } from './favorites.mjs';
+import { settingsAdmin } from './settings-admin.mjs';
 import { manage } from './management.mjs';
 import { learning, grade } from '../education/learning.mjs';
 import { academicAdmin } from './academic-admin.mjs';
 import { readBody } from './json-body.mjs';
-import { accounts, simulatedMail } from './accounts.mjs';
+import { accounts } from './accounts.mjs';
 import { commerceAdmin } from './commerce-admin.mjs';
 import { publicCatalog, catalogAdmin } from './catalog.mjs';
 import { funnelEvent, funnelAdmin } from './funnel.mjs';
@@ -41,7 +44,6 @@ export default {
       }
       if (/^\/api\/v1\/certificates\/[a-f0-9-]{36}\/verify$/.test(pathname))
         return await certificateRoute(req, env.DB);
-      if (pathname === '/api/v1/login') return await login(req, env.DB);
       if (pathname.startsWith('/api/v1/account/')) return await accounts(req, env);
       if (pathname === '/api/v1/offers') return await publicOffers(req, env);
       if (/^\/api\/v1\/catalog(?:\/[a-z0-9-]{3,80})?$/.test(pathname)) return await publicCatalog(req, env);
@@ -54,20 +56,22 @@ export default {
         req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-nexo=([a-f0-9]{64})(?:;|$)/)?.[1];
       if (pathname === '/api/v1/session' && req.method === 'GET' && !token) return json({ role: null });
       if (!token) return json({ error: 'Autenticação necessária' }, 401);
-      const user = await env.DB.prepare(`SELECT u.id,u.role,c.display_name AS name FROM sessions s JOIN users u ON u.id=s.user_id
-        LEFT JOIN account_credentials c ON c.user_id=u.id WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>unixepoch()`).bind(await digest(token)).first();
+      const user = await currentUser(env.DB, token);
       // Estado da sessão sem erro para visitantes: o carrinho marca cursos já adquiridos ou em Pix pendente.
       if (pathname === '/api/v1/session' && req.method === 'GET') {
-        if (!user || user.role !== 'student') return json({ role: user?.role ?? null });
+        if (!user) return json({ role: null });
+        if (user.role !== 'student') return json({ role: user.role, name: user.name });
         const [owned, pending] = await Promise.all([
           env.DB.prepare('SELECT version_id FROM enrollments WHERE user_id=?').bind(user.id).all(),
           env.DB.prepare('SELECT version_id FROM order_item_locks WHERE user_id=?').bind(user.id).all()]);
         return json({ role: 'student', name: user.name ?? null, owned: owned.results.map(r => r.version_id), pending: pending.results.map(r => r.version_id) });
       }
       if (!user) return json({ error: 'Sessão inválida' }, 401);
-      if (pathname === '/api/v1/logout' && req.method === 'POST') return await logout(env.DB, token);
+      if (pathname === '/api/v1/logout' && req.method === 'POST') return await logout(env.DB, token, user);
+      if (pathname === '/api/v1/logout/all' && req.method === 'POST') return await logout(env.DB, token, user, true);
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
-      if (pathname === '/api/v1/admin/mail') return await simulatedMail(req, env, user);
+      if (pathname === '/api/v1/favorites') return await favorites(req, env, user);
+      if (pathname === '/api/v1/admin/settings') return await settingsAdmin(req, env, user);
       if (pathname.startsWith('/api/v1/admin/pix/simulated')) return await simulatedApprovals(req, env, user);
       if (pathname === '/api/v1/admin/orders' || pathname === '/api/v1/admin/orders.csv' || pathname.startsWith('/api/v1/admin/pix/late'))
         return await ordersAdmin(req, env, user);

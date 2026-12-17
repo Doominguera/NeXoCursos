@@ -11,7 +11,7 @@ async function api(path, body) {
     })
   });
   if (!response.ok) {
-    if (response.status === 401 && path !== 'login') lock();
+    if (response.status === 401) { lock(); toLogin(); }
     if (path.startsWith('learning/') && response.status === 404) throw Error('Conteúdo ainda em revisão.');
     if (path.startsWith('learning/') && response.status === 409) throw Error('Tentativa indisponível. Reabra o curso.');
     throw Error(response.status === 409 ? 'A oferta mudou. Atualize a página.' : 'Acesso ou operação indisponível');
@@ -46,7 +46,6 @@ function lock() {
   $('lesson').replaceChildren();
   $('lesson').hidden = true;
   $('myEnrollments').hidden = $('studentLogout').hidden = true;
-  $('studentLogin').hidden = false;
   $('sessionStatus').textContent = '';
   document.body.dataset.session = 'off';
   $('greeting').hidden = true;
@@ -275,7 +274,6 @@ async function refresh() {
   if (me.role !== 'student') throw Error('Acesso restrito ao aluno');
   await enrollments(epoch);
   if (session !== epoch) return;
-  $('studentLogin').hidden = true;
   document.body.dataset.session = 'on';
   $('studentLogout').hidden = false;
   $('sessionStatus').textContent = 'Sessão ativa';
@@ -314,16 +312,7 @@ $('copy').onclick = async () => {
     $('qaResult').textContent = 'Código de teste copiado. Nenhum pagamento foi realizado.';
   } catch { $('copyPaste').select(); }
 };
-$('studentLogin').onsubmit = async event => {
-  event.preventDefault();
-  try { await api('login', { code: event.target.elements.code.value }); await refresh(); }
-  catch (error) { lock(); $('sessionStatus').textContent = error.message; }
-  finally { event.target.reset(); }
-};
-$('studentLogout').onclick = async () => {
-  try { await api('logout', {}); lock(); $('sessionStatus').textContent = 'Sessão encerrada'; }
-  catch (error) { $('sessionStatus').textContent = error.message; }
-};
+$('studentLogout').onclick = () => window.NEXO_SESSION.logout({ to: '/' });
 // Envio de avaliação: nota, comentário opcional, nome de exibição e autorização. Vai para a moderação.
 let reviewing = null;
 function openReview(slug, name, button) {
@@ -359,4 +348,19 @@ $('reviewForm').onsubmit = async event => {
   } catch { say('Sem conexão no momento. Tente de novo.'); }
   finally { $('reviewSend').disabled = false; }
 };
-refresh().catch(() => lock());
+// Entrada: sem sessão, vai para a página de entrada e volta para cá depois do código de confirmação.
+function toLogin() { location.replace('/entrar?next=' + encodeURIComponent('/student' + location.search + location.hash)); }
+async function start() {
+  const state = await window.NEXO_SESSION.get();
+  if (state.role === 'student') { refresh().catch(() => { lock(); $('lockedText').textContent = 'Não foi possível abrir a sua área agora. Recarregue a página.'; }); return; }
+  lock();
+  if (state.role === 'admin') {
+    $('lockedText').textContent = 'Você entrou com a conta da equipe. A Área do Aluno é exclusiva para alunos.';
+    $('lockedActions').replaceChildren(Object.assign(document.createElement('a'), { className: 'primary', href: '/gestao', textContent: 'Ir para a Administração' }));
+    $('lockedActions').hidden = false;
+    return;
+  }
+  toLogin();
+}
+window.NEXO_SESSION.on(state => { if (state.role !== 'student' && document.body.dataset.session === 'on') { lock(); toLogin(); } });
+start();

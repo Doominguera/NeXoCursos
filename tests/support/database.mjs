@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { hash } from '../../services/api/auth.mjs';
+import { derive } from '../../services/api/accounts.mjs';
 
 export function database() {
   const sql = new DatabaseSync(':memory:');
@@ -32,11 +33,16 @@ export function database() {
       }
     }
   };
-  async function identity(role, email = role + '@example.invalid') {
-    const id = randomUUID(), code = randomBytes(32).toString('hex');
+  // Conta de teste com senha (para a entrada real com código) e uma sessão pronta para os testes de API.
+  async function identity(role, email = role + '@example.invalid', name = role === 'admin' ? 'Equipe NeXo' : 'Aluno Teste') {
+    const id = randomUUID(), password = 'Teste' + randomBytes(5).toString('hex') + '9';
+    const salt = randomBytes(16).toString('hex'), token = randomBytes(32).toString('hex');
     sql.prepare('INSERT INTO users VALUES (?,?,?)').run(id, email, role);
-    sql.prepare('INSERT INTO login_invites VALUES (?,?,unixepoch()+600,NULL)').run(await hash(code), id);
-    return { id, role, code };
+    sql.prepare(`INSERT INTO account_credentials(user_id,display_name,password_hash,salt,iterations,email_verified_at,terms_accepted_at)
+      VALUES (?,?,?,?,100000,unixepoch(),unixepoch())`).run(id, name, await derive(password, salt), salt);
+    sql.prepare(`INSERT INTO sessions(token_hash,user_id,expires_at,absolute_at,created_at,last_seen_at)
+      VALUES (?,?,unixepoch()+3600,unixepoch()+7200,unixepoch(),unixepoch())`).run(await hash(token), id);
+    return { id, role, email, name, password, token, cookie: '__Host-nexo=' + token };
   }
   function offer(title = 'Planilhas para o trabalho') {
     const course = randomUUID(), versionId = randomUUID();

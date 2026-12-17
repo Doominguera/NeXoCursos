@@ -18,7 +18,8 @@ const assets = {
     const path = new URL(req.url).pathname;
     const pathname = path === '/' ? '/index' : path;
     if (!/^\/(?:fonts\/|cursos\/)?[a-z0-9][a-z0-9-]*(?:\.(?:js|css|html|svg|woff2|txt|xml))?$/.test(pathname) &&
-        !/^\/assets\/images\/(?:courses\/[a-z0-9-]+|site)\/[a-z0-9-]+\.webp$/.test(pathname)) return new Response(null, { status: 404 });
+        !/^\/assets\/images\/(?:courses\/[a-z0-9-]+|site)\/[a-z0-9-]+\.webp$/.test(pathname) &&
+        !/^\/assets\/icons\/[a-z0-9-]+\.svg$/.test(pathname)) return new Response(null, { status: 404 });
     const file = pathname.includes('.') ? pathname : pathname + '.html';
     const url = new URL('../../apps/public' + file, import.meta.url);
     if (!existsSync(url)) return new Response(readFileSync(new URL('../../apps/public/404.html', import.meta.url)), {
@@ -48,9 +49,19 @@ export async function start({ mode = 'test' } = {}) {
   const student = await identity('student');
   offer();
   const pix = simulatedPix(image);
+  // Envio de e-mail: nos testes, a caixa local; no modo homologação, um provedor de teste no lugar do binding
+  // EMAIL do Cloudflare (mesma interface send()), sem nenhuma mensagem sair do processo.
+  const outbox = [];
+  const EMAIL = { async send(message) { outbox.push(message); return { messageId: 'teste-' + outbox.length }; } };
   const env = mode === 'homologacao'
-    ? { NEXO_ENV: 'homologacao', PIX_MODE: 'simulated', MAIL_MODE: 'simulated', DB }
+    ? { NEXO_ENV: 'homologacao', PIX_MODE: 'simulated', MAIL_MODE: 'simulated', DB, EMAIL, MAIL_FROM: 'acesso@nexo.test' }
     : { NEXO_ENV: 'test', PIX_MODE: 'simulated', MAIL_MODE: 'simulated', DB, TEST_PROVIDER: pix.provider };
+  // Último código de acesso enviado a um e-mail (da caixa local ou do provedor de teste).
+  const lastCode = email => {
+    const bodies = [...sql.prepare('SELECT body FROM mail_simulated WHERE to_email=? ORDER BY rowid').all(email).map(r => r.body),
+      ...outbox.filter(m => m.to === email).map(m => m.text)];
+    return bodies.map(b => b.match(/\n\n(\d{6})\n\n/)?.[1]).filter(Boolean).at(-1);
+  };
   const proxy = { ASSETS: assets, NEXO_API: { fetch: req => worker.fetch(req, env) } };
   let origin;
   const server = createServer(certificate(), async (req, res) => {
@@ -68,7 +79,11 @@ export async function start({ mode = 'test' } = {}) {
         method: req.method, headers: req.headers, body: size ? Buffer.concat(chunks) : undefined
       });
       const response = await pages.fetch(request, proxy);
-      res.writeHead(response.status, Object.fromEntries(response.headers));
+      // Vários Set-Cookie na mesma resposta (sessão e etapa de confirmação) seguem separados, como no Cloudflare.
+      const headers = Object.fromEntries([...response.headers].filter(([k]) => k !== 'set-cookie'));
+      const cookies = response.headers.getSetCookie();
+      if (cookies.length) headers['set-cookie'] = cookies;
+      res.writeHead(response.status, headers);
       res.end(Buffer.from(await response.arrayBuffer()));
     } catch { res.writeHead(500).end(); }
   });
@@ -76,7 +91,7 @@ export async function start({ mode = 'test' } = {}) {
   await once(server, 'listening');
   origin = 'https://127.0.0.1:' + server.address().port;
   return {
-    origin, admin, student, sql, offer, identity, DB,
+    origin, admin, student, sql, offer, identity, DB, outbox, lastCode,
     // Recursos internos do processo de testes. Nenhum endpoint de simulação adicional.
     async signal(ref, change = {}, signed = true) {
       const charge = pix.charges.get(ref);

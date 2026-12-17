@@ -9,6 +9,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/atendimento.css">
 <link rel="stylesheet" href="/comunicacao.css">
 <link rel="stylesheet" href="/aluno.css">
@@ -36,11 +37,8 @@
       <p id="greeting" class="greeting" hidden></p>
       <p id="sessionStatus" role="status"></p>
       <div class="signin locked-only">
-        <p>Entre com a sua conta para acessar cursos, pagamentos e certificados.</p>
-        <p class="entry"><a class="primary" href="/entrar">Entrar com e-mail e senha</a> <a href="/cadastro">Criar conta</a></p>
-        <h2 class="subtle">Recebeu um convite da equipe?</h2>
-        <form id="studentLogin"><label>Convite descartável <input name="code" type="password" required pattern="[a-f0-9]{64}" autocomplete="off"></label><button>Entrar</button></form>
-        <p class="hint">O convite vale uma única vez. Se ele expirou, peça um novo à equipe.</p>
+        <p id="lockedText">Abrindo a sua área…</p>
+        <p class="entry" id="lockedActions" hidden><a class="primary" href="/entrar?next=%2Fstudent">Entrar</a> <a href="/cadastro">Criar conta</a></p>
       </div>
       <div class="dash app-only">
         <dl class="stats">
@@ -119,6 +117,7 @@
     <div class="dialog-actions"><button type="submit" value="send" id="reviewSend">Enviar avaliação</button><button type="button" class="ghost" id="reviewCancel">Cancelar</button></div>
   </form>
 </dialog>
+<script src="/sessao.js" defer></script>
 <script src="/comunicacao.js" defer></script>
 <script src="/atendimento.js" defer></script>
 <script src="/capas-imagens.js" defer></script>

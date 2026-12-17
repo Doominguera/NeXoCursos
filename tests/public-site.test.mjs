@@ -10,7 +10,7 @@ const dir = new URL('../apps/public/', import.meta.url);
 const read = name => readFileSync(new URL(name, dir), 'utf8');
 const coursePages = readdirSync(new URL('cursos/', dir)).filter(f => f.endsWith('.html')).map(f => 'cursos/' + f.slice(0, -5));
 const publicPages = ['index', 'cursos', 'curso', 'combos', 'carrinho', 'sobre', 'como-funciona', 'avaliacoes', 'duvidas', 'contato', 'privacidade',
-  'termos', 'certificado', '404', 'entrar', 'cadastro', 'recuperar-senha', 'redefinir-senha', 'confirmar-email', 'checkout', ...coursePages];
+  'termos', 'certificado', '404', 'entrar', 'cadastro', 'recuperar-senha', 'redefinir-senha', 'checkout', ...coursePages];
 const all = () => publicPages.map(n => read(n + '.html')).join('\n');
 // Texto visível aproximado (sem marcação e sem dados estruturados), para conferir a linguagem das páginas.
 const text = html => html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([.,;:])/g, '$1');
@@ -39,6 +39,12 @@ test('Páginas públicas têm metadados, bloqueio de indexação e nenhum script
     assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], name + ' sem IDs repetidos');
   }
   assert.match(read('faq.html'), /url=\/duvidas/, 'endereço antigo leva às Dúvidas');
+  // Links antigos de confirmação por link e de acesso por convite levam à entrada normal, sem conceder nada.
+  for (const old of ['confirmar-email', 'acesso-homologacao']) {
+    const html = read(old + '.html');
+    assert.match(html, /<meta http-equiv="refresh" content="0; url=\/entrar">/, old);
+    assert.doesNotMatch(html, /<script|<form|<input/i, old + ' sem script nem formulário');
+  }
 });
 
 test('Cabeçalhos de segurança aplicam CSP restrita às páginas públicas e noindex a todo o site', () => {

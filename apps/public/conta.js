@@ -1,25 +1,26 @@
-// NeXo Cursos — formulários de conta (cadastro, entrada, recuperação, nova senha e confirmação).
-// Valida no navegador para orientar; o servidor continua sendo a fonte das regras.
+// NeXo Cursos — contas: cadastro, entrada com senha e código enviado ao e-mail, nova senha.
+// Valida no navegador para orientar; o servidor continua sendo a fonte das regras. Nenhuma senha, código ou
+// token fica guardado no navegador: a sessão vive só no cookie protegido que o servidor define.
 (() => {
   const byId = id => document.getElementById(id);
   const status = byId('form-status');
-  const say = (text, kind = '') => { status.textContent = text; status.dataset.kind = kind; };
+  const say = (text, kind = '') => { if (!status) return; status.textContent = text; status.dataset.kind = kind; };
 
-  async function post(path, body) {
+  async function call(path, body) {
     const response = await fetch('/api/v1/account/' + path, {
-      method: 'POST', credentials: 'same-origin', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store',
+      ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     });
     let data = {};
     try { data = await response.json(); } catch { /* resposta sem corpo JSON */ }
     return { status: response.status, data };
   }
-  const failure = result => result.status === 429 ? 'Muitas tentativas. Aguarde 15 minutos e tente de novo.'
-    : result.status === 503 ? 'Serviço temporariamente indisponível. Tente mais tarde.'
-    : result.data.error || 'Não foi possível concluir. Tente de novo.';
+  const failure = result => result.data.error ||
+    (result.status === 429 ? 'Muitas tentativas. Aguarde 15 minutos e tente de novo.'
+      : result.status === 503 ? 'Serviço temporariamente indisponível. Tente mais tarde.' : 'Não foi possível concluir. Tente de novo.');
 
   function fieldError(form, name, message) {
-    const input = form.elements[name];
+    const input = form?.elements[name];
     const slot = byId(name + '-error');
     if (!input || !slot) return;
     slot.textContent = message || '';
@@ -32,7 +33,7 @@
   function localCheck(form) {
     const problems = [];
     const value = name => form.elements[name]?.value ?? '';
-    if (form.elements.name && value('name').trim().length < 2) problems.push(['name', 'Informe seu nome.']);
+    if (form.elements.name && value('name').trim().length < 2) problems.push(['name', 'Informe seu nome completo.']);
     if (form.elements.email && !/^\S+@\S+\.\S+$/.test(value('email').trim())) problems.push(['email', 'Informe um e-mail válido.']);
     if (form.elements.password && form.dataset.action !== 'login') {
       const p = value('password');
@@ -46,7 +47,6 @@
     return !problems.length;
   }
 
-  // Mostrar e ocultar senha
   for (const button of document.querySelectorAll('.reveal')) {
     button.addEventListener('click', () => {
       const input = byId(button.getAttribute('aria-controls'));
@@ -57,12 +57,24 @@
     });
   }
 
-  // Continuidade da inscrição: com cursos no carrinho, as páginas de conta mostram as etapas e o resumo do pedido,
-  // e a entrada (ou a confirmação do e-mail) leva direto ao pagamento desses cursos.
+  // Destino depois da entrada: só caminhos internos conhecidos. A permissão de cada área é conferida no servidor.
   const cart = window.NEXO_CART;
-  const SAFE_NEXT = /^\/(?:checkout\?(?:versao=[A-Za-z0-9-]{1,100}(?:&curso=[a-z0-9-]{3,80})?|itens=[a-z0-9-]{3,80}(?:,[a-z0-9-]{3,80}){0,2}(?:&combo=[a-z0-9-]{3,80})?)|student|carrinho|combos)$/;
+  const SAFE_NEXT = /^\/(?:checkout\?(?:versao=[A-Za-z0-9-]{1,100}(?:&curso=[a-z0-9-]{3,80})?|itens=[a-z0-9-]{3,80}(?:,[a-z0-9-]{3,80}){0,2}(?:&combo=[a-z0-9-]{3,80})?)|student(?:\?qa=1)?(?:#[A-Za-z0-9-]{1,60})?|gestao(?:#[A-Za-z0-9-]{1,60})?|carrinho|combos|favoritos|cursos(?:\/[a-z0-9-]{3,80})?)?$/;
   const cartNext = () => (cart && cart.get().items.length ? cart.checkoutUrl() : '');
   const askedNext = () => { const n = new URLSearchParams(location.search).get('next') || ''; return SAFE_NEXT.test(n) ? n : ''; };
+  function destination(role) {
+    const asked = askedNext();
+    if (asked) {
+      if (asked.startsWith('/gestao') && role !== 'admin') return '/student';
+      if (asked.startsWith('/student') && role === 'admin') return '/gestao';
+      return asked;
+    }
+    const fromCart = cartNext();
+    if (role === 'student' && SAFE_NEXT.test(fromCart)) return fromCart;
+    return role === 'admin' ? '/gestao' : '/student';
+  }
+
+  // Continuidade da inscrição: com cursos no carrinho, as páginas de conta mostram as etapas e o resumo do pedido.
   function orderBox() {
     const box = byId('auth-order');
     if (!box || !cart) return;
@@ -91,11 +103,94 @@
   cart?.on(orderBox);
   cart?.ready.then(orderBox);
 
-  // O token chega no fragmento (#), que não vai para o servidor nem para o histórico de referência.
+  // O token de nova senha chega no fragmento (#), que não vai para o servidor nem para o histórico de referência.
   const token = location.hash.slice(1);
-  if (token) history.replaceState(null, '', location.pathname);
+  if (token && byId('reset-form')) history.replaceState(null, '', location.pathname);
 
   const form = document.querySelector('form[data-action]');
+
+  // ---------- Etapa "Confirme seu e-mail" ----------
+  const step = byId('code-step');
+  const codeForm = byId('code-form');
+  const resend = byId('code-resend'), timer = byId('code-timer');
+  let countdown = 0, ticking = null;
+  function tick() {
+    if (countdown > 0) {
+      resend.disabled = true;
+      timer.textContent = 'Você pode pedir outro código em ' + Math.floor(countdown / 60) + ':' + String(countdown % 60).padStart(2, '0');
+      countdown--;
+    } else {
+      resend.disabled = false;
+      timer.textContent = '';
+      clearInterval(ticking); ticking = null;
+    }
+  }
+  function wait(seconds) {
+    countdown = Math.max(0, Math.round(seconds || 0));
+    clearInterval(ticking);
+    tick();
+    if (countdown > 0) ticking = setInterval(tick, 1000);
+  }
+  function showCode(info) {
+    if (!step) return;
+    form.hidden = true;
+    for (const el of document.querySelectorAll('.auth-card > .lead')) el.hidden = true;
+    byId('code-dest').textContent = info.destination || 'o seu e-mail';
+    step.hidden = false;
+    codeForm.reset();
+    clearErrors(codeForm);
+    wait(info.resendIn);
+    byId('code-title').focus();
+  }
+  function hideCode(message, kind = 'error') {
+    if (!step) return;
+    step.hidden = true;
+    clearInterval(ticking); ticking = null;
+    form.hidden = false;
+    for (const el of document.querySelectorAll('.auth-card > .lead')) el.hidden = false;
+    if (form.elements.password) form.elements.password.value = '';
+    say(message || '', message ? kind : '');
+    (form.elements.email || form.elements.password)?.focus();
+  }
+  async function enter(role) {
+    window.NEXO_SESSION?.announce('login');
+    say('Tudo certo. Abrindo…', 'success');
+    location.assign(destination(role));
+  }
+  codeForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    clearErrors(codeForm);
+    const code = codeForm.elements.code.value.replace(/\D/g, '');
+    if (code.length !== 6) { fieldError(codeForm, 'code', 'Digite os 6 números do código.'); codeForm.elements.code.focus(); return; }
+    const button = codeForm.querySelector('button[type=submit]');
+    button.disabled = true;
+    try {
+      const r = await call('code', { code });
+      if (r.status === 200) return enter(r.data.role);
+      if (r.data.restart) return hideCode(failure(r));
+      if (r.data.expired) { wait(0); say(failure(r), 'error'); return; }
+      fieldError(codeForm, 'code', failure(r));
+      codeForm.elements.code.select();
+    } catch { say('Sem conexão com o servidor. Confira a internet e tente de novo.', 'error'); }
+    finally { button.disabled = false; }
+  });
+  byId('code')?.addEventListener('input', event => { event.target.value = event.target.value.replace(/\D/g, '').slice(0, 6); });
+  resend?.addEventListener('click', async () => {
+    resend.disabled = true;
+    try {
+      const r = await call('code/resend', {});
+      if (r.status === 202) { wait(r.data.resendIn); clearErrors(codeForm); say('Enviamos um novo código. O anterior deixou de valer.', 'success'); return; }
+      if (r.data.restart) return hideCode(failure(r));
+      wait(r.data.resendIn || 0);
+      say(failure(r), 'error');
+    } catch { resend.disabled = false; say('Sem conexão com o servidor. Tente de novo.', 'error'); }
+  });
+  byId('code-change')?.addEventListener('click', async () => {
+    try { await call('challenge/cancel', {}); } catch { /* a etapa expira sozinha */ }
+    hideCode('');
+  });
+
+  // ---------- Formulários ----------
   if (form) {
     const button = form.querySelector('button[type=submit]');
     const label = button.textContent;
@@ -109,39 +204,28 @@
       const value = name => form.elements[name]?.value;
       try {
         const action = form.dataset.action;
-        if (action === 'register') {
-          const email = value('email').trim();
-          const r = await post('register', { name: value('name'), email, password: value('password'), acceptTerms: form.elements.acceptTerms.checked });
-          if (r.status === 202) {
-            form.hidden = true;
-            const next = askedNext() || cartNext();
-            if (next) for (const a of document.querySelectorAll('a[href="/entrar"]')) a.href = '/entrar?next=' + encodeURIComponent(next);
-            say('Pronto. Enviamos um link de confirmação para ' + email + '. Abra o e-mail e confirme para entrar.', 'success');
-          } else { if (r.data.field) fieldError(form, r.data.field, r.data.error); say(failure(r), 'error'); }
-        }
-        if (action === 'login') {
-          const r = await post('login', { email: value('email').trim(), password: value('password') });
-          if (r.status === 200) {
-            // Volta para a matrícula em andamento, se houver; só caminhos internos conhecidos são aceitos.
-            const fromCart = cartNext();
-            const target = askedNext() || (SAFE_NEXT.test(fromCart) ? fromCart : '') || '/student';
-            say('Entrada confirmada. Abrindo…', 'success'); location.assign(target); return;
-          }
-          if (r.data.code === 'unverified') byId('resend').hidden = false;
+        if (action === 'register' || action === 'login') {
+          const body = action === 'register'
+            ? { name: value('name'), email: value('email').trim(), password: value('password'), acceptTerms: form.elements.acceptTerms.checked }
+            : { email: value('email').trim(), password: value('password') };
+          const r = await call(action, body);
+          if (r.status === 202 && r.data.status === 'code') { say(''); showCode(r.data); return; }
+          if (r.data.field) fieldError(form, r.data.field, r.data.error);
           say(failure(r), 'error');
-          form.elements.password.value = '';
+          if (action === 'login') form.elements.password.value = '';
         }
         if (action === 'forgot') {
-          const r = await post('forgot', { email: value('email').trim() });
+          const r = await call('forgot', { email: value('email').trim() });
           if (r.status === 202) { form.hidden = true; say('Se o e-mail estiver cadastrado, você receberá um link em instantes. Confira também a caixa de spam.', 'success'); }
           else { if (r.data.field) fieldError(form, r.data.field, r.data.error); say(failure(r), 'error'); }
         }
         if (action === 'reset') {
-          if (!/^[a-f0-9]{64}$/.test(token)) { say('Link inválido ou incompleto. Peça um novo em Recuperar acesso.', 'error'); return; }
-          const r = await post('reset', { token, password: value('password') });
+          if (!/^[a-f0-9]{64}$/.test(token)) { say('Link inválido ou incompleto. Peça um novo em Esqueci minha senha.', 'error'); return; }
+          const r = await call('reset', { token, password: value('password') });
           if (r.status === 200) {
             form.hidden = true;
-            say('Senha alterada. As outras sessões foram encerradas.', 'success');
+            window.NEXO_SESSION?.announce('logout');
+            say('Senha alterada. Por segurança, as sessões abertas foram encerradas.', 'success');
             status.after(Object.assign(document.createElement('a'), { className: 'btn btn-solid wide', href: '/entrar', textContent: 'Entrar com a nova senha' }));
           } else { if (r.data.field) fieldError(form, r.data.field, r.data.error); say(failure(r), 'error'); }
         }
@@ -150,31 +234,15 @@
     });
   }
 
-  const resend = byId('resend');
-  resend?.addEventListener('click', async () => {
-    const email = byId('email').value.trim();
-    resend.disabled = true;
-    try {
-      const r = await post('resend', { email });
-      say(r.status === 202 ? 'Se a conta ainda não foi confirmada, um novo link foi enviado.' : failure(r), r.status === 202 ? 'success' : 'error');
-    } catch { say('Sem conexão com o servidor. Tente de novo.', 'error'); }
-    finally { resend.disabled = false; }
-  });
-
-  const verifyBox = byId('verify-box');
-  if (verifyBox) {
+  // Ao abrir a entrada ou o cadastro: quem já está conectado segue direto; uma confirmação em andamento é retomada.
+  if (step && form) {
     (async () => {
-      if (!/^[a-f0-9]{64}$/.test(token)) { say('Link inválido ou incompleto. Abra o link exatamente como chegou no e-mail.', 'error'); return; }
-      say('Confirmando…');
+      const session = await (window.NEXO_SESSION?.get() ?? Promise.resolve({ role: null }));
+      if (session.role === 'student' || session.role === 'admin') { say('Você já está conectado. Abrindo…', 'success'); location.replace(destination(session.role)); return; }
       try {
-        const r = await post('verify', { token });
-        if (r.status === 200) {
-          const link = byId('verify-next'), next = cartNext();
-          if (SAFE_NEXT.test(next)) { link.href = '/entrar?next=' + encodeURIComponent(next); link.textContent = 'Entrar e concluir a inscrição'; }
-          say('E-mail confirmado. Sua conta está ativa.', 'success'); link.hidden = false;
-        }
-        else say(failure(r), 'error');
-      } catch { say('Sem conexão com o servidor. Recarregue a página para tentar de novo.', 'error'); }
+        const r = await call('challenge');
+        if (r.status === 200) showCode(r.data);
+      } catch { /* sem confirmação em andamento */ }
     })();
   }
 })();

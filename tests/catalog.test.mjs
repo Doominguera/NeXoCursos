@@ -10,8 +10,7 @@ async function setup() {
   const env = { DB: db.DB, NEXO_ENV: 'test' };
   const open = async path => (await worker.fetch(new Request(origin + '/api/v1/' + path), env)).json();
   const session = async user => {
-    const r = await worker.fetch(new Request(origin + '/api/v1/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: user.code }) }), env);
-    const cookie = r.headers.get('set-cookie').split(';')[0];
+    const cookie = user.cookie;
     return async (path, body) => {
       const res = await worker.fetch(new Request(origin + '/api/v1/' + path, { method: body === undefined ? 'GET' : 'POST',
         headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }), env);

@@ -89,7 +89,7 @@ test('Indicação de ponto de partida escolhe o curso da área no nível mais pr
 });
 
 test('Painel do aluno conta matrículas reais e retoma o curso pelo atalho', async ({ page, app, browserName }) => {
-  await enter(page, app, 'student', app.student.code);
+  await enter(page, app, 'student', app.student);
   await expect(page.locator('#dashCourses')).toHaveText('0');
   await expect(page.locator('#resume')).toBeHidden();
   // O pagamento de teste é ferramenta interna: só aparece com ?qa=1.
@@ -104,9 +104,9 @@ test('Painel do aluno conta matrículas reais e retoma o curso pelo atalho', asy
   await page.getByRole('button', { name: 'Continuar estudando' }).click();
   await expect(page.locator('#lesson')).toBeVisible();
   await page.getByRole('button', { name: 'Sair' }).click();
-  await expect(page.locator('#sessionStatus')).toHaveText('Sessão encerrada');
-  await expect(page.locator('#resume')).toBeHidden();
-  await expect(page.getByLabel('Convite descartável')).toBeVisible();
+  await expect(page).toHaveURL(app.origin + '/');
+  await expect(page.locator('.site-header').getByRole('link', { name: 'Área do Aluno' })).toBeVisible();
+  await expect(page.locator('#resume')).toHaveCount(0);
 });
 
 test('Endereço inexistente responde 404 com caminhos de saída', async ({ page, app }) => {
@@ -121,7 +121,7 @@ test('Endereço inexistente responde 404 com caminhos de saída', async ({ page,
 test('Sem rolagem horizontal de 320 px a 1920 px nas páginas principais', async ({ page, app }) => {
   for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/', '/cursos', '/combos', '/carrinho', '/cursos/excel-avancado', '/sobre', '/como-funciona', '/avaliacoes', '/duvidas', '/termos', '/student', '/gestao', '/checkout?versao=x', '/cadastro', '/entrar']) {
+    for (const path of ['/', '/cursos', '/combos', '/carrinho', '/cursos/excel-avancado', '/sobre', '/como-funciona', '/avaliacoes', '/duvidas', '/termos', '/checkout?versao=x', '/cadastro', '/entrar', '/recuperar-senha']) {
       await page.goto(app.origin + path);
       await expect(page.locator('h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} em ${width}px`).toBe(true);

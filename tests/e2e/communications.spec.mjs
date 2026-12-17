@@ -1,15 +1,15 @@
-import { test, expect, button, enter } from './fixture.mjs';
+import { test, expect, button, enter, openPanel } from './fixture.mjs';
 
 const desk = page => page.locator('#commDesk');
 const click = (page, label) => button(desk(page),label).click();
 const opt = page => desk(page).getByLabel('Participar da simulação de e-mails sobre cursos');
 
 async function pupils(page, app) {
-  await enter(page,app,'student',app.student.code);
+  await enter(page,app,'student',app.student);
   await expect(desk(page)).toBeVisible();
 }
 async function management(page, app) {
-  await enter(page,app,'gestao',app.admin.code);
+  await enter(page,app,'gestao#comunicacao',app.admin);
   await expect(desk(page)).toBeVisible();
 }
 async function optIn(page) {
@@ -84,8 +84,8 @@ test('Caixa móvel registra leitura explícita, mantém o recibo e remove todo o
   await expect(desk(page).locator('article small')).toContainText('Lida');
   await expect(desk(page).locator('.commBadge')).toHaveText('0 não lidas');
   await button(page,'Sair').click();
-  await expect(desk(page)).toBeHidden();
-  await expect(desk(page)).toBeEmpty();
+  await expect(page).toHaveURL(app.origin + '/');
+  await expect(desk(page)).toHaveCount(0);
 });
 
 test('Resposta do aluno interrompe um lembrete já vencido e a equipe responde na mesma conversa', async ({ app,page,browser }) => {
@@ -157,7 +157,7 @@ test('Bloquear e desbloquear o contato preserva a supressão da conversa anterio
 
 test('Pix confirmado avisa o titular, libera matrícula e cancela a sequência da oferta', async ({ app,page }) => {
   history(app,2);
-  await enter(page,app,'student?qa=1',app.student.code);
+  await enter(page,app,'student?qa=1',app.student);
   await expect(desk(page)).toBeVisible();
   await page.getByRole('button',{ name:/Gerar Pix de teste/ }).click();
   await expect(page.locator('#paymentCode')).toBeVisible();
@@ -181,6 +181,7 @@ test('Resposta a chamado cria um aviso interno sem copiar o texto privado para a
     await button(page,'Registrar chamado').click();
     await expect(page.locator('#supportDesk')).toContainText('Aguardando atendimento');
     await management(staff,app);
+    await openPanel(staff,'Suporte');
     await button(staff,'Fila de atendimento').click();
     await button(staff,'Revisão da atividade').click();
     await staff.getByLabel('Sua resposta').fill('Detalhe reservado ao atendimento.');

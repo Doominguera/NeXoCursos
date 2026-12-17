@@ -1,12 +1,12 @@
-import { test, expect, button, enter } from './fixture.mjs';
+import { test, expect, button, enter, openPanel } from './fixture.mjs';
 import { readFile } from 'node:fs/promises';
 
 async function admin(page, app) {
-  await enter(page, app, 'gestao', app.admin.code);
+  await enter(page, app, 'gestao', app.admin);
   await expect(page.locator('#management')).toBeVisible();
 }
 async function student(page, app, account = app.student) {
-  await enter(page, app, 'student?qa=1', account.code);
+  await enter(page, app, 'student?qa=1', account);
   await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
 }
 async function issue(page, title = 'Planilhas') {
@@ -18,25 +18,28 @@ async function issue(page, title = 'Planilhas') {
   await expect.poll(() => page.locator('#qr').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
   return { copy, qr, ref: copy.split(':')[1] };
 }
-async function invite(page) {
-  await button(page, 'Emitir convite').click();
-  return page.getByLabel('Convite válido por dez minutos').inputValue();
-}
-
-test('01 • Administrador mantém sessão na recarga e não pode reutilizar o convite', async ({ page, app }) => {
+test('01 • Administrador mantém a sessão na recarga e ao reabrir o navegador; depois de sair, precisa de senha e código', async ({ page, app }) => {
   await admin(page, app);
+  await openPanel(page, 'Pedidos');
   await page.reload();
   await expect(page.locator('#management')).toBeVisible();
+  await expect(page.locator('#panelTitle')).toHaveText('Pedidos e pagamentos');
   expect(await page.evaluate(() => document.cookie.includes('__Host-nexo'))).toBe(false);
-  await button(page, 'Sair').click();
-  await expect(page.locator('#status')).toHaveText('Sessão encerrada');
-  await enter(page, app, 'gestao', app.admin.code);
-  await expect(page.locator('#status')).toHaveText('Credencial inválida');
-  await expect(page.locator('#management')).toBeHidden();
+  const reopened = await page.context().newPage();
+  await reopened.goto(app.origin + '/gestao#alunos');
+  await expect(reopened.locator('#panelTitle')).toHaveText('Alunos');
+  await reopened.close();
+  await page.locator('#logout').click();
+  await expect(page).toHaveURL(app.origin + '/');
+  await page.goto(app.origin + '/gestao');
+  await expect(page).toHaveURL(/\/entrar\?next=%2Fgestao/);
+  await expect(page.getByLabel('Senha', { exact: true })).toBeVisible();
 });
 
 test('02 • Rascunho persiste na gestão mas não aparece no catálogo publicado', async ({ page, app }) => {
   await admin(page, app);
+  await openPanel(page, 'Conteúdo e avaliações');
+  await page.locator('#academic summary').click();
   const title = 'Desenvolvimento de carreira';
   await page.getByLabel('Título').fill(title);
   await button(page, 'Cadastrar rascunho').click();
@@ -51,7 +54,8 @@ test('02 • Rascunho persiste na gestão mas não aparece no catálogo publicad
 
 test('03 • Cadastro de aluno normaliza e-mail e trata duplicação sem segunda auditoria', async ({ page, app }) => {
   await admin(page, app);
-  const email = page.getByLabel('E-mail');
+  await openPanel(page, 'Alunos');
+  const email = page.getByLabel('E-mail', { exact: true });
   await email.fill('Aluno.Novo@Example.invalid');
   await button(page, 'Cadastrar aluno').click();
   await expect(page.locator('#studentList')).toContainText('aluno.novo@example.invalid');
@@ -63,32 +67,59 @@ test('03 • Cadastro de aluno normaliza e-mail e trata duplicação sem segunda
   expect(app.sql.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='student.create'").get().n).toBe(1);
 });
 
-test('04 • Reemissão substitui convite, ocultar retira o código da interface', async ({ page, app, browser }) => {
+test('04 • Menu lateral: rota por painel, destaque persistente, voltar e avançar, recolher com preferência e gaveta no celular', async ({ page, app }) => {
   await admin(page, app);
-  const first = await invite(page);
-  await button(page, 'Ocultar').click();
-  await expect(page.getByLabel('Convite válido por dez minutos')).toHaveCount(0);
-  const second = await invite(page);
-  expect(first !== second).toBe(true);
-  const pupil = await browser.newPage();
-  try {
-    await enter(pupil, app, 'student', first);
-    await expect(pupil.locator('#sessionStatus')).toHaveText('Acesso ou operação indisponível');
-    await student(pupil, app, { code: second });
-  } finally { await pupil.close(); }
+  const nav = page.getByRole('navigation', { name: 'Painéis da Administração' });
+  await expect(nav.getByRole('link', { name: 'Visão geral' })).toHaveAttribute('aria-current', 'page');
+  await openPanel(page, 'Combos');
+  await expect(page).toHaveURL(/#combos$/);
+  await expect(nav.getByRole('link', { name: 'Combos', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+  await openPanel(page, 'Certificados');
+  await page.goBack();
+  await expect(page.locator('#panelTitle')).toHaveText('Combos');
+  await page.goForward();
+  await expect(page.locator('#panelTitle')).toHaveText('Certificados');
+  await page.reload();
+  await expect(page.locator('#panelTitle')).toHaveText('Certificados');
+  // Endereço antigo da versão anterior continua levando ao painel certo.
+  await page.goto(app.origin + '/gestao#ofertas');
+  await expect(page.locator('#panelTitle')).toHaveText('Cursos e ofertas');
+  // Recolher: só ícones, nomes acessíveis preservados e preferência mantida na recarga.
+  await page.getByRole('button', { name: 'Recolher menu' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-sidebar', 'collapsed');
+  await expect(nav.getByRole('link', { name: 'Pedidos', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('body')).toHaveAttribute('data-sidebar', 'collapsed');
+  await page.getByRole('button', { name: 'Expandir menu' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-sidebar', 'open');
+  // Teclado: Tab chega aos itens do menu e Enter abre o painel.
+  await nav.getByRole('link', { name: 'Suporte', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#panelTitle')).toHaveText('Suporte');
+  // Celular: menu em gaveta, fecha ao escolher.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#sidebar')).not.toBeInViewport();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(page.locator('#sidebar')).toBeInViewport();
+  await nav.getByRole('link', { name: 'Alunos', exact: true }).click();
+  await expect(page.locator('#panelTitle')).toHaveText('Alunos');
+  await expect(page.locator('#sidebar')).not.toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('05 • Desistir da revogação preserva o convite e repetir a revogação é idempotente', async ({ page, app }) => {
+test('05 • Alteração não salva pede confirmação antes de trocar de painel', async ({ page, app }) => {
   await admin(page, app);
-  await invite(page);
-  page.once('dialog', dialog => dialog.dismiss());
-  await button(page, 'Revogar convites').click();
-  await expect(page.getByLabel('Convite válido por dez minutos')).toHaveCount(1);
-  for (const expected of [1, 0]) {
-    page.once('dialog', dialog => dialog.accept());
-    await button(page, 'Revogar convites').click();
-    await expect(page.locator('#status')).toHaveText('Convites revogados: ' + expected);
-  }
+  await openPanel(page, 'Alunos');
+  await page.getByLabel('E-mail', { exact: true }).fill('rascunho@example.invalid');
+  await page.getByRole('navigation', { name: 'Painéis da Administração' }).getByRole('link', { name: 'Combos', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Alterações não salvas' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar editando' }).click();
+  await expect(page.locator('#panelTitle')).toHaveText('Alunos');
+  await expect(page.getByLabel('E-mail', { exact: true })).toHaveValue('rascunho@example.invalid');
+  await page.getByRole('navigation', { name: 'Painéis da Administração' }).getByRole('link', { name: 'Combos', exact: true }).click();
+  await page.getByRole('button', { name: 'Sair sem salvar' }).click();
+  await expect(page.locator('#panelTitle')).toHaveText('Combos');
 });
 
 test('06 • Saída do aluno invalida a sessão compartilhada em outra aba', async ({ page, app }) => {
@@ -97,10 +128,8 @@ test('06 • Saída do aluno invalida a sessão compartilhada em outra aba', asy
   await second.goto(app.origin + '/student');
   await expect(second.locator('#sessionStatus')).toHaveText('Sessão ativa');
   await button(page, 'Sair').click();
-  await expect(page.locator('#sessionStatus')).toHaveText('Sessão encerrada');
-  await second.reload();
-  await expect(second.locator('#studentLogin')).toBeVisible();
-  await expect(second.locator('#qaCheckout')).toBeHidden();
+  await expect(page).toHaveURL(app.origin + '/');
+  await expect(second).toHaveURL(/\/entrar\?next=%2Fstudent/);
   expect(await second.evaluate(async () => (await fetch('/api/v1/enrollments')).status)).toBe(401);
 });
 
@@ -159,8 +188,9 @@ test('10 • Filtros e CSV refletem estorno parcial, pedido cancelado e provedor
   expect((await app.signal(first.ref, { refunds: [{ id: 'QA1', amountCents: 490 }] })).status).toBe(204);
   expect((await app.signal(second.ref, { status: 'cancelled' })).status).toBe(204);
   await button(page, 'Sair').click();
-  await expect(page.locator('#sessionStatus')).toHaveText('Sessão encerrada');
+  await expect(page).toHaveURL(app.origin + '/');
   await admin(page, app);
+  await openPanel(page, 'Financeiro');
   for (const [status, provider, orders, net] of [
     ['confirmed', 'pix_test', 1, '15,00'], ['cancelled', 'pix_test', 1, '0,00'], ['confirmed', 'outro', 0, '0,00']
   ]) {
