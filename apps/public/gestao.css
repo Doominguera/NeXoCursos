@@ -182,3 +182,6 @@ td.wrap { white-space: normal; min-width: 240px; }
 @media (max-width: 520px) { .images-controls label { grid-template-columns: 1fr; } }
 .images-course select, .images-kind input[type="file"], .images-kind input[name="alt"] { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
 .images-kind { min-width: 0; }
+/* Prévia do editor do curso: capa e thumbnail do conjunto escolhido, sempre em 16:9. */
+.cover-preview { display: grid; gap: 6px; border: 0; }
+.cover-preview img, .cover-preview svg { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
