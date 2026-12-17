@@ -642,7 +642,13 @@ def main():
         cost_gate(dt.datetime.now(dt.timezone.utc))
         databases = [db for db in cloud('/d1/database?per_page=100') if db.get('name') == DATABASE]
         require(len(databases) == 1, 'Banco dedicado ausente ou ambíguo')
-        database_size_ok(str(uuid.UUID(databases[0]['uuid'])))
+        db_id = str(uuid.UUID(databases[0]['uuid']))
+        database_size_ok(db_id)
+        # Capacidade do D1 para as imagens da gestão: parâmetro do tamanho máximo aceito pela migração 0023,
+        # só em leitura (nada é gravado).
+        size = query(db_id, 'SELECT length(?) AS n', 'A' * 410000)[0]['n']
+        require(size == 410000, 'D1 não aceitou o tamanho máximo de imagem')
+        print('D1 aceita parâmetros do tamanho máximo das imagens da gestão (410000 caracteres), sem gravar')
         return
     revision = os.environ['QA_REVISION']
     db_id, applied = check_resources(revision)
