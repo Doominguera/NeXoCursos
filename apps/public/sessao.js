@@ -40,6 +40,21 @@
     announce(type) { channel?.postMessage({ type }); }
   };
 
+  // Ação comum a todas as telas: copiar o endereço de suporte, com confirmação visual e alternativa sem área de transferência.
+  for (const b of document.querySelectorAll('[data-copy]')) {
+    const label = b.textContent;
+    b.addEventListener('click', async () => {
+      const value = b.dataset.copy, status = b.closest('.support-card')?.querySelector('.copy-status');
+      let ok = false;
+      try { await navigator.clipboard.writeText(value); ok = true; } catch { /* sem permissão para a área de transferência */ }
+      if (status) status.textContent = ok ? 'Endereço copiado: ' + value : 'Não foi possível copiar automaticamente. Selecione e copie: ' + value;
+      b.textContent = ok ? 'Endereço copiado' : label;
+      b.classList.toggle('copied', ok);
+      clearTimeout(b._reset);
+      b._reset = setTimeout(() => { b.textContent = label; b.classList.remove('copied'); if (status) status.textContent = ''; }, 3500);
+    });
+  }
+
   // Cabeçalho do site: com sessão, "Área do Aluno" vira "Meus cursos" (ou "Administração") e aparece "Sair".
   const header = document.querySelector('.site-header .nav-end');
   if (!header) return;

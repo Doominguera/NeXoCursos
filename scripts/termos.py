@@ -24,9 +24,9 @@ CLAUSES = [
     ('objeto', 'Objeto', [
         ('p', 'Estes Termos têm por objeto: (a) o uso das páginas e funcionalidades da plataforma; (b) a contratação, mediante pagamento, '
               'do acesso a cursos online; (c) as regras de realização dos cursos, avaliação e emissão de certificados.'),
-        ('p', 'Os cursos oferecidos são cursos de capacitação e desenvolvimento profissional, na modalidade online. Eles não conferem diploma '
-              'e não equivalem a cursos de graduação, pós-graduação, educação profissional técnica ou outros cursos regulados pelo Ministério '
-              'da Educação, nem habilitam, por si só, ao exercício de profissão regulamentada.'),
+        ('p', 'Os cursos oferecidos são cursos online, voltados ao desenvolvimento de competências profissionais, com aulas, atividades '
+              'práticas, avaliação final e certificado de conclusão emitido pela NeXo Cursos. A conclusão de um curso não habilita, por si só, '
+              'ao exercício de profissão regulamentada.'),
     ]),
     ('aceitacao', 'Aceitação dos Termos', [
         ('p', 'Ao criar uma conta, o usuário declara ter lido e aceito estes Termos de Uso e o Aviso de Privacidade, marcando a opção '
@@ -93,16 +93,19 @@ CLAUSES = [
               'A conclusão de toda a carga horária prevista é condição para liberar a avaliação final.'),
     ]),
     ('certificacao', 'Avaliação e certificação', [
-        ('p', 'Para obter o certificado, o aluno precisa concluir a carga horária do curso e alcançar nota mínima 7 (sete) na avaliação final.'),
-        ('ul', ['A avaliação final admite três tentativas regulares.',
-                'Sem aprovação nas tentativas regulares, abrem-se duas recuperações, de dez questões cada.',
-                'Sem aprovação nas recuperações, o curso recomeça com o progresso zerado, sem nova cobrança, e o histórico de tentativas é preservado.']),
-        ('p', 'O certificado é digital, emitido em PDF na área do aluno, sem custo adicional, e contém a identificação do aluno, o nome do curso, '
-              'a carga horária, a data de conclusão e um código único que permite a qualquer pessoa conferir a autenticidade na página de '
-              'verificação do site.'),
-        ('p', 'O certificado comprova a conclusão de curso de capacitação e desenvolvimento profissional e não possui reconhecimento governamental, '
-              'equivalência acadêmica ou credenciamento junto a órgãos reguladores. O aproveitamento do certificado como atividade complementar, '
-              'horas de formação ou critério curricular depende exclusivamente das regras da instituição ou empresa que o receber.'),
+        ('p', 'Para obter o certificado, o aluno precisa concluir todas as aulas do curso e alcançar pelo menos 70% (setenta por cento) de '
+              'aproveitamento na avaliação final, equivalente à nota 7 (sete) numa escala de 0 a 10. A nota mínima vigente aparece na Área do Aluno '
+              'antes de cada tentativa.'),
+        ('ul', ['A avaliação final tem dez questões objetivas, com quatro alternativas cada e uma única correta, corrigidas automaticamente.',
+                'Sem aprovação, o aluno pode fazer novas tentativas, sem nova cobrança, limitadas a três a cada 24 horas.',
+                'Todas as tentativas ficam registradas, e a nota da tentativa aprovada é a que consta do certificado.',
+                'O certificado só é emitido quando o conteúdo do curso e a avaliação final estão completos e publicados.']),
+        ('p', 'O certificado é digital, emitido em PDF na Área do Aluno, sem custo adicional, e contém o nome completo e o CPF do aluno, o nome '
+              'do curso, a carga horária, a nota final na avaliação, as datas de conclusão e de emissão e um código de autenticidade com QR Code, '
+              'que permite a qualquer pessoa conferir a autenticidade na página de verificação do site. Na consulta pública, o CPF aparece mascarado '
+              'e o PDF não é disponibilizado.'),
+        ('p', 'O certificado comprova a conclusão do curso emitida pela NeXo Cursos. O uso do certificado como atividade complementar, horas de '
+              'formação ou critério curricular segue as regras da instituição ou empresa que o receber.'),
         ('p', 'Certificados emitidos por erro ou mediante fraude podem ser revogados. Nesse caso, a consulta pública passa a indicar a revogação.'),
     ]),
     ('propriedade', 'Propriedade intelectual', [

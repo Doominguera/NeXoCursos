@@ -41,7 +41,13 @@ LOGO = ('<svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x="
         '<circle cx="10" cy="10" r="3" fill="#2fd3df"/><circle cx="24" cy="24" r="3" fill="#2fd3df"/></svg>')
 
 
+CERT_ICON = '<img class="cert-icon small" src="/assets/icons/certificado.svg" alt="" width="28" height="28">'
+
+
 def icon(name, cls=''):
+    # Certificado: o mesmo ícone colorido (documento, medalha dourada e cores NeXo) em todo o produto.
+    if name == 'cert':
+        return CERT_ICON
     paths = {
         'arrow': '<path d="M7 17 17 7M9 7h8v8"/>',
         'search': '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -128,7 +134,7 @@ FOOTER = f'''</main>
 <div><h2>Institucional</h2><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/como-funciona">Como Funciona</a></li><li><a href="/avaliacoes">Avaliações</a></li><li><a href="/duvidas">Dúvidas</a></li></ul></div>
 <div><h2>Atendimento</h2><ul><li><a href="/student">Área do Aluno</a></li><li><a href="/contato">Contato</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/termos">Termos de Uso</a></li><li><a href="/privacidade">Aviso de Privacidade</a></li></ul></div>
 </div>
-<div class="legal"><p>© 2026 NeXo Cursos. Todos os direitos reservados.</p><p>Cursos online de capacitação e desenvolvimento profissional. Não conferem diploma nem equivalem a cursos regulados pelo MEC.</p></div>
+<div class="legal"><p>© 2026 NeXo Cursos. Todos os direitos reservados.</p><p>Cursos online para desenvolver competências profissionais, com certificado de conclusão verificável.</p></div>
 </div>
 </footer>
 '''
@@ -165,8 +171,25 @@ ORG = {'@context': 'https://schema.org', '@type': 'EducationalOrganization', 'na
        'logo': SITE + '/favicon.svg', 'email': EMAIL, 'slogan': SLOGAN,
        'description': 'Cursos online de capacitação e desenvolvimento profissional em inteligência artificial, carreira e Excel.'}
 
+HELP_TEXT = ('Estamos aqui para ajudar você. Precisa de ajuda com seu acesso, curso, pagamento ou certificado? '
+             'Entre em contato com nossa equipe de suporte.')
+ENVELOPE = ('<svg class="mail-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" '
+            'stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>')
+
+
+def support_block(heading='Central de Suporte', ident='suporte', level='h2', lead=HELP_TEXT):
+    """Bloco de suporte padrão: ícone colorido no título, endereço clicável com envelope, "Enviar e-mail" e "Copiar endereço"."""
+    return (f'<div class="support-card"><div class="support-head"><img class="support-icon" src="/assets/icons/suporte.svg" alt="" width="48" height="48">'
+            f'<{level} id="{ident}">{heading}</{level}></div><p>{lead}</p>'
+            f'<p class="support-mail">{ENVELOPE}<a class="mail" href="{MAILTO}">{EMAIL}</a></p>'
+            f'<div class="actions-row"><a class="btn btn-solid" href="{MAILTO}">Enviar e-mail</a>'
+            f'<button class="btn btn-line" type="button" data-copy="{EMAIL}">Copiar endereço</button></div>'
+            f'<p class="copy-status" role="status" aria-live="polite"></p></div>')
+
+
 HELP = (f'Se você tiver dúvidas, precisar de auxílio com seu acesso, informações sobre os cursos, certificados ou qualquer outra questão '
-        f'relacionada à plataforma, entre em contato com nossa equipe de suporte pelo e-mail <a href="{MAILTO}">{EMAIL}</a>.')
+        f'relacionada à plataforma, entre em contato com nossa equipe de suporte pelo e-mail <a class="mail" href="{MAILTO}">{EMAIL}</a>. '
+        'Na Área do Aluno, a Central de Suporte guarda o histórico dos seus chamados.')
 
 # Dúvidas: só regras que a plataforma já aplica. O que ainda não foi definido (prazo de acesso, reembolso fora do
 # arrependimento) aponta para a página do curso e para os Termos, sem inventar política.
@@ -207,18 +230,18 @@ FAQ_GROUPS = [
          'A página também mostra para quem o curso é indicado e o que é bom saber antes de começar.'),
     ]),
     ('certificacao', 'Certificação', [
-        ('Recebo certificado?', 'Sim. Ao ser aprovado, você baixa o certificado digital em PDF na área do aluno, sem custo adicional. Ele traz '
-         'seu nome, o nome do curso, a carga horária, a data de conclusão e um código único.'),
+        ('Recebo certificado?', 'Sim. Ao concluir todas as aulas e ser aprovado na avaliação final, o certificado é emitido automaticamente '
+         'e fica na Área do Aluno, para baixar em PDF, imprimir ou compartilhar, sem custo adicional.'),
         ('Como alguém confere o meu certificado?', 'Qualquer pessoa pode consultar a autenticidade pelo código, na página '
          '<a href="/certificado">Verificar certificado</a>.'),
-        ('O certificado tem reconhecimento do MEC?', 'Os cursos da NeXo são de capacitação e desenvolvimento profissional. O certificado comprova '
-         'a conclusão do curso e pode ser apresentado como formação complementar, conforme as regras de quem o recebe, mas não equivale a diploma '
-         'nem a curso regulado pelo MEC.'),
+        ('O que o certificado informa?', 'Seu nome completo e CPF, o nome do curso, a carga horária, a nota final na avaliação, as datas de '
+         'conclusão e de emissão e um código de autenticidade com QR Code. Na consulta pública, o CPF aparece mascarado.'),
     ]),
     ('conclusao', 'Critérios de conclusão', [
-        ('O que preciso para concluir um curso?', 'Cumprir toda a carga horária e alcançar nota mínima 7 na avaliação final.'),
-        ('E se eu não atingir a nota?', 'Você tem três tentativas na avaliação final. Se precisar, abrem-se duas recuperações de dez questões. '
-         'Sem aprovação nas recuperações, o curso recomeça do início, sem nova cobrança, e o seu histórico de tentativas fica guardado.'),
+        ('O que preciso para concluir um curso?', 'Concluir todas as aulas e alcançar pelo menos 70% de aproveitamento na avaliação final '
+         '(nota 7 de 10). A avaliação tem dez questões objetivas, corrigidas na hora.'),
+        ('E se eu não atingir a nota?', 'Você revisa as aulas e faz a avaliação de novo, sem nova cobrança: até três tentativas a cada 24 horas. '
+         'Todas ficam registradas, e a nota da tentativa aprovada vai para o certificado.'),
     ]),
     ('senha', 'Recuperação de senha', [
         ('Esqueci a minha senha. E agora?', 'Use <a href="/recuperar-senha">Esqueci minha senha</a> e informe o e-mail da conta. O link enviado vale por '
@@ -243,7 +266,7 @@ REVIEW_SCRIPTS = CATALOG_SCRIPTS + ('avaliacoes.js',)
 # ---------- blocos reutilizados ----------
 INCLUDES = f'''<ul class="feature-grid">
 <li>{icon('clock')}<h3>Carga horária mínima de 80 horas</h3><p>Cada curso informa a sua carga horária, que pode ser maior que o mínimo.</p></li>
-<li>{icon('score')}<h3>Nota mínima 7</h3><p>Avaliação final com três tentativas e duas recuperações.</p></li>
+<li>{icon('score')}<h3>Aprovação com 70%</h3><p>Avaliação final de dez questões, corrigida na hora, com novas tentativas quando precisar.</p></li>
 <li>{icon('cert')}<h3>Certificado digital</h3><p>Emitido na aprovação, com código único para consulta de autenticidade.</p></li>
 <li>{icon('pix')}<h3>Pagamento via Pix</h3><p>Pagamento único, confirmado pelo banco, sem precisar enviar comprovante.</p></li>
 </ul>'''
@@ -312,7 +335,7 @@ WHY = f'''<div class="why">
 <li><strong>Conteúdo aplicado à rotina</strong><span>Atividades práticas ligadas a situações reais de trabalho, em português.</span></li>
 <li><strong>No seu ritmo</strong><span>100% online, com o progresso salvo para retomar de onde parou.</span></li>
 <li><strong>Regras claras</strong><span>Critérios de conclusão visíveis antes da compra e iguais para todos.</span></li>
-<li><strong>Segunda chance na avaliação</strong><span>Três tentativas e duas recuperações antes de recomeçar o curso.</span></li>
+<li><strong>Nova tentativa quando precisar</strong><span>Refaça a avaliação final até três vezes a cada 24 horas; vale a tentativa aprovada.</span></li>
 <li><strong>Certificado verificável</strong><span>Código único que qualquer pessoa confere no site.</span></li>
 <li><strong>Pagamento simples</strong><span>Pix à vista, sem mensalidade, com liberação automática.</span></li>
 </ul></div>'''
@@ -516,8 +539,8 @@ def course_body(c=None):
 <div><h3>Antes de começar</h3><p id="course-requirements" class="muted"></p><h3>Este curso não é para</h3><p id="course-notfor" class="muted"></p></div></section>
 <section id="certificado" aria-labelledby="t-cert" class="two-col">
 <div><h2 id="t-cert">Certificado</h2>
-<ul class="checklist"><li>Conclua toda a carga horária do curso</li><li>Alcance nota mínima 7 na avaliação final</li><li>Três tentativas regulares e duas recuperações de dez questões</li><li>Código único para consulta pública de autenticidade</li><li>Download em PDF na área do aluno</li></ul>
-<p class="muted">Certificado de conclusão de curso de capacitação: não equivale a diploma nem a curso regulado pelo MEC.</p></div>
+<ul class="checklist"><li>Conclua todas as aulas do curso</li><li>Alcance pelo menos 70% na avaliação final (nota 7 de 10)</li><li>Novas tentativas quando precisar: até três a cada 24 horas</li><li>Código de autenticidade com QR Code para consulta pública</li><li>PDF para baixar, imprimir e compartilhar na Área do Aluno</li></ul>
+<p class="muted">O certificado traz seu nome completo, CPF, carga horária, nota final e as datas de conclusão e de emissão.</p></div>
 {CERT_PAPER}
 </section>
 <section id="investimento" aria-labelledby="t-invest" class="invest">
@@ -530,7 +553,7 @@ def course_body(c=None):
 <details><summary>Quais são as formas de pagamento?</summary><p>Pagamento único via Pix, à vista, sem mensalidade e sem taxas adicionais. Cupons válidos podem ser aplicados no pedido antes de gerar o Pix.</p></details>
 <details><summary>Quanto tempo leva para liberar o acesso?</summary><p>A matrícula é liberada automaticamente assim que o banco confirma o Pix, normalmente em poucos instantes. A página do pedido se atualiza sozinha e mostra o botão para começar.</p></details>
 <details><summary>Como é contada a carga horária?</summary><p>A carga horária deste curso aparece no topo da página e é a soma das horas dos módulos. O progresso é registrado na área do aluno, e a avaliação final é liberada quando toda a carga horária é cumprida.</p></details>
-<details><summary>Como funcionam as avaliações?</summary><p>A avaliação final tem dez questões e nota mínima 7. Você tem três tentativas regulares e, se precisar, duas recuperações. Sem aprovação nelas, o curso recomeça sem nova cobrança, e o seu histórico é preservado.</p></details>
+<details><summary>Como funcionam as avaliações?</summary><p>Cada módulo tem atividades e um questionário com explicação das respostas. A avaliação final tem dez questões objetivas e é corrigida na hora; a aprovação pede pelo menos 70% de aproveitamento. Se precisar, refaça a avaliação: até três tentativas a cada 24 horas, todas registradas.</p></details>
 <details><summary>Como recebo o certificado?</summary><p>Com a aprovação, o certificado fica disponível em PDF na área do aluno, com código único para consulta pública de autenticidade. Ele está incluído no valor do curso.</p></details>
 <details><summary>Posso desistir da compra?</summary><p>Sim. Nas compras pela internet, você pode desistir em até 7 dias (art. 49 do Código de Defesa do Consumidor). Veja os <a href="/termos">Termos de Uso</a> ou escreva para <a href="{MAILTO}">{EMAIL}</a>.</p></details>
 <details><summary>Como peço ajuda?</summary><p>{HELP}</p></details>
@@ -581,16 +604,13 @@ page('sobre', 'Sobre a NeXo | NeXo Cursos', f'NeXo Cursos: {SLOGAN} Conheça o p
 <li>Identificação do aluno e nome do curso concluído</li>
 <li>Carga horária e registro da data de conclusão</li>
 <li>Código único que permite a qualquer pessoa validar a autenticidade no site</li>
-<li>Pode ser usado como comprovante de formação complementar, conforme as regras da instituição ou empresa que o receber</li>
+<li>Nota final na avaliação, para mostrar o seu aproveitamento</li>
 </ul>
-<p class="muted">Os cursos da NeXo são de capacitação e desenvolvimento profissional. O certificado não confere diploma e não substitui cursos regulados pelo MEC.</p>
+<p class="muted">Os cursos da NeXo desenvolvem competências aplicadas ao trabalho, e o certificado registra o que você concluiu, com autenticidade verificável.</p>
 <a class="btn btn-line" href="/certificado">Verificar um certificado {ARROW}</a></div>
 {CERT_PAPER}
 </div></section>
-<section class="section" aria-labelledby="fale"><div class="wrap"><div class="contact-card">
-<div><h2 id="fale">Fale com a NeXo</h2><p>Dúvidas sobre cursos, acesso ou certificados: <span class="mail">{EMAIL}</span></p></div>
-<a class="btn btn-solid btn-lg" href="{MAILTO}">{icon('mail')} Enviar e-mail</a>
-</div></div></section>
+<section class="section" aria-labelledby="fale"><div class="wrap">{support_block('Fale com a NeXo', 'fale')}</div></section>
 ''', ('nexo.js',), jsonld(ORG))
 
 # ---------- Como funciona ----------
@@ -638,6 +658,7 @@ page('duvidas', 'Dúvidas | NeXo Cursos', 'Respostas sobre compra, pagamento por
 <nav class="faq-index" aria-label="Temas">{index}</nav>
 <div>{groups}</div>
 </div></section>
+<section class="section alt" aria-labelledby="ajuda"><div class="wrap">{support_block('Como peço ajuda?', 'ajuda')}</div></section>
 ''', ('nexo.js',), jsonld(faq_schema))
 # Endereço antigo: continua funcionando e leva às Dúvidas.
 (OUT / 'faq.html').write_text('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex">'
@@ -648,9 +669,9 @@ page('duvidas', 'Dúvidas | NeXo Cursos', 'Respostas sobre compra, pagamento por
 page('contato', 'Contato | NeXo Cursos', f'Fale com a NeXo Cursos pelo e-mail {EMAIL}.', '',
      f'''<div class="page-head"><div class="wrap"><p class="crumbs"><a href="/">Início</a> / Contato</p><h1>Contato</h1><p>Estamos aqui para ajudar com cursos, acesso, pagamentos e certificados.</p></div></div>
 <section class="section"><div class="wrap">
-<div class="contact-card"><div><h2>Suporte NeXo</h2><p>{HELP}</p></div><a class="btn btn-solid btn-lg" href="{MAILTO}">{icon('mail')} Enviar e-mail</a></div>
+{support_block('Central de Suporte', 'central-suporte')}
 <ul class="feature-grid three spaced">
-<li>{icon('online')}<h3>Já sou aluno</h3><p>Na <a href="/student">Área do Aluno</a>, a seção Atendimento guarda o histórico das suas conversas.</p></li>
+<li>{icon('online')}<h3>Já sou aluno</h3><p>Na <a href="/student#suporte">Área do Aluno</a>, a Central de Suporte guarda o histórico dos seus chamados.</p></li>
 <li>{icon('search')}<h3>Dúvidas frequentes</h3><p>Compra, pagamento, acesso e certificados: veja as <a href="/duvidas">Dúvidas</a>.</p></li>
 <li>{icon('cert')}<h3>Conferir um certificado</h3><p>Use o código impresso no certificado na <a href="/certificado">página de verificação</a>.</p></li>
 </ul></div></section>
@@ -662,15 +683,20 @@ page('privacidade', 'Aviso de Privacidade | NeXo Cursos', 'Como a NeXo Cursos tr
 <section class="section"><div class="wrap prose">
 <h2>Quais dados usamos</h2>
 <ul>
-<li><strong>Conta:</strong> nome, e-mail e credenciais de acesso.</li>
+<li><strong>Conta:</strong> nome completo, e-mail e senha. A senha é guardada somente em forma cifrada e irreversível, nunca em texto.</li>
+<li><strong>Entrada na conta:</strong> códigos de confirmação enviados ao seu e-mail, guardados apenas em forma cifrada e válidos por até 10 minutos, sessões ativas (início e último uso) e registros de entrada e saída, usados para proteger a conta.</li>
+<li><strong>Certificados:</strong> CPF, informado por você para constar no certificado, além do nome completo, da nota final e das datas de conclusão e emissão.</li>
 <li><strong>Estudos:</strong> matrículas, progresso, tentativas, notas e certificados.</li>
+<li><strong>Favoritos:</strong> os cursos que você marca, guardados na sua conta para aparecerem em qualquer dispositivo.</li>
 <li><strong>Pagamentos:</strong> identificação do pedido e situação do Pix. Não recebemos dados bancários completos.</li>
 <li><strong>Atendimento e avaliações:</strong> mensagens que você envia e avaliações que você autoriza publicar.</li>
 </ul>
 <h2>Para que usamos</h2>
-<p>Para criar e proteger a sua conta, liberar e acompanhar matrículas, confirmar pagamentos, emitir certificados e responder às suas solicitações. Avisos de comunicação são enviados conforme as preferências que você define na área do aluno.</p>
+<p>Para criar e proteger a sua conta, confirmar que o e-mail é seu, liberar e acompanhar matrículas, confirmar pagamentos, emitir e permitir a verificação de certificados e responder às suas solicitações. Avisos de comunicação são enviados conforme as preferências que você define na área do aluno.</p>
 <h2>Cookies e armazenamento</h2>
-<p>Usamos apenas um cookie essencial de sessão, necessário para manter você conectado. O site não usa cookies de publicidade nem ferramentas de rastreamento de terceiros, e as fontes são carregadas do nosso próprio servidor. Favoritos e o carrinho ficam guardados somente no seu navegador.</p>
+<p>Usamos apenas cookies essenciais: um de sessão, que mantém você conectado neste navegador até você sair ou até a sessão expirar (no máximo 60 dias), e um temporário, que guarda a etapa de confirmação da entrada por até 30 minutos. Nenhum deles guarda senha ou código. O site não usa cookies de publicidade nem ferramentas de rastreamento de terceiros, e as fontes são carregadas do nosso próprio servidor. O carrinho fica guardado somente no seu navegador.</p>
+<h2>Verificação pública de certificados</h2>
+<p>O código e o QR Code do certificado levam a uma página de verificação que mostra a situação do certificado, o nome, o curso, a carga horária, a data de conclusão, o código e a NeXo como emissora. O CPF aparece mascarado, nenhum dado pessoal vai no endereço da página e o arquivo do certificado não fica disponível ali.</p>
 <h2>Com quem compartilhamos</h2>
 <p>Com a instituição de pagamento, para gerar e confirmar o Pix, e com a infraestrutura que hospeda a plataforma. Não vendemos dados pessoais.</p>
 <h2>Seus direitos</h2>

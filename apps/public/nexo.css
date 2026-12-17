@@ -113,6 +113,7 @@
 .value-strip li { display: flex; gap: 14px; align-items: center; padding: 22px 18px; border-right: 1px solid var(--line); }
 .value-strip li:last-child { border-right: 0; }
 .value-strip svg { width: 28px; height: 28px; flex: none; color: var(--teal); }
+.value-strip .cert-icon { width: 30px; height: 30px; }
 .value-strip strong { display: block; color: #fff; font-weight: 700; line-height: 1.25; }
 .value-strip span { color: var(--muted); font-size: .92rem; line-height: 1.35; }
 @media (max-width: 900px) { .value-strip ul { grid-template-columns: 1fr 1fr; } .value-strip li:nth-child(2) { border-right: 0; } .value-strip li:nth-child(-n+2) { border-bottom: 1px solid var(--line); } }
@@ -236,6 +237,9 @@ img.cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; obj
 .feature-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; }
 .feature-grid li { padding: 22px 20px; border: 1px solid var(--line); border-radius: var(--r-m); background: linear-gradient(180deg, var(--panel), transparent); }
 .feature-grid svg { width: 26px; height: 26px; color: var(--teal); margin-bottom: 14px; }
+.feature-grid .cert-icon { width: 34px; height: 34px; margin-bottom: 12px; }
+.meta-cert { display: inline-flex; }
+.course-meta .cert-icon { width: 20px; height: 20px; }
 .feature-grid h3 { margin: 0 0 6px; font-size: 1.08rem; }
 .feature-grid p { margin: 0; color: var(--muted); font-size: .95rem; }
 .feature-grid.three { grid-template-columns: repeat(3, 1fr); }
