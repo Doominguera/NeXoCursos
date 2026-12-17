@@ -122,29 +122,84 @@ def query(database, sql, *params):
     return result[0]['results']
 
 
-def free_plan(subscriptions, now):
-    if not isinstance(subscriptions, list):
+# Limites do plano Workers Free (documentação oficial da Cloudflare, consultada em 17/12/2026). No plano gratuito,
+# o excedente é bloqueado, não cobrado; o bloqueio aqui protege a publicação de falhar no meio.
+FREE_LIMITS = {'workers_requests': 100_000, 'd1_rows_read': 5_000_000, 'd1_rows_written': 100_000, 'd1_database_mb': 500}
+FREE_PLANS = ('workers_free', 'workers-free')
+
+
+def free_plan(subscriptions, history, now):
+    """Custo zero comprovado pela API oficial, lido a cada publicação: nenhuma assinatura além do plano gratuito
+    e nenhuma cobrança nos últimos 45 dias. Dado ilegível, ambíguo ou desconhecido bloqueia."""
+    if not isinstance(subscriptions, list) or not isinstance(history, list):
         return False
-    plans = [str((x.get('rate_plan') or {}).get('id', '')).lower() for x in subscriptions]
-    worker_plans = [p for p in plans if 'workers' in p]
-    if worker_plans:
-        return all(p in ('workers_free', 'workers-free') for p in worker_plans)
-    # Confirmação datada do titular: run 49723118405 (16/12) e nova confirmação no chat em 16/12 às 22h55
-    # de Brasília, após conferir Workers Free no painel. Vale só para 17/12 (UTC). Não estender a vigência.
-    return not subscriptions and now.date() == dt.date(2026, 12, 17)
+    for item in subscriptions:
+        if str((item.get('rate_plan') or {}).get('id', '')).lower() not in FREE_PLANS:
+            return False
+    since = now - dt.timedelta(days=45)
+    for item in history:
+        try:
+            amount = float(item.get('amount') or 0)
+            when = dt.datetime.fromisoformat(str(item.get('occurred_at')).replace('Z', '+00:00'))
+        except (TypeError, ValueError):
+            return False
+        if amount > 0 and (when.tzinfo is None or when >= since):
+            return False
+    return True
+
+
+def usage_today(now):
+    """Consumo do dia (UTC) pela API de análises; None quando a leitura não é permitida."""
+    day = str(now.date())
+    gql = {'query': 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){'
+                    'workersInvocationsAdaptive(limit:1000,filter:{date_geq:$d,date_leq:$d}){sum{requests}}'
+                    'd1AnalyticsAdaptiveGroups(limit:1000,filter:{date_geq:$d,date_leq:$d}){sum{rowsRead rowsWritten}}}}}',
+           'variables': {'a': os.environ['CLOUDFLARE_ACCOUNT_ID'], 'd': day}}
+    status, ok, data = probe('/graphql', gql, root=True)
+    if status != 200 or not ok or not data:
+        return None
+    account = ((data.get('viewer') or {}).get('accounts') or [{}])[0]
+    total = lambda key, field: sum((row.get('sum') or {}).get(field) or 0 for row in account.get(key) or [])
+    return {'workers_requests': total('workersInvocationsAdaptive', 'requests'),
+            'd1_rows_read': total('d1AnalyticsAdaptiveGroups', 'rowsRead'),
+            'd1_rows_written': total('d1AnalyticsAdaptiveGroups', 'rowsWritten')}
+
+
+def cost_gate(now):
+    """Trava financeira automática, só com leituras: substitui a confirmação manual diária do titular."""
+    status, ok, subscriptions = probe('/subscriptions')
+    require(status == 200 and ok, 'Assinaturas não legíveis: custo zero não comprovado, publicação bloqueada')
+    status, ok, history = probe('/billing/history?per_page=50&order=occurred_at&direction=desc')
+    require(status == 200 and ok, 'Histórico de cobrança não legível: custo zero não comprovado, publicação bloqueada')
+    require(not (isinstance(history, list) and len(history) >= 50), 'Histórico de cobrança extenso demais para conferência automática')
+    require(free_plan(subscriptions, history, now), 'Assinatura paga ou cobrança recente na conta: publicação bloqueada')
+    usage = usage_today(now)
+    if usage is None:
+        print('Consumo do dia não legível pela API de análises; no plano gratuito o excedente é bloqueado, não cobrado')
+    else:
+        for key, used in usage.items():
+            require(used < 0.9 * FREE_LIMITS[key], f'Consumo de {key} acima de 90% do limite gratuito: publicação adiada')
+        print('Consumo do dia dentro do plano gratuito:', ', '.join(f'{k} {v}/{FREE_LIMITS[k]}' for k, v in usage.items()))
+    print('Custo zero comprovado pela API: nenhuma assinatura paga e nenhuma cobrança nos últimos 45 dias')
+
+
+def database_size_ok(db_id):
+    status, ok, info = probe('/d1/database/' + db_id)
+    size = (info or {}).get('file_size') if ok else None
+    require(isinstance(size, (int, float)), 'Tamanho do D1 não legível')
+    require(size < 0.9 * FREE_LIMITS['d1_database_mb'] * 1048576, 'D1 acima de 90% do limite gratuito por banco')
+    print(f'D1 com {size / 1048576:.2f} MB de {FREE_LIMITS["d1_database_mb"]} MB do plano gratuito')
 
 
 def check_resources(revision):
     require(os.environ.get('GITHUB_REPOSITORY') == 'Doominguera/NeXoCursos' and
             os.environ.get('GITHUB_REF') == 'refs/heads/dev/qa-invites-revocation' and
             re.fullmatch('[0-9a-f]{40}', revision), 'Origem da atualização inválida')
-    subscriptions = cloud('/subscriptions')
-    require(free_plan(subscriptions, dt.datetime.now(dt.timezone.utc)), 'Plano gratuito não comprovado')
-    print('Workers Free confirmado pela API' if subscriptions else
-          'Declaração do titular de 16/12/2026 vigente, conta com recursos dedicados validados a seguir')
+    cost_gate(dt.datetime.now(dt.timezone.utc))
     databases = [db for db in cloud('/d1/database?per_page=100') if db.get('name') == DATABASE]
     require(len(databases) == 1, 'Banco dedicado ausente ou ambíguo')
     db_id = str(uuid.UUID(databases[0]['uuid']))
+    database_size_ok(db_id)
     path = '/workers/scripts/' + WORKER
     bindings = cloud(path + '/settings')['bindings']
     require(any(b.get('type') == 'd1' and b.get('name') == 'DB' and b.get('id') == db_id for b in bindings),
@@ -583,6 +638,11 @@ def main():
     mode = sys.argv[1]
     if mode == 'cost-report':
         print('\n'.join(cost_report()))
+        # A mesma trava usada na publicação, executada sem publicar nada.
+        cost_gate(dt.datetime.now(dt.timezone.utc))
+        databases = [db for db in cloud('/d1/database?per_page=100') if db.get('name') == DATABASE]
+        require(len(databases) == 1, 'Banco dedicado ausente ou ambíguo')
+        database_size_ok(str(uuid.UUID(databases[0]['uuid'])))
         return
     revision = os.environ['QA_REVISION']
     db_id, applied = check_resources(revision)

@@ -7,14 +7,40 @@ import staging
 
 
 class GuardTests(unittest.TestCase):
-    def test_plan_and_deadline(self):
-        date = dt.datetime(2026, 12, 17, tzinfo=dt.timezone.utc)
-        self.assertTrue(staging.free_plan([], date))
-        self.assertFalse(staging.free_plan([], date + dt.timedelta(days=1)))
+    def test_cost_proof(self):
+        now = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc)
         free = {'rate_plan': {'id': 'workers_free'}}
-        self.assertTrue(staging.free_plan([free], date))
-        self.assertFalse(staging.free_plan([free, {'rate_plan': {'id': 'workers_paid'}}], date))
-        self.assertFalse(staging.free_plan([{}], date))
+        self.assertTrue(staging.free_plan([], [], now))
+        self.assertTrue(staging.free_plan([free], [], now))
+        self.assertFalse(staging.free_plan([free, {'rate_plan': {'id': 'workers_paid'}}], [], now))
+        self.assertFalse(staging.free_plan([{}], [], now))
+        self.assertFalse(staging.free_plan(None, [], now))
+        self.assertFalse(staging.free_plan([], None, now))
+        recent = {'amount': 5, 'occurred_at': '2026-12-01T10:00:00Z'}
+        old = {'amount': 5, 'occurred_at': '2026-09-01T10:00:00Z'}
+        self.assertFalse(staging.free_plan([], [recent], now))
+        self.assertTrue(staging.free_plan([], [old, {'amount': 0, 'occurred_at': '2026-12-17T00:00:00Z'}], now))
+        self.assertFalse(staging.free_plan([], [{'amount': 5, 'occurred_at': 'ontem'}], now))
+
+    def test_cost_gate_blocks_when_unreadable_or_near_limits(self):
+        now = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc)
+        def run(answers, usage=None):
+            with patch.object(staging, 'probe', side_effect=answers), patch.object(staging, 'usage_today', return_value=usage), \
+                    patch('builtins.print'):
+                staging.cost_gate(now)
+        run([(200, True, []), (200, True, [])], {'workers_requests': 654, 'd1_rows_read': 17195, 'd1_rows_written': 1316})
+        run([(200, True, []), (200, True, [])], None)
+        with self.assertRaisesRegex(RuntimeError, 'Assinaturas não legíveis'):
+            run([(403, False, None), (200, True, [])])
+        with self.assertRaisesRegex(RuntimeError, 'Histórico de cobrança não legível'):
+            run([(200, True, []), (404, False, None)])
+        with self.assertRaisesRegex(RuntimeError, 'Assinatura paga'):
+            run([(200, True, [{'rate_plan': {'id': 'workers_paid'}}]), (200, True, [])])
+        with self.assertRaisesRegex(RuntimeError, 'acima de 90%'):
+            run([(200, True, []), (200, True, [])], {'workers_requests': 95000, 'd1_rows_read': 0, 'd1_rows_written': 0})
+        with patch.object(staging, 'probe', return_value=(200, True, {'file_size': 480 * 1048576})), patch('builtins.print'):
+            with self.assertRaisesRegex(RuntimeError, 'D1 acima'):
+                staging.database_size_ok('x')
 
     def check(self, production=False, wrong_database=False, bad_history=False):
         database = str(staging.uuid.uuid4())
@@ -23,12 +49,13 @@ class GuardTests(unittest.TestCase):
             'preview': {'services': {'NEXO_API': {'service': staging.WORKER}}},
             'production': {'services': {'NEXO_API': {'service': staging.WORKER}}} if production else {}
         }}
-        calls = [[{'rate_plan': {'id': 'workers-free'}}], [{'name': staging.DATABASE, 'uuid': database}],
+        calls = [[{'name': staging.DATABASE, 'uuid': database}],
                  {'bindings': bindings}, {'enabled': False, 'previews_enabled': False}, project]
         history = [{'name': staging.MIGRATIONS[1 if bad_history else 0]}]
         with patch.dict(os.environ, GITHUB_REPOSITORY='Doominguera/NeXoCursos',
                         GITHUB_REF='refs/heads/dev/qa-invites-revocation'), \
                 patch('builtins.print'), patch.object(staging, 'cloud', side_effect=calls), \
+                patch.object(staging, 'cost_gate'), patch.object(staging, 'database_size_ok'), \
                 patch.object(staging, 'query', return_value=history):
             staging.check_resources('a' * 40)
 
