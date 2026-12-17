@@ -138,8 +138,8 @@ def api(path, status=200, body=None, cookie=None, method=None):
 
 
 def verify_pages(revision):
-    links = {'/': ['id="catalogo"', 'href="/gestao"', 'href="/student"', 'href="/certificado"', 'href="/admin"'],
-             '/student': ['src="/student.js"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"'],
+    links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/gestao"', 'href="/student"', 'href="/certificado"', 'href="/admin"'],
+             '/student': ['src="/student.js"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"'],
              '/admin': ['nexo-demonstracao.csv'], '/certificado': ['id="lookup"', 'src="/certificado.js"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/sobre': ['href="/nexo.css"'], '/faq': ['<details>'], '/contato': ['href="/student"'],
@@ -160,12 +160,13 @@ def check_version(revision):
         if health.get('revision') == revision and health.get('status') == 'ok':
             for asset in ['gestao.js', 'student.js', 'certificado.js', 'atendimento.js', 'atendimento.css',
                           'comunicacao.js', 'comunicacao.css', 'painel.js', 'painel.css',
-                          'nexo.css', 'nexo.js', 'catalogo-data.js', 'app.css', 'aluno.css', 'gestao.css', 'conta.js', 'caixa.js', 'capas.js', 'ofertas.js', 'comercial.js', 'checkout.js', 'carrinho.js', 'combos.js', 'combos-gestao.js']:
+                          'nexo.css', 'nexo.js', 'catalogo-data.js', 'app.css', 'aluno.css', 'gestao.css', 'conta.js', 'caixa.js', 'capas.js', 'ofertas.js', 'comercial.js', 'checkout.js', 'carrinho.js', 'combos.js', 'combos-gestao.js',
+                          'pedidos.js', 'capas-imagens.js'] + sorted(str(p.relative_to('apps/public')) for p in Path('apps/public/assets/images/courses').rglob('*.webp')):
                 status, _, data = http(SITE + '/' + asset + '?qa=' + revision, {'Cache-Control': 'no-cache'})
                 if status != 200 or data != (Path('apps/public') / asset).read_bytes():
                     break
             else:
-                print('Preview HTTPS, CSS e JS conferidos com o commit', revision)
+                print('Preview HTTPS, CSS, JS e imagens dos cursos conferidos com o commit', revision)
                 break
         if attempt < 11:
             time.sleep(5)

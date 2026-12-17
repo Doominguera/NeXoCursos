@@ -64,10 +64,11 @@
       return { title, hours: Number(hours), lessons: lessons.split(';').map(x => x.trim()).filter(Boolean) };
     });
   }
+  // Prévia da capa e da thumbnail escolhidas (imagens do pacote de artes; sem arquivo, a ilustração vetorial).
   function coverPreview(key) {
-    const t = document.createElement('template');
-    t.innerHTML = (window.NEXO_COVERS || {})[key] || window.NEXO_COVER_FALLBACK || '';
-    $('coverPreview').replaceChildren(t.content);
+    const media = window.NEXO_MEDIA;
+    if (!media) { const t = document.createElement('template'); t.innerHTML = (window.NEXO_COVERS || {})[key] || window.NEXO_COVER_FALLBACK || ''; $('coverPreview').replaceChildren(t.content); return; }
+    $('coverPreview').replaceChildren(media.image(key, 'cover', { decorative: true, sizes: '220px' }), media.image(key, 'thumbnail', { decorative: true, sizes: '220px' }));
   }
   // Conferência ao vivo: economia, percentual e valor final, iguais ao cálculo do servidor.
   function priceCheck(source) {

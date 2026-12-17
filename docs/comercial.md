@@ -82,9 +82,42 @@ Aprovados pelo proprietário em 16/12/2026: **R$ 19,90** por curso, **R$ 34,90**
 
 O passo `seed-demo` do `qa-stage` abre os dez cursos com versões identificadas como "(homologação)" e plano demonstrativo, e prepara a persona fictícia `aluno.combo@homologacao.invalid`, que compra o Combo Excel Completo por um Pix simulado de R$ 44,90 aprovado pela gestão.
 
+### Página inicial e conversão (17/12/2026)
+
+- **Primeira dobra:** "Seu próximo passo profissional começa aqui.", "Cursos a partir de R$ 19,90", os cinco benefícios e os botões "Conhecer os cursos" e "Montar meu combo". Ao lado, o painel com 1, 2 e 3 cursos (valores da faixa publicada; o Triplo com "Melhor custo-benefício").
+- **Vitrine enxuta** com filtro por área, três combos recomendados e um bloco "Monte seu combo". Busca, filtros e comparador ficam em `/cursos`.
+- **Etapas da inscrição** (Escolha, Identificação, Pagamento, Confirmação) no carrinho, nas páginas de conta e no checkout.
+- **Resumo do pedido** em `/cadastro` e `/entrar` quando há cursos no carrinho. Depois de entrar ou de confirmar o e-mail, o visitante volta direto ao pagamento desses cursos.
+- **Pagamento tardio visível ao aluno:** se um Pix vencido dos mesmos cursos foi pago depois do prazo, o checkout avisa antes de gerar outro, com a decisão da equipe quando houver.
+
+### Imagens dos cursos
+
+- **Origem:** pacote de artes da NeXo (`CAPAS_E_THUMBNAILS.rar`, 17/12/2026), uma capa e uma thumbnail por curso.
+- **Geração:** `python3 scripts/course-images.py <pasta-do-pacote>` grava WebP 1280×720 (até 200 KB) e 640×360 em `apps/public/assets/images/courses/<slug>/` e o manifesto `capas-imagens.js`, com versão pelo conteúdo e cache longo.
+- **Uso:** a capa aparece nos cartões, na vitrine, nos relacionados, no comparador, nos combos, no carrinho e no checkout. A thumbnail aparece no cartão de inscrição da página do curso. Uma nunca substitui a outra.
+- **Capa clicável:** o link leva a `/curso?c=<slug>`, como o título e "Conhecer o curso". O favorito fica fora do link, e o selo "Destaque" foi para junto da área para não cobrir a arte.
+- **Contingência:** sem o arquivo, entra a ilustração vetorial própria (`capas.js`), com o mesmo texto alternativo.
+- **Alternativas:** a segunda thumbnail de Automações Sem Código fica em `design/cursos/alternativas/`, fora do site.
+- **Troca pela gestão:** o editor do curso escolhe o conjunto de imagens e mostra a capa e a thumbnail. Artes novas exigem rodar o script e publicar; não há envio de arquivos pela gestão, para não criar armazenamento pago.
+
+### Gestão sem alteração de código
+
+| O que a equipe faz | Onde |
+|---|---|
+| Preço individual, promoção e datas | Gestão de Ofertas, editor do curso (rascunho, prévia e publicação) |
+| Preço dos combos e ativação das faixas | Combos e campanhas |
+| Campanhas e cupons | Campanhas e cupons |
+| Capa e thumbnail, descrição, horas, módulos, ordem e destaque | Editor do curso |
+| Abrir e fechar inscrições | Editor do curso |
+| Pedidos, pagamentos e matrículas por pedido, com CSV | Pedidos e pagamentos |
+| Inscrições abandonadas | Pedidos e pagamentos, filtro "Vencido ou cancelado" |
+| Pagamentos tardios, com a decisão registrada | Pedidos e pagamentos |
+| Relatórios por modalidade, com CSV | Vendas por modalidade |
+| Funil | Funil de inscrição |
+
 ## Pendências comerciais
 
-- **Prazo de acesso, reembolso e acumulação de cupom com combo:** dependem de aprovação do proprietário.
+Recomendações e alternativas em [decisões pendentes](decisoes-pendentes.md). Nenhuma foi aplicada como definitiva.
 - **Prévia de aula:** depende do conteúdo das aulas, ainda não produzido.
 
 ## Acesso do proprietário (sem dependência circular)

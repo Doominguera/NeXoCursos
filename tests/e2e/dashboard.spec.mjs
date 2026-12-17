@@ -23,7 +23,11 @@ async function download(page,control,name) {
 
 test('Portal reúne os quatro acessos e mantém busca e categoria combináveis no celular',async ({ page,app }) => {
   await page.setViewportSize({width:360,height:850});
+  // A página inicial mostra a vitrine enxuta; busca e filtros combináveis ficam no catálogo completo.
   await page.goto(app.origin);
+  await expect(page.locator('#vitrine article')).toHaveCount(10);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto(app.origin+'/cursos');
   await expect(page.locator('#courses article')).toHaveCount(10);
   await page.locator('#category').selectOption('Excel');
   await expect(page.locator('#courses article')).toHaveCount(3);

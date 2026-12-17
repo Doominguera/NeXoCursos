@@ -17,6 +17,8 @@
   const show = (...ids) => { for (const id of PANELS) if ($(id)) $(id).hidden = !ids.includes(id); };
   const payPanels = () => ['co-who', 'co-method', ...(couponAllowed() ? ['co-coupon'] : ['co-combo-note']), 'co-pay'];
   const STEPS = ['step-id', 'step-pay', 'step-done'];
+  const LATE_MSG = 'Recebemos um pagamento deste Pix depois do vencimento. Ele ficou registrado e a equipe vai analisar (estorno ou liberação da matrícula). Não é preciso pagar de novo; fale com o suporte se tiver dúvidas.';
+  const RESOLVED = { estorno: 'a equipe registrou o estorno', matricula: 'a equipe liberou a matrícula', outro: 'a equipe registrou uma decisão' };
   const step = name => STEPS.forEach((id, i) => {
     if (id === name) $(id).setAttribute('aria-current', 'step'); else $(id).removeAttribute('aria-current');
     $(id).classList.toggle('done', i < STEPS.indexOf(name));
@@ -37,7 +39,10 @@
     try { data = await response.json(); } catch { /* sem corpo */ }
     return { status: response.status, data };
   }
-  const art = slug => { const t = document.createElement('template'); t.innerHTML = (window.NEXO_COVERS || {})[slug] || window.NEXO_COVER_FALLBACK || ''; return t.content; };
+  const art = (slug, sizes = '(max-width: 900px) 112px, 360px') => {
+    if (window.NEXO_MEDIA) return window.NEXO_MEDIA.image(slug, 'cover', { decorative: true, sizes });
+    const t = document.createElement('template'); t.innerHTML = (window.NEXO_COVERS || {})[slug] || window.NEXO_COVER_FALLBACK || ''; return t.content;
+  };
   const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   function courseCard(c) {
     $('sum-cover').replaceChildren(art(c?.cover || c?.slug || slugParam));
@@ -65,7 +70,7 @@
     const preview = window.NEXO_CART?.price(courses.map(c => ({ priceCents: c.finalCents, hours: c.hours })));
     const n = courses.length;
     const label = q?.label || preview?.label || '';
-    $('sum-cover').replaceChildren(...courses.map(c => { const s = node('span', undefined, 'sum-thumb'); s.append(art(c.cover || c.slug)); return s; }));
+    $('sum-cover').replaceChildren(...courses.map(c => { const s = node('span', undefined, 'sum-thumb'); s.append(art(c.cover || c.slug, '120px')); return s; }));
     $('sum-cover').classList.toggle('multi', n > 1);
     $('sum-course').textContent = n === 1 ? courses[0].title : label + ' · ' + n + ' cursos';
     const hours = q?.hours ?? preview?.hours ?? n * 80;
@@ -144,7 +149,7 @@
     }
     if (data.status === 'cancelled' && data.late) {
       stop(); show('co-who', 'co-expired'); step('step-pay');
-      status('Recebemos um pagamento deste Pix depois do vencimento. Ele ficou registrado e a equipe vai analisar (estorno ou liberação da matrícula). Não é preciso pagar de novo; fale com o suporte se tiver dúvidas.', 'error');
+      status(LATE_MSG, 'error');
       return;
     }
     if (data.status === 'pending' && data.expiresMs > Date.now() && data.copyPaste) {
@@ -251,6 +256,9 @@
     const wanted = items().slice().sort().join();
     const mine = history.data.items || [];
     const same = mine.find(o => o.status === 'pending' && (o.courses || []).map(c => c.versionId).sort().join() === wanted);
+    // Pagamento recebido depois do vencimento para estes mesmos cursos: o aluno é avisado antes de pagar de novo.
+    const lateOne = mine.find(o => o.late && (o.courses || []).map(c => c.versionId).sort().join() === wanted);
+    const lateNote = () => { if (lateOne) status(lateOne.lateResolution ? 'Um Pix vencido destes cursos foi pago depois do prazo e ' + RESOLVED[lateOne.lateResolution] + '. Fale com o suporte se tiver dúvidas antes de gerar um novo Pix.' : LATE_MSG, 'error'); };
     if (same) {
       status('Você já tem um Pix gerado para estes cursos. Retomamos o mesmo pedido.');
       orderId = same.orderId;
@@ -262,6 +270,7 @@
     if (q.status === 200 && !(pendingCode && couponAllowed())) { quote = q.data; summary(quote); }
     if (q.status !== 200 && pendingCode) { const plain = await api('pix/quote', quoteBody()); if (plain.status === 200) { quote = plain.data; summary(quote); } else if (plain.status === 409) { conflict(plain.data); return; } }
     show(...payPanels());
+    lateNote();
   }
 
   (async () => {

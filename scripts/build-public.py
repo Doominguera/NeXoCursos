@@ -80,9 +80,9 @@ FOOTER = f'''</main>
 <div class="wrap">
 <div class="cols">
 <div><a class="brand" href="/">{LOGO}NeXo Cursos</a><p>Cursos livres de inteligência artificial, carreira e Excel, em português.</p></div>
-<div><h2>Plataforma</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/combos">Monte seu combo</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/admin">Painel demonstrativo</a></li><li><a href="/gestao">Gestão</a></li></ul></div>
-<div><h2>Institucional</h2><ul><li><a href="/#como-funciona">Como funciona</a></li><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/faq">Dúvidas</a></li><li><a href="/contato">Contato e suporte</a></li></ul></div>
-<div><h2>Documentos</h2><ul><li><a href="/privacidade">Privacidade</a></li><li><a href="/termos">Termos de uso</a></li></ul></div>
+<div><h2>Cursos</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/combos">Monte seu combo</a></li><li><a href="/#como-funciona">Como funciona</a></li><li><a href="/certificado">Verificar certificado</a></li></ul></div>
+<div><h2>Institucional</h2><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/faq">Dúvidas</a></li><li><a href="/contato">Contato e suporte</a></li><li><a href="/privacidade">Privacidade</a></li><li><a href="/termos">Termos de uso</a></li></ul></div>
+<div><h2>Equipe NeXo</h2><ul><li><a href="/gestao">Gestão</a></li><li><a href="/admin">Painel demonstrativo</a></li></ul></div>
 </div>
 <p class="legal">NeXo Cursos · Ambiente de homologação. Cursos livres não conferem diploma nem equivalem a cursos regulados pelo MEC.</p>
 </div>
@@ -94,7 +94,11 @@ def page(name, title, description, path, body, scripts=('nexo.js',)):
     # Sem defer: os scripts ficam no fim do corpo e preenchem o catálogo antes da primeira pintura (evita CLS).
     # O carrinho entra em todas as páginas públicas, antes do nexo.js, que usa window.NEXO_CART.
     scripts = tuple(s for s in scripts if s != 'nexo.js' and s != 'carrinho.js')
-    order = [s for s in scripts if s in ('catalogo-data.js', 'capas.js')] + ['carrinho.js', 'nexo.js'] + [s for s in scripts if s not in ('catalogo-data.js', 'capas.js')]
+    # O manifesto das imagens dos cursos acompanha capas.js sempre que a página mostra capas.
+    if 'capas.js' in scripts:
+        scripts = tuple(s for s in scripts if s != 'capas-imagens.js')
+        scripts = scripts[:scripts.index('capas.js')] + ('capas-imagens.js',) + scripts[scripts.index('capas.js'):]
+    order = [s for s in scripts if s in ('catalogo-data.js', 'capas-imagens.js', 'capas.js')] + ['carrinho.js', 'nexo.js'] + [s for s in scripts if s not in ('catalogo-data.js', 'capas-imagens.js', 'capas.js')]
     tags = ''.join(f'<script src="/{s}"></script>\n' for s in order)
     html = head(title, description, path) + body + FOOTER + CART_UI + tags + '</body>\n</html>\n'
     (OUT / f'{name}.html').write_text(html, encoding='utf-8')
@@ -112,37 +116,96 @@ FILTERS = '''<div class="filters">
 <div><label for="sort">Ordenar</label><select id="sort"><option value="">Destaques</option><option value="preco">Menor preço</option><option value="nome">Nome</option></select></div>
 </div>
 <p class="count" id="count" role="status"></p>
+<p class="pedagogy-all" id="pedagogy-all" hidden>Programas em validação pedagógica: a carga horária mínima de 80 horas de cada curso é confirmada ao fim dessa validação.</p>
 <div class="grid" id="courses"></div>
 <div class="compare-tray" id="compare-tray" hidden><p id="compare-msg" role="status"></p><button class="btn btn-solid" id="compare-open" type="button">Comparar</button><button class="btn btn-line" id="compare-clear" type="button">Limpar</button></div>
 <dialog id="compare-dialog" aria-labelledby="compare-title"><form method="dialog"><h2 id="compare-title">Comparar cursos</h2><div class="table-scroll"><table id="compare-table"></table></div><button class="btn btn-solid" type="submit">Fechar</button></form></dialog>'''
 
+# Etapas da inscrição, iguais do carrinho à confirmação. Nas páginas de conta só aparecem quando há cursos escolhidos.
+JOURNEY_STEPS = ['Escolha', 'Identificação', 'Pagamento', 'Confirmação']
+def journey(current, hidden=False):
+    items = ''.join(f'<li{" aria-current=\"step\"" if i == current else (" class=\"done\"" if i < current else "")}>{n}</li>'
+                    for i, n in enumerate(JOURNEY_STEPS, 1))
+    return f'<ol class="stepper journey" id="journey" aria-label="Etapas da inscrição"{" hidden" if hidden else ""}>{items}</ol>'
+
 CATALOG_SCRIPTS = ('catalogo-data.js', 'capas.js', 'nexo.js')
 
 # Página inicial ---------------------------------------------------------------
-page('index', 'NeXo Cursos | Cursos livres de IA, carreira e Excel',
-     'Cursos livres em português de inteligência artificial, carreira e Excel, com no mínimo 80 horas, avaliação com nota 7 e certificado verificável.',
-     '/', f'''<section class="hero">
+# Primeira dobra comercial: proposta, preço de entrada, o que está incluído e as três formas de levar os cursos.
+# Os valores estáticos são os aprovados; carrinho.js reescreve [data-price], [data-per], [data-save] e [data-from]
+# com as faixas publicadas na gestão, para a página nunca mostrar um preço diferente do checkout.
+OFFER = '''<aside class="offer-panel" aria-labelledby="offer-title">
+<h2 id="offer-title">Leve um, dois ou três cursos</h2>
+<p class="offer-sub">Quanto mais cursos, menor o valor de cada um.</p>
+<ul class="offer-rows">
+<li data-mod="1"><span class="offer-n">1 curso</span><strong data-price>R$ 19,90</strong><span class="offer-d">Qualquer curso do catálogo</span></li>
+<li data-mod="2"><span class="offer-n">2 cursos</span><strong data-price>R$ 34,90</strong><span class="offer-d" data-per>R$ 17,45 por curso</span><span class="offer-save" data-save>Economia de R$ 4,90</span></li>
+<li data-mod="3" class="best"><span class="offer-flag">Melhor custo-benefício</span><span class="offer-n">3 cursos</span><strong data-price>R$ 44,90</strong><span class="offer-d" data-per>Aproximadamente R$ 14,97 por curso</span><span class="offer-save" data-save>Economia de R$ 14,80</span></li>
+</ul>
+<p class="offer-note">Combine cursos de áreas diferentes. Pagamento único via Pix, com a matrícula liberada na confirmação.</p>
+<a class="btn btn-cyan wide" href="/combos#escolha">Escolher meus cursos</a>
+</aside>'''
+
+page('index', 'NeXo Cursos | Cursos online de IA, carreira e Excel a partir de R$ 19,90',
+     'Cursos livres online de inteligência artificial, carreira e Excel, a partir de R$ 19,90. Monte um combo com até três cursos e pague com Pix.',
+     '/', f'''<section class="hero hero-sale">
 <div class="wrap">
-<div>
-<h1>Cursos livres para quem quer avançar no trabalho.</h1>
-<p class="lead">Inteligência artificial, carreira e Excel, em português. Cada curso tem no mínimo 80 horas, avaliação com nota 7 e certificado que qualquer pessoa pode conferir.</p>
-<div class="actions"><a class="btn btn-solid" href="#catalogo">Ver os cursos</a><a class="btn btn-line" href="#como-funciona">Entender como funciona</a></div>
+<div class="hero-copy">
+<h1>Seu próximo passo profissional começa aqui.</h1>
+<p class="lead">Aprenda novas habilidades, desenvolva sua carreira e amplie suas oportunidades.</p>
+<p class="from">Cursos a partir de <strong data-from>R$ 19,90</strong></p>
+<ul class="hero-points">
+<li>100% online</li>
+<li>Cursos com carga horária mínima de 80 horas, após validação pedagógica</li>
+<li>Aprendizagem no seu ritmo</li>
+<li>Conhecimentos aplicáveis à rotina profissional</li>
+<li>Combos personalizados</li>
+</ul>
+<div class="actions"><a class="btn btn-solid btn-lg" href="#catalogo">Conhecer os cursos</a><a class="btn btn-line btn-lg" href="/combos">Montar meu combo</a></div>
 </div>
-<aside class="ruler" aria-labelledby="trilha">
-<h2 id="trilha">A trilha de cada curso</h2>
-<p>Do primeiro acesso ao certificado.</p>
-<ol class="track">
-<li><span class="h">0 h</span><strong>Matrícula</strong><span class="d">Liberada automaticamente quando o Pix é confirmado.</span></li>
-<li><span class="h">Durante o curso</span><strong>Aulas e atividades</strong><span class="d">Seu progresso fica salvo a cada etapa concluída.</span></li>
-<li><span class="h">80 h</span><strong>Avaliação</strong><span class="d">Nota mínima 7, com três tentativas e duas recuperações.</span></li>
-<li><span class="h">Conclusão</span><strong>Certificado</strong><span class="d">Código único para conferência pública.</span></li>
+{OFFER}
+</div>
+</section>
+<section class="section shelf-section" id="catalogo" aria-labelledby="catalogo-titulo">
+<div class="wrap">
+<div class="section-head"><div><h2 id="catalogo-titulo">Escolha seu curso</h2><p>Dez cursos em três áreas. Inscreva-se em um ou junte até três no mesmo pedido.</p></div>
+<div class="area-tabs" role="group" aria-label="Mostrar cursos da área"><button type="button" class="chip" data-vitrine="" aria-pressed="true">Todas</button><button type="button" class="chip" data-vitrine="Inteligência artificial" aria-pressed="false">Inteligência artificial</button><button type="button" class="chip" data-vitrine="Carreira" aria-pressed="false">Carreira</button><button type="button" class="chip" data-vitrine="Excel" aria-pressed="false">Excel</button></div></div>
+<div class="shelf" id="vitrine"></div>
+<p class="pedagogy-all" id="vitrine-pedagogy">Programas em validação pedagógica: a carga horária mínima de 80 horas de cada curso é confirmada ao fim dessa validação.</p>
+<p class="shelf-more"><a href="/cursos">Ver o catálogo completo, com busca, filtros e comparador</a></p>
+</div>
+</section>
+<section class="section alt" aria-labelledby="t-presets">
+<div class="wrap">
+<div class="section-head"><div><h2 id="t-presets">Combos recomendados</h2><p>Três cursos que se completam, com o desconto do combo já aplicado.</p></div><a class="btn btn-line" href="/combos">Ver todos os combos</a></div>
+<div class="presets" id="presets" data-limit="3"></div>
+</div>
+</section>
+<section class="section" id="como-funciona" aria-labelledby="como-titulo">
+<div class="wrap">
+<div class="section-head"><h2 id="como-titulo">Como funciona</h2><p>Da escolha ao certificado, em quatro etapas.</p></div>
+<ol class="steps four">
+<li><h3>Escolha seus cursos</h3><p>Um curso ou um combo de até três, de qualquer área. Você vê o valor final antes de criar a conta.</p></li>
+<li><h3>Crie sua conta</h3><p>Com e-mail e senha. Confirme o e-mail para liberar o pagamento.</p></li>
+<li><h3>Pague com Pix</h3><p>Um único Pix para todo o pedido, com confirmação automática e todas as matrículas liberadas juntas.</p></li>
+<li><h3>Estude e conclua</h3><p>No seu ritmo, com progresso salvo. Com nota 7 e as horas concluídas, você recebe o certificado.</p></li>
 </ol>
-</aside>
+</div>
+</section>
+<section class="section alt" aria-labelledby="regras-titulo">
+<div class="wrap split">
+<div><h2 id="regras-titulo">O que está incluído em cada curso</h2><p>As mesmas condições para todos os alunos, visíveis antes do pagamento.</p></div>
+<dl class="facts">
+<div><dt>80 h</dt><dd>Carga horária mínima, com atividades práticas, confirmada após a validação pedagógica.</dd></div>
+<div><dt>Nota 7</dt><dd>Nota mínima na avaliação final, com três tentativas e duas recuperações.</dd></div>
+<div><dt>Certificado</dt><dd>Digital, com código único que qualquer pessoa pode conferir no site.</dd></div>
+<div><dt>Pix</dt><dd>Cobrança exclusiva do seu pedido e confirmação direta com o banco, sem envio de comprovante.</dd></div>
+</dl>
 </div>
 </section>
 <section class="section guide-wrap" aria-labelledby="guia-titulo">
 <div class="wrap guide">
-<div><h2 id="guia-titulo">Por onde começar?</h2><p>Responda duas perguntas e veja o curso indicado para o seu momento. Nada é salvo ou enviado.</p></div>
+<div><h2 id="guia-titulo">Ainda não sabe por onde começar?</h2><p>Responda duas perguntas e veja o curso indicado para o seu momento. Nada é salvo ou enviado.</p></div>
 <form id="guide" class="guide-form">
 <fieldset><legend>O que você quer agora?</legend>
 <label><input type="radio" name="goal" value="Inteligência artificial" required> Usar IA no meu trabalho</label>
@@ -159,43 +222,13 @@ page('index', 'NeXo Cursos | Cursos livres de IA, carreira e Excel',
 </form>
 </div>
 </section>
-<section class="section" id="catalogo" aria-labelledby="catalogo-titulo">
-<div class="wrap">
-<div class="section-head"><h2 id="catalogo-titulo">Catálogo</h2><p>Dez cursos em três áreas, a R$ 19,90 cada. Em combo, três saem por R$ 44,90.</p></div>
-{FILTERS}
-</div>
-</section>
-<section class="section alt" id="como-funciona" aria-labelledby="como-titulo">
-<div class="wrap">
-<div class="section-head"><h2 id="como-titulo">Como funciona</h2></div>
-<ol class="steps">
-<li><h3>Escolha o curso</h3><p>Veja a proposta, o público e o que você vai praticar.</p></li>
-<li><h3>Crie sua conta</h3><p>Com e-mail e senha, para acessar a área do aluno.</p></li>
-<li><h3>Pague com Pix</h3><p>QR Code ou copia e cola, com cobrança exclusiva para o seu pedido.</p></li>
-<li><h3>Estude no seu ritmo</h3><p>A matrícula é liberada sozinha e o progresso fica salvo.</p></li>
-<li><h3>Receba o certificado</h3><p>Com nota 7 ou mais e todas as horas concluídas.</p></li>
-</ol>
-</div>
-</section>
-<section class="section" aria-labelledby="regras-titulo">
-<div class="wrap split">
-<div><h2 id="regras-titulo">Regras claras antes de você começar</h2><p>As condições de cada curso são as mesmas para todos os alunos e ficam visíveis desde a matrícula.</p></div>
-<dl class="facts">
-<div><dt>80 h</dt><dd>Carga horária mínima de cada curso, com atividades práticas.</dd></div>
-<div><dt>Nota 7</dt><dd>Nota mínima para aprovação na avaliação final.</dd></div>
-<div><dt>3 + 2</dt><dd>Três tentativas regulares e duas recuperações de dez questões.</dd></div>
-<div><dt>Pix</dt><dd>Cobrança individual por pedido e confirmação direta com o banco.</dd></div>
-<div><dt>Código</dt><dd>Cada certificado tem um código único para verificação pública.</dd></div>
-</dl>
-</div>
-</section>
-<section class="section faq flush" aria-labelledby="faq-titulo">
+<section class="section faq" aria-labelledby="faq-titulo">
 <div class="wrap split">
 <div><h2 id="faq-titulo">Perguntas frequentes</h2><p><a href="/faq">Ver todas as perguntas</a></p></div>
 <div>{faq_items(FAQ[:4])}</div>
 </div>
 </section>
-''', CATALOG_SCRIPTS)
+''', CATALOG_SCRIPTS + ('combos.js',))
 
 # Catálogo -------------------------------------------------------------------
 page('cursos', 'Catálogo de cursos | NeXo Cursos',
@@ -210,7 +243,7 @@ def modality(size, title, price, bullets, label, badge=''):
     items = ''.join(f'<li>{b}</li>' for b in bullets)
     flag = f'<p class="mod-flag">{badge}</p>' if badge else ''
     cls = ' best' if badge else ''
-    return (f'<article class="mod{cls}" id="mod-{size}" aria-labelledby="mod-{size}-t">{flag}<h3 id="mod-{size}-t">{title}</h3>'
+    return (f'<article class="mod{cls}" id="mod-{size}" data-mod="{size}" aria-labelledby="mod-{size}-t">{flag}<h3 id="mod-{size}-t">{title}</h3>'
             f'<p class="mod-price"><strong data-price>{price}</strong></p><ul class="checklist">{items}</ul>'
             f'<button class="btn {"btn-solid" if badge else "btn-line"} wide" type="button" data-target="{size}">{label}</button></article>')
 
@@ -244,8 +277,9 @@ page('combos', 'Monte seu combo | NeXo Cursos', 'Escolha 1, 2 ou 3 cursos livres
 ''', CATALOG_SCRIPTS + ('combos.js',))
 
 page('carrinho', 'Carrinho | NeXo Cursos', 'Resumo dos cursos escolhidos na NeXo, com o desconto do combo e o valor final no Pix.', '',
-     '''<section class="section cart-page"><div class="wrap">
+     f'''<section class="section cart-page"><div class="wrap">
 <p class="crumbs"><a href="/cursos">Cursos</a> / Carrinho</p>
+{journey(1)}
 <h1>Carrinho</h1>
 <div class="cart-grid">
 <div class="cart-main" id="cart-summary" aria-live="polite"></div>
@@ -405,18 +439,28 @@ page('termos', 'Termos de uso | NeXo Cursos', 'Condições de uso da plataforma 
 
 
 # Conta: cadastro, entrada, recuperação e confirmação -------------------------
-AUTH_SCRIPTS = ('nexo.js', 'conta.js')
+AUTH_SCRIPTS = ('capas.js', 'nexo.js', 'conta.js')
+
+# Resumo do pedido nas páginas de conta: o visitante vê o que escolheu e o valor antes de se identificar.
+AUTH_ORDER = '''<section class="auth-order" id="auth-order" aria-labelledby="auth-order-t" hidden>
+<h2 id="auth-order-t">Seu pedido</h2>
+<ul class="auth-order-items" id="auth-order-items"></ul>
+<p class="auth-order-total"><span>Total no Pix</span><strong id="auth-order-total"></strong></p>
+<p class="auth-order-save" id="auth-order-save" hidden></p>
+<p class="auth-order-edit"><a href="/carrinho">Alterar a escolha</a></p>
+</section>'''
 PASSWORD_HINT = 'Mínimo de 10 caracteres, com letras e números.'
 
 def auth_page(name, title, description, heading, lead, form, aside=''):
     page(name, title + ' | NeXo Cursos', description, '', f'''<section class="auth"><div class="wrap auth-grid">
 <div class="auth-card">
+{journey(2, hidden=True)}
 <h1>{heading}</h1>
 <p class="lead">{lead}</p>
 {form}
 <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
 </div>
-<aside class="auth-aside" aria-label="Informações">{aside}</aside>
+<aside class="auth-aside" aria-label="Informações">{AUTH_ORDER}{aside}</aside>
 </div></section>
 ''', AUTH_SCRIPTS)
 
@@ -489,7 +533,7 @@ page('checkout', 'Matrícula | NeXo Cursos', 'Identificação, pagamento por Pix
      """<section class="section checkout-page"><div class="wrap">
 <p class="crumbs"><a href="/cursos">Cursos</a> / Matrícula</p>
 <h1>Matrícula</h1>
-<ol class="stepper" aria-label="Etapas da matrícula"><li id="step-id" aria-current="step">Identificação</li><li id="step-pay">Pagamento</li><li id="step-done">Confirmação</li></ol>
+<ol class="stepper" aria-label="Etapas da matrícula"><li class="done" id="step-choose"><a href="/carrinho">Escolha</a></li><li id="step-id" aria-current="step">Identificação</li><li id="step-pay">Pagamento</li><li id="step-done">Confirmação</li></ol>
 <p class="sim-banner" id="sim-banner" hidden>Pagamento simulado de homologação. Nenhum valor é cobrado e o código Pix não funciona em bancos.</p>
 <div class="checkout-grid">
 <div class="checkout-main">

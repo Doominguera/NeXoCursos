@@ -41,7 +41,7 @@
           b.onclick = async () => {
             if (!confirm('Simular que este Pix vencido foi pago um segundo antes do vencimento? Serve para testar a conciliação; nenhuma matrícula é liberada.')) return;
             b.disabled = true;
-            try { await api('pix/simulated/' + o.orderId + '/late', {}); say('Pagamento tardio simulado e registrado para conciliação.', 'success'); load(); }
+            try { await api('pix/simulated/' + o.orderId + '/late', {}); await load(); say('Pagamento tardio simulado e registrado para conciliação.', 'success'); }
             catch (e) { say(e.message, 'error'); b.disabled = false; }
           };
           act.append(b);
@@ -64,7 +64,7 @@
           form.onsubmit = async event => {
             event.preventDefault();
             if (!confirm('Registrar a decisão "' + RES[select.value] + '"? Ela não pode ser alterada depois.')) return;
-            try { await api('pix/late/' + l.orderId + '/resolve', { resolution: select.value, note: note.value.trim() }); say('Decisão registrada.', 'success'); load(); }
+            try { await api('pix/late/' + l.orderId + '/resolve', { resolution: select.value, note: note.value.trim() }); await load(); say('Decisão registrada e guardada no histórico.', 'success'); }
             catch (e) { say(e.message, 'error'); }
           };
           cell.append(form);

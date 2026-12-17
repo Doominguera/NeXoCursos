@@ -14,7 +14,9 @@ test.describe('Gestão de Ofertas e Inscrições', () => {
     await page.getByRole('button', { name: /^Editar Excel Básico/ }).click();
     const editor = page.locator('#catalogForm');
     await expect(editor).toBeVisible();
-    await expect(page.locator('#coverPreview svg')).toBeVisible();
+    // Prévia com a capa e a thumbnail do curso (arquivos independentes).
+    await expect(page.locator('#coverPreview img.cover')).toHaveCount(2);
+    await expect(page.locator('#coverPreview img.cover').first()).toBeVisible();
     await expect(page.locator('#hoursSum')).toHaveText('5 módulos somam 80 h');
     await editor.getByLabel('Preço regular (R$)').fill('199,90');
     await editor.getByLabel('Preço promocional (R$)').fill('29,90');
@@ -52,7 +54,7 @@ test.describe('Gestão de Ofertas e Inscrições', () => {
     await expect(card.getByRole('button', { name: /^No carrinho/ })).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#cart-note').getByRole('link', { name: 'Concluir inscrição' }).click();
     await expect(page).toHaveURL(/\/checkout\?itens=excel-basico$/);
-    await expect(page.locator('#sum-cover svg')).toBeVisible();
+    await expect(page.locator('#sum-cover .cover')).toBeVisible();
     await expect(page.locator('#sum-course')).toHaveText(/^Excel Básico/);
     await expect(page.locator('#sum-total')).toHaveText('R$ 29,90');
     await expect(page.locator('#sum-save')).toHaveText('Você economiza R$ 170,00 (85,04%)');

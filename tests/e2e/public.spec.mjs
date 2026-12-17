@@ -37,7 +37,7 @@ test('Catálogo pesquisa sem acentos, combina área e nível e oferece saída do
   await expect(cards).toHaveCount(4);
   await page.locator('#level').selectOption('Iniciante');
   await expect(cards).toHaveCount(2);
-  await expect(page.locator('#count')).toHaveText('2 cursos planejados');
+  await expect(page.locator('#count')).toHaveText('2 cursos');
   await page.locator('#search').fill('curriculo');
   await expect(cards).toHaveCount(1);
   await page.locator('#search').fill('inexistente');
@@ -50,7 +50,7 @@ test('Catálogo pesquisa sem acentos, combina área e nível e oferece saída do
 
 test('Cartão leva à página do curso, com área, nível e cursos relacionados', async ({ page, app }) => {
   await page.goto(app.origin);
-  await page.getByRole('link', { name: /^Excel Avançado/ }).click();
+  await page.locator('#vitrine h3').getByRole('link', { name: /^Excel Avançado/ }).click();
   await expect(page).toHaveURL(app.origin + '/curso?c=excel-avancado');
   await expect(page).toHaveTitle(/^Excel Avançado/);
   await expect(page.locator('h1')).toContainText('Excel Avançado');
@@ -107,7 +107,7 @@ test('Endereço inexistente responde 404 com caminhos de saída', async ({ page,
   await expect(page.locator('h1')).toHaveText('Página não encontrada');
   await page.getByRole('link', { name: 'Ver o catálogo' }).click();
   await expect(page.locator('#courses article')).toHaveCount(10);
-  await expect(page.locator('#courses article svg.cover')).toHaveCount(10);
+  await expect(page.locator('#courses article img.cover')).toHaveCount(10);
 });
 
 test('Sem rolagem horizontal de 320 px a 1920 px nas páginas principais', async ({ page, app }) => {

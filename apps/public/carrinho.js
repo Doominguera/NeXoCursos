@@ -104,8 +104,29 @@
   const checkoutUrl = () => '/checkout?itens=' + state.items.map(i => i.slug).join(',') + (state.preset ? '&combo=' + state.preset : '');
   const count = n => n === 1 ? '1 curso' : n + ' cursos';
 
+  // Ofertas por quantidade (página inicial e "Monte seu combo"): valores sempre das faixas publicadas.
+  function modalities() {
+    const list = catalogList(), open = list.filter(c => c.open);
+    const prices = (open.length ? open : list).map(c => c.finalCents ?? c.priceCents).filter(n => n > 0);
+    const single = prices.length ? Math.min(...prices) : 1990;
+    for (const box of document.querySelectorAll('[data-mod]')) {
+      const size = Number(box.dataset.mod), t = size === 1 ? { priceCents: single } : tier(size);
+      box.hidden = !t;
+      if (!t) continue;
+      const put = (sel, text) => { const n = box.querySelector(sel); if (n) { n.textContent = text; n.hidden = !text; } };
+      put('[data-price]', brl(t.priceCents));
+      if (size > 1) {
+        const gain = single * size - t.priceCents;
+        put('[data-per]', (size === 3 ? 'Aproximadamente ' : '') + brl(Math.round(t.priceCents / size)) + ' por curso');
+        put('[data-save]', gain > 0 ? 'Economia de ' + brl(gain) : '');
+      }
+    }
+    for (const n of document.querySelectorAll('[data-from]')) n.textContent = brl(single);
+  }
+
   // Cabeçalho, barra inferior e aviso discreto.
   function render() {
+    modalities();
     const p = price();
     document.body.classList.toggle('has-cart', p.n > 0);
     const link = byId('cart-link');
@@ -142,6 +163,7 @@
 
   // Resumo completo (página do carrinho e lateral do "Monte seu combo").
   function cover(slug) {
+    if (window.NEXO_MEDIA) return window.NEXO_MEDIA.image(slug, 'cover', { decorative: true, sizes: '128px' });
     const t = document.createElement('template');
     t.innerHTML = (window.NEXO_COVERS || {})[slug] || window.NEXO_COVER_FALLBACK || '';
     return t.content.firstElementChild || el('span', { class: 'thumb-empty' });

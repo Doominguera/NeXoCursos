@@ -171,3 +171,12 @@ O proprietário aprovou R$ 19,90 por curso, R$ 34,90 por dois e R$ 44,90 por tr�
 - A publicação de 16/12 parou na trava de custo. O titular conferiu Workers Free no painel e confirmou no chat às 22h55. A trava registra essa confirmação com validade só para 17/12 (UTC).
 
 Local: 189 testes Node.js, 88 Playwright no Chromium, 7 Python e 21 migrações.
+
+## Refinamento final e imagens dos cursos · 17/12/2026
+
+- Página inicial comercial: primeira dobra com a proposta, "Cursos a partir de R$ 19,90", benefícios, "Conhecer os cursos" e "Montar meu combo", e o painel das três modalidades. Vitrine por área, combos recomendados e "Como funciona" em quatro etapas.
+- Conversão: etapas da inscrição, resumo do pedido no cadastro e na entrada, retorno ao pagamento após entrar ou confirmar o e-mail. Validação pedagógica num aviso único em vez de repetida em cada cartão.
+- Capas e thumbnails do pacote de artes da NeXo, em WebP otimizado, com capa clicável, favorito independente e ilustração vetorial como contingência (`scripts/course-images.py`).
+- Jornadas no navegador com o servidor em modo homologação (`tests/e2e/jornadas.spec.mjs`). A CI de Firefox e WebKit roda a suíte inteira; o PDF do certificado é gerado pelo emissor em Chromium.
+- Pagamento tardio: o aluno é avisado no checkout e a decisão da equipe aparece para ele.
+- Decisões pendentes com recomendação e alternativas em [decisões pendentes](docs/decisoes-pendentes.md).

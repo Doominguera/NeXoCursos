@@ -57,6 +57,40 @@
     });
   }
 
+  // Continuidade da inscrição: com cursos no carrinho, as páginas de conta mostram as etapas e o resumo do pedido,
+  // e a entrada (ou a confirmação do e-mail) leva direto ao pagamento desses cursos.
+  const cart = window.NEXO_CART;
+  const SAFE_NEXT = /^\/(?:checkout\?(?:versao=[A-Za-z0-9-]{1,100}(?:&curso=[a-z0-9-]{3,80})?|itens=[a-z0-9-]{3,80}(?:,[a-z0-9-]{3,80}){0,2}(?:&combo=[a-z0-9-]{3,80})?)|student|carrinho|combos)$/;
+  const cartNext = () => (cart && cart.get().items.length ? cart.checkoutUrl() : '');
+  const askedNext = () => { const n = new URLSearchParams(location.search).get('next') || ''; return SAFE_NEXT.test(n) ? n : ''; };
+  function orderBox() {
+    const box = byId('auth-order');
+    if (!box || !cart) return;
+    const items = cart.get().items, p = cart.price();
+    box.hidden = !items.length;
+    const steps = byId('journey');
+    if (steps) steps.hidden = !items.length;
+    if (!items.length) return;
+    byId('auth-order-items').replaceChildren(...items.map(i => {
+      const li = document.createElement('li');
+      const thumb = Object.assign(document.createElement('span'), { className: 'thumb' });
+      thumb.setAttribute('aria-hidden', 'true');
+      if (window.NEXO_MEDIA) thumb.append(window.NEXO_MEDIA.image(i.cover || i.slug, 'cover', { decorative: true, sizes: '64px' }));
+      const text = Object.assign(document.createElement('span'), { className: 'auth-order-text' });
+      text.append(Object.assign(document.createElement('strong'), { textContent: i.title }),
+        Object.assign(document.createElement('span'), { textContent: i.hours + ' horas' }));
+      li.append(thumb, text);
+      return li;
+    }));
+    byId('auth-order-total').textContent = cart.brl(p.total);
+    const save = byId('auth-order-save');
+    save.hidden = !p.save;
+    save.textContent = p.save ? (p.label + ': economia de ' + cart.brl(p.save)) : '';
+  }
+  orderBox();
+  cart?.on(orderBox);
+  cart?.ready.then(orderBox);
+
   // O token chega no fragmento (#), que não vai para o servidor nem para o histórico de referência.
   const token = location.hash.slice(1);
   if (token) history.replaceState(null, '', location.pathname);
@@ -80,7 +114,7 @@
           const r = await post('register', { name: value('name'), email, password: value('password'), acceptTerms: form.elements.acceptTerms.checked });
           if (r.status === 202) {
             form.hidden = true;
-            const next = new URLSearchParams(location.search).get('next');
+            const next = askedNext() || cartNext();
             if (next) for (const a of document.querySelectorAll('a[href="/entrar"]')) a.href = '/entrar?next=' + encodeURIComponent(next);
             say('Pronto. Enviamos um link de confirmação para ' + email + '. Abra o e-mail e confirme para entrar. ' +
               'Neste ambiente de homologação, a mensagem fica na caixa de saída simulada da gestão.', 'success');
@@ -90,8 +124,8 @@
           const r = await post('login', { email: value('email').trim(), password: value('password') });
           if (r.status === 200) {
             // Volta para a matrícula em andamento, se houver; só caminhos internos conhecidos são aceitos.
-            const next = new URLSearchParams(location.search).get('next') || '';
-            const target = /^\/(?:checkout\?(?:versao=[A-Za-z0-9-]{1,100}(?:&curso=[a-z0-9-]{3,80})?|itens=[a-z0-9-]{3,80}(?:,[a-z0-9-]{3,80}){0,2}(?:&combo=[a-z0-9-]{3,80})?)|student|carrinho|combos)$/.test(next) ? next : '/student';
+            const fromCart = cartNext();
+            const target = askedNext() || (SAFE_NEXT.test(fromCart) ? fromCart : '') || '/student';
             say('Entrada confirmada. Abrindo…', 'success'); location.assign(target); return;
           }
           if (r.data.code === 'unverified') byId('resend').hidden = false;
@@ -135,7 +169,11 @@
       say('Confirmando…');
       try {
         const r = await post('verify', { token });
-        if (r.status === 200) { say('E-mail confirmado. Sua conta está ativa.', 'success'); byId('verify-next').hidden = false; }
+        if (r.status === 200) {
+          const link = byId('verify-next'), next = cartNext();
+          if (SAFE_NEXT.test(next)) { link.href = '/entrar?next=' + encodeURIComponent(next); link.textContent = 'Entrar e concluir a inscrição'; }
+          say('E-mail confirmado. Sua conta está ativa.', 'success'); link.hidden = false;
+        }
         else say(failure(r), 'error');
       } catch { say('Sem conexão com o servidor. Recarregue a página para tentar de novo.', 'error'); }
     })();

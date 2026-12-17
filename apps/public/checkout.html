@@ -34,7 +34,7 @@
 <section class="section checkout-page"><div class="wrap">
 <p class="crumbs"><a href="/cursos">Cursos</a> / Matrícula</p>
 <h1>Matrícula</h1>
-<ol class="stepper" aria-label="Etapas da matrícula"><li id="step-id" aria-current="step">Identificação</li><li id="step-pay">Pagamento</li><li id="step-done">Confirmação</li></ol>
+<ol class="stepper" aria-label="Etapas da matrícula"><li class="done" id="step-choose"><a href="/carrinho">Escolha</a></li><li id="step-id" aria-current="step">Identificação</li><li id="step-pay">Pagamento</li><li id="step-done">Confirmação</li></ol>
 <p class="sim-banner" id="sim-banner" hidden>Pagamento simulado de homologação. Nenhum valor é cobrado e o código Pix não funciona em bancos.</p>
 <div class="checkout-grid">
 <div class="checkout-main">
@@ -86,9 +86,9 @@
 <div class="wrap">
 <div class="cols">
 <div><a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#143b63"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#18a9be"/><circle cx="24" cy="24" r="3" fill="#18a9be"/></svg>NeXo Cursos</a><p>Cursos livres de inteligência artificial, carreira e Excel, em português.</p></div>
-<div><h2>Plataforma</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/combos">Monte seu combo</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/admin">Painel demonstrativo</a></li><li><a href="/gestao">Gestão</a></li></ul></div>
-<div><h2>Institucional</h2><ul><li><a href="/#como-funciona">Como funciona</a></li><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/faq">Dúvidas</a></li><li><a href="/contato">Contato e suporte</a></li></ul></div>
-<div><h2>Documentos</h2><ul><li><a href="/privacidade">Privacidade</a></li><li><a href="/termos">Termos de uso</a></li></ul></div>
+<div><h2>Cursos</h2><ul><li><a href="/cursos">Catálogo</a></li><li><a href="/combos">Monte seu combo</a></li><li><a href="/#como-funciona">Como funciona</a></li><li><a href="/certificado">Verificar certificado</a></li></ul></div>
+<div><h2>Institucional</h2><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/faq">Dúvidas</a></li><li><a href="/contato">Contato e suporte</a></li><li><a href="/privacidade">Privacidade</a></li><li><a href="/termos">Termos de uso</a></li></ul></div>
+<div><h2>Equipe NeXo</h2><ul><li><a href="/gestao">Gestão</a></li><li><a href="/admin">Painel demonstrativo</a></li></ul></div>
 </div>
 <p class="legal">NeXo Cursos · Ambiente de homologação. Cursos livres não conferem diploma nem equivalem a cursos regulados pelo MEC.</p>
 </div>
@@ -98,6 +98,7 @@
 <a class="btn btn-solid" id="cart-bar-go" href="/carrinho">Concluir inscrição</a></div></div>
 <div class="cart-note" id="cart-note" role="status" aria-live="polite" hidden></div>
 <script src="/catalogo-data.js"></script>
+<script src="/capas-imagens.js"></script>
 <script src="/capas.js"></script>
 <script src="/carrinho.js"></script>
 <script src="/nexo.js"></script>

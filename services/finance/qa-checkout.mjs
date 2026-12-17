@@ -62,8 +62,9 @@ export async function checkoutOrder(req, env, user) {
     // Histórico de compras do próprio aluno.
     const { results } = await env.DB.prepare(`SELECT o.id AS orderId, o.version_id AS versionId, c.title, o.status, o.amount_cents AS amountCents,
       p.price_cents AS priceCents, p.discount_cents AS discountCents, p.reserved_at AS createdAt, p.expires_ms AS expiresMs,
-      r.code AS coupon, f.confirmed_at AS confirmedAt
-      FROM financial_orders o JOIN pix_checkouts p ON p.order_id=o.id
+      r.code AS coupon, f.confirmed_at AS confirmedAt,
+      CASE WHEN l.order_id IS NULL THEN 0 ELSE 1 END AS late, l.resolution AS lateResolution
+      FROM financial_orders o JOIN pix_checkouts p ON p.order_id=o.id LEFT JOIN late_payments l ON l.order_id=o.id
       JOIN course_versions v ON v.id=o.version_id JOIN courses c ON c.id=v.course_id
       LEFT JOIN coupon_redemptions r ON r.order_id=o.id LEFT JOIN financial_receipts f ON f.order_id=o.id
       WHERE o.user_id=? AND o.provider=? ORDER BY p.reserved_at DESC, o.id LIMIT 50`).bind(user.id, provider.name).all();

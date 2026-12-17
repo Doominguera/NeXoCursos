@@ -2,8 +2,10 @@ import { test as base, expect } from 'playwright/test';
 import { start } from './server.mjs';
 
 export const test = base.extend({
-  app: async ({ page }, use, info) => {
-    const app = await start();
+  // test.use({ mode: 'homologacao' }) sobe o servidor como o ambiente publicado (Pix simulado aprovado pela gestão).
+  mode: ['test', { option: true }],
+  app: async ({ page, mode }, use, info) => {
+    const app = await start({ mode });
     try {
       await use(app);
       if (info.status !== info.expectedStatus && !page.isClosed()) {
