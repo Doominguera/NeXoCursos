@@ -1,4 +1,16 @@
-# Progressão acadêmica por matrícula
+# Ensino por conteúdo (modelo atual)
+
+O conteúdo de cada curso é versionado em `services/education/content/<curso>.mjs`: apresentação, objetivos, público, pré-requisitos, competências, carga horária, conteúdo programático completo, materiais e avaliação final. O módulo de boas-vindas (2 h) e o primeiro módulo de cada curso estão desenvolvidos; os demais estão planejados, com objetivo e aulas. O projeto final passou de 20 h para 18 h para manter 80 h (migração 0026).
+
+- Cada aula tem título, objetivo, introdução, explicação, exemplos, aplicação no trabalho, exercício com resposta comentada e resumo.
+- Cada módulo desenvolvido tem atividade com checklist, questionário com respostas comentadas (formativo, sem nota) e materiais complementares gratuitos, com autor e link verificado (`content/materials.mjs`), além de downloads gerados no navegador.
+- Ambiente de estudo em `/student#curso/<curso>/<item>`: índice por módulos, anterior e próxima, conclusão de aulas, progresso e posição de retomada salvos na conta (migração 0026: `learning_lessons`, `learning_position`, `learning_activities`, `learning_quizzes`).
+- Avaliação final: 10 questões de 4 alternativas, corrigidas no servidor; aproveitamento mínimo configurável na gestão (padrão de 70%, de 50% a 100% em múltiplos de 10); até 3 tentativas a cada 24 horas, registradas e imutáveis (`exam_attempts`). A avaliação só libera com todos os módulos desenvolvidos e concluídos; depois da aprovação, mostra o gabarito comentado.
+- Enquanto um curso tiver módulos em preparação, a avaliação final e o certificado ficam bloqueados.
+- O curso de verificação (`verificacao-homologacao`) é curto e completo, existe só fora da produção e serve para conferir o percurso inteiro.
+
+# Progressão acadêmica por matrícula (modelo anterior)
+
 
 A migração 0011 preserva as tabelas de matrícula, pagamento e ciclos. Acrescenta plano de ensino por versão, evidências de atividades e tentativas com histórico imutável. O motor reutiliza `services/education/rules.mjs`. O projeto não inclui cursos reais aprovados.
 

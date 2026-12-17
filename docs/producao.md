@@ -8,7 +8,7 @@ A homologação é a base da produção: o mesmo código, as mesmas páginas e a
 | --- | --- | --- | --- |
 | Plataforma comercial | Páginas estáticas (`apps/public`, Cloudflare Pages) | Visitantes | Nenhum link, menu ou atalho para a gestão. A publicação falha se algum aparecer (`staging.py`, `verify_pages`) |
 | Área do Aluno | `/student` + API com sessão de aluno | Alunos com conta | Cookie `__Host-` HttpOnly, Secure, SameSite=Strict; rotas `/api/v1/*` conferem o papel `student` |
-| Gestão | `/gestao` + API `/api/v1/admin/*` | Administradores com convite de uso único | Toda rota administrativa exige sessão com papel `admin` (401 sem sessão, 403 sem papel). A página da gestão não tem dados sem sessão e não é indexada |
+| Gestão | `/gestao` + API `/api/v1/admin/*` | Administradores com senha e código enviado ao e-mail ([acesso](acesso.md)) | Toda rota administrativa exige sessão com papel `admin` (401 sem sessão, 403 sem papel). A página da gestão não tem dados sem sessão e não é indexada |
 
 A API fica num Worker privado, chamado só pelo proxy `_worker.js` do Pages (`/api/*`), que recusa escrita sem a origem do próprio site.
 

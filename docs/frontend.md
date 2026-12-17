@@ -18,7 +18,7 @@ As páginas são geradas por `python3 scripts/build-public.py` e versionadas. N�
 
 ## Área do aluno
 
-`student.html` usa `aluno.css` com a mesma identidade escura. Sem sessão, mostra a entrada por e-mail e senha ou por convite. Com sessão, mostra painel, cartões dos cursos com capa, progresso e "Avaliar curso" (nota, comentário, nome de exibição e autorização, enviados para moderação), compras, certificados, mensagens e suporte. O pagamento de teste da homologação só aparece com `?qa=1`.
+`student.html` usa `aluno.css` com a mesma identidade escura. Sem sessão, leva à entrada (e-mail, senha e código enviado ao e-mail). Com sessão, mostra painel, cartões dos cursos com capa, progresso e "Avaliar curso", o ambiente de estudo (`estudo.js`, endereço `#curso/<curso>/<item>`), Meus dados (nome e CPF para o certificado) (nota, comentário, nome de exibição e autorização, enviados para moderação), compras, certificados, mensagens e suporte. O pagamento de teste da homologação só aparece com `?qa=1`.
 
 ## Gestão
 

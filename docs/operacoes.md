@@ -4,7 +4,7 @@
 
 O [portal](https://homologacao.nexo-cursos-homologacao.pages.dev/) reúne o catálogo ilustrativo e as quatro áreas. O [painel demonstrativo](https://homologacao.nexo-cursos-homologacao.pages.dev/admin) é público e mostra números fictícios fixos. A [consulta de certificados](https://homologacao.nexo-cursos-homologacao.pages.dev/certificado) aceita o identificador de um documento de teste. Só a consulta de autenticidade é pública. A área do aluno exige sessão para o download do PDF.
 
-A [gestão](https://homologacao.nexo-cursos-homologacao.pages.dev/gestao) e a [área do aluno](https://homologacao.nexo-cursos-homologacao.pages.dev/student) requerem convites temporários individuais. Não há credenciais compartilhadas. O administrador de verificação é efêmero. Os dados de QA são fictícios e permanecem no histórico.
+A [gestão](https://homologacao.nexo-cursos-homologacao.pages.dev/gestao) e a [área do aluno](https://homologacao.nexo-cursos-homologacao.pages.dev/student) exigem senha e código enviado ao e-mail da conta ([acesso](acesso.md)). Não há credenciais compartilhadas. O administrador de verificação é efêmero. Os dados de QA são fictícios e permanecem no histórico.
 
 ## Leitura dos indicadores
 

@@ -135,7 +135,7 @@ Teste real na homologação de `3e8411b` (homologação 49878504441, migração 
 A migração 0018 trouxe cupons, resgates e o Pix simulado da homologação, e foram feitos:
 
 - Cotação no servidor, checkout público, ofertas no catálogo, histórico de compras do aluno e gestão comercial.
-- Workflow `qa-access.yml`, página `/acesso-homologacao` e dados demonstrativos (`seed-demo`).
+- Dados demonstrativos (`seed-demo`) e percurso de verificação do ensino e do certificado (`verify_learning`). Convites, `qa-access.yml` e `/acesso-homologacao` foram retirados (ver docs/acesso.md).
 - A homologação passa a usar `PIX_MODE=simulated` e o `qa-stage` instala as dependências fixadas antes do deploy, por causa do QR do simulador.
 
 Ver [comercial](docs/comercial.md). Local: 172 testes Node.js e 74 Playwright no Chromium.

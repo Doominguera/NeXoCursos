@@ -142,13 +142,7 @@ Recomendações e alternativas em [decisões pendentes](decisoes-pendentes.md). 
 
 ## Acesso do proprietário (sem dependência circular)
 
-1. Em `/acesso-homologacao`, gerar um código. Ele fica só no navegador; a página mostra também o resumo SHA-256.
-2. Rodar o workflow **Acesso do proprietário à homologação** (`qa-access.yml`) com o resumo. Só quem tem escrita no repositório consegue.
-3. O workflow:
-   - cria ou reaproveita `proprietario@homologacao.invalid` (administrador);
-   - invalida convites anteriores e registra um convite de uso único, válido por 60 minutos;
-   - por padrão, prepara os dados demonstrativos.
-4. Entrar em `/gestao` com o código. Em "Alunos", "Emitir convite" permite entrar como cada persona.
+A entrada na gestão usa a conta administrativa inicial, com senha e código enviado ao e-mail. Veja [acesso](acesso.md), inclusive a configuração pendente do envio de e-mail.
 
 **Dados demonstrativos** (`staging.py seed-demo`, idempotente):
 

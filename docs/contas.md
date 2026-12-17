@@ -7,7 +7,7 @@
 3. `/entrar`: e-mail e senha. Contas não confirmadas recebem o aviso e a opção "Reenviar link de confirmação". A sessão dura 2 horas, com o mesmo cookie `__Host-nexo` (Secure, HttpOnly, SameSite=Strict).
 4. `/recuperar-senha` → `/redefinir-senha#<token>`: o link vale 30 minutos e só pode ser usado uma vez. A troca encerra todas as sessões abertas e confirma o e-mail.
 
-Os convites administrativos continuam funcionando em `/student` e `/gestao`.
+Não há convites: a entrada é feita com senha e código enviado ao e-mail ([acesso](acesso.md)).
 
 ## API (`services/api/accounts.mjs`)
 
