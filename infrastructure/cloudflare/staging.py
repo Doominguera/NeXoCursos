@@ -581,11 +581,11 @@ def seed_demo(db_id):
 
 def main():
     mode = sys.argv[1]
-    revision = os.environ['QA_REVISION']
-    db_id, applied = check_resources(revision)
     if mode == 'cost-report':
         print('\n'.join(cost_report()))
         return
+    revision = os.environ['QA_REVISION']
+    db_id, applied = check_resources(revision)
     if mode == 'preflight':
         configure(db_id, revision)
     elif mode == 'owner-access':
