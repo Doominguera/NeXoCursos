@@ -17,6 +17,11 @@ for (const path of ['/', '/cursos', '/combos', '/carrinho', '/cursos/excel-avanc
   '/entrar', '/cadastro', '/recuperar-senha', '/redefinir-senha', '/confirmar-email', '/checkout?versao=x', '/acesso-homologacao']) {
   test(`Acessibilidade WCAG 2.2 AA sem falhas graves em ${path}`, async ({ page, app }) => {
     await page.goto(app.origin + path);
+    // Sem sessão, a Área do Aluno e a Administração levam à entrada; endereços antigos redirecionam. A auditoria é feita
+    // na página final, depois do redirecionamento.
+    if (['/student', '/gestao'].includes(path)) await page.waitForURL(url => url.pathname === '/entrar');
+    if (['/confirmar-email', '/acesso-homologacao'].includes(path)) await page.waitForURL(url => url.pathname === '/entrar');
+    await page.waitForLoadState('load');
     await expect(page.locator('h1')).toBeVisible();
     await audit(page, path);
   });

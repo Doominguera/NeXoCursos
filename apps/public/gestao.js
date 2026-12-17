@@ -319,5 +319,8 @@ async function start() {
   }
   toLogin();
 }
-window.NEXO_SESSION.on(state => { if (state.role !== 'admin' && document.body.dataset.session === 'on') lost(); });
+window.NEXO_SESSION.on(state => {
+  if (state.role === 'admin' || document.body.dataset.session !== 'on') return;
+  if (state.leaving) { locked(); document.body.dataset.session = 'off'; } else lost();
+});
 start();

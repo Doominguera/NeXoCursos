@@ -496,7 +496,7 @@ async function start() {
   }
   toLogin();
 }
-window.NEXO_SESSION.on(state => { if (state.role !== 'student' && document.body.dataset.session === 'on') { lock(); toLogin(); } });
+window.NEXO_SESSION.on(state => { if (state.role !== 'student' && document.body.dataset.session === 'on') { lock(); if (!state.leaving) toLogin(); } });
 start();
 
 // O ambiente de estudo avisa quando o progresso ou os certificados mudam.

@@ -25,7 +25,8 @@
     try { localStorage.removeItem('nexo-favoritos'); } catch { /* sem armazenamento */ }
     channel?.postMessage({ type: 'logout' });
     pending = Promise.resolve({ role: null });
-    notify({ role: null });
+    // As telas abertas limpam os dados na hora; a única navegação é a desta saída (sem desvio para a entrada).
+    notify({ role: null, leaving: true });
     location.replace(to);
   }
 
