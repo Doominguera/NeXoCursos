@@ -27,7 +27,8 @@
   const grade = tenths => (tenths / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   let data = null, slug = null, epoch = 0, positionTimer, flash = '';
-  const moduleLabel = m => m.id === 'm0' ? m.title : 'Módulo ' + m.id.slice(1) + ': ' + m.title;
+  // Mesma numeração da página do curso e da gestão: a apresentação é o Módulo 1 e o projeto final, o Módulo 6.
+  const moduleLabel = m => 'Módulo ' + (data.modules.indexOf(m) + 1 || Number(m.id.slice(1)) + 1) + ': ' + m.title;
 
   // Sequência navegável do curso: apresentação, itens dos módulos desenvolvidos, avaliação final e certificado.
   function sequence() {

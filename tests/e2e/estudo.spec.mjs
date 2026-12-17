@@ -36,6 +36,9 @@ test('Ambiente de estudo: aulas, conclusão, retomada após recarregar, question
   // Aula: as oito partes, exercício com resposta comentada e conclusão salva na conta.
   await nav(page).getByRole('link', { name: 'Interface e navegação' }).click();
   await expect(page).toHaveURL(/#curso\/excel-basico\/m1-l1$/);
+  // Numeração igual à da página do curso: a apresentação é o Módulo 1; "Primeiros passos", o Módulo 2.
+  await expect(page.locator('.study-meta').first()).toContainText('Módulo 2: Primeiros passos · Aula 1 de 3');
+  await expect(nav(page)).toContainText('Módulo 1: Boas-vindas e plano de estudos');
   for (const part of ['Objetivo da aula', 'Introdução', 'Explicação', 'Exemplos', 'Aplicação no trabalho', 'Exercício', 'Resumo'])
     await expect(page.getByRole('heading', { name: part, exact: true })).toBeVisible();
   await page.getByText('Ver resposta comentada').click();

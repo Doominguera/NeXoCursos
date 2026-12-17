@@ -111,7 +111,7 @@
   const mode = () => (state.mode >= 1 && state.mode <= MAX ? state.mode : null);
   function setMode(n) {
     state.mode = n >= 1 && n <= MAX ? n : null;
-    save();
+    save(); render();
     for (const fn of listeners) fn('mode');
   }
   const checkoutUrl = () => '/checkout?itens=' + state.items.map(i => i.slug).join(',') + (state.preset ? '&combo=' + state.preset : '');
@@ -152,9 +152,17 @@
     if (bar) {
       const here = location.pathname;
       bar.hidden = !p.n || here === '/checkout' || here === '/carrinho';
-      byId('cart-bar-text').textContent = count(p.n) + ' · ' + brl(p.total);
-      byId('cart-bar-save').textContent = p.save ? 'Economia de ' + brl(p.save) : p.hours + ' horas';
-      byId('cart-bar-go').href = checkoutUrl();
+      // Nas páginas com o "Monte seu combo", a barra segue a mesma regra do montador: com a modalidade escolhida
+      // e a seleção incompleta, ela mostra o andamento e leva ao resumo, sem atalho para a compra.
+      const m = mode(), builder = document.querySelector('[data-builder]');
+      const pending = Boolean(builder && m && p.n !== m);
+      const go = byId('cart-bar-go');
+      byId('cart-bar-text').textContent = (pending ? p.n + ' de ' + count(m) : count(p.n)) + ' · ' + brl(p.total);
+      byId('cart-bar-save').textContent = pending ? (p.n < m ? 'Falta ' + count(m - p.n) : 'Desmarque ' + count(p.n - m)) + ' para continuar'
+        : p.save ? 'Economia de ' + brl(p.save) : p.hours + ' horas';
+      go.textContent = pending ? 'Ver resumo' : 'Concluir inscrição';
+      go.href = pending ? '#' + (builder.closest('section[id]')?.id || '') : checkoutUrl();
+      go.dataset.pending = pending ? '1' : '';
     }
   }
   let noteTimer;
@@ -241,4 +249,13 @@
   window.NEXO_CART = { MAX, get: () => state, add, remove, set, clear, has, price, upsell, statusOf, checkoutUrl, summary, ready, brl, pct,
     tiers, mode, setMode, on: fn => listeners.add(fn), catalog: () => catalog };
   render();
+  // "Ver resumo" na barra inferior: leva ao resumo do montador desta página (a compra continua por lá).
+  byId('cart-bar-go')?.addEventListener('click', event => {
+    const sum = event.currentTarget.dataset.pending && document.querySelector('[data-builder] [data-builder-sum]');
+    if (!sum || sum.closest('[hidden]')) return;
+    event.preventDefault();
+    sum.tabIndex = -1;
+    sum.scrollIntoView({ block: 'start' });
+    sum.focus({ preventScroll: true });
+  });
 })();

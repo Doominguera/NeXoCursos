@@ -42,12 +42,27 @@
   };
 
   // Ação comum a todas as telas: copiar o endereço de suporte, com confirmação visual e alternativa sem área de transferência.
+  // Navegadores sem a API de área de transferência (ou que a bloqueiam) usam a cópia por seleção, ainda no mesmo clique.
+  const copyBySelection = (value, back) => {
+    const area = document.createElement('textarea');
+    area.value = value;
+    area.setAttribute('readonly', '');
+    area.setAttribute('aria-hidden', 'true');
+    area.className = 'sr-only';
+    document.body.append(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    area.remove();
+    back?.focus({ preventScroll: true });
+    return ok;
+  };
   for (const b of document.querySelectorAll('[data-copy]')) {
     const label = b.textContent;
     b.addEventListener('click', async () => {
       const value = b.dataset.copy, status = b.closest('.support-card')?.querySelector('.copy-status');
       let ok = false;
-      try { await navigator.clipboard.writeText(value); ok = true; } catch { /* sem permissão para a área de transferência */ }
+      try { await navigator.clipboard.writeText(value); ok = true; } catch { ok = copyBySelection(value, b); }
       if (status) status.textContent = ok ? 'Endereço copiado: ' + value : 'Não foi possível copiar automaticamente. Selecione e copie: ' + value;
       b.textContent = ok ? 'Endereço copiado' : label;
       b.classList.toggle('copied', ok);

@@ -106,6 +106,37 @@ test.describe('Monte seu combo', () => {
     await expect(page.locator('#sum-total')).toHaveText('R$ 34,90');
   });
 
+  test('No celular, a barra inferior segue a modalidade escolhida: sem atalho para a compra enquanto a seleção estiver incompleta', async ({ page, app }) => {
+    openCatalog(app);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(app.origin + '/');
+    const builder = page.locator('[data-builder="home"]');
+    const bar = page.locator('#cart-bar');
+    await page.locator('#home-mod-2').click();
+    await course(builder, 'Excel Básico').check();
+    await expect(bar).toBeVisible();
+    await expect(page.locator('#cart-bar-text')).toHaveText('1 de 2 cursos · R$ 19,90');
+    await expect(page.locator('#cart-bar-save')).toHaveText('Falta 1 curso para continuar');
+    await expect(bar.getByRole('link', { name: 'Concluir inscrição' })).toHaveCount(0);
+    await bar.getByRole('link', { name: 'Ver resumo' }).click();
+    await expect(page).toHaveURL(app.origin + '/');
+    await expect(builder.locator('[data-builder-sum]')).toBeFocused();
+    await expect(builder.locator('[data-builder-sum]')).toBeInViewport();
+    await course(builder, 'IA do Zero na Prática').check();
+    await expect(page.locator('#cart-bar-text')).toHaveText('2 cursos · R$ 34,90');
+    await expect(page.locator('#cart-bar-save')).toHaveText('Economia de R$ 4,90');
+    // Trocar para o Triplo mantém os dois cursos e volta a pedir o terceiro.
+    await page.locator('#home-mod-3').click();
+    await expect(page.locator('#cart-bar-text')).toHaveText('2 de 3 cursos · R$ 34,90');
+    await expect(page.locator('#cart-bar-save')).toHaveText('Falta 1 curso para continuar');
+    await page.locator('#home-mod-2').click();
+    await bar.getByRole('link', { name: 'Concluir inscrição' }).click();
+    await expect(page).toHaveURL(/\/checkout\?itens=excel-basico,ia-do-zero-na-pratica$/);
+    // Fora das páginas com o montador, a barra é a do carrinho, como antes.
+    await page.goto(app.origin + '/sobre');
+    await expect(page.locator('#cart-bar-text')).toHaveText('2 cursos · R$ 34,90');
+  });
+
   test('Combo recomendado pode ser trocado; compra gera um Pix e três matrículas', async ({ page, app }) => {
     openCatalog(app);
     await enter(page, app, 'student', app.student);

@@ -142,3 +142,24 @@ test('Pesquisa do cabeçalho leva ao catálogo já filtrado e com endereço comp
   await page.getByRole('button', { name: 'Menu' }).click();
   await expect(page.getByRole('searchbox', { name: 'Pesquisar cursos' })).toBeVisible();
 });
+
+test('Central de Suporte: copiar o e-mail confirma na tela, inclusive quando o navegador bloqueia a área de transferência', async ({ page, app, browserName, context }) => {
+  // A leitura da área de transferência para conferir a cópia só é permitida ao Chromium de teste.
+  test.skip(browserName !== 'chromium', 'Conferência da área de transferência disponível só no Chromium de teste');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: app.origin });
+  await page.goto(app.origin + '/contato');
+  const card = page.locator('.support-card').first();
+  const copy = card.getByRole('button', { name: 'Copiar endereço' });
+  await copy.click();
+  await expect(card.locator('.copy-status')).toHaveText('Endereço copiado: suporteNeXo@outlook.com');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('suporteNeXo@outlook.com');
+  // Sem a API de área de transferência, a cópia por seleção assume no mesmo clique e o foco volta ao botão.
+  await page.evaluate(() => navigator.clipboard.writeText('outro texto'));
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('bloqueado')); });
+  await expect(copy).toHaveText('Copiar endereço', { timeout: 5000 });
+  await copy.click();
+  await expect(card.locator('.copy-status')).toHaveText('Endereço copiado: suporteNeXo@outlook.com');
+  await expect(copy).toBeFocused();
+  await expect(page.locator('textarea[aria-hidden="true"]')).toHaveCount(0);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('suporteNeXo@outlook.com');
+});

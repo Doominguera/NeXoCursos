@@ -110,6 +110,9 @@ test('Cabeçalho, rodapé e páginas institucionais seguem o conteúdo aprovado'
   for (const item of ['Termos de Uso', 'Aviso de Privacidade', 'Conhecimento que transforma. Educação que conecta você ao futuro.', '© 2026 NeXo Cursos'])
     assert.ok(footer.includes(item), item);
   assert.match(footer, /href="mailto:suporteNeXo@outlook\.com"/);
+  // "Cursos" substitui "Catálogo" em todos os rótulos visíveis.
+  assert.match(footer, /<a href="\/cursos">Todos os cursos<\/a>/);
+  for (const name of publicPages) assert.doesNotMatch(text(read(name + '.html')), /Catálogo/, name + ': rótulo "Cursos" no lugar de "Catálogo"');
   assert.match(home, /assets\/images\/site\/hero-1920\.webp/, 'capa de fundo enviada pelo proprietário');
 
   const sobre = text(read('sobre.html'));
