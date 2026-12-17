@@ -285,6 +285,9 @@ test.describe('Jornadas de compra na homologação', () => {
         await late.getByLabel('Observação da decisão').fill('Estorno solicitado; aluno gera novo Pix.');
         staff.once('dialog', d => d.accept());
         await late.getByRole('button', { name: 'Registrar decisão' }).click();
+        // A opção "Estorno" já existe no formulário: espera a confirmação da gravação, não o texto.
+        await expect(staff.locator('#ordersStatus')).toHaveText('Decisão registrada e guardada no histórico.');
+        await expect(staff.locator('#lateRows form')).toHaveCount(0);
         await expect(staff.locator('#lateRows')).toContainText('Estorno');
         expect(app.sql.prepare("SELECT count(*) n FROM audit_events WHERE action IN ('pix.simulated_late','pix.late_payment','pix.late_resolution')").get().n).toBeGreaterThanOrEqual(3);
       } finally { await close(); }

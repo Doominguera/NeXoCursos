@@ -118,6 +118,8 @@ test.describe('Capturas da jornada de inscrição', () => {
       const staff = await staffContext.newPage();
       await enter(staff, app, 'gestao', app.admin.code);
       await expect(staff.locator('#status')).toHaveText('Sessão administrativa ativa');
+      // Só para as fotos: o cabeçalho fixo não cobre as seções recortadas.
+      await staff.addStyleTag({ content: 'header, .topbar { position: static !important; }' });
       const row = staff.locator('#simRows tr').filter({ hasText: email });
       await expect(row).toHaveCount(1);
       await staff.locator('#simRows').scrollIntoViewIfNeeded();
@@ -184,6 +186,7 @@ test.describe('Capturas da jornada de inscrição', () => {
     const staff = await staffContext.newPage();
     await enter(staff, app, 'gestao', app.admin.code);
     await expect(staff.locator('#status')).toHaveText('Sessão administrativa ativa');
+    await staff.addStyleTag({ content: 'header, .topbar { position: static !important; }' });
     await staff.locator('#imagesCourse').selectOption('ia-do-zero-na-pratica');
     await expect(staff.locator('.images-kind[data-kind="thumbnail"]')).toContainText('Em uso');
     await staff.locator('#imagens').scrollIntoViewIfNeeded(); await staff.waitForTimeout(300);
