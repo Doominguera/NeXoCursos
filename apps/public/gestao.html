@@ -143,10 +143,11 @@
 <section class="admin-panel" data-panel="conteudo-cursos" aria-labelledby="panelTitle" hidden>
 <section id="conteudoCursos" class="panel">
 <div class="panel-head" data-actions><button id="contentRefresh" class="ghost" type="button">Atualizar</button></div>
-<p class="lead">Situação pedagógica de cada curso: módulos planejados e prontos, aulas, atividades, questionários e avaliação final. O certificado só é emitido quando o conteúdo e a avaliação final de um curso estão completos.</p>
+<p class="lead">Situação de cada curso: módulos desenvolvidos e em preparação, aulas, atividades, questionários, materiais e avaliação final. A avaliação final e o certificado só ficam disponíveis quando todos os módulos de um curso estão desenvolvidos.</p>
 <p id="contentStatus" class="lead" role="status"></p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Conteúdo dos cursos"><table><caption class="sr-only">Conteúdo dos cursos</caption><thead><tr><th scope="col">Curso</th><th scope="col">Módulos prontos</th><th scope="col">Aulas</th><th scope="col">Atividades</th><th scope="col">Questionários</th><th scope="col">Avaliação final</th><th scope="col">Desenvolvido</th><th scope="col">Certificado</th></tr></thead><tbody id="contentRows"></tbody></table></div>
-<form id="passForm" class="grid-form" novalidate><label>Nota mínima da avaliação final (%) <input name="passPercent" type="number" min="50" max="100" step="5" inputmode="numeric" required></label><button type="submit">Salvar nota mínima</button></form>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Conteúdo dos cursos"><table><caption class="sr-only">Conteúdo dos cursos</caption><thead><tr><th scope="col">Curso</th><th scope="col">Módulos desenvolvidos</th><th scope="col">Aulas desenvolvidas</th><th scope="col">Atividades e questionários</th><th scope="col">Materiais</th><th scope="col">Avaliação final</th><th scope="col">Alunos estudando</th><th scope="col">Certificado</th></tr></thead><tbody id="contentRows"></tbody></table></div>
+<form id="passForm" class="grid-form" novalidate><label>Aproveitamento mínimo da avaliação final (%) <input name="passPercent" type="number" min="50" max="100" step="10" inputmode="numeric" required aria-describedby="passHelp"></label><button type="submit">Salvar aproveitamento mínimo</button></form>
+<p id="passHelp" class="lead">Cada questão vale 10%, por isso o valor vai de 50% a 100%, em múltiplos de 10. O padrão é 70%. A regra vale para as próximas tentativas; as já registradas não mudam.</p>
 <p id="passStatus" class="lead" role="status"></p>
 </section>
 <details id="academic" class="panel">
@@ -324,7 +325,7 @@
 <section class="admin-panel" data-panel="certificados" aria-labelledby="panelTitle" hidden>
 <section id="certificadosAdmin" class="panel">
 <div class="panel-head" data-actions><button id="certRefresh" class="ghost" type="button">Atualizar</button></div>
-<p class="lead">Certificados emitidos automaticamente quando o aluno conclui todas as aulas e é aprovado na avaliação final. O link de autenticidade mostra o CPF mascarado e nunca entrega o PDF.</p>
+<p class="lead">Certificados emitidos automaticamente quando o aluno conclui o curso e é aprovado na avaliação final. A verificação pública mostra o CPF mascarado e nunca entrega o PDF. A revogação exige um motivo e fica registrada.</p>
 <p id="certStatus" class="lead" role="status"></p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Certificados emitidos"><table><caption class="sr-only">Certificados emitidos</caption><thead><tr><th scope="col">Emitido em</th><th scope="col">Aluno</th><th scope="col">Curso</th><th scope="col">Nota</th><th scope="col">Código</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead><tbody id="certRows"></tbody></table></div>
 </section>

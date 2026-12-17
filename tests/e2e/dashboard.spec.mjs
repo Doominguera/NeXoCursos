@@ -54,20 +54,26 @@ test('Sem painel demonstrativo público e com as rotas administrativas fechadas 
   }
 });
 
-test('Consulta de certificado valida o formato localmente e pesquisa um UUID ausente sem sessão',async ({ app,page }) => {
+test('Consulta de certificado valida o formato localmente e pesquisa código e identificador ausentes sem sessão',async ({ app,page }) => {
   const requests = [];
   page.on('request',r => { if (r.url().includes('/api/v1/certificates/')) requests.push(r.url()); });
   await page.goto(app.origin+'/certificado');
-  const input = page.getByLabel('Código do certificado');
+  const input = page.getByLabel('Código de autenticidade');
   await input.fill('qualquer');
-  await button(page,'Consultar registro').click();
-  await expect(page.getByRole('status')).toContainText('Identificador inválido');
+  await button(page,'Consultar certificado').click();
+  await expect(page.locator('#status')).toContainText('Código inválido');
   expect(requests).toHaveLength(0);
+  // O código é normalizado (maiúsculas e hífens) antes da consulta.
+  await input.fill('nx 0000 0000');
+  await button(page,'Consultar certificado').click();
+  await expect(page).toHaveURL(/\/certificado\?codigo=NX-0000-0000$/);
+  await expect(page.locator('#status')).toHaveText('Nenhum certificado encontrado com este código. Confira as letras e os números.');
+  // Identificador do QR Code ausente: mesma resposta, sem dados nem comparação de arquivo.
   const id = crypto.randomUUID();
-  await input.fill(id.toUpperCase());
-  await button(page,'Consultar registro').click();
-  await expect(page.getByRole('status')).toHaveText('Registro não encontrado.');
-  expect(requests).toEqual([app.origin+'/api/v1/certificates/'+id+'/verify']);
+  await page.goto(app.origin+'/certificado?id='+id.toUpperCase());
+  await expect(page.locator('#status')).toHaveText('Nenhum certificado encontrado com este código. Confira as letras e os números.');
+  expect(requests).toEqual([app.origin+'/api/v1/certificates/code/NX-0000-0000',app.origin+'/api/v1/certificates/'+id+'/verify']);
+  await expect(page.locator('#result')).toBeHidden();
   await expect(page.locator('#comparison')).toBeHidden();
 });
 

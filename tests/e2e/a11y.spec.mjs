@@ -64,3 +64,31 @@ test('Acessibilidade sem falhas graves com sessão do aluno e da gestão', async
     await audit(staff, 'avaliações com amostras');
   } finally { await context.close(); }
 });
+
+test('Acessibilidade do ambiente de estudo: aula, questionário com respostas, avaliação, Meus dados e certificados', async ({ page, app }) => {
+  const { randomUUID } = await import('node:crypto');
+  const course = randomUUID(), version = randomUUID();
+  app.sql.prepare('INSERT INTO courses VALUES (?,?)').run(course, 'Excel (teste)');
+  app.sql.prepare("INSERT INTO course_versions VALUES (?,?,1,'published')").run(version, course);
+  app.sql.prepare("UPDATE catalog_courses SET version_id=? WHERE slug='excel-basico'").run(version);
+  app.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(randomUUID(), app.student.id, version);
+  await enter(page, app, 'student', app.student);
+  await page.goto(app.origin + '/student#curso/excel-basico/m1-l1');
+  await expect(page.getByRole('heading', { name: 'Interface e navegação', level: 3 })).toBeVisible();
+  await audit(page, 'aula');
+  await page.goto(app.origin + '/student#curso/excel-basico/m1-questionario');
+  for (const set of await page.locator('.study-quiz fieldset').all()) await set.locator('input').first().check();
+  await page.getByRole('button', { name: 'Enviar respostas' }).click();
+  await expect(page.getByRole('button', { name: 'Refazer questionário' })).toBeVisible();
+  await audit(page, 'questionário');
+  await page.goto(app.origin + '/student#curso/excel-basico/avaliacao');
+  await expect(page.getByRole('heading', { name: 'Avaliação final', level: 3 })).toBeVisible();
+  await audit(page, 'avaliação');
+  await page.getByRole('link', { name: 'Voltar para Meus cursos' }).click();
+  await page.locator('#dados').scrollIntoViewIfNeeded();
+  await audit(page, 'Meus dados');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(app.origin + '/student#curso/excel-basico/m1-materiais');
+  await expect(page.getByRole('heading', { name: 'Materiais e downloads', level: 3 })).toBeVisible();
+  await audit(page, 'materiais no celular');
+});

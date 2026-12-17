@@ -232,3 +232,5 @@ td.wrap { white-space: normal; min-width: 240px; }
 /* Diálogo de saída com alterações não salvas */
 #leaveDialog h2 { margin-top: 0; }
 #leaveDialog p { color: var(--soft); }
+.admin-app td .cell-note { display: block; margin-top: 4px; color: var(--muted); font-size: .82rem; font-weight: 500; }
+.admin-app td .badge + .badge { margin-top: 6px; }

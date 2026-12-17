@@ -240,5 +240,62 @@ class BasePriceTests(unittest.TestCase):
         self.assertEqual(db.execute("SELECT count(*) FROM catalog_history").fetchone()[0], 10, 'uma única aplicação por curso')
 
 
+class LearningJourneyTests(unittest.TestCase):
+    def test_content_key_reads_the_versioned_course(self):
+        key = staging.content_key(staging.VERIFY_SLUG)
+        self.assertEqual(len(key['exam']), 10)
+        self.assertTrue(all(0 <= a < 4 for a in key['exam']))
+        self.assertEqual([m['id'] for m in key['modules']], ['m0', 'm1'])
+
+    def test_journey_runs_once_closes_the_session_and_never_prints_the_cpf(self):
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.row_factory = sqlite3.Row
+        for migration in staging.MIGRATIONS:
+            db.executescript((staging.Path('database/migrations') / migration).read_text(encoding='utf8'))
+        local = lambda _, sql, *args: [dict(r) for r in db.execute(sql, args).fetchall()]
+        key = staging.content_key(staging.VERIFY_SLUG)
+        calls, out = [], []
+        pdf = b'%PDF-1.7 ' + b'x' * 1200
+        def api(path, status=200, body=None, cookie=None, method=None):
+            calls.append((path, body))
+            if path == 'profile':
+                return {'cpfMasked': '***.000.001-**'}
+            if path.endswith('/exam') and body is None:
+                return {'state': 'open'}
+            if path.endswith('/exam'):
+                self.assertEqual(body['answers'], key['exam'])
+                uid = db.execute('SELECT id FROM users WHERE email=?', (staging.VERIFY_PERSONA,)).fetchone()[0]
+                db.execute("INSERT INTO student_profiles(user_id,cpf) VALUES (?, '00000000191')", (uid,))
+                db.execute("INSERT INTO exam_attempts(id,user_id,slug,content_version,answers_json,correct,percent,pass_percent,passed) VALUES ('a',?,?,1,?,10,100,70,1)",
+                           (uid, staging.VERIFY_SLUG, staging.json.dumps(key['exam'])))
+                db.execute("INSERT INTO course_certificates(id,code,user_id,slug,attempt_id,content_version,course_title,student_name,cpf_masked,hours,grade_tenths,completed_at,pdf,pdf_sha256) "
+                           "VALUES ('11111111-1111-4111-8111-111111111111','NX-AAAA-BBBB',?,?,'a',1,'Verificação','Aluno Verificação Homologação','***.000.001-**',2,100,unixepoch(),?,?)",
+                           (uid, staging.VERIFY_SLUG, pdf, staging.hashlib.sha256(pdf).hexdigest()))
+                return {'passed': True, 'percent': 100, 'certificate': {'id': '11111111-1111-4111-8111-111111111111'}}
+            if path.startswith('certificates/code/'):
+                return {'id': '11111111-1111-4111-8111-111111111111'}
+            if path.startswith('certificates/'):
+                return {'status': 'valid', 'cpf': '***.000.001-**', 'code': 'NX-AAAA-BBBB'}
+            return {'ok': True}
+        def http(url, headers, body=None, method=None):
+            if url.endswith('/pdf'):
+                return (200, {}, pdf) if 'Cookie' in headers else (401, {}, b'')
+            return 200, {}, b'<article id="result">'
+        with patch.object(staging, 'query', side_effect=local), patch.object(staging, 'api', side_effect=api), \
+                patch.object(staging, 'http', side_effect=http), patch('builtins.print', side_effect=lambda *a: out.append(' '.join(map(str, a)))):
+            staging.verify_learning('local')
+            first = len(calls)
+            staging.verify_learning('local')
+        lessons = sum(len(m['lessons']) for m in key['modules'])
+        self.assertEqual(first, lessons + 2 * len(key['modules']) + 1 + 2 + 2, 'aulas, atividades e questionários, perfil, avaliação (consulta e envio) e verificação (identificador e código)')
+        self.assertEqual(len(calls) - first, 2, 'segunda publicação só confere o certificado existente')
+        self.assertEqual(db.execute('SELECT count(*) FROM users WHERE email=?', (staging.VERIFY_PERSONA,)).fetchone()[0], 1)
+        self.assertEqual(db.execute('SELECT count(*) FROM enrollments').fetchone()[0], 1)
+        self.assertEqual(db.execute('SELECT count(*) FROM learning_tracks').fetchone()[0], 1)
+        self.assertEqual(db.execute('SELECT count(*) FROM sessions WHERE revoked_at IS NULL').fetchone()[0], 0, 'sessões efêmeras revogadas')
+        self.assertTrue(all('00000000191' not in line and '000.000.001-91' not in line for line in out), 'CPF nunca impresso')
+
+
 if __name__ == '__main__':
     unittest.main()

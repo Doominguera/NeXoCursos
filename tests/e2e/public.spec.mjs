@@ -69,7 +69,7 @@ test('Cartão leva à página do curso, com área, nível e cursos relacionados'
 test('Endereço de curso inválido mostra orientação e não injeta conteúdo', async ({ page, app }) => {
   await page.goto(app.origin + '/curso?c=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E');
   await expect(page.locator('h1')).toHaveText('Curso não encontrado');
-  await expect(page.locator('#course-root').getByRole('link', { name: 'Conheça os cursos' })).toBeVisible();
+  await expect(page.locator('#course-root').getByRole('link', { name: 'Ver os cursos' })).toBeVisible();
   expect(await page.locator('img').count()).toBe(0);
 });
 
@@ -113,7 +113,7 @@ test('Endereço inexistente responde 404 com caminhos de saída', async ({ page,
   const response = await page.goto(app.origin + '/pagina-que-nao-existe');
   expect(response.status()).toBe(404);
   await expect(page.locator('h1')).toHaveText('Página não encontrada');
-  await page.locator('main').getByRole('link', { name: 'Conheça os cursos' }).click();
+  await page.locator('main').getByRole('link', { name: 'Ver os cursos' }).click();
   await expect(page.locator('#courses article')).toHaveCount(10);
   await expect(page.locator('#courses article img.cover')).toHaveCount(10);
 });

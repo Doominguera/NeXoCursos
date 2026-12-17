@@ -17,7 +17,7 @@ test.describe('Gestão de Ofertas e Inscrições', () => {
     // Prévia com a capa e a thumbnail do curso (arquivos independentes).
     await expect(page.locator('#coverPreview img.cover')).toHaveCount(2);
     await expect(page.locator('#coverPreview img.cover').first()).toBeVisible();
-    await expect(page.locator('#hoursSum')).toHaveText('5 módulos somam 80 h');
+    await expect(page.locator('#hoursSum')).toHaveText('6 módulos somam 80 h');
     await editor.getByLabel('Preço regular (R$)').fill('199,90');
     await editor.getByLabel('Preço promocional (R$)').fill('29,90');
     await expect(page.locator('#priceCheck')).toContainText('economia de R$ 170,00 (85,04%)');
@@ -121,8 +121,8 @@ test.describe('Catálogo comercial', () => {
     await page.goto(app.origin + '/cursos/excel-intermediario');
     for (const id of ['aprender', 'programa', 'publico', 'certificado', 'investimento', 'avaliacoes', 'duvidas'])
       await expect(page.locator('#' + id)).toBeVisible();
-    await expect(page.locator('#course-modules details')).toHaveCount(5);
-    await expect(page.locator('#course-modules-total')).toHaveText('5 módulos · 80 horas · avaliação final com aproveitamento mínimo de 70%');
+    await expect(page.locator('#course-modules details')).toHaveCount(6);
+    await expect(page.locator('#course-modules-total')).toHaveText('6 módulos · 80 horas · avaliação final com aproveitamento mínimo de 70%');
     await expect(page.locator('#duvidas details')).toHaveCount(8);
     await expect(page.locator('#duvidas')).toContainText('suporteNeXo@outlook.com');
     await expect(page.locator('#trail li')).toHaveCount(3);

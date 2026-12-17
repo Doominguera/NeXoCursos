@@ -2,6 +2,7 @@
 import datetime as dt
 import hashlib
 import json
+import subprocess
 import os
 import re
 import secrets
@@ -381,11 +382,11 @@ def verify_access(db_id):
 
 def verify_pages(revision):
     links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/student"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"'],
-             '/student': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"'],
-             '/certificado': ['id="lookup"', 'src="/certificado.js"'],
+             '/student': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"'],
+             '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"'],
-             '/sobre': ['href="/nexo.css"', 'mailto:suporteNeXo@outlook.com'], '/como-funciona': ['como-funciona-720.webp'],
+             '/sobre': ['href="/nexo.css"', 'mailto:suporteNeXo@outlook.com', 'sobre-proposito-1080.webp', 'sobre-missao-1080.webp', 'sobre-visao-1080.webp'], '/como-funciona': ['como-funciona-720.webp'],
              '/avaliacoes': ['data-reviews="page"'], '/duvidas': ['<details>', 'mailto:suporteNeXo@outlook.com'], '/contato': ['mailto:suporteNeXo@outlook.com'],
              '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Direito de arrependimento', 'Lei nº 8.078/1990'],
              '/entrar': ['id="login-form"', 'src="/conta.js"', 'id="code-step"', 'src="/sessao.js"'], '/cadastro': ['id="register-form"', 'id="code-step"'],
@@ -709,6 +710,81 @@ def seed_catalog(db_id, admin):
     print('Persona de combo pronta: três matrículas de Excel em um único Pix simulado de R$ 44,90')
 
 
+VERIFY_SLUG = 'verificacao-homologacao'
+VERIFY_PERSONA = 'aluno.verificacao@homologacao.invalid'
+VERIFY_NAME = 'Aluno Verificação Homologação'
+# CPF de teste usado em ambientes de homologação (dígitos verificadores válidos); não identifica pessoa real.
+VERIFY_CPF = '00000000191'
+
+
+def content_key(slug):
+    """Aulas e gabaritos do curso de verificação, lidos do próprio conteúdo versionado (mesma fonte do Worker)."""
+    code = ("const {COURSES}=await import('./services/education/content/index.mjs');const c=COURSES['" + slug + "'];"
+            "console.log(JSON.stringify({version:c.version,modules:c.modules.filter(m=>m.status==='developed').map(m=>({id:m.id,"
+            "lessons:m.lessons.map(l=>l.id),quiz:m.quiz.map(q=>q.correct)})),exam:c.exam.map(q=>q.correct)}))")
+    out = subprocess.run(['node', '--input-type=module', '-e', code], capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
+def verify_learning(db_id):
+    """Percurso completo no curso de verificação (só homologação), pela API publicada, com uma persona de teste:
+    aulas, atividades, questionários, avaliação final, emissão do certificado, PDF do titular e verificação
+    pública com CPF mascarado. A sessão é efêmera e revogada ao final; nada pessoal é impresso."""
+    key = content_key(VERIFY_SLUG)
+    track = query(db_id, 'SELECT course_id FROM learning_tracks WHERE slug=?', VERIFY_SLUG)
+    if track:
+        cid = track[0]['course_id']
+    else:
+        cid, version = str(uuid.uuid4()), str(uuid.uuid4())
+        query(db_id, 'INSERT INTO courses(id,title) VALUES (?,?)', cid, 'Verificação da Plataforma NeXo (homologação)')
+        query(db_id, "INSERT INTO course_versions(id,course_id,version,status) VALUES (?,?,1,'published')", version, cid)
+        query(db_id, 'INSERT INTO learning_tracks(course_id,slug) VALUES (?,?)', cid, VERIFY_SLUG)
+    version = query(db_id, 'SELECT id FROM course_versions WHERE course_id=? ORDER BY version LIMIT 1', cid)[0]['id']
+    found = query(db_id, 'SELECT id FROM users WHERE email=?', VERIFY_PERSONA)
+    uid = found[0]['id'] if found else str(uuid.uuid4())
+    if not found:
+        query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'student')", uid, VERIFY_PERSONA)
+    if not query(db_id, 'SELECT 1 FROM account_credentials WHERE user_id=?', uid):
+        # Senha aleatória descartada: a persona não entra pela interface, só pela sessão efêmera da esteira.
+        salt = secrets.token_hex(16)
+        query(db_id, 'INSERT INTO account_credentials(user_id,display_name,password_hash,salt,iterations,email_verified_at,terms_accepted_at) '
+                     'VALUES (?,?,?,?,?,unixepoch(),unixepoch())', uid, VERIFY_NAME, pbkdf2(secrets.token_hex(24), salt), salt, PBKDF2_ITERATIONS)
+    if not query(db_id, 'SELECT 1 FROM enrollments WHERE user_id=? AND version_id=?', uid, version):
+        query(db_id, 'INSERT INTO enrollments(id,user_id,version_id) VALUES (?,?,?)', str(uuid.uuid4()), uid, version)
+    cookie = session_for(db_id, uid, 600)
+    try:
+        cert = query(db_id, 'SELECT id,code FROM course_certificates WHERE user_id=? AND slug=? AND revoked_at IS NULL', uid, VERIFY_SLUG)
+        if not cert:
+            for m in key['modules']:
+                for lesson in m['lessons']:
+                    api('study/' + VERIFY_SLUG + '/lesson', 200, {'lessonId': lesson, 'done': True}, cookie)
+                api('study/' + VERIFY_SLUG + '/activity', 200, {'moduleId': m['id']}, cookie)
+                api('study/' + VERIFY_SLUG + '/quiz', 201, {'moduleId': m['id'], 'answers': m['quiz']}, cookie)
+            profile = api('profile', 200, {'name': VERIFY_NAME, 'cpf': VERIFY_CPF}, cookie)
+            require(profile['cpfMasked'] == '***.000.001-**', 'CPF do perfil não mascarado')
+            exam = api('study/' + VERIFY_SLUG + '/exam', cookie=cookie)
+            if exam['state'] == 'open':
+                result = api('study/' + VERIFY_SLUG + '/exam', 201, {'answers': key['exam']}, cookie)
+                require(result['passed'] and result['percent'] == 100 and result.get('certificate'), 'Avaliação final sem aprovação ou sem certificado')
+            cert = query(db_id, 'SELECT id,code FROM course_certificates WHERE user_id=? AND slug=? AND revoked_at IS NULL', uid, VERIFY_SLUG)
+        require(cert, 'Certificado de verificação não emitido')
+        cid_, code = cert[0]['id'], cert[0]['code']
+        public = api('certificates/' + cid_ + '/verify')
+        require(public['status'] == 'valid' and public['cpf'] == '***.000.001-**' and public['code'] == code and 'pdf' not in json.dumps(public).lower(),
+                'Verificação pública divergente')
+        require(api('certificates/code/' + code)['id'] == cid_, 'Consulta pelo código divergente')
+        status, _, page = http(SITE + '/certificado?id=' + cid_, {'Cache-Control': 'no-cache'})
+        require(status == 200 and b'id="result"' in page, 'Página pública de verificação indisponível')
+        status, response, pdf = http(SITE + '/api/v1/certificates/' + cid_ + '/pdf', {'Cookie': cookie, 'Cache-Control': 'no-cache'})
+        stored = query(db_id, 'SELECT pdf_sha256 FROM course_certificates WHERE id=?', cid_)[0]['pdf_sha256']
+        require(status == 200 and pdf[:5] == b'%PDF-' and hashlib.sha256(pdf).hexdigest() == stored, 'PDF do certificado divergente')
+        status, _, _ = http(SITE + '/api/v1/certificates/' + cid_ + '/pdf', {'Cache-Control': 'no-cache'})
+        require(status == 401, 'PDF do certificado exposto sem sessão')
+        print('Percurso de verificação concluído: certificado', code, 'conferido na verificação pública (CPF mascarado, sem PDF) e no PDF do titular')
+    finally:
+        query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', uid)
+
+
 def seed_demo(db_id):
     # Dados fictícios e identificados. A compra das personas passa pelo Pix simulado real da homologação.
     admin_id = str(uuid.uuid4())
@@ -804,6 +880,7 @@ def main():
     elif mode == 'seed-demo':
         require(applied == MIGRATIONS, 'Migrações incompletas')
         seed_demo(db_id)
+        verify_learning(db_id)
     elif mode in ('verify', 'verify-upgrade', 'verify-communications'):
         require(applied == MIGRATIONS, 'Migrações incompletas')
         require(not query(db_id, 'PRAGMA foreign_key_check'), 'Falha de integridade referencial')

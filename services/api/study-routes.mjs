@@ -98,7 +98,7 @@ export async function studyRoute(req, env, user) {
   const db = env.DB, path = new URL(req.url).pathname;
   if (path === '/api/v1/study') {
     if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
-    return reply({ items: await myCourses(db, env, user.id) });
+    return reply({ items: await myCourses(db, env, user.id), passPercent: await passPercent(db), perWindow: EXAM.perWindow });
   }
   const [, slug, action = ''] = path.match(/^\/api\/v1\/study\/([a-z0-9-]{3,80})(?:\/(lesson|activity|quiz|exam))?$/) ?? [];
   if (!slug) return reply({ error: 'Não encontrado' }, 404);

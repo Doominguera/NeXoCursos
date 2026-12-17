@@ -110,27 +110,32 @@ test.describe('Área do aluno', () => {
     app.sql.prepare("INSERT INTO academic_cycles VALUES (?,?,1,'active')").run(cycle, started);
     app.sql.prepare('INSERT INTO academic_credits(cycle_id,activity_id,minutes,reviewer_id,evidence_id) VALUES (?,?,?,?,?)').run(cycle, 'a0', 2400, app.admin.id, 'ev-1');
 
+    // Progresso real no ambiente de estudo: uma aula concluída de 17. Os minutos do plano anterior não contam.
+    app.sql.prepare("INSERT INTO learning_lessons(user_id,slug,lesson_id) VALUES (?,'excel-basico','m1-l1')").run(app.student.id);
+
     await enter(page, app, 'student', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     const cards = page.locator('#myEnrollments li.course-card');
     await expect(cards).toHaveCount(2);
     const excel = cards.filter({ hasText: 'Excel Básico' });
     await expect(excel.locator('.course-status')).toHaveText('Em andamento');
-    await expect(excel.locator('.course-pct')).toHaveText('50% concluído · 40 de 80 horas validadas');
-    await expect(excel.locator('progress')).toHaveAttribute('value', '2400');
-    await expect(excel.locator('.course-cert')).toHaveText('Certificado ao cumprir toda a carga horária e tirar nota 7 ou mais na avaliação final.');
+    await expect(excel.locator('.course-pct')).toHaveText('5% concluído · 1 de 17 aulas');
+    await expect(excel.locator('progress')).toHaveAttribute('value', '1');
+    await expect(excel.locator('.course-cert')).toHaveText('Certificado emitido automaticamente ao concluir o curso e ser aprovado na avaliação final.');
     await expect(excel.locator('img.cover')).toHaveAttribute('src', /\/assets\/images\/courses\/excel-basico\/cover-640\.webp/);
     await expect(excel.getByRole('button', { name: 'Continuar estudando', exact: true })).toBeVisible();
     const ia = cards.filter({ hasText: 'IA do Zero na Prática' });
-    await expect(ia.locator('.course-status')).toHaveText('Conteúdo em preparação');
-    await expect(ia.locator('.course-pct')).toHaveText('O progresso aparece quando o conteúdo do curso for liberado.');
-    await expect(ia.locator('progress')).toHaveCount(0);
+    await expect(ia.locator('.course-status')).toHaveText('Não iniciado');
+    await expect(ia.locator('.course-pct')).toHaveText('0% concluído · 0 de 17 aulas');
+    await expect(ia.locator('progress')).toHaveAttribute('value', '0');
 
     // A capa abre o ambiente do curso (o mesmo do botão).
     await excel.locator('button.course-cover').click();
-    await expect(page.locator('#lesson')).toContainText('2400 de 4800 minutos validados');
-    await ia.getByRole('button', { name: 'Abrir curso', exact: true }).click();
-    await expect(page.locator('#lesson')).toContainText('Conteúdo ainda em revisão');
+    await expect(page).toHaveURL(/#curso\/excel-basico\/apresentacao$/);
+    await expect(page.locator('#playerTitle')).toHaveText('Excel Básico — Domínio da Rotina sem Medo de Errar');
+    await page.getByRole('link', { name: 'Voltar para Meus cursos' }).click();
+    await ia.getByRole('button', { name: 'Iniciar curso', exact: true }).click();
+    await expect(page.locator('#playerTitle')).toHaveText('IA do Zero na Prática');
     // A API devolve só as matrículas do próprio aluno.
     expect(await page.evaluate(async () => (await (await fetch('/api/v1/enrollments')).json()).items.length)).toBe(2);
   });

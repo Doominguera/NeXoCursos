@@ -20,10 +20,10 @@ export function cpfDigits(value) {
 }
 export const cpfFormat = d => `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
 export const cpfMask = d => `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
-// Nome completo: ao menos nome e sobrenome, só letras, espaços, apóstrofo, ponto e hífen.
+// Nome completo: ao menos nome e sobrenome (até 80 caracteres, como no cadastro), só letras, espaços, apóstrofo, ponto e hífen.
 export function fullName(value) {
   const name = String(value ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
-  if (name.length < 5 || name.length > 120 || !/^[\p{L}][\p{L}' .-]*[\p{L}.]$/u.test(name) || name.split(' ').filter(w => /\p{L}{2,}/u.test(w)).length < 2) return null;
+  if (name.length < 5 || name.length > 80 || !/^[\p{L}][\p{L}' .-]*[\p{L}.]$/u.test(name) || name.split(' ').filter(w => /\p{L}{2,}/u.test(w)).length < 2) return null;
   return name;
 }
 

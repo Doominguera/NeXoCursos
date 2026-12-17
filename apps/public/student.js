@@ -33,6 +33,9 @@ function clearCheckout() {
   for (const id of ['qaPixStatus', 'qaResult', 'amount', 'chargeTitle']) $(id).textContent = '';
 }
 function lock() {
+  globalThis.nexoStudy?.clear();
+  $('profileForm').reset();
+  $('profileStatus').textContent = '';
   globalThis.nexoMail?.clear();
   globalThis.nexoSupport?.clear();
   $('supportLogin').hidden = false;
@@ -63,6 +66,42 @@ function courseState(x) {
   if (!x.minutes) return { key: 'new', status: 'Não iniciado', action: 'Iniciar curso' };
   if (x.minutes >= x.totalMinutes) return { key: 'exam', status: 'Avaliação final disponível', action: 'Continuar estudando' };
   return { key: 'progress', status: 'Em andamento', action: 'Continuar estudando' };
+}
+// Cursos com conteúdo publicado na plataforma: progresso por aulas, avaliação final e certificado.
+function studyState(x) {
+  if (x.certificate) return { key: 'done', status: 'Certificado emitido', action: 'Ver o curso' };
+  if (x.exam === 'approved') return { key: 'done', status: 'Concluído', action: 'Ver o curso' };
+  if (x.exam === 'open' || x.exam === 'wait') return { key: 'exam', status: 'Avaliação final disponível', action: 'Continuar estudando' };
+  if (!x.started) return { key: 'new', status: 'Não iniciado', action: 'Iniciar curso' };
+  return { key: 'progress', status: 'Em andamento', action: 'Continuar estudando' };
+}
+function studyCard(x, study) {
+  const name = x.catalogTitle || study.title, state = studyState(study), headingId = 'curso-' + x.id;
+  const li = element('li', ''); li.className = 'course-card'; li.dataset.status = state.key;
+  const art = window.NEXO_MEDIA ? window.NEXO_MEDIA.image(x.cover || x.slug || '', 'cover', { title: name, sizes: '(max-width: 640px) 92vw, 320px' }) : element('span', '');
+  const cover = element('button', ''); cover.type = 'button'; cover.className = 'course-cover';
+  if (art.tagName !== 'IMG') cover.setAttribute('aria-label', 'Abrir o curso ' + name);
+  cover.append(art);
+  const body = element('div', ''); body.className = 'course-body';
+  const status = element('p', state.status); status.className = 'course-status';
+  const title = element('h3', name); title.id = headingId;
+  const bar = Object.assign(document.createElement('progress'), { max: study.lessonsTotal, value: study.lessonsDone });
+  bar.setAttribute('aria-label', 'Aulas concluídas em ' + name);
+  const pct = element('p', study.percent + '% concluído · ' + study.lessonsDone + ' de ' + study.lessonsTotal + ' aulas'); pct.className = 'course-pct';
+  const cert = element('p', study.certificate ? 'Certificado ' + study.certificate.code + ': veja em Meus certificados.'
+    : 'Certificado emitido automaticamente ao concluir o curso e ser aprovado na avaliação final.');
+  cert.className = 'course-cert';
+  const open = element('button', state.action); open.type = 'button'; open.setAttribute('aria-describedby', headingId);
+  body.append(status, title, bar, pct, cert, open);
+  if (x.slug && !study.slug.startsWith('verificacao')) {
+    const rate = element('button', 'Avaliar curso'); rate.type = 'button'; rate.className = 'ghost';
+    rate.setAttribute('aria-describedby', headingId);
+    rate.onclick = () => openReview(x.slug, name, rate);
+    body.append(rate);
+  }
+  cover.onclick = open.onclick = () => globalThis.nexoStudy.open(study.slug);
+  li.append(cover, body);
+  return li;
 }
 function courseCard(x) {
   const name = x.catalogTitle || x.title, state = courseState(x), headingId = 'curso-' + x.id;
@@ -101,18 +140,73 @@ function courseCard(x) {
   return li;
 }
 async function enrollments(epoch) {
-  const [{ items }] = await Promise.all([api('enrollments'), imagesReady()]);
+  const [{ items }, study] = await Promise.all([api('enrollments'), api('study').catch(() => ({ items: [] })), imagesReady()]);
   if (epoch !== session) return;
-  $('myEnrollments').replaceChildren(...(items.length ? items.map(courseCard) : [element('li', 'Nenhuma matrícula disponível')]));
+  const bySlug = Object.fromEntries((study.items || []).map(c => [c.slug, c]));
+  // O curso de verificação (só homologação) não está no catálogo: entra pela trilha registrada.
+  const known = new Set(items.map(x => x.slug).filter(Boolean));
+  const extra = (study.items || []).filter(c => !known.has(c.slug)).map(c => ({ id: 'trilha-' + c.slug, slug: c.slug, catalogTitle: c.title, title: c.title, cover: '' }));
+  const all = [...items, ...extra];
+  const seen = new Set();
+  const cards = all.filter(x => !x.slug || !bySlug[x.slug] || !seen.has(x.slug) && seen.add(x.slug))
+    .map(x => x.slug && bySlug[x.slug] ? studyCard(x, bySlug[x.slug]) : courseCard(x));
+  $('myEnrollments').replaceChildren(...(cards.length ? cards : [element('li', 'Nenhuma matrícula disponível')]));
   $('myEnrollments').hidden = false;
-  $('dashCourses').textContent = String(items.length);
-  $('resume').hidden = !items.length;
-  if (items.length) {
+  $('dashCourses').textContent = String(cards.length);
+  if (study.passPercent) {
+    $('dashRule').textContent = 'Mínimo de ' + study.passPercent + '% · ' + study.perWindow + ' tentativas a cada 24 h';
+    $('ruleNote').textContent = 'Cada curso termina com uma avaliação final de dez questões. A aprovação exige ' + study.passPercent + '% ou mais, com até ' + study.perWindow + ' tentativas a cada 24 horas.';
+  }
+  const resumable = (study.items || []).find(c => c.resume && !c.certificate) || (study.items || []).find(c => !c.certificate);
+  $('resume').hidden = !cards.length;
+  if (resumable) {
+    $('resumeTitle').textContent = resumable.title;
+    $('continueStudy').onclick = () => globalThis.nexoStudy.open(resumable.slug);
+  } else if (items.length) {
     const next = items.find(x => x.cycleStatus !== 'completed') || items[0];
     $('resumeTitle').textContent = next.catalogTitle || next.title;
     $('continueStudy').onclick = () => { openCourse({ ...next, title: next.catalogTitle || next.title }); $('cursos').scrollIntoView({ block: 'start' }); };
   }
 }
+// Meus dados: nome completo e CPF para o certificado. O CPF salvo aparece só mascarado.
+function cpfInput(value) {
+  const d = value.replace(/\D/g, '').slice(0, 11);
+  return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+}
+let profileState = null;
+function showProfile(p) {
+  profileState = p;
+  $('profileName').value = p.name || '';
+  $('profileCpf').value = '';
+  $('profileCpf').placeholder = p.cpfMasked || '000.000.000-00';
+  $('profileCpf').disabled = !!p.cpfLocked;
+  $('cpfHint').textContent = p.cpfLocked ? 'CPF registrado (' + p.cpfMasked + '). Ele já consta em certificado emitido; para corrigir, fale com o suporte.'
+    : p.cpfMasked ? 'CPF registrado: ' + p.cpfMasked + '. Para trocar, digite o novo número.' : 'Usado somente no certificado.';
+}
+async function profile(epoch) {
+  try { const p = await api('profile'); if (epoch === session) showProfile(p); } catch { /* Meus dados continua disponível para nova tentativa. */ }
+}
+$('profileCpf').addEventListener('input', event => { event.target.value = cpfInput(event.target.value); });
+$('profileForm').onsubmit = async event => {
+  event.preventDefault();
+  const say = text => { $('profileStatus').textContent = text; };
+  const body = { name: $('profileName').value.trim() };
+  if ($('profileCpf').value.trim()) body.cpf = $('profileCpf').value.trim();
+  else if (!profileState?.cpfMasked) return say('Informe o CPF para que ele conste no certificado.');
+  $('profileSave').disabled = true;
+  try {
+    const r = await fetch('/api/v1/profile', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) { lock(); toLogin(); return; }
+    if (!r.ok) { say(data.error || 'Não foi possível salvar agora.'); (data.field === 'cpf' ? $('profileCpf') : $('profileName')).focus(); return; }
+    showProfile(data);
+    say(data.issued?.length ? 'Dados salvos. ' + (data.issued.length === 1 ? 'O seu certificado foi emitido.' : data.issued.length + ' certificados foram emitidos.') : 'Dados salvos.');
+    const first = data.name.split(' ')[0];
+    $('greeting').textContent = 'Olá, ' + first + '. Bom ver você de volta.';
+    if (data.issued?.length) { void certificates(session); void enrollments(session); }
+  } catch { say('Sem conexão no momento. Tente de novo.'); }
+  finally { $('profileSave').disabled = false; }
+};
 
 let selected = 0;
 async function openCourse(item, feedback = '') {
@@ -231,14 +325,52 @@ async function displayOrder(title, path, body, source) {
     if (epoch === session) $('qaResult').textContent = error.message;
   } finally { busy(false); }
 }
+// Ações de um certificado de conclusão: ver, baixar, imprimir e compartilhar o link de verificação pública.
+function certificateActions(item) {
+  const box = element('div', ''); box.className = 'cert-actions';
+  const link = (label, href, extra = {}) => Object.assign(element('a', label), { href, className: 'cert-action', ...extra });
+  const pdf = '/api/v1/certificates/' + item.id + '/pdf';
+  const verify = location.origin + '/certificado?id=' + item.id;
+  const print = element('button', 'Imprimir'); print.type = 'button'; print.className = 'ghost';
+  print.onclick = () => {
+    const frame = Object.assign(document.createElement('iframe'), { src: pdf + '?ver=1', title: 'Impressão do certificado', className: 'print-frame' });
+    frame.onload = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch { open(pdf + '?ver=1', '_blank', 'noopener'); } setTimeout(() => frame.remove(), 60000); };
+    document.body.append(frame);
+  };
+  const share = element('button', 'Copiar link de verificação'); share.type = 'button'; share.className = 'ghost';
+  const note = element('span', ''); note.className = 'copy-note'; note.setAttribute('role', 'status');
+  share.onclick = async () => {
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: 'Certificado NeXo Cursos', text: 'Verifique o meu certificado ' + item.code, url: verify }); return; }
+      await navigator.clipboard.writeText(verify);
+      note.textContent = 'Link copiado';
+    } catch { note.textContent = verify; }
+    setTimeout(() => { note.textContent = ''; }, 4000);
+  };
+  box.append(link('Visualizar', pdf + '?ver=1', { target: '_blank', rel: 'noopener' }), link('Baixar PDF', pdf, { download: 'certificado-nexo-' + item.code + '.pdf' }),
+    print, share, link('Página de verificação', '/certificado?id=' + item.id, { target: '_blank', rel: 'noopener' }), note);
+  return box;
+}
+globalThis.nexoCertificateActions = certificateActions;
 async function certificates(epoch) {
   try {
     const { items } = await api('certificates');
     if (epoch !== session) return;
     $('dashCertificates').textContent = String(items.filter(item => item.revoked_at === null).length);
-    $('certificateStatus').textContent = items.length ? 'Baixe o PDF ou compartilhe o link de verificação pública de cada certificado.' :
+    $('certificateStatus').textContent = items.length ? 'Veja, baixe ou imprima o PDF e compartilhe o link de verificação pública de cada certificado.' :
       'Nenhum certificado emitido.';
     $('myCertificates').replaceChildren(...items.map(item => {
+      if (item.kind === 'conclusao') {
+        const li = element('li', ''); li.className = 'cert-item';
+        const icon = Object.assign(document.createElement('img'), { src: '/assets/icons/certificado.svg', alt: '', width: 40, height: 40 });
+        const info = element('div', '');
+        info.append(Object.assign(element('strong', item.title), {}), element('span', 'Código ' + item.code + ' · ' + item.hours + ' horas · nota ' +
+          (item.gradeTenths / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1 }) + ' · emitido em ' + new Date(item.issuedAt * 1000).toLocaleDateString('pt-BR')));
+        if (item.revokedAt) { info.append(element('span', 'Revogado')); li.append(icon, info); return li; }
+        info.append(certificateActions(item));
+        li.append(icon, info);
+        return li;
+      }
       const li = element('li', item.title + ' · ');
       if (item.revoked_at !== null) { li.append('Revogado'); return li; }
       for (const [label, path] of [['Baixar PDF', 'pdf'], ['Manifesto', 'manifest'], ['Verificar', 'verify']]) {
@@ -285,6 +417,8 @@ async function refresh() {
   $('supportLogin').hidden = !!globalThis.nexoSupport;
   void certificates(epoch);
   void purchases(epoch);
+  void profile(epoch);
+  globalThis.nexoStudy?.start();
   clearCheckout();
   // Pagamento de teste: ferramenta interna da homologação, só com ?qa=1 (a API também só responde fora da produção).
   if (new URLSearchParams(location.search).get('qa') !== '1') return;
@@ -364,3 +498,7 @@ async function start() {
 }
 window.NEXO_SESSION.on(state => { if (state.role !== 'student' && document.body.dataset.session === 'on') { lock(); toLogin(); } });
 start();
+
+// O ambiente de estudo avisa quando o progresso ou os certificados mudam.
+addEventListener('nexo:progresso', () => { if (document.body.dataset.session === 'on') void enrollments(session); });
+addEventListener('nexo:certificados', () => { if (document.body.dataset.session === 'on') { void certificates(session); void profile(session); } });

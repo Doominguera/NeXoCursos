@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Verificar certificado | NeXo Cursos</title>
-<meta name="description" content="Confira a autenticidade de um certificado emitido pela NeXo Cursos.">
+<meta name="description" content="Confira a autenticidade de um certificado emitido pela NeXo Cursos pelo código ou pelo QR Code.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#050b12">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="NeXo Cursos">
 <meta property="og:title" content="Verificar certificado | NeXo Cursos">
-<meta property="og:description" content="Confira a autenticidade de um certificado emitido pela NeXo Cursos.">
+<meta property="og:description" content="Confira a autenticidade de um certificado emitido pela NeXo Cursos pelo código ou pelo QR Code.">
 <meta property="og:url" content="https://homologacao.nexo-cursos-homologacao.pages.dev/certificado">
 <meta property="og:image" content="https://homologacao.nexo-cursos-homologacao.pages.dev/assets/images/site/hero-1280.webp">
 <meta name="twitter:card" content="summary_large_image">
@@ -35,20 +35,33 @@
 </header>
 <main id="conteudo">
 <section class="auth"><div class="wrap auth-grid">
-<div class="auth-card">
+<div class="auth-card verify-card">
 <h1>Verificar certificado</h1>
-<p class="lead">Informe o código impresso no certificado para conferir o registro de conclusão.</p>
-<form id="lookup" action="/certificado" method="get">
-<div class="field"><label for="code">Código do certificado</label><input type="text" id="code" name="id" required maxlength="36" autocomplete="off" spellcheck="false"></div>
-<button class="btn btn-solid wide" type="submit">Consultar registro</button>
+<p class="lead">Informe o código de autenticidade impresso no certificado, como NX-7K3P-Q9WD, ou aponte a câmera para o QR Code.</p>
+<form id="lookup" action="/certificado" method="get" novalidate>
+<div class="field"><label for="code">Código de autenticidade</label><input type="text" id="code" name="codigo" required maxlength="40" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="NX-0000-0000" aria-describedby="status"></div>
+<button class="btn btn-solid wide" type="submit">Consultar certificado</button>
 </form>
+<p class="form-status" id="status" role="status"></p>
+<article id="result" class="verify-result" hidden aria-labelledby="result-title">
+<div class="verify-head"><img src="/assets/icons/certificado.svg" alt="" width="56" height="56"><div><p class="verify-badge" id="result-badge"></p><h2 id="result-title">Certificado de conclusão</h2></div></div>
+<dl class="verify-data">
+<div><dt>Nome</dt><dd id="r-name"></dd></div>
+<div><dt>CPF</dt><dd id="r-cpf"></dd></div>
+<div class="wide"><dt>Curso</dt><dd id="r-course"></dd></div>
+<div><dt>Carga horária</dt><dd id="r-hours"></dd></div>
+<div><dt>Conclusão</dt><dd id="r-date"></dd></div>
+<div><dt>Código</dt><dd id="r-code"></dd></div>
+<div><dt>Emissor</dt><dd id="r-issuer"></dd></div>
+</dl>
+<p class="muted" id="r-note"></p>
+</article>
 <p class="muted cert-id" id="identifier"></p>
-<p class="form-status" id="status" role="status">Informe o código impresso no certificado.</p>
 <div id="comparison" hidden><div class="field spaced"><label for="file">Comparar o PDF com o registro</label><input type="file" accept="application/pdf" id="file"></div>
 <p class="muted">O arquivo fica no seu dispositivo: o navegador calcula a impressão digital (SHA-256) localmente.</p></div>
 </div>
 <aside class="auth-aside" aria-label="Sobre a verificação"><h2>Como funciona</h2>
-<ul class="checklist"><li>Cada certificado tem um código único</li><li>A consulta mostra se o registro existe ou foi revogado</li><li>O PDF pode ser comparado com o registro, sem sair do seu aparelho</li></ul></aside>
+<ul class="checklist"><li>Cada certificado tem um código de autenticidade e um QR Code próprios</li><li>A consulta mostra se o certificado é válido ou foi revogado e os dados da conclusão</li><li>O CPF aparece mascarado, e o arquivo do certificado não fica disponível nesta página</li></ul></aside>
 </div></section>
 </main>
 <footer class="site-footer">

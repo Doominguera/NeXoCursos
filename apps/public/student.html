@@ -28,10 +28,12 @@
     <a href="#qaCheckout" id="qaLink" hidden>Pagamento de teste</a>
     <a href="#compras">Compras</a>
     <a href="#certificados">Certificados</a>
+    <a href="#dados">Meus dados</a>
     <a href="#mensagens">Mensagens</a>
     <a href="#suporte">Suporte</a>
   </nav>
   <main id="conteudo">
+    <section id="player" class="player app-only" hidden aria-labelledby="playerTitle"></section>
     <section id="painel" class="welcome" aria-labelledby="titulo">
       <h1 id="titulo">Minha aprendizagem</h1>
       <p id="greeting" class="greeting" hidden></p>
@@ -44,7 +46,7 @@
         <dl class="stats">
           <div><dt>Cursos ativos</dt><dd id="dashCourses">0</dd></div>
           <div><dt>Certificados</dt><dd id="dashCertificates">0</dd></div>
-          <div><dt>Regra de aprovação</dt><dd class="rule">Nota 7 · 3 + 2 tentativas</dd></div>
+          <div><dt>Regra de aprovação</dt><dd class="rule" id="dashRule">Mínimo de 70% · 3 tentativas a cada 24 h</dd></div>
         </dl>
         <div class="resume" id="resume" hidden>
           <p>Retome de onde parou</p>
@@ -57,7 +59,7 @@
       <h2 id="cursosTitulo">Meus cursos</h2>
       <ul id="myEnrollments" class="enrollments" hidden></ul>
       <div id="lesson" class="lesson" hidden aria-live="polite"></div>
-      <p class="muted">A avaliação final tem três tentativas regulares e duas recuperações, com nota mínima 7.</p>
+      <p class="muted" id="ruleNote">Cada curso termina com uma avaliação final de dez questões. A aprovação exige o aproveitamento mínimo informado na avaliação (padrão de 70%), com até três tentativas a cada 24 horas.</p>
     </section>
     <section id="qaCheckout" class="checkout" hidden aria-labelledby="pixTitle">
       <h2 id="pixTitle">Pagamento de teste (uso interno)</h2>
@@ -88,6 +90,16 @@
       <h2 id="certTitulo">Meus certificados</h2>
       <p id="certificateStatus" class="muted">Entre para consultar os seus certificados.</p>
       <ul id="myCertificates" class="certs"></ul>
+    </section>
+    <section id="dados" class="app-only" aria-labelledby="dadosTitulo">
+      <h2 id="dadosTitulo">Meus dados</h2>
+      <p class="muted">O nome completo e o CPF aparecem no seu certificado. Na verificação pública, o CPF aparece mascarado.</p>
+      <form id="profileForm" class="profile-form" novalidate>
+        <div class="field"><label for="profileName">Nome completo</label><input id="profileName" name="name" autocomplete="name" maxlength="80" required aria-describedby="nameHint"><p class="hint" id="nameHint">Como deve aparecer no certificado, com nome e sobrenome.</p></div>
+        <div class="field"><label for="profileCpf">CPF</label><input id="profileCpf" name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" aria-describedby="cpfHint"><p class="hint" id="cpfHint">Usado somente no certificado.</p></div>
+        <button type="submit" id="profileSave">Salvar meus dados</button>
+        <p id="profileStatus" class="form-status" role="status"></p>
+      </form>
     </section>
     <div id="mensagens"><section id="commDesk" hidden aria-label="Central de comunicação"></section></div>
     <section id="suporte" aria-labelledby="suporteTitulo">
@@ -125,6 +137,7 @@
   </form>
 </dialog>
 <script src="/sessao.js" defer></script>
+<script src="/estudo.js" defer></script>
 <script src="/comunicacao.js" defer></script>
 <script src="/atendimento.js" defer></script>
 <script src="/capas-imagens.js" defer></script>
