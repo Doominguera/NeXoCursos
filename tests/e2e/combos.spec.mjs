@@ -136,7 +136,6 @@ test.describe('Monte seu combo', () => {
 });
 
 test.describe('Gestão de combos e vendas', () => {
-  test.skip(({ browserName }) => browserName === 'webkit', 'Sessão Secure exige HTTPS no servidor local de testes');
   test('Gestão altera a faixa do combo duplo e o valor muda na vitrine; acumulação de cupom começa desligada', async ({ page, app }) => {
     openCatalog(app);
     await enter(page, app, 'gestao', app.admin.code);

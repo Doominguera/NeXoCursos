@@ -12,6 +12,8 @@ export default defineConfig({
     browserName: process.env.PW_BROWSER || 'chromium',
     ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}),
     locale: 'pt-BR',
+    // O servidor local usa HTTPS com certificado autoassinado de um dia (tests/e2e/server.mjs).
+    ignoreHTTPSErrors: true,
     serviceWorkers: 'block',
     // As capturas de falha são mascaradas pela fixture. Sem gravação de cookies/convites.
     trace: 'off', screenshot: 'off', video: 'off'

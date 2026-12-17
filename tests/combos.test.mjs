@@ -248,3 +248,81 @@ test('Na homologação, a gestão aprova o Pix simulado do combo e as três matr
   assert.equal((await s.admin('admin/pix/simulated/' + o.data.orderId + '/approve', {})).data.status, 'confirmed');
   assert.equal(s.sql.prepare('SELECT count(*) n FROM enrollments').get().n, 3);
 });
+
+test('Pagamento recebido depois do vencimento: registrado para conciliação, sem matrícula, com decisão rastreável', async () => {
+  const s = await setup();
+  const o = await s.buy(['excel-basico', 'excel-avancado']);
+  // O Pix venceu e o pedido foi cancelado; o banco confirma o pagamento feito no último segundo.
+  const charge = s.pix.charges.get(ref(s, o.data.orderId));
+  const issued = s.sql.prepare('SELECT issued_ms, expires_ms FROM pix_checkouts').get();
+  s.sql.prepare("UPDATE financial_orders SET status='cancelled'").run();
+  assert.equal(s.sql.prepare('SELECT count(*) n FROM order_item_locks').get().n, 0);
+  Object.assign(charge, { status: 'confirmed', paidMs: Math.max(issued.issued_ms, Date.now() - 5), eventId: 'tardio_1', refunds: [] });
+  // A tela do aluno não consulta o provedor para pedidos cancelados; a notificação, sim.
+  assert.equal((await s.student('pix/orders/' + o.data.orderId + '/sync', {})).data.late, undefined);
+  const hook = await worker.fetch(new Request(origin + '/api/v1/pix/webhook/pix', s.pix.notification(ref(s, o.data.orderId))), s.env);
+  assert.equal(hook.status, 204);
+  const again = await worker.fetch(new Request(origin + '/api/v1/pix/webhook/pix', s.pix.notification(ref(s, o.data.orderId))), s.env);
+  assert.equal(again.status, 204);
+  assert.deepEqual({ ...s.sql.prepare('SELECT event_id, amount_cents, resolution FROM late_payments').get() }, { event_id: 'tardio_1', amount_cents: 3490, resolution: null });
+  assert.equal(s.sql.prepare("SELECT count(*) n FROM audit_events WHERE action='pix.late_payment'").get().n, 1, 'uma ocorrência só');
+  assert.equal(s.sql.prepare('SELECT count(*) n FROM enrollments').get().n, 0);
+  assert.equal(s.sql.prepare('SELECT count(*) n FROM financial_receipts').get().n, 0);
+  assert.equal(s.sql.prepare('SELECT status FROM financial_orders').get().status, 'cancelled', 'histórico preservado');
+  assert.equal((await s.student('pix/orders/' + o.data.orderId + '/sync', {})).data.late, true, 'aluno vê o aviso');
+  // Gestão consulta, filtra e registra a decisão uma única vez.
+  const list = await s.admin('admin/pix/late');
+  assert.deepEqual([list.data.items.length, list.data.items[0].courses.length, list.data.items[0].resolution], [1, 2, null]);
+  const late = await s.admin('admin/orders?dias=30&situacao=late');
+  assert.deepEqual([late.data.items.length, late.data.items[0].late, late.data.totals.late], [1, true, 1]);
+  assert.equal((await s.admin('admin/pix/late/' + o.data.orderId + '/resolve', { resolution: 'estorno', note: 'x' })).status, 400);
+  assert.equal((await s.student('admin/pix/late/' + o.data.orderId + '/resolve', { resolution: 'estorno', note: 'Estornar' })).status, 403);
+  assert.equal((await s.admin('admin/pix/late/' + o.data.orderId + '/resolve', { resolution: 'estorno', note: 'Estornar pelo provedor; política em aprovação.' })).status, 200);
+  assert.equal((await s.admin('admin/pix/late/' + o.data.orderId + '/resolve', { resolution: 'matricula', note: 'Outra decisão' })).status, 409);
+  assert.throws(() => s.sql.prepare('DELETE FROM late_payments').run(), /immutable late payment/);
+  const csv = await s.admin('admin/orders.csv?dias=30&situacao=todos');
+  assert.match(csv.data, /^\uFEFFPedido;Criado em;Aluno;Cursos;/);
+  assert.match(csv.data, /;34,90;;Cancelado ou vencido;;0;Sim\r\n/);
+});
+
+test('Preço alterado durante a compra: o pedido antigo é recusado com aviso e a nova cotação mostra o valor atual', async () => {
+  const s = await setup();
+  const q = await s.quote(['excel-basico', 'excel-avancado']);
+  assert.equal(q.data.amountCents, 3490);
+  assert.equal((await s.admin('admin/combos/tiers', { size: 2, priceCents: 2990, enabled: true })).status, 200);
+  const stale = await s.student('pix/orders', { items: s.ids(['excel-basico', 'excel-avancado']), requestId: crypto.randomUUID(), quote: q.data.quote });
+  assert.deepEqual([stale.status, stale.data.changed], [409, true]);
+  assert.match(stale.data.error, /mudou/);
+  assert.equal(s.sql.prepare('SELECT count(*) n FROM financial_orders').get().n, 0);
+  assert.equal((await s.quote(['excel-basico', 'excel-avancado'])).data.amountCents, 2990);
+});
+
+test('Falha de conexão: repetir o mesmo pedido devolve a mesma cobrança, sem pedido duplicado', async () => {
+  const s = await setup();
+  const q = await s.quote(['excel-intermediario']);
+  const body = { items: s.ids(['excel-intermediario']), requestId: crypto.randomUUID(), quote: q.data.quote };
+  const first = await s.student('pix/orders', body);
+  const retry = await s.student('pix/orders', body);
+  assert.equal(first.data.orderId, retry.data.orderId);
+  assert.equal(first.data.copyPaste, retry.data.copyPaste);
+  // Outra aba com outro identificador também não abre uma segunda cobrança para o mesmo curso.
+  const other = await s.student('pix/orders', { ...body, requestId: crypto.randomUUID() });
+  assert.equal(other.status, 409);
+  assert.equal(s.sql.prepare('SELECT count(*) n FROM financial_orders').get().n, 1);
+  assert.equal(s.pix.charges.size, 1);
+});
+
+test('Gestão consulta pedidos por situação e período, com cursos, cupom e matrículas', async () => {
+  const s = await setup();
+  const paid = await s.buy(['excel-basico', 'ia-do-zero-na-pratica', 'excel-avancado']);
+  s.pix.paid(ref(s, paid.data.orderId));
+  await s.student('pix/orders/' + paid.data.orderId + '/sync', {});
+  await s.buy(['excel-intermediario']);
+  assert.equal((await s.student('admin/orders')).status, 403);
+  assert.equal((await s.admin('admin/orders?situacao=xyz')).status, 400);
+  const all = await s.admin('admin/orders?dias=30&situacao=todos');
+  assert.deepEqual([all.data.totals.all, all.data.totals.confirmed, all.data.totals.pending], [2, 1, 1]);
+  const done = all.data.items.find(i => i.status === 'confirmed');
+  assert.deepEqual([done.size, done.amountCents, done.enrolled, done.courses.length], [3, 4490, 3, 3]);
+  assert.equal((await s.admin('admin/orders?dias=7&situacao=pending')).data.items.length, 1);
+});

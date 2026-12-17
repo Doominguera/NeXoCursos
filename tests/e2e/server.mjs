@@ -1,5 +1,8 @@
-import { createServer } from 'node:http';
-import { readFileSync, existsSync } from 'node:fs';
+import { createServer } from 'node:https';
+import { readFileSync, existsSync, mkdtempSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { once } from 'node:events';
 import { image } from '../../services/education/qr.mjs';
 import pages from '../../apps/public/_worker.js';
@@ -25,6 +28,18 @@ const assets = {
   }
 };
 
+// HTTPS local com certificado autoassinado de um dia, gerado por processo de testes: o cookie de sessão
+// continua __Host- e Secure em todos os navegadores (o WebKit não guarda cookie Secure em http://).
+let tls;
+function certificate() {
+  if (tls) return tls;
+  const dir = mkdtempSync(join(tmpdir(), 'nexo-tls-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1',
+    '-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem')], { stdio: 'ignore' });
+  tls = { key: readFileSync(join(dir, 'key.pem')), cert: readFileSync(join(dir, 'cert.pem')) };
+  return tls;
+}
+
 export async function start() {
   const { DB, sql, identity, offer } = database();
   const admin = await identity('admin');
@@ -34,7 +49,7 @@ export async function start() {
   const env = { NEXO_ENV: 'test', PIX_MODE: 'simulated', MAIL_MODE: 'simulated', DB, TEST_PROVIDER: pix.provider };
   const proxy = { ASSETS: assets, NEXO_API: { fetch: req => worker.fetch(req, env) } };
   let origin;
-  const server = createServer(async (req, res) => {
+  const server = createServer(certificate(), async (req, res) => {
     try {
       const url = new URL(req.url, origin);
       if (url.origin !== origin || req.headers.host !== url.host) { res.writeHead(400).end(); return; }
@@ -55,7 +70,7 @@ export async function start() {
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  origin = 'http://127.0.0.1:' + server.address().port;
+  origin = 'https://127.0.0.1:' + server.address().port;
   return {
     origin, admin, student, sql, offer, identity, DB,
     // Recursos internos do processo de testes. Nenhum endpoint de simulação adicional.
@@ -66,13 +81,13 @@ export async function start() {
       Object.assign(charge, change);
       const event = pix.notification(ref, { status: 'confirmed', valor: '19.90' });
       if (!signed) delete event.headers['x-test-signature'];
-      return fetch(origin + '/api/v1/pix/webhook/pix', event);
+      return pages.fetch(new Request(origin + '/api/v1/pix/webhook/pix', event), proxy);
     },
     async confirm() {
       if (pix.charges.size !== 1) throw Error('Esperada uma cobrança de teste');
       const [ref] = pix.charges.keys();
       pix.paid(ref);
-      return fetch(origin + '/api/v1/pix/webhook/pix', pix.notification(ref));
+      return pages.fetch(new Request(origin + '/api/v1/pix/webhook/pix', pix.notification(ref)), proxy);
     },
     async close() {
       const closed = new Promise(resolve => server.close(resolve));

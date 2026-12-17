@@ -128,6 +128,24 @@ export async function simulatedApprovals(req, env, user) {
       ORDER BY p.reserved_at DESC, o.id LIMIT 50`).bind(provider.name, Date.now()).all();
     return reply({ items: results });
   }
+  // Pagamento no limite do vencimento: só para pedidos já cancelados por vencimento, para testar a conciliação.
+  const lateId = url.pathname.match(/^\/api\/v1\/admin\/pix\/simulated\/([^/]+)\/late$/)?.[1];
+  if (lateId) {
+    if (!uuid.test(lateId)) return missing();
+    if (req.method !== 'POST') return reply({ error: 'Método não permitido' }, 405);
+    let lb;
+    try { lb = JSON.parse(await readBody(req, 64)); } catch { return invalid(); }
+    if (!lb || typeof lb !== 'object' || Array.isArray(lb) || Object.keys(lb).length) return invalid();
+    const order = await orderById(env.DB, provider, lateId);
+    if (!order) return missing();
+    if (order.status !== 'cancelled' || order.issuedMs === null) return reply({ error: 'Só para Pix já vencido e cancelado.' }, 409);
+    await provider.payAtDeadline(order.reference);
+    const result = await reconcile(env.DB, provider, order, { late: true });
+    if (!result.late) return reply({ error: 'A cobrança simulada não pôde ser marcada como paga no limite.' }, 409);
+    await env.DB.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'pix.simulated_late',?)")
+      .bind(crypto.randomUUID(), user.id, order.id).run();
+    return reply(result);
+  }
   const id = url.pathname.match(/^\/api\/v1\/admin\/pix\/simulated\/([^/]+)\/approve$/)?.[1];
   if (!id || !uuid.test(id)) return missing();
   if (req.method !== 'POST') return reply({ error: 'Método não permitido' }, 405);
@@ -159,7 +177,7 @@ export async function pixWebhook(req, env) {
       pix.some(p => typeof p?.txid !== 'string' || !/^[a-f0-9]{32}$/.test(p.txid))) return invalid();
   for (const ref of new Set(pix.map(p => p.txid))) {
     const order = await notifiedOrder(env.DB, provider, ref);
-    if (order) await reconcile(env.DB, provider, order);
+    if (order) await reconcile(env.DB, provider, order, { late: true });
   }
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 }

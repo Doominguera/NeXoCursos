@@ -29,6 +29,7 @@
 <a href="#overview">Visão geral</a>
 <a href="#financeiro">Financeiro</a>
 <a href="#ofertas">Ofertas e inscrições</a>
+<a href="#pedidos">Pedidos e pagamentos</a>
 <a href="#combosAdmin">Combos e campanhas</a>
 <a href="#simulador">Simulador comercial</a>
 <a href="#vendas">Vendas por modalidade</a>
@@ -141,6 +142,20 @@
 <p class="lead" id="simIntro">Somente na homologação. Aprove aqui para testar a matrícula automática; o aluno não tem nenhum botão de confirmação.</p>
 <div class="table-wrap"><table><caption class="sr-only">Pedidos Pix simulados pendentes</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Valor</th><th scope="col">Cupom</th><th scope="col">Vence às</th><th scope="col">Ação</th></tr></thead><tbody id="simRows"></tbody></table></div>
 </section>
+<section id="pedidos" class="panel" aria-labelledby="ordersTitle">
+<div class="panel-head"><h2 id="ordersTitle">Pedidos e pagamentos</h2><button id="ordersRefresh" class="ghost" type="button">Atualizar</button></div>
+<p class="lead">Todos os pedidos deste ambiente, com cursos, cupom, situação do Pix e matrículas liberadas. Pedidos vencidos ou cancelados são as inscrições abandonadas.</p>
+<form id="ordersFilter" class="grid-form" novalidate>
+<label>Situação <select name="situacao"><option value="todos">Todas</option><option value="pending">Pix pendente</option><option value="confirmed">Pago</option><option value="cancelled">Vencido ou cancelado (abandono)</option><option value="late">Pagamento após o vencimento</option></select></label>
+<label>Período <select name="dias"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label>
+<a id="ordersCsv" class="btn-link" href="/api/v1/admin/orders.csv?dias=30&amp;situacao=todos" download="nexo-pedidos.csv">Exportar pedidos em CSV (Excel)</a>
+</form>
+<p id="ordersStatus" class="lead" role="status"></p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Pedidos"><table><caption class="sr-only">Pedidos</caption><thead><tr><th scope="col">Criado em</th><th scope="col">Aluno</th><th scope="col">Cursos</th><th scope="col">Valor</th><th scope="col">Cupom</th><th scope="col">Situação</th><th scope="col">Matrículas</th><th scope="col">Ação</th></tr></thead><tbody id="orderRows"></tbody></table></div>
+<h3>Pagamentos recebidos depois do vencimento</h3>
+<p class="lead">O pedido continua cancelado e nenhuma matrícula é liberada sozinha. Registre aqui a decisão (estorno, matrícula ou outra), que fica no histórico com o responsável.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Pagamentos tardios"><table><caption class="sr-only">Pagamentos tardios</caption><thead><tr><th scope="col">Detectado em</th><th scope="col">Aluno</th><th scope="col">Cursos</th><th scope="col">Valor</th><th scope="col">Decisão</th></tr></thead><tbody id="lateRows"></tbody></table></div>
+</section>
 <section id="combosAdmin" class="panel" aria-labelledby="combosTitle">
 <h2 id="combosTitle">Combos e campanhas</h2>
 <p class="lead">Preço do combo duplo e do triplo, regra de cupom e combos recomendados. O preço individual fica em cada curso, em "Ofertas e inscrições". O servidor recalcula tudo em cada pedido.</p>
@@ -237,6 +252,6 @@
 </div>
 </div>
 </main>
-<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script><script src="/comercial.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script><script src="/combos-gestao.js" defer></script>
+<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script><script src="/comercial.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script><script src="/combos-gestao.js" defer></script><script src="/pedidos.js" defer></script>
 </body>
 </html>

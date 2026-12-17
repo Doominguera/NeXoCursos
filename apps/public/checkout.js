@@ -142,6 +142,11 @@
       $('co-done').querySelector('h2').focus?.();
       return;
     }
+    if (data.status === 'cancelled' && data.late) {
+      stop(); show('co-who', 'co-expired'); step('step-pay');
+      status('Recebemos um pagamento deste Pix depois do vencimento. Ele ficou registrado e a equipe vai analisar (estorno ou liberação da matrícula). Não é preciso pagar de novo; fale com o suporte se tiver dúvidas.', 'error');
+      return;
+    }
     if (data.status === 'pending' && data.expiresMs > Date.now() && data.copyPaste) {
       show('co-who', 'co-pix'); step('step-pay');
       $('co-qr').src = data.qrImage; $('co-code').value = data.copyPaste;

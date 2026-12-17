@@ -9,7 +9,6 @@ function coupon(app, code, fields = {}) {
 }
 
 test.describe('Jornada de compra', () => {
-  test.skip(({ browserName }) => browserName === 'webkit', 'Sessão Secure exige HTTPS no servidor local de testes');
 
   test('Visitante vê a oferta no catálogo e é levado a entrar sem perder o curso escolhido', async ({ page, app }) => {
     await page.goto(app.origin + '/cursos');

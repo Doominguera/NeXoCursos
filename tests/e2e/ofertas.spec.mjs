@@ -5,7 +5,6 @@ const shot = async (page, name) => { if (process.env.NEXO_SHOTS) await page.scre
 const inDays = n => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 
 test.describe('Gestão de Ofertas e Inscrições', () => {
-  test.skip(({ browserName }) => browserName === 'webkit', 'Sessão Secure exige HTTPS no servidor local de testes');
 
   test('Preço vai a rascunho, aparece na prévia e só chega ao catálogo e ao checkout depois de publicado', async ({ page, app }) => {
     await enter(page, app, 'gestao', app.admin.code);

@@ -84,8 +84,6 @@ test('Indicação de ponto de partida escolhe o curso da área no nível mais pr
 });
 
 test('Painel do aluno conta matrículas reais e retoma o curso pelo atalho', async ({ page, app, browserName }) => {
-  // O cookie de sessão é __Host- e Secure. O WebKit não o guarda em http://127.0.0.1; a homologação usa HTTPS.
-  test.skip(browserName === 'webkit', 'Sessão Secure exige HTTPS no servidor local de testes');
   await enter(page, app, 'student', app.student.code);
   await expect(page.locator('#dashCourses')).toHaveText('0');
   await expect(page.locator('#resume')).toBeHidden();

@@ -155,3 +155,8 @@ td.title { white-space: normal; min-width: 220px; font-weight: 600; color: var(-
 #comboStatus[data-kind="success"] { color: #1f6e48; font-weight: 600; }
 #comboStatus[data-kind="error"] { color: #a12a12; font-weight: 600; }
 td.wrap { white-space: normal; min-width: 240px; }
+.badge.warn { background: #fff4e0; color: #6b3d06; }
+.late-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.late-form input { min-width: 180px; }
+#ordersStatus[data-kind="success"] { color: #1f6e48; font-weight: 600; }
+#ordersStatus[data-kind="error"] { color: #a12a12; font-weight: 600; }

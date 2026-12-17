@@ -4,7 +4,6 @@ const link = (app, email, path) => app.sql.prepare('SELECT body FROM mail_simula
   .all(email).map(r => r.body.match(new RegExp(path + '#[a-f0-9]{64}'))?.[0]).find(Boolean);
 
 test.describe('Conta do aluno', () => {
-  test.skip(({ browserName }) => browserName === 'webkit', 'Sessão Secure exige HTTPS no servidor local de testes');
 
   test('Cadastro, confirmação por link e entrada com senha levam à área do aluno com saudação', async ({ page, app }) => {
     await page.goto(app.origin + '/cadastro');

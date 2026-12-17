@@ -188,8 +188,26 @@ async function confirm(db, order, charge) {
 }
 
 // Só o adaptador consulta a fonte financeira. Nenhum campo monetário vem do webhook ou do aluno.
-export async function reconcile(db, provider, order, { issue = false } = {}) {
-  if (order.status === 'cancelled') return { orderId: order.id, status: 'cancelled' };
+// Pedido já cancelado: só uma notificação do provedor (ou a conciliação da gestão) consulta a cobrança.
+// Se ela foi paga, a ocorrência é registrada para análise, sem recibo nem matrícula automática.
+async function lateCheck(db, provider, order, late) {
+  const known = () => db.prepare('SELECT 1 FROM late_payments WHERE order_id=?').bind(order.id).first();
+  if (!late || order.issuedMs === null) return { orderId: order.id, status: 'cancelled', ...(await known() ? { late: true } : {}) };
+  const charge = await provider.lookup(order.reference);
+  validate(order, charge);
+  if (charge.status === 'confirmed') {
+    await db.batch([
+      db.prepare(`INSERT INTO late_payments(order_id,provider,event_id,amount_cents,paid_ms) VALUES (?,?,?,?,?)
+        ON CONFLICT DO NOTHING`).bind(order.id, order.provider, charge.eventId, charge.amountCents, charge.paidMs),
+      db.prepare(`INSERT INTO audit_events(id,action,entity_id) SELECT ?,'pix.late_payment',? WHERE changes()=1`)
+        .bind(crypto.randomUUID(), order.id)
+    ]);
+  }
+  return { orderId: order.id, status: 'cancelled', ...(await known() ? { late: true } : {}) };
+}
+
+export async function reconcile(db, provider, order, { issue = false, late = false } = {}) {
+  if (order.status === 'cancelled') return lateCheck(db, provider, order, late);
   const charge = issue && order.issuedMs === null
     ? await provider.create({ reference: order.reference, amountCents: order.amountCents })
     : await provider.lookup(order.reference);

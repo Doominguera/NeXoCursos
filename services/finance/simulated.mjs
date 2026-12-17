@@ -28,6 +28,11 @@ export function simulatedHomologation(env) {
       return charge(await read(reference));
     },
     async lookup(reference) { return charge(await read(reference)); },
+    // Simula o Pix pago um segundo antes do vencimento, mas notificado depois do cancelamento local.
+    async payAtDeadline(reference) {
+      await db.prepare(`UPDATE pix_simulated_charges SET status='confirmed',paid_ms=expires_ms-1000
+        WHERE reference=? AND status='pending' AND expires_ms<=? AND expires_ms-1000>=issued_ms`).bind(reference, Date.now()).run();
+    },
     async pay(reference) {
       await db.prepare(`UPDATE pix_simulated_charges SET status='confirmed',paid_ms=?
         WHERE reference=? AND status='pending' AND expires_ms>?`).bind(Date.now(), reference, Date.now()).run();

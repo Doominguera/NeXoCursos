@@ -13,6 +13,7 @@ import { commerceAdmin } from './commerce-admin.mjs';
 import { publicCatalog, catalogAdmin } from './catalog.mjs';
 import { funnelEvent, funnelAdmin } from './funnel.mjs';
 import { publicCombos, combosAdmin, salesAdmin } from './combos-admin.mjs';
+import { ordersAdmin } from './orders-admin.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -64,6 +65,8 @@ export default {
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
       if (pathname === '/api/v1/admin/mail') return await simulatedMail(req, env, user);
       if (pathname.startsWith('/api/v1/admin/pix/simulated')) return await simulatedApprovals(req, env, user);
+      if (pathname === '/api/v1/admin/orders' || pathname === '/api/v1/admin/orders.csv' || pathname.startsWith('/api/v1/admin/pix/late'))
+        return await ordersAdmin(req, env, user);
       if (pathname === '/api/v1/admin/funnel') return await funnelAdmin(req, env, user);
       if (pathname.startsWith('/api/v1/admin/combos')) return await combosAdmin(req, env, user);
       if (pathname === '/api/v1/admin/sales' || pathname === '/api/v1/admin/sales.csv') return await salesAdmin(req, env, user);
