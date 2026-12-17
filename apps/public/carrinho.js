@@ -206,7 +206,7 @@
   // Dados do servidor: preços publicados, faixas de combo e cursos já adquiridos.
   const getJson = path => fetch('/api/v1/' + path, { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).catch(() => null);
   const ready = Promise.all([getJson('catalog'), getJson('combos'), getJson('session')]).then(([cat, combos, sess]) => {
-    if (cat?.items) catalog = new Map(cat.items.map(c => [c.slug, c]));
+    if (cat?.items) { catalog = new Map(cat.items.map(c => [c.slug, c])); window.NEXO_MEDIA?.use(cat.items); }
     if (combos?.tiers) { state.tiers = combos.tiers; state.couponStack = combos.couponStack; state.presets = combos.presets; }
     if (sess?.role === 'student') session = { role: 'student', owned: sess.owned || [], pending: sess.pending || [] };
     const before = state.items.length;

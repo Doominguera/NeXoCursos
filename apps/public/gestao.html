@@ -29,6 +29,7 @@
 <a href="#overview">Visão geral</a>
 <a href="#financeiro">Financeiro</a>
 <a href="#ofertas">Ofertas e inscrições</a>
+<a href="#imagens">Imagens dos cursos</a>
 <a href="#pedidos">Pedidos e pagamentos</a>
 <a href="#combosAdmin">Combos e campanhas</a>
 <a href="#simulador">Simulador comercial</a>
@@ -90,7 +91,8 @@
 <label>Nome do curso <input name="title" required maxlength="140"></label>
 <label>Área <select name="category"><option>Inteligência artificial</option><option>Carreira</option><option>Excel</option></select></label>
 <label>Nível <select name="level"><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></label>
-<label>Capa <select name="cover" id="coverSelect"></select></label>
+<label>Conjunto de imagens <select name="cover" id="coverSelect"></select></label>
+<p class="cover-manage"><button id="coverManage" class="ghost small" type="button">Trocar capa e thumbnail</button></p>
 </div></div>
 <label class="block">Frase principal <input name="headline" required maxlength="160"></label>
 <label class="block">Descrição comercial <textarea name="summary" rows="3" maxlength="400" required></textarea></label>
@@ -141,6 +143,15 @@
 <h3>Pagamentos Pix simulados aguardando aprovação</h3>
 <p class="lead" id="simIntro">Somente na homologação. Aprove aqui para testar a matrícula automática; o aluno não tem nenhum botão de confirmação.</p>
 <div class="table-wrap"><table><caption class="sr-only">Pedidos Pix simulados pendentes</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Valor</th><th scope="col">Cupom</th><th scope="col">Vence às</th><th scope="col">Ação</th></tr></thead><tbody id="simRows"></tbody></table></div>
+</section>
+<section id="imagens" class="panel" aria-labelledby="imagesTitle">
+<div class="panel-head"><h2 id="imagesTitle">Imagens dos cursos</h2><button id="imagesRefresh" class="ghost" type="button">Atualizar</button></div>
+<p class="lead">A capa aparece nos cartões, na vitrine, no comparador, nos combos e no carrinho; a thumbnail, no cartão de inscrição da página do curso. Envie JPG, PNG ou WebP com pelo menos 1280×720 pixels: a gestão recorta em 16:9, converte e comprime antes de salvar. Ao salvar, o site passa a usar a nova imagem na hora, sem publicação. Toda versão fica guardada e pode voltar a qualquer momento.</p>
+<label class="images-course">Curso <select id="imagesCourse"></select></label>
+<p id="imagesStatus" class="lead" role="status"></p>
+<div class="images-kinds" id="imagesKinds"></div>
+<h3>Histórico de alterações</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Histórico das imagens"><table><caption class="sr-only">Histórico das imagens do curso</caption><thead><tr><th scope="col">Quando</th><th scope="col">Imagem</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody id="imagesHistory"></tbody></table></div>
 </section>
 <section id="pedidos" class="panel" aria-labelledby="ordersTitle">
 <div class="panel-head"><h2 id="ordersTitle">Pedidos e pagamentos</h2><button id="ordersRefresh" class="ghost" type="button">Atualizar</button></div>
@@ -252,6 +263,6 @@
 </div>
 </div>
 </main>
-<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script><script src="/comercial.js" defer></script><script src="/capas-imagens.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script><script src="/combos-gestao.js" defer></script><script src="/pedidos.js" defer></script>
+<script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/caixa.js" defer></script><script src="/comercial.js" defer></script><script src="/capas-imagens.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script><script src="/imagens.js" defer></script><script src="/combos-gestao.js" defer></script><script src="/pedidos.js" defer></script>
 </body>
 </html>

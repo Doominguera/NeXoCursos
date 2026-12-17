@@ -180,3 +180,10 @@ Local: 189 testes Node.js, 88 Playwright no Chromium, 7 Python e 21 migrações.
 - Jornadas no navegador com o servidor em modo homologação (`tests/e2e/jornadas.spec.mjs`). A CI de Firefox e WebKit roda a suíte inteira; o PDF do certificado é gerado pelo emissor em Chromium.
 - Pagamento tardio: o aluno é avisado no checkout e a decisão da equipe aparece para ele.
 - Decisões pendentes com recomendação e alternativas em [decisões pendentes](docs/decisoes-pendentes.md).
+
+## Autonomia da gestão e custo zero automático · 17/12/2026
+
+- Gerenciador de imagens na gestão (migração 0023): envio com enquadramento e prévia, conversão no navegador, versões imutáveis, volta à original e histórico, com efeito imediato no site, sem publicação.
+- Área do aluno com cartões dos cursos: capa, situação, percentual e horas reais, certificado e botão de estudo.
+- Trava de custo automática: a cada publicação, lê assinaturas, cobranças, consumo e tamanho do D1 pela API oficial e bloqueia se algo não puder ser comprovado. Substitui a confirmação manual diária. Workflow "Custo zero (somente leitura)" para conferir sem publicar.
+- Decisões classificadas em [decisões pendentes](docs/decisoes-pendentes.md).

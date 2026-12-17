@@ -38,7 +38,9 @@
   }));
   const store = { get(key) { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } },
     set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* armazenamento indisponível */ } } };
-  const fetchCatalog = path => fetch('/api/v1/' + path, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  // Todo catálogo vindo da API registra as imagens trocadas pela gestão antes de desenhar os cartões.
+  const fetchCatalog = path => fetch('/api/v1/' + path, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(data => { if (data && /catalog/.test(path)) window.NEXO_MEDIA?.use(data.items || (data.slug ? [data] : [])); return data; });
   const cart = window.NEXO_CART;
   const tier3 = () => cart?.tiers().find(t => t.size === 3 && t.enabled);
   const priceBlock = (c, { hint = true } = {}) => c.finalCents === null || c.finalCents === undefined

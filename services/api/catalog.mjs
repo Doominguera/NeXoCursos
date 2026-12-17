@@ -1,6 +1,7 @@
 // Catálogo comercial: leitura pública do que está publicado e gestão de ofertas com rascunho, prévia,
 // publicação, histórico e sincronização com a oferta Pix da versão vendável.
 import { readBody } from './json-body.mjs';
+import { activeImages } from './course-images.mjs';
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const int = v => Number.isSafeInteger(v);
@@ -34,12 +35,15 @@ const OPEN_NOW = `(c.open=1 AND EXISTS(SELECT 1 FROM active_pix_offers a WHERE a
 export async function publicCatalog(req, env) {
   if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
   const slug = new URL(req.url).pathname.match(/^\/api\/v1\/catalog\/([a-z0-9-]{3,80})$/)?.[1];
+  // Imagens enviadas pela gestão (capa e thumbnail ativas) substituem as artes publicadas com o site.
+  const images = await activeImages(env.DB);
+  const withImages = row => present(row, images[row.cover] ? { images: images[row.cover] } : {});
   if (slug) {
     const row = await env.DB.prepare(`SELECT c.*, ${OPEN_NOW} FROM catalog_courses c WHERE c.slug=?`).bind(slug).first();
-    return row ? reply(present(row)) : reply({ error: 'Curso não encontrado' }, 404);
+    return row ? reply(withImages(row)) : reply({ error: 'Curso não encontrado' }, 404);
   }
   const { results } = await env.DB.prepare(`SELECT c.*, ${OPEN_NOW} FROM catalog_courses c ORDER BY c.featured DESC, c.sort_order, c.title`).all();
-  return reply({ items: results.map(r => present(r)) });
+  return reply({ items: results.map(withImages) });
 }
 
 function validate(d, current) {

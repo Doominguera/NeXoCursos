@@ -145,7 +145,49 @@ test.describe('Capturas da jornada de inscrição', () => {
       await sPart('#pedidos', 'gestao-pedidos');
       await sPart('#vendas', 'gestao-relatorios');
       await sPart('#funil', 'gestao-funil');
+      // Gerenciador de imagens: estado atual e prévia de um envio (cancelado em seguida, nada é salvo).
+      await staff.locator('#imagesCourse').selectOption('excel-avancado');
+      await expect(staff.locator('.images-kind[data-kind="cover"]')).toContainText('Em uso: arte original do site');
+      await sPart('#imagens', 'gestao-imagens');
+      const png = Buffer.from(await staff.evaluate(async () => {
+        const c = Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 }), ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 1920, 1080); g.addColorStop(0, '#0e3b2c'); g.addColorStop(1, '#1f8a5b');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 1920, 1080); ctx.fillStyle = '#fff'; ctx.font = 'bold 140px sans-serif'; ctx.fillText('Nova capa (exemplo)', 120, 560);
+        return [...new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/png'))).arrayBuffer())];
+      }));
+      const coverBox = staff.locator('.images-kind[data-kind="cover"]');
+      await coverBox.locator('input[type=file]').setInputFiles({ name: 'exemplo.png', mimeType: 'image/png', buffer: png });
+      await coverBox.getByLabel('Zoom').fill('1.2');
+      await sPart('.images-kind[data-kind="cover"]', 'gestao-imagens-previa');
+      await coverBox.getByRole('button', { name: 'Cancelar' }).click();
       await staffContext.close();
     });
   }
+
+  // Tablet: páginas principais, área do aluno e gestão de imagens.
+  test('Capturas tablet', async ({ page, app, browser }) => {
+    openCatalog(app);
+    await page.setViewportSize({ width: 768, height: 1024 });
+    const shot = async (name, full = true) => { await settle(page); await page.screenshot({ path: `${dir}/tablet-${name}.png`, fullPage: full }); };
+    for (const [name, path] of [['inicio', '/'], ['catalogo', '/cursos'], ['curso', '/curso?c=ia-do-zero-na-pratica'], ['combos', '/combos']]) {
+      await page.goto(app.origin + path); await shot(name, name !== 'curso');
+    }
+    await page.evaluate(() => window.NEXO_CART.set(['excel-basico', 'ia-do-zero-na-pratica', 'rota-de-transicao-de-carreira']));
+    await page.goto(app.origin + '/carrinho'); await shot('carrinho-3');
+    const version = slug => app.sql.prepare('SELECT version_id FROM catalog_courses WHERE slug=?').get(slug).version_id;
+    for (const slug of ['excel-basico', 'ia-do-zero-na-pratica']) app.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(crypto.randomUUID(), app.student.id, version(slug));
+    await enter(page, app, 'student', app.student.code);
+    await expect(page.locator('#myEnrollments li.course-card')).toHaveCount(2);
+    await page.locator('#cursos').scrollIntoViewIfNeeded(); await settle(page);
+    await page.locator('#cursos').screenshot({ path: `${dir}/tablet-area-do-aluno-cursos.png` });
+    const staffContext = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 768, height: 1024 } });
+    const staff = await staffContext.newPage();
+    await enter(staff, app, 'gestao', app.admin.code);
+    await expect(staff.locator('#status')).toHaveText('Sessão administrativa ativa');
+    await staff.locator('#imagesCourse').selectOption('ia-do-zero-na-pratica');
+    await expect(staff.locator('.images-kind[data-kind="thumbnail"]')).toContainText('Em uso');
+    await staff.locator('#imagens').scrollIntoViewIfNeeded(); await staff.waitForTimeout(300);
+    await staff.locator('#imagens').screenshot({ path: `${dir}/tablet-gestao-imagens.png` });
+    await staffContext.close();
+  });
 });

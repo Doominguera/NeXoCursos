@@ -98,7 +98,26 @@ O passo `seed-demo` do `qa-stage` abre os dez cursos com versões identificadas 
 - **Capa clicável:** o link leva a `/curso?c=<slug>`, como o título e "Conhecer o curso". O favorito fica fora do link, e o selo "Destaque" foi para junto da área para não cobrir a arte.
 - **Contingência:** sem o arquivo, entra a ilustração vetorial própria (`capas.js`), com o mesmo texto alternativo.
 - **Alternativas:** a segunda thumbnail de Automações Sem Código fica em `design/cursos/alternativas/`, fora do site.
-- **Troca pela gestão:** o editor do curso escolhe o conjunto de imagens e mostra a capa e a thumbnail. Artes novas exigem rodar o script e publicar; não há envio de arquivos pela gestão, para não criar armazenamento pago.
+- **Troca pela gestão (sem publicação):** seção "Imagens dos cursos".
+  - **Envio:** JPG, PNG ou WebP com pelo menos 1280×720, até 15 MB.
+  - **Enquadramento:** zoom e posição horizontal e vertical, com prévia exata em 16:9. Nada é salvo antes de confirmar.
+  - **Conversão:** o navegador da gestão recorta, converte para WebP (JPEG no Safari) e comprime em 1280×720 (até 200 KB) e 640×360. O Worker confere a estrutura do arquivo, as dimensões e o peso.
+  - **Armazenamento:** no D1 que já existe (migração 0023), sem recurso novo e sem serviço sujeito a cobrança. Cada envio vira uma versão imutável, até 20 por curso e tipo.
+  - **Escolha e histórico:** é possível voltar a uma versão anterior ou à arte original do site. O histórico registra quem trocou e quando.
+  - **Entrega:** `/api/v1/media/<id>/1280|640`, com cache permanente (o endereço muda a cada versão), `nosniff` e `sandbox`.
+  - **Efeito no site:** o catálogo da API informa as imagens em uso e o site as aplica na hora.
+- **Arte do pacote:** `scripts/course-images.py` continua servindo para publicar um pacote inteiro de artes junto com o site, mas não é mais necessário para trocas do dia a dia.
+
+### Área do aluno
+
+Cada curso adquirido aparece num cartão com:
+- a capa (do catálogo ou a trocada pela gestão)
+- a situação real: conteúdo em preparação, não iniciado, em andamento, avaliação final disponível ou concluído
+- o percentual e as horas validadas no ciclo atual
+- a regra ou a situação do certificado
+- o botão "Iniciar curso", "Continuar estudando" ou "Abrir curso"
+
+A capa e o botão abrem o ambiente do curso. Sem plano de ensino, nenhum progresso é mostrado.
 
 ### Gestão sem alteração de código
 
@@ -107,7 +126,8 @@ O passo `seed-demo` do `qa-stage` abre os dez cursos com versões identificadas 
 | Preço individual, promoção e datas | Gestão de Ofertas, editor do curso (rascunho, prévia e publicação) |
 | Preço dos combos e ativação das faixas | Combos e campanhas |
 | Campanhas e cupons | Campanhas e cupons |
-| Capa e thumbnail, descrição, horas, módulos, ordem e destaque | Editor do curso |
+| Capa e thumbnail (envio, enquadramento, versões, original e histórico) | Imagens dos cursos |
+| Descrição, horas, módulos, ordem e destaque | Editor do curso |
 | Abrir e fechar inscrições | Editor do curso |
 | Pedidos, pagamentos e matrículas por pedido, com CSV | Pedidos e pagamentos |
 | Inscrições abandonadas | Pedidos e pagamentos, filtro "Vencido ou cancelado" |

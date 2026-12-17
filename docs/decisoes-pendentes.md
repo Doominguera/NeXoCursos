@@ -1,70 +1,89 @@
 # Decisões pendentes do proprietário
 
-Situação em 17/12/2026. Nada aqui foi aplicado como condição definitiva: o site mostra cada ponto como provisório ou "em definição" até a aprovação. As recomendações são técnicas e comerciais, não jurídicas; os pontos de consumo e reembolso merecem revisão de um advogado antes da produção.
+Situação em 17/12/2026. Nada comercial ou financeiro foi aplicado como definitivo: o site mostra esses pontos como provisórios ou "em definição" até a aprovação. As recomendações são técnicas e comerciais, não jurídicas; consumo e reembolso merecem revisão de um advogado antes da produção.
 
-## 1. Prazo de acesso
+## Classificação
 
-| Opção | Prós | Contras |
+| Decisão | Categoria | Situação |
 |---|---|---|
-| **12 meses (recomendada)** | 80 h cabem com folga (cerca de 3 h por semana em 7 meses). Prazo comum no mercado e fácil de explicar. | Exige aviso antes do vencimento. |
-| 6 meses | Estimula a conclusão. | Aperta quem estuda pouco por semana; tende a gerar pedidos de prorrogação. |
-| Vitalício | Atrai na venda. | Compromisso de manter conteúdo e plataforma sem prazo, com custo contínuo. |
+| Comprovação automática do plano gratuito | Segurança e permissões; técnica executável | **Executada**: a trava lê a API oficial a cada publicação; nenhuma permissão nova foi necessária |
+| Confirmação de e-mail antes do Pix | Segurança e permissões | **Mantida** como está (obrigatória); mudar exige sua aprovação |
+| Troca de capas e thumbnails sem publicação | Técnica executável | **Executada**: gerenciador de imagens na gestão |
+| Validação pedagógica dos programas | Operacional reversível, com responsável humano | Ferramenta pronta (situação por curso, com histórico); falta o responsável validar |
+| Prazo de acesso | Comercial | Depende de aprovação |
+| Certificado incluído | Comercial e financeira | Depende de aprovação |
+| Cupom junto com combo | Comercial e financeira | Depende de aprovação (hoje desligado) |
+| Política de reembolso | Financeira e jurídica | Depende de aprovação e de parecer jurídico |
 
-Pronto no sistema: campo `access_months` por curso, em branco até a decisão.
+## O que exige intervenção humana
 
-## 2. Certificado incluído
+### 1. Prazo de acesso (comercial)
 
-| Opção | Prós | Contras |
-|---|---|---|
-| **Certificado digital incluído, sem taxa (recomendada)** | Coerente com o preço de entrada; nenhuma cobrança extra depois da compra. Já tem código de verificação pública. | Nenhum relevante; o custo de emissão é próximo de zero. |
-| Taxa de emissão | Receita adicional. | Parece cobrança escondida num curso de R$ 19,90 e reduz a confiança. |
-| Digital incluído e impresso pago | Atende quem quer papel. | Exige logística de impressão e envio. |
+- **Recomendação:** 12 meses.
+- **Justificativa:** 80 h cabem com folga (cerca de 3 h por semana em 7 meses) e o prazo é fácil de explicar.
+- **Riscos:** exige aviso antes do vencimento; sem prazo definido, a página não pode prometer acesso.
+- **Alternativas:** 6 meses (estimula a conclusão, mas aperta quem estuda pouco); vitalício (atrai, mas cria compromisso sem prazo de manter conteúdo e plataforma).
+- **Pronto no sistema:** campo `access_months` por curso, em branco até a decisão.
 
-Hoje o site diz "sem taxa de emissão" com o aviso de condição em homologação.
+### 2. Certificado incluído (comercial e financeira)
 
-## 3. Política de reembolso
+- **Recomendação:** certificado digital incluído, sem taxa.
+- **Justificativa:** coerente com o preço de entrada; o custo de emissão é próximo de zero e já existe verificação pública por código.
+- **Riscos:** nenhum relevante.
+- **Alternativas:** taxa de emissão (parece cobrança escondida num curso de R$ 19,90); digital incluído e impresso pago (exige logística).
+- **Hoje:** o site diz "sem taxa de emissão", com o aviso de condição em homologação.
+
+### 3. Política de reembolso (financeira e jurídica)
 
 O Código de Defesa do Consumidor (art. 49) garante 7 dias de arrependimento nas compras feitas fora do estabelecimento, como na internet.
 
-| Opção | Prós | Contras |
-|---|---|---|
-| **7 dias com devolução integral, sem condição (recomendada)** | Cumpre o mínimo legal sem discussão e é simples de operar. | Pode haver quem conclua parte do curso e peça o dinheiro de volta. |
-| 15 ou 30 dias | Diferencial comercial. | Mais exposição a abuso; só vale se a conversão compensar. |
-| 7 dias condicionado ao consumo | Reduz abuso. | Condicionar o arrependimento legal é arriscado; exige parecer jurídico. |
+- **Recomendação:** 7 dias, com devolução integral, sem condição.
+- **Justificativa:** cumpre o mínimo legal sem discussão e é simples de operar.
+- **Riscos:** alguém pode concluir parte do curso e pedir o dinheiro de volta.
+- **Alternativas:** 15 ou 30 dias (diferencial comercial, mais exposição a abuso); 7 dias condicionado ao consumo (condicionar o arrependimento legal é arriscado e exige parecer jurídico).
+- **Pronto no sistema:** estorno por curso em combos, até o valor pago de cada um (`refund_items`). O reembolso continua manual.
 
-Em combos, o estorno sai por curso, até o valor pago de cada um (tabela `refund_items`, já pronta). O reembolso continua manual; nenhum é automático.
+### 4. Validação pedagógica (operacional, reversível)
 
-## 4. Validação pedagógica
+- **Recomendação:** validar os 10 programas antes da venda real.
+- **Justificativa:** a carga de 80 h e as atividades passam a ser afirmadas sem ressalva.
+- **Riscos:** abrir antes obriga a ajustar a oferta se a carga mudar.
+- **Alternativa:** abrir com o aviso "em validação", como na homologação.
+- **O que falta:** um responsável pedagógico nomeado conferir, curso a curso, o cálculo das 80 h, as atividades e a avaliação final, e mudar a situação para "validado" no editor do curso. A mudança fica no histórico e pode ser desfeita.
 
-| Opção | Prós | Contras |
-|---|---|---|
-| **Validar os 10 programas antes da venda real (recomendada)** | A carga de 80 h e as atividades passam a ser afirmadas sem ressalva. | Adia a abertura da produção. |
-| Abrir com o aviso "em validação" | Vende mais cedo. | A carga horária anunciada ainda pode mudar, o que pede ajuste de oferta. |
+### 5. Cupom junto com combo (comercial e financeira)
 
-Sugestão de critério: um responsável pedagógico nomeado confere, curso a curso, o cálculo das 80 h, as atividades práticas e a avaliação final, e muda a situação para "validado" na gestão (campo `pedagogy`, com histórico).
+- **Recomendação:** manter desligado.
+- **Justificativa:** o combo já dá 12,31% (duplo) e 24,79% (triplo); acumular cupom pode levar o curso abaixo de R$ 14,97.
+- **Riscos:** campanhas não atingem quem compra combo.
+- **Alternativas:** liberar só cupons gerais, com limite de valor; liberar sempre (margem imprevisível).
+- **Hoje:** desligado (`combo_settings.coupon_stack=0`). A gestão liga e desliga sem código, com histórico.
 
-## 5. Cupom junto com combo
+### 6. Confirmação de e-mail antes do Pix (segurança)
 
-| Opção | Prós | Contras |
-|---|---|---|
-| **Manter desligado (recomendada)** | O combo já dá 12,31% (duplo) e 24,79% (triplo); evita curso abaixo de R$ 14,97. | Campanhas não atingem quem compra combo. |
-| Liberar só cupons gerais | Permite campanhas pontuais. | Exige limite de valor por cupom para não corroer a margem. |
-| Liberar sempre | Simples para o cliente. | Margem imprevisível. |
+- **Recomendação:** manter obrigatória.
+- **Justificativa:** evita e-mail digitado errado, garante acesso e recibo e reduz contas falsas.
+- **Riscos:** um passo a mais antes de pagar, já atenuado: o resumo do pedido acompanha o cadastro e o link de confirmação leva direto ao pagamento.
+- **Alternativa:** Pix antes e matrícula depois da confirmação (converte um pouco mais, mas cria atendimento e estorno para contas inalcançáveis).
 
-Hoje: desligado (`combo_settings.coupon_stack=0`), com o checkout explicando o motivo. A gestão liga ou desliga sem código, com histórico.
+## Resolvido nesta etapa
 
-## 6. Confirmação de e-mail antes do Pix
+### Comprovação automática do plano gratuito
 
-| Opção | Prós | Contras |
-|---|---|---|
-| **Manter obrigatória (recomendada)** | Evita e-mail digitado errado, garante que o aluno recebe acesso e recibo e reduz contas falsas. | Um passo a mais antes de pagar. |
-| Pix antes, matrícula depois da confirmação | Converte um pouco mais. | Pagamentos de contas inalcançáveis viram atendimento e estorno. |
-
-O passo extra ficou mais leve nesta versão: o resumo do pedido acompanha o cadastro e, ao confirmar o e-mail, o link já leva ao pagamento dos cursos escolhidos.
-
-## 7. Comprovação automática do plano Workers Free
-
-- **Hoje:** a trava de custo da publicação aceita a lista de assinaturas vazia só na data em que o titular confirmou o plano (17/12/2026, UTC). A partir de 18/12, a publicação para até nova confirmação. O desenvolvimento local, os testes e a CI continuam.
-- **Leitura disponível:** o token da CI consegue ler `GET /accounts/{id}/subscriptions` (lista vazia, ou seja, nenhuma assinatura paga ativa). O conector usado nesta sessão não tem "Billing Read" e recebe 403 nas rotas de cobrança.
-- **Proposta, sem acesso administrativo:** um token com uma única permissão, **Account › Billing › Read**, na conta 92a5a4d68f5bd4e844d41f4a71b214d2, criado em [Perfil › API Tokens](https://dash.cloudflare.com/profile/api-tokens). Com ele, a trava passaria a confirmar sozinha, a cada publicação, que não há assinatura nem cobrança paga, sem depender de data. O plano pode ser conferido em [Workers › Planos](https://dash.cloudflare.com/92a5a4d68f5bd4e844d41f4a71b214d2/workers/plans).
-- **Depende de autorização:** a mudança na trava só será feita com o seu aceite explícito. Nenhuma confirmação foi prorrogada.
+- **Antes:** a publicação dependia de uma confirmação manual do titular, válida por um dia.
+- **Agora:** a cada publicação, `staging.py` lê pela API oficial, só com leituras:
+  - assinaturas da conta: nenhuma além do plano gratuito
+  - histórico de cobrança: nenhuma cobrança nos últimos 45 dias
+  - consumo do dia e o tamanho do banco: abaixo de 90% dos limites gratuitos
+- **Se algo não puder ser lido ou não estiver dentro da regra, a publicação para.** Nenhuma confirmação do titular é simulada ou presumida.
+- **Permissões:** o token que já publica a homologação consegue ler assinaturas, histórico de cobrança e análises. Nenhuma permissão nova foi pedida.
+- **Leitura real em 17/12/2026 (workflow "Custo zero", run de `25ba459`):**
+  - 0 assinaturas e 0 lançamentos de cobrança
+  - consumo do dia: 475 de 100.000 requisições, 17.298 de 5.000.000 linhas lidas e 911 de 100.000 linhas gravadas
+  - banco D1 com 0,80 MB de 500 MB
+- **Limites do plano Workers Free (documentação da Cloudflare):**
+  - 100.000 requisições por dia e 10 ms de CPU por requisição
+  - D1: 5 milhões de linhas lidas e 100 mil gravadas por dia, 500 MB por banco e 5 GB por conta
+  - no plano gratuito, o excedente é bloqueado, não cobrado
+  - arquivos estáticos são gratuitos e ilimitados
+- **Para a produção (decisão futura):** usar um token separado só de leitura para a trava (Account › Billing › Read e Account Analytics › Read), criado em [Perfil › API Tokens](https://dash.cloudflare.com/profile/api-tokens). Não é necessário para a homologação.

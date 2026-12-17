@@ -276,6 +276,7 @@
   (async () => {
     try {
       const [shop, catalog, comboRules] = await Promise.all([api('offers'), api('catalog'), api('combos')]);
+      window.NEXO_MEDIA?.use(catalog.data.items);
       simulation = shop.data.mode === 'simulation';
       combos = comboRules.status === 200 ? comboRules.data : null;
       $('sim-banner').hidden = !['simulation', 'test', 'sandbox'].includes(shop.data.mode);

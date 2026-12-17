@@ -166,10 +166,21 @@
     t.innerHTML = window.NEXO_COVERS[key] || window.NEXO_COVER_FALLBACK;
     return t.content.firstElementChild;
   };
+  // Imagens trocadas pela gestão chegam no catálogo da API (campo images) e têm prioridade sobre as do site,
+  // sem nova publicação. Cada tipo é independente: trocar a capa não muda a thumbnail.
+  const overrides = {};
+  const pick = (key, kind) => overrides[key]?.[kind] || (window.NEXO_COURSE_IMAGES || {})[key]?.[kind];
   window.NEXO_MEDIA = Object.freeze({
-    has: (key, kind = 'cover') => !!(window.NEXO_COURSE_IMAGES || {})[key]?.[kind],
+    has: (key, kind = 'cover') => !!pick(key, kind),
+    use(items) {
+      for (const item of items || []) {
+        const key = item?.cover || item?.slug;
+        if (!key) continue;
+        if (item.images && (item.images.cover || item.images.thumbnail)) overrides[key] = item.images; else delete overrides[key];
+      }
+    },
     image(key, kind = 'cover', { title = '', eager = false, sizes = '(max-width: 640px) 92vw, 360px', decorative = false } = {}) {
-      const set = (window.NEXO_COURSE_IMAGES || {})[key]?.[kind];
+      const set = pick(key, kind);
       if (!set) return svg(key);
       const img = document.createElement('img');
       // loading e srcset antes do src: o navegador só baixa a imagem quando for a hora.

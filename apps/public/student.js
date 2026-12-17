@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const money = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 let session = 0, orderId, expiryTimer;
+const element = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
 
 async function api(path, body) {
   const response = await fetch('/api/v1/' + path, {
@@ -52,29 +53,61 @@ function lock() {
   $('dashCourses').textContent = $('dashCertificates').textContent = '0';
   $('resume').hidden = true;
 }
+// Cartões dos cursos adquiridos: capa do catálogo (ou a trocada pela gestão), progresso e situação reais,
+// e o próximo passo. A capa e o botão abrem o ambiente do curso; nada é estimado.
+let catalogImages;
+const imagesReady = () => catalogImages ??= fetch('/api/v1/catalog', { cache: 'no-store' }).then(r => r.ok ? r.json() : null)
+  .then(d => { window.NEXO_MEDIA?.use(d?.items); }).catch(() => null);
+function courseState(x) {
+  if (!x.totalMinutes) return { key: 'preparing', status: 'Conteúdo em preparação', action: 'Abrir curso' };
+  if (x.cycleStatus === 'completed') return { key: 'done', status: 'Concluído', action: 'Abrir curso' };
+  if (!x.minutes) return { key: 'new', status: 'Não iniciado', action: 'Iniciar curso' };
+  if (x.minutes >= x.totalMinutes) return { key: 'exam', status: 'Avaliação final disponível', action: 'Continuar estudando' };
+  return { key: 'progress', status: 'Em andamento', action: 'Continuar estudando' };
+}
+function courseCard(x) {
+  const name = x.catalogTitle || x.title, state = courseState(x), headingId = 'curso-' + x.id;
+  const li = element('li', ''); li.className = 'course-card'; li.dataset.status = state.key;
+  const art = window.NEXO_MEDIA ? window.NEXO_MEDIA.image(x.cover || x.slug || '', 'cover', { title: name, sizes: '(max-width: 640px) 92vw, 320px' }) : element('span', '');
+  const cover = element('button', ''); cover.type = 'button'; cover.className = 'course-cover';
+  if (art.tagName !== 'IMG') cover.setAttribute('aria-label', 'Abrir o curso ' + name);
+  cover.append(art);
+  const body = element('div', ''); body.className = 'course-body';
+  const status = element('p', state.status); status.className = 'course-status';
+  const title = element('h3', name); title.id = headingId;
+  body.append(status, title);
+  if (x.totalMinutes) {
+    const pct = Math.min(100, Math.floor(x.minutes * 100 / x.totalMinutes));
+    const bar = Object.assign(document.createElement('progress'), { max: x.totalMinutes, value: x.minutes });
+    bar.setAttribute('aria-label', 'Carga horária cumprida em ' + name);
+    const hours = n => (n / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    const text = element('p', pct + '% concluído · ' + hours(x.minutes) + ' de ' + hours(x.totalMinutes) + ' horas validadas'); text.className = 'course-pct';
+    body.append(bar, text);
+  } else body.append(Object.assign(element('p', 'O progresso aparece quando o conteúdo do curso for liberado.'), { className: 'course-pct' }));
+  const cert = element('p', x.certified ? 'Certificado emitido: veja em Meus certificados.'
+    : state.key === 'done' ? 'Curso concluído; o certificado ainda não foi emitido.'
+    : 'Certificado ao cumprir toda a carga horária e tirar nota 7 ou mais na avaliação final.');
+  cert.className = 'course-cert';
+  const open = element('button', state.action); open.type = 'button'; open.setAttribute('aria-describedby', headingId);
+  body.append(cert, open);
+  cover.onclick = open.onclick = () => { openCourse({ ...x, title: name }); $('lesson').scrollIntoView({ block: 'start' }); };
+  li.append(cover, body);
+  return li;
+}
 async function enrollments(epoch) {
-  const { items } = await api('enrollments');
+  const [{ items }] = await Promise.all([api('enrollments'), imagesReady()]);
   if (epoch !== session) return;
-  const labels = items.length ? items.map(x => x.title + ' — versão ' + x.version) : ['Nenhuma matrícula disponível'];
-  $('myEnrollments').replaceChildren(...labels.map((textContent, index) => {
-    const li = Object.assign(document.createElement('li'), { textContent });
-    if (items[index]) {
-      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Abrir curso' });
-      button.onclick = () => openCourse(items[index]);
-      li.append(' ', button);
-    }
-    return li;
-  }));
+  $('myEnrollments').replaceChildren(...(items.length ? items.map(courseCard) : [element('li', 'Nenhuma matrícula disponível')]));
   $('myEnrollments').hidden = false;
   $('dashCourses').textContent = String(items.length);
   $('resume').hidden = !items.length;
   if (items.length) {
-    $('resumeTitle').textContent = items[0].title;
-    $('continueStudy').onclick = () => { openCourse(items[0]); $('cursos').scrollIntoView({ block: 'start' }); };
+    const next = items.find(x => x.cycleStatus !== 'completed') || items[0];
+    $('resumeTitle').textContent = next.catalogTitle || next.title;
+    $('continueStudy').onclick = () => { openCourse({ ...next, title: next.catalogTitle || next.title }); $('cursos').scrollIntoView({ block: 'start' }); };
   }
 }
 
-const element = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
 let selected = 0;
 async function openCourse(item, feedback = '') {
   const epoch = session, view = ++selected;

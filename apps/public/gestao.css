@@ -160,3 +160,25 @@ td.wrap { white-space: normal; min-width: 240px; }
 .late-form input { min-width: 180px; }
 #ordersStatus[data-kind="success"] { color: #1f6e48; font-weight: 600; }
 #ordersStatus[data-kind="error"] { color: #a12a12; font-weight: 600; }
+
+/* Imagens dos cursos */
+.cover-manage { margin: 4px 0 0; }
+.images-course { display: grid; gap: 6px; max-width: 520px; margin-bottom: 12px; font-weight: 600; }
+.images-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 18px; margin-bottom: 18px; }
+.images-kind { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: #fff; }
+.images-kind h3 { margin: 0; }
+.images-kind h4 { margin: 18px 0 8px; font-size: 1rem; }
+.images-now { margin: 10px 0 12px; }
+.images-now img, .images-now svg, .images-versions img, .images-versions svg { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+.images-now figcaption { font-size: .9rem; color: var(--muted, #4b5d6e); margin-top: 6px; }
+.file-label { display: block; font-weight: 600; margin-bottom: 4px; }
+.images-editor { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.images-preview { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 6px; border: 2px solid var(--navy, #143b63); background: #dfe7ef; }
+.images-controls { display: grid; gap: 8px; margin: 12px 0; }
+.images-controls label { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 10px; }
+.images-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.images-versions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.images-versions li { display: grid; gap: 6px; font-size: .85rem; }
+@media (max-width: 520px) { .images-controls label { grid-template-columns: 1fr; } }
+.images-course select, .images-kind input[type="file"], .images-kind input[name="alt"] { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.images-kind { min-width: 0; }
