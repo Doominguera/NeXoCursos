@@ -33,12 +33,37 @@ A sessão fica no cookie `__Host-nexo` (HttpOnly, Secure, SameSite=Strict), reno
 
 ## Envio dos códigos
 
-O envio usa o Cloudflare Email Sending, dentro do plano gratuito. Ele exige:
+O envio usa o Cloudflare Email Sending no domínio `nexocursos.net.br`, com o remetente `acesso@nexocursos.net.br`
+e resposta para `suporteNeXo@outlook.com`. O domínio foi habilitado em 18/12/2026, com os registros de devolução,
+SPF e DKIM criados pela própria Cloudflare (`cf-bounce.nexocursos.net.br`).
 
-1. um domínio ativo na Cloudflare (plano gratuito) com o Email Sending habilitado;
-2. no plano gratuito, endereços de destino verificados, como `NeXoCursos@outlook.com` e uma conta de aluno de teste.
+- A esteira confere o domínio (`MAIL_DOMAIN` em `infrastructure/cloudflare/staging.py`) e configura no Worker o
+  remetente (`MAIL_FROM`) e o vínculo `EMAIL`, restrito a esse remetente. Se a zona estiver inativa, o envio
+  desligado ou o DNS incompleto, o Worker fica sem envio e a entrada para na etapa do código: o acesso continua
+  protegido e nenhum código fixo ou atalho é criado.
+- **Plano gratuito (homologação): só destinatários verificados.** O Email Sending entrega apenas para os endereços
+  cadastrados e confirmados em Email Service → Destinatários, na Cloudflare. Hoje: `nexocursos@outlook.com`
+  (administração) e `nexocursos+aluno@outlook.com` (aluno de teste, que chega à mesma caixa). Para testar com
+  outro e-mail, inclua o endereço nessa lista e confirme pelo link que a Cloudflare envia.
+- Quando o provedor recusa um destinatário não verificado, a homologação explica o motivo na tela
+  (`mail_restricted`); fora da homologação a resposta é sempre a genérica. Um cadastro cujo código não saiu não
+  deixa senha gravada, e pode ser repetido depois que o endereço for verificado.
+- Cada envio fica em `mail_deliveries` com o destino mascarado, o identificador do provedor e, em caso de falha, o
+  código de erro do provedor (migração 0031). Nenhum código de acesso, senha ou conteúdo de mensagem é guardado.
+- **Produção:** enviar para qualquer aluno exige o plano Workers Paid da Cloudflare (3.000 e-mails por mês
+  incluídos e cobrança por volume acima disso). É uma decisão de custo do titular; o plano Observability não
+  libera esse envio.
 
-Com o domínio habilitado, a esteira configura o remetente `acesso@<domínio>` e o vínculo `EMAIL` do Worker. Enquanto isso não existir, a entrada para na etapa do código com a mensagem de serviço indisponível: o acesso continua protegido e nenhum código fixo ou atalho é criado. A situação do envio e os últimos envios (com destino mascarado) aparecem em **Configurações** na gestão.
+A situação do envio e os últimos envios aparecem em **Configurações** na gestão.
+
+## Aluno de teste da homologação
+
+- E-mail: `nexocursos+aluno@outlook.com`. As mensagens chegam à caixa de `NeXoCursos@outlook.com`.
+- A esteira cria a conta **sem senha**, com três cursos comprados em um combo pelo Pix simulado (Excel Básico, IA do
+  Zero na Prática e Currículo, LinkedIn e Entrevistas com IA) e as primeiras aulas do Excel Básico concluídas.
+  Depois disso ela não mexe mais na conta: matrículas e progresso ficam como o titular deixar.
+- A senha é criada pelo titular em `/cadastro`, com esse mesmo e-mail: o cadastro reconhece a conta já preparada e
+  envia o código de confirmação. Nenhuma senha de teste existe no repositório, nos registros ou na esteira.
 
 ## Convites
 

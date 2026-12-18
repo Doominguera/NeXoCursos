@@ -143,18 +143,21 @@ class GuardTests(unittest.TestCase):
             asset = staging.Path('apps/public') / (('index' if path == '/' else path[1:]) + '.html')
             return (200, {}, asset.read_bytes()) if asset.exists() else (404, {}, b'')
 
-        with patch.object(staging, 'http', side_effect=local_site) as fetch, patch('builtins.print'), patch.object(staging, 'verify_examples') as examples:
+        with patch.object(staging, 'http', side_effect=local_site) as fetch, patch('builtins.print'), patch.object(staging, 'verify_examples') as examples, \
+                patch.object(staging, 'verify_domain') as domain:
             staging.verify_pages('a' * 40)
             self.assertEqual(fetch.call_count, 22)
             examples.assert_called_once_with('a' * 40)
-        with patch.object(staging, 'http', return_value=(200, {}, local_site(staging.SITE, {})[2])), patch.object(staging, 'verify_examples'):
+            domain.assert_called_once_with('a' * 40)
+        with patch.object(staging, 'http', return_value=(200, {}, local_site(staging.SITE, {})[2])), patch.object(staging, 'verify_examples'), \
+                patch.object(staging, 'verify_domain'):
             with self.assertRaisesRegex(RuntimeError, 'Página'):
                 staging.verify_pages('b' * 40)
         # Um atalho administrativo em página pública reprova a publicação.
         def leaked(url, headers):
             code, h, data = local_site(url, headers)
             return code, h, data.replace(b'href="/student"', b'href="/student"><a href="/gestao"', 1) if '/cursos?' in url else data
-        with patch.object(staging, 'http', side_effect=leaked), patch('builtins.print'), patch.object(staging, 'verify_examples'):
+        with patch.object(staging, 'http', side_effect=leaked), patch('builtins.print'), patch.object(staging, 'verify_examples'), patch.object(staging, 'verify_domain'):
             with self.assertRaisesRegex(RuntimeError, 'atalho administrativo'):
                 staging.verify_pages('c' * 40)
 
@@ -186,6 +189,133 @@ class GuardTests(unittest.TestCase):
                 staging.verify_examples('a' * 40)
             with patch.object(staging, 'api', return_value={'enabled': True}), self.assertRaisesRegex(RuntimeError, 'diverge da configuração'):
                 staging.verify_examples('a' * 40)
+
+    def test_site_domain_must_serve_this_version_and_send_logged_areas_to_pages_dev(self):
+        rev = 'd' * 40
+
+        def site(version=rev, student=None, code=200):
+            def answer(url, headers):
+                if url.endswith('/api/v1/health'):
+                    return code, {}, staging.json.dumps({'revision': version}).encode()
+                route = url[len(staging.PUBLIC_SITE):]
+                return 302, {'Location': student if route == '/student' and student else staging.SITE + route}, b''
+            return answer
+        out = []
+        with patch.object(staging, 'http', side_effect=site()), patch('builtins.print', side_effect=lambda *a: out.append(' '.join(map(str, a)))):
+            staging.verify_domain(rev)
+        self.assertIn('mesma versão', out[-1])
+        with patch.object(staging, 'http', side_effect=site(version='e' * 40)), self.assertRaisesRegex(RuntimeError, 'outra versão'):
+            staging.verify_domain(rev)
+        with patch.object(staging, 'http', side_effect=site(student=staging.PUBLIC_SITE + '/student')), self.assertRaisesRegex(RuntimeError, '/student'):
+            staging.verify_domain(rev)
+        # Domínio fora do ar ou barrado: só avisa, porque DNS e certificado não fazem parte desta publicação.
+        for broken in (site(code=403), OSError('sem resolução')):
+            out.clear()
+            with patch.object(staging, 'http', side_effect=broken), patch('builtins.print', side_effect=lambda *a: out.append(' '.join(map(str, a)))):
+                staging.verify_domain(rev)
+            self.assertTrue(out[-1].startswith('Aviso:'))
+
+    def test_mail_domain_is_checked_when_readable_and_kept_when_not(self):
+        zone = {'id': 'z1', 'name': staging.MAIL_DOMAIN, 'status': 'active'}
+        sub = {'tag': 't1', 'name': staging.MAIL_DOMAIN, 'enabled': True}
+        cases = [
+            ('credencial não lê a zona', [(200, True, [])], staging.MAIL_DOMAIN),
+            ('credencial sem permissão', [(403, False, None)], staging.MAIL_DOMAIN),
+            ('zona pendente', [(200, True, [{**zone, 'status': 'pending'}])], None),
+            ('Email Sending não legível', [(200, True, [zone]), (403, False, None)], staging.MAIL_DOMAIN),
+            ('domínio sem envio', [(200, True, [zone]), (200, True, [])], None),
+            ('envio desligado', [(200, True, [zone]), (200, True, [{**sub, 'enabled': False}])], None),
+            ('DNS incompleto', [(200, True, [zone]), (200, True, [sub]), (200, True, {'status': 'misconfigured'})], None),
+            ('DNS não legível', [(200, True, [zone]), (200, True, [sub]), (403, False, None)], staging.MAIL_DOMAIN),
+            ('tudo conferido', [(200, True, [zone]), (200, True, [sub]), (200, True, {'status': 'ready'})], staging.MAIL_DOMAIN),
+        ]
+        for label, answers, expected in cases:
+            with self.subTest(label), patch.object(staging, 'probe', side_effect=answers) as probe, patch('builtins.print'):
+                self.assertEqual(staging.sending_domain(), expected)
+                self.assertEqual(probe.call_count, len(answers))
+        with patch.object(staging, 'MAIL_DOMAIN', None), patch.object(staging, 'probe', side_effect=AssertionError('sem leitura')), patch('builtins.print'):
+            self.assertIsNone(staging.sending_domain())
+        # Com domínio, o Worker recebe o remetente e o binding de envio restrito a esse remetente; sem domínio, nenhum dos dois.
+        for domain in (staging.MAIL_DOMAIN, None):
+            with patch.object(staging, 'sending_domain', return_value=domain), patch.object(staging, 'verified_destinations', return_value=[staging.ADMIN_EMAIL]), \
+                    patch('builtins.print'), patch.object(staging.Path, 'write_text') as write:
+                staging.configure('00000000-0000-0000-0000-000000000000', 'a' * 40)
+            config = staging.json.loads(write.call_args.args[0])
+            self.assertEqual(config.get('send_email'), [{'name': 'EMAIL', 'allowed_sender_addresses': ['acesso@' + domain]}] if domain else None)
+            self.assertEqual(config['vars'].get('MAIL_FROM'), 'acesso@' + domain if domain else None)
+            self.assertEqual(config['observability'], {'enabled': False})
+
+    def test_mail_outcome_fails_when_the_worker_is_bound_and_the_refusal_is_not_about_the_recipient(self):
+        bound = {'bindings': [{'name': 'DB'}, {'name': 'EMAIL'}]}
+        restricted = staging.json.dumps({'code': 'mail_restricted'}).encode()
+        generic = staging.json.dumps({'code': 'mail_unavailable'}).encode()
+        self.assertEqual(staging.mail_outcome('db', 202, b'{}'), 'código enviado')
+        with patch.object(staging, 'cloud', return_value={'bindings': [{'name': 'DB'}]}), patch.object(staging, 'query', side_effect=AssertionError('sem consulta')):
+            self.assertIn('sem envio configurado', staging.mail_outcome('db', 503, generic))
+        with patch.object(staging, 'cloud', return_value=bound), patch.object(staging, 'query', return_value=[{'error_code': 'E_RECIPIENT_PLAN_RESTRICTED'}]):
+            self.assertIn('não ser destinatário verificado', staging.mail_outcome('db', 503, restricted))
+        # Outro erro do provedor ligado ao destinatário também prova que o Worker alcançou o envio.
+        with patch.object(staging, 'cloud', return_value=bound), patch.object(staging, 'query', return_value=[{'error_code': 'E_RECIPIENT_NOT_ALLOWED'}]):
+            self.assertIn('envio ligado no Worker', staging.mail_outcome('db', 503, generic))
+        for last in ([{'error_code': 'E_SENDER_NOT_VERIFIED'}], [{'error_code': None}], []):
+            with patch.object(staging, 'cloud', return_value=bound), patch.object(staging, 'query', return_value=last):
+                with self.assertRaisesRegex(RuntimeError, 'motivo que não é o destinatário'):
+                    staging.mail_outcome('db', 503, generic)
+
+    def test_test_student_is_prepared_once_and_never_receives_a_password(self):
+        self.assertEqual(staging.TEST_STUDENT, 'nexocursos+aluno@outlook.com')
+        live = [{'slug': s, 'versionId': 'v-' + s} for s in staging.TEST_COURSES] + [{'slug': 'excel-avancado', 'versionId': 'v-x'}]
+        state = {'enrollments': [], 'sql': [], 'calls': [], 'lessons': []}
+
+        def query(db, sql, *params):
+            state['sql'].append(sql)
+            if sql.startswith('SELECT id FROM users'):
+                return []
+            if sql.startswith('SELECT role'):
+                return [{'role': 'student'}]
+            return []
+
+        def api(path, status=200, body=None, cookie=None, method=None):
+            state['calls'].append((path, body))
+            if path == 'admin/students':
+                return {'id': 'aluno'}
+            if path == 'enrollments':
+                return {'items': [{'version_id': v} for v in state['enrollments']]}
+            if path == 'catalog':
+                return {'items': live}
+            if path == 'pix/quote':
+                return {'amountCents': 4490, 'quote': 'q'}
+            if path == 'pix/orders':
+                return {'orderId': 'o1'}
+            if path == 'admin/pix/simulated/o1/approve':
+                state['enrollments'] = list(body is not None and [c['versionId'] for c in live[:3]])
+                return {'status': 'confirmed'}
+            raise AssertionError(path)
+
+        def http(url, headers, body=None, method=None):
+            state['lessons'].append((url, body))
+            return 200, {}, b'{}'
+        key = {'modules': [{'id': 'm0', 'lessons': ['m0-l1', 'm0-l2']}, {'id': 'm1', 'lessons': ['m1-l1', 'm1-l2', 'm1-l3']}]}
+        out = []
+        patches = dict(query=query, api=api, http=http)
+        with patch.object(staging, 'query', side_effect=query), patch.object(staging, 'api', side_effect=api), patch.object(staging, 'http', side_effect=http), \
+                patch.object(staging, 'content_key', return_value=key), patch.object(staging, 'session_for', return_value='__Host-nexo=x'), \
+                patch('builtins.print', side_effect=lambda *a: out.append(' '.join(map(str, a)))):
+            staging.seed_test_student('db', 'admin')
+            self.assertEqual([c for c in state['calls'] if c[0] == 'admin/students'], [('admin/students', {'email': staging.TEST_STUDENT})])
+            self.assertEqual(next(b for p_, b in state['calls'] if p_ == 'pix/quote'), {'items': ['v-' + s for s in staging.TEST_COURSES]})
+            self.assertEqual([b['lessonId'] for _, b in state['lessons']], ['m0-l1', 'm0-l2', 'm1-l1'])
+            self.assertTrue(all(u.startswith(staging.SITE + '/api/v1/study/excel-basico/lesson') for u, _ in state['lessons']))
+            self.assertIn('a senha é criada pelo titular', out[-1])
+            # Segunda execução: a conta já tem matrículas, então nada é comprado nem marcado de novo.
+            before = (len(state['calls']), len(state['lessons']))
+            staging.seed_test_student('db', 'admin')
+            self.assertEqual([c[0] for c in state['calls'][before[0]:]], ['admin/students', 'enrollments'])
+            self.assertEqual(len(state['lessons']), before[1])
+        text = ' '.join(state['sql'] + out)
+        self.assertNotIn('account_credentials', text, 'a esteira nunca grava senha para o aluno de teste')
+        self.assertNotIn('outlook', ' '.join(out), 'o endereço não aparece nos registros públicos')
+        self.assertTrue(state['sql'][-1].startswith('UPDATE sessions SET revoked_at'), 'a sessão efêmera é sempre revogada')
 
     def test_upgrade_preserves_existing_tickets_and_audited_registration(self):
         db = sqlite3.connect(':memory:')

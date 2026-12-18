@@ -17,9 +17,16 @@ export function mask(email) {
   return (local.length > 2 ? local.slice(0, 2) : local.slice(0, 1)) + '•••@' + domain;
 }
 
-export async function sendMail(env, { to, subject, text, kind }) {
+// Código de erro do provedor, quando existe (ex.: E_RECIPIENT_PLAN_RESTRICTED). Só letras maiúsculas e sublinhado.
+const providerCode = error => typeof error?.code === 'string' && /^E_[A-Z_]{1,46}$/.test(error.code) ? error.code : null;
+// No plano gratuito da Cloudflare, o envio só alcança os endereços de destino verificados na conta.
+const RESTRICTED = 'E_RECIPIENT_PLAN_RESTRICTED';
+
+// Envia e devolve { ok, reason }: reason é 'restricted' quando o provedor recusa o destinatário por não ser um
+// endereço verificado, 'failed' para qualquer outra falha e 'unavailable' quando não há provedor configurado.
+export async function deliver(env, { to, subject, text, kind }) {
   const mode = mailMode(env), id = crypto.randomUUID();
-  let status = 'unavailable', providerId = null;
+  let status = 'unavailable', providerId = null, errorCode = null;
   if (mode === 'outbox') {
     await env.DB.prepare('INSERT INTO mail_simulated(id,to_email,subject,body) VALUES (?,?,?,?)').bind(id, to, subject, text).run();
     status = 'sent';
@@ -28,9 +35,13 @@ export async function sendMail(env, { to, subject, text, kind }) {
       const result = await env.EMAIL.send({ from: { email: env.MAIL_FROM, name: 'NeXo Cursos' }, to, subject, text, replyTo: SUPPORT });
       providerId = typeof result?.messageId === 'string' ? result.messageId.slice(0, 200) : null;
       status = 'sent';
-    } catch { status = 'failed'; }
+    } catch (error) { status = 'failed'; errorCode = providerCode(error); }
   }
-  await env.DB.prepare('INSERT INTO mail_deliveries(id,kind,destination,provider,provider_id,status) VALUES (?,?,?,?,?,?)')
-    .bind(id, kind, mask(to), mode, providerId, status).run();
-  return status === 'sent';
+  await env.DB.prepare('INSERT INTO mail_deliveries(id,kind,destination,provider,provider_id,status,error_code) VALUES (?,?,?,?,?,?,?)')
+    .bind(id, kind, mask(to), mode, providerId, status, errorCode).run();
+  return { ok: status === 'sent', reason: status === 'sent' ? null : errorCode === RESTRICTED ? 'restricted' : status };
+}
+
+export async function sendMail(env, message) {
+  return (await deliver(env, message)).ok;
 }

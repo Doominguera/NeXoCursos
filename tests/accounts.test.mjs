@@ -336,6 +336,47 @@ test('Provedor Cloudflare: envia pelo binding, registra só o identificador e tr
   const f = await s.call('/api/v1/account/login', { email: failing.email, password: failing.password });
   assert.deepEqual([f.status, f.challenge], [503, undefined]);
   assert.equal(s.sql.prepare("SELECT count(*) n FROM login_challenges WHERE used_at IS NULL AND user_id=?").get(failing.id).n, 0);
+  // Homologação no plano gratuito: o provedor só entrega para endereços verificados, e quem testa vê o motivo.
+  assert.equal(f.data.code, 'mail_restricted');
+  assert.match(f.data.error, /destinatários verificados/);
+  assert.deepEqual({ ...s.sql.prepare("SELECT status,error_code FROM mail_deliveries WHERE destination='fa•••@example.invalid'").get() },
+    { status: 'failed', error_code: 'E_RECIPIENT_PLAN_RESTRICTED' });
+});
+
+test('Destinatário recusado pelo provedor: explicação só na homologação e cadastro que pode ser repetido', async () => {
+  let verified = false;
+  const sent = [];
+  const EMAIL = { async send(message) {
+    if (message.to === 'nova@example.invalid' && !verified) throw Object.assign(Error('x'), { code: 'E_RECIPIENT_PLAN_RESTRICTED' });
+    if (message.to === 'pane@example.invalid') throw Error('falha sem código do provedor');
+    sent.push(message); return { messageId: 'msg-' + sent.length };
+  } };
+  const nova = { ...account, email: 'nova@example.invalid' };
+  const s = setup({ NEXO_ENV: 'homologacao', EMAIL, MAIL_FROM: 'acesso@nexo.example' });
+  const refused = await s.call('/api/v1/account/register', nova);
+  assert.deepEqual([refused.status, refused.data.code, refused.challenge], [503, 'mail_restricted', undefined]);
+  assert.equal(s.sql.prepare("SELECT count(*) n FROM account_credentials c JOIN users u ON u.id=c.user_id WHERE u.email='nova@example.invalid'").get().n, 0,
+    'a senha de um cadastro cujo código não saiu não fica gravada');
+  assert.equal((await s.call('/api/v1/account/login', { email: nova.email, password: nova.password })).status, 401, 'sem código confirmado não há conta para entrar');
+  // Depois que o endereço é verificado no provedor, o mesmo cadastro funciona e o código chega.
+  verified = true;
+  const again = await s.call('/api/v1/account/register', nova);
+  assert.equal(again.status, 202, JSON.stringify(again.data));
+  const code = sent.at(-1).text.match(/\n\n(\d{6})\n\n/)[1];
+  assert.equal(sent.at(-1).to, 'nova@example.invalid');
+  const done = await s.call('/api/v1/account/code', { code }, again.challenge);
+  assert.deepEqual([done.status, done.data.role], [200, 'student']);
+  assert.equal(s.sql.prepare("SELECT count(*) n FROM users WHERE email='nova@example.invalid'").get().n, 1, 'um único registro para o mesmo e-mail');
+  // Falha sem relação com a lista de destinatários continua com a resposta genérica.
+  const pane = await s.call('/api/v1/account/register', { ...account, email: 'pane@example.invalid' });
+  assert.deepEqual([pane.status, pane.data.code], [503, 'mail_unavailable']);
+  assert.equal(s.sql.prepare("SELECT error_code FROM mail_deliveries WHERE destination='pa•••@example.invalid'").get().error_code, null);
+  // Fora da homologação, o motivo do provedor nunca aparece para quem está na tela.
+  verified = false;
+  const prod = setup({ NEXO_ENV: 'production', EMAIL, MAIL_FROM: 'acesso@nexo.example' });
+  const hidden = await prod.call('/api/v1/account/register', nova);
+  assert.deepEqual([hidden.status, hidden.data.code], [503, 'mail_unavailable']);
+  assert.doesNotMatch(hidden.data.error, /verificad|Cloudflare|Homologação/);
 });
 
 test('Favoritos ficam na conta, somam os do navegador ao entrar e só aceitam cursos do catálogo', async () => {

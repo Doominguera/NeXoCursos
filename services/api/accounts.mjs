@@ -3,7 +3,7 @@
 // dele. Respostas genéricas evitam revelar quais e-mails existem; tentativas e reenvios são limitados.
 import { hash } from './auth.mjs';
 import { readBody } from './json-body.mjs';
-import { sendMail, mailReady, mask } from './mail.mjs';
+import { sendMail, deliver, mailReady, mask } from './mail.mjs';
 import { openSession, revokeAll } from './sessions.mjs';
 
 const ITERATIONS = 100000; // maior valor relatado como aceito pelo Workers (não documentado oficialmente); OWASP recomenda 600 mil. Ver docs/senhas-e-cpu.md
@@ -84,7 +84,11 @@ async function blocked(db, purpose, key, limit) {
 }
 const tooMany = () => reply({ error: 'Muitas tentativas. Aguarde 15 minutos e tente de novo.' }, 429, [], { 'Retry-After': String(WINDOW) });
 const clientIp = req => (req.headers.get('CF-Connecting-IP') || 'local').slice(0, 64);
-const unavailable = () => reply({ error: 'Não conseguimos enviar o e-mail com o código agora. Tente novamente em alguns minutos ou fale com o suporte.', code: 'mail_unavailable' }, 503);
+// Na homologação, o plano gratuito só entrega para endereços verificados na conta do provedor: a recusa é
+// explicada a quem está testando. Em produção a resposta é sempre a genérica.
+const unavailable = (env, reason) => env?.NEXO_ENV === 'homologacao' && reason === 'restricted'
+  ? reply({ error: 'Homologação: este e-mail ainda não está entre os destinatários verificados, por isso o código não pode ser enviado. Use um e-mail verificado ou inclua este endereço em Email Service → Destinatários, na Cloudflare.', code: 'mail_restricted' }, 503)
+  : reply({ error: 'Não conseguimos enviar o e-mail com o código agora. Tente novamente em alguns minutos ou fale com o suporte.', code: 'mail_unavailable' }, 503);
 const restart = (message = 'Este código não vale mais. Entre novamente para receber outro.') =>
   reply({ error: message, restart: true }, 400, [clearChallenge]);
 // O e-mail da conta administrativa não pode ser usado no cadastro público, nem antes de ela existir.
@@ -98,6 +102,7 @@ function codeMessage(origin, name, code) {
 }
 
 // Abre a etapa "Confirme seu e-mail". Sem conta (user nulo), cria um desafio neutro que nunca é aceito.
+// Devolve { response } quando a etapa abriu ou { failed: motivo } quando o código não pôde ser enviado.
 async function startChallenge(env, origin, user, email, purpose) {
   const id = random(32), idHash = await hash(id), code = user ? newCode() : null;
   const statements = [];
@@ -106,15 +111,18 @@ async function startChallenge(env, origin, user, email, purpose) {
     VALUES (?,?,?,?,?,unixepoch(),unixepoch()+?)`).bind(idHash, user?.id ?? null, code ? await codeHash(idHash, code) : null,
     mask(email), purpose, CODE.seconds));
   await env.DB.batch(statements);
-  if (code && !await sendMail(env, { to: email, subject: 'Seu código de acesso à NeXo Cursos', text: codeMessage(origin, user.name, code), kind: 'code' })) {
-    await env.DB.prepare('UPDATE login_challenges SET used_at=unixepoch() WHERE id_hash=?').bind(idHash).run();
-    return null;
+  if (code) {
+    const sent = await deliver(env, { to: email, subject: 'Seu código de acesso à NeXo Cursos', text: codeMessage(origin, user.name, code), kind: 'code' });
+    if (!sent.ok) {
+      await env.DB.prepare('UPDATE login_challenges SET used_at=unixepoch() WHERE id_hash=?').bind(idHash).run();
+      return { failed: sent.reason };
+    }
   }
-  return reply({ status: 'code', destination: mask(email), resendIn: CODE.resendAfter, expiresIn: CODE.seconds }, 202, [challengeCookie(id)]);
+  return { response: reply({ status: 'code', destination: mask(email), resendIn: CODE.resendAfter, expiresIn: CODE.seconds }, 202, [challengeCookie(id)]) };
 }
 
 async function register(req, env) {
-  if (!mailReady(env)) return unavailable();
+  if (!mailReady(env)) return unavailable(env);
   const { data, error } = await input(req);
   if (error) return error;
   const email = normalizeEmail(data.email);
@@ -126,7 +134,7 @@ async function register(req, env) {
   if (data.acceptTerms !== true) return reply({ error: 'É preciso aceitar os Termos de Uso e o Aviso de Privacidade.', field: 'acceptTerms' }, 400);
   if (await exceeded(env.DB, 'register-ip', clientIp(req), 10) || await exceeded(env.DB, 'register-email', email, 3)) return tooMany();
   const origin = new URL(req.url).origin;
-  if (reserved(env, email)) return startChallenge(env, origin, null, email, 'register');
+  if (reserved(env, email)) return (await startChallenge(env, origin, null, email, 'register')).response;
   const existing = await env.DB.prepare(`SELECT u.id,u.role,c.user_id AS has_password FROM users u
     LEFT JOIN account_credentials c ON c.user_id=u.id WHERE u.email=?`).bind(email).first();
   if (existing && (existing.has_password || existing.role !== 'student')) {
@@ -135,7 +143,7 @@ async function register(req, env) {
       await sendMail(env, { to: email, subject: 'Você já tem cadastro na NeXo Cursos', kind: 'notice',
         text: 'Recebemos um pedido de cadastro com este e-mail, que já está em uso.\n\nPara entrar, use ' + origin +
           '/entrar com sua senha. Se esqueceu a senha, crie outra em ' + origin + '/recuperar-senha.\n\nSe não foi você, ignore esta mensagem.' });
-    return startChallenge(env, origin, null, email, 'register');
+    return (await startChallenge(env, origin, null, email, 'register')).response;
   }
   const salt = random(16), passwordHash = await derive(data.password, salt);
   const id = existing?.id ?? crypto.randomUUID();
@@ -146,7 +154,11 @@ async function register(req, env) {
     env.DB.prepare('INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,?,?)')
       .bind(crypto.randomUUID(), id, existing ? 'account.claim' : 'account.register', id)
   ]);
-  return await startChallenge(env, origin, { id, name }, email, 'register') ?? unavailable();
+  const started = await startChallenge(env, origin, { id, name }, email, 'register');
+  if (started.response) return started.response;
+  // O código não saiu: a senha recém-gravada é desfeita para que o mesmo cadastro possa ser repetido depois.
+  await env.DB.prepare('DELETE FROM account_credentials WHERE user_id=? AND email_verified_at IS NULL').bind(id).run();
+  return unavailable(env, started.failed);
 }
 
 async function passwordLogin(req, env) {
@@ -164,9 +176,10 @@ async function passwordLogin(req, env) {
     await exceeded(env.DB, 'login-email', email, 5);
     return reply({ error: 'E-mail ou senha incorretos.' }, 401);
   }
-  if (!mailReady(env)) return unavailable();
+  if (!mailReady(env)) return unavailable(env);
   if (await exceeded(env.DB, 'code-email', email, 6) || await exceeded(env.DB, 'code-ip', clientIp(req), 20)) return tooMany();
-  return await startChallenge(env, new URL(req.url).origin, account, email, 'login') ?? unavailable();
+  const started = await startChallenge(env, new URL(req.url).origin, account, email, 'login');
+  return started.response ?? unavailable(env, started.failed);
 }
 
 // O relógio é sempre o do banco (unixepoch), o mesmo que grava prazos e envios.
@@ -225,15 +238,18 @@ async function resendCode(req, env) {
   if (wait > 0) return reply({ error: 'Aguarde ' + wait + ' segundos para pedir outro código.', resendIn: wait }, 429);
   if (row.resends >= CODE.resends)
     return reply({ error: 'Você atingiu o limite de reenvios. Entre novamente para receber um novo código.', restart: true }, 429, [clearChallenge]);
-  if (row.user_id && !mailReady(env)) return unavailable();
+  if (row.user_id && !mailReady(env)) return unavailable(env);
   const code = row.user_id ? newCode() : null;
   const updated = await env.DB.prepare(`UPDATE login_challenges SET code_hash=?,resends=resends+1,attempts=0,
     sent_at=unixepoch(),expires_at=unixepoch()+? WHERE id_hash=? AND used_at IS NULL AND resends<? AND sent_at<=unixepoch()-?
     RETURNING destination`).bind(code ? await codeHash(idHash, code) : null, CODE.seconds, idHash, CODE.resends, CODE.resendAfter).first();
   if (!updated) return reply({ error: 'Aguarde alguns segundos para pedir outro código.', resendIn: CODE.resendAfter }, 429);
   // O código anterior deixou de valer no mesmo comando que gravou o novo.
-  if (code && !await sendMail(env, { to: row.email, subject: 'Seu código de acesso à NeXo Cursos',
-    text: codeMessage(new URL(req.url).origin, row.name, code), kind: 'code' })) return unavailable();
+  if (code) {
+    const sent = await deliver(env, { to: row.email, subject: 'Seu código de acesso à NeXo Cursos',
+      text: codeMessage(new URL(req.url).origin, row.name, code), kind: 'code' });
+    if (!sent.ok) return unavailable(env, sent.reason);
+  }
   return reply({ status: 'code', destination: updated.destination, resendIn: CODE.resendAfter, expiresIn: CODE.seconds }, 202);
 }
 
@@ -267,7 +283,7 @@ async function issueReset(env, userId) {
 
 // "Esqueci minha senha": resposta sempre igual, exista a conta ou não.
 async function forgot(req, env) {
-  if (!mailReady(env)) return unavailable();
+  if (!mailReady(env)) return unavailable(env);
   const { data, error } = await input(req);
   if (error) return error;
   const email = normalizeEmail(data.email);

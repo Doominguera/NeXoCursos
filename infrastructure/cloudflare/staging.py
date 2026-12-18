@@ -22,6 +22,14 @@ CONFIG = Path('wrangler.homologacao.json')
 # Só existe na homologação. Para desligar: troque para False e publique; o site volta ao estado sem avaliações.
 REVIEWS_PREVIEW = True
 ADMIN_EMAIL = 'nexocursos@outlook.com'
+# Domínio remetente dos e-mails de acesso (Cloudflare Email Sending, remetente acesso@<domínio>) e endereço do site
+# de venda. None em MAIL_DOMAIN desliga o envio: a entrada para na etapa do código.
+MAIL_DOMAIN = 'nexocursos.net.br'
+PUBLIC_SITE = 'https://nexocursos.net.br'
+# Aluno de teste do titular (só homologação): variação do e-mail administrativo, que chega à mesma caixa de entrada.
+# A conta nasce sem senha; quem cria a senha é o titular, no cadastro do site, com o código enviado ao e-mail.
+TEST_STUDENT = ADMIN_EMAIL.replace('@', '+aluno@')
+TEST_COURSES = ('excel-basico', 'ia-do-zero-na-pratica', 'curriculo-linkedin-entrevistas-ia')
 PBKDF2_ITERATIONS = 100000
 MIGRATIONS = sorted(p.name for p in Path('database/migrations').glob('*.sql'))
 ACTIVE_ADMINS = ("SELECT 1 FROM team_members m JOIN users u ON u.id=m.user_id "
@@ -128,6 +136,13 @@ def cost_report():
         lines.append(f'Análises (GraphQL): HTTP {status}, não legíveis')
     status, ok, verify = probe('/user/tokens/verify', root=True)
     lines.append(f'Token: HTTP {status}, ' + (str((verify or {}).get('status')) if ok else 'não verificável'))
+    # Envio de e-mail: o que esta credencial consegue ler (o envio gratuito só alcança destinatários verificados).
+    status, ok, zones = probe('/zones?per_page=50', root=True)
+    lines.append(f'Zonas: HTTP {status}, ' + ((', '.join(sorted(f"{z.get('name')} ({z.get('status')})" for z in zones)) or 'nenhuma visível para esta credencial')
+                                               if ok and isinstance(zones, list) else 'não legíveis'))
+    status, ok, limits = probe('/email/sending/limits')
+    lines.append(f'Email Sending: HTTP {status}, ' + ('destinatários ' + str(limits.get('recipient_mode')) if ok and isinstance(limits, dict) else 'não legível'))
+    lines.append('Destinatários verificados legíveis: ' + str(len(verified_destinations())))
     return lines
 
 
@@ -268,22 +283,35 @@ def check_resources(revision):
 
 
 def sending_domain():
-    """Domínio já habilitado no Cloudflare Email Sending desta conta, se houver (somente leitura).
-    Sem domínio, o Worker fica sem binding de envio e a entrada para na etapa do código (acesso protegido)."""
-    status, ok, zones = probe('/zones?per_page=50', root=True)
-    if not ok or not isinstance(zones, list):
-        print('Envio de e-mail: zonas não legíveis (HTTP', status, '); entrada protegida até a configuração')
+    """Domínio remetente configurado, conferido pela API quando a credencial da esteira consegue ler a zona.
+    Um problema visível (zona inativa, envio desligado ou DNS incompleto) deixa o Worker sem envio, e a entrada
+    para na etapa do código (acesso protegido). Se a credencial não lê a zona, vale o domínio configurado."""
+    if not MAIL_DOMAIN:
+        print('Envio de e-mail: desligado na configuração; entrada protegida até a configuração')
         return None
-    for zone in zones:
-        if zone.get('account', {}).get('id') not in (None, os.environ['CLOUDFLARE_ACCOUNT_ID']) or zone.get('status') != 'active':
-            continue
-        status, ok, subs = probe('/zones/' + zone['id'] + '/email/sending/subdomains', root=True)
-        for sub in (subs if ok and isinstance(subs, list) else []):
-            name = sub.get('name') or sub.get('subdomain') or zone['name']
-            if str(sub.get('status', 'verified')).lower() in ('verified', 'active', 'enabled', 'ready') and re.fullmatch(r'[a-z0-9.-]+', name):
-                return name
-    print('Envio de e-mail: nenhum domínio habilitado no Email Sending desta conta; entrada protegida até a configuração')
-    return None
+    status, ok, zones = probe('/zones?name=' + MAIL_DOMAIN, root=True)
+    zone = next((z for z in zones if z.get('name') == MAIL_DOMAIN), None) if ok and isinstance(zones, list) else None
+    if not zone:
+        print('Envio de e-mail: a credencial da esteira não lê a zona do domínio (HTTP ' + str(status) + '); vale o domínio configurado')
+        return MAIL_DOMAIN
+    if zone.get('status') != 'active':
+        print('Envio de e-mail: a zona do domínio ainda não está ativa; entrada protegida até a ativação')
+        return None
+    base = '/zones/' + str(zone.get('id')) + '/email/sending/subdomains'
+    status, ok, subs = probe(base, root=True)
+    if not ok or not isinstance(subs, list):
+        print('Envio de e-mail: zona ativa; a credencial da esteira não lê o Email Sending (HTTP ' + str(status) + '); vale o domínio configurado')
+        return MAIL_DOMAIN
+    sub = next((x for x in subs if x.get('name') == MAIL_DOMAIN), None)
+    if not sub or sub.get('enabled') is not True:
+        print('Envio de e-mail: o domínio não está habilitado no Email Sending; entrada protegida até a configuração')
+        return None
+    status, ok, dns = probe(base + '/' + str(sub.get('tag')) + '/dns/status', root=True)
+    if ok and isinstance(dns, dict) and dns.get('status') != 'ready':
+        print('Envio de e-mail: registros DNS do domínio incompletos (' + str(dns.get('status')) + '); entrada protegida até a correção')
+        return None
+    print('Envio de e-mail: domínio conferido pela API (zona ativa, envio habilitado' + (' e DNS pronto)' if ok else ')'))
+    return MAIL_DOMAIN
 
 
 def verified_destinations():
@@ -308,7 +336,8 @@ def configure(db_id, revision):
         config['send_email'] = [{'name': 'EMAIL', 'allowed_sender_addresses': [sender]}]
         verified = verified_destinations()
         print('Envio de e-mail: Cloudflare Email Sending com remetente no domínio habilitado;',
-              len(verified), 'destino(s) verificado(s); conta administrativa', 'verificada' if ADMIN_EMAIL in verified else 'ainda não verificada')
+              len(verified), 'destino(s) verificado(s); conta administrativa', 'verificada' if ADMIN_EMAIL in verified else 'não conferida ou ainda não verificada',
+              '· aluno de teste', 'verificado' if TEST_STUDENT in verified else 'não conferido ou ainda não verificado')
     CONFIG.write_text(json.dumps(config), encoding='utf8')
 
 
@@ -402,6 +431,26 @@ def retire_invites(db_id):
     print('Convites pendentes invalidados:', pending, '(histórico preservado; nenhuma rota emite, aceita ou renova convites)')
 
 
+def mail_outcome(db_id, code, raw):
+    """Explica a resposta da entrada com o endereço fictício da esteira. Com o envio ligado no Worker, a recusa
+    precisa vir do provedor e dizer respeito ao destinatário (endereço fora dos verificados): isso mostra que o
+    Worker alcançou o Email Sending com remetente e mensagem válidos. Qualquer outra falha reprova a publicação."""
+    if code == 202:
+        return 'código enviado'
+    bound = any(b.get('name') == 'EMAIL' for b in cloud('/workers/scripts/' + WORKER + '/settings')['bindings'])
+    if not bound:
+        return 'sem envio configurado no Worker'
+    try:
+        detail = json.loads(raw).get('code')
+    except ValueError:
+        detail = None
+    last = query(db_id, "SELECT error_code FROM mail_deliveries WHERE provider='cloudflare' AND status='failed' ORDER BY created_at DESC, rowid DESC LIMIT 1")
+    error = (last[0]['error_code'] if last else None) or 'sem código'
+    require(detail == 'mail_restricted' or error.startswith('E_RECIPIENT'),
+            'Envio de e-mail pelo Worker recusado pelo provedor por motivo que não é o destinatário: ' + error)
+    return 'envio ligado no Worker; o provedor recusou o endereço fictício por não ser destinatário verificado'
+
+
 def verify_access(db_id):
     """Entrada real na homologação publicada: senha errada recusada, código errado, certo e reutilizado.
     O desafio de código é gravado pela esteira com um código aleatório que não é impresso."""
@@ -417,7 +466,7 @@ def verify_access(db_id):
                                    {'email': email, 'password': password}, 'POST')
         require(code in (202, 503) and '__Host-nexo=' not in ''.join(response.get_all('Set-Cookie') or []),
                 'Senha certa não pode abrir sessão sem o código')
-        print('Senha errada HTTP 401; senha certa HTTP', code, '(' + ('código enviado' if code == 202 else 'sem envio para endereço fictício') + '), sem sessão')
+        print('Senha errada HTTP 401; senha certa HTTP', code, '(' + mail_outcome(db_id, code, raw) + '), sem sessão')
         challenge, pin = secrets.token_hex(32), str(secrets.randbelow(1000000)).zfill(6)
         digest = hashlib.sha256(challenge.encode()).hexdigest()
         query(db_id, 'UPDATE login_challenges SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', uid)
@@ -469,6 +518,28 @@ def verify_pages(revision):
     require(code == 404, 'O painel demonstrativo público deveria ter sido retirado (/admin)')
     print('Links HTTP 200 conferidos em', len(links), 'páginas, sem atalhos administrativos nas páginas públicas e /admin com 404')
     verify_examples(revision)
+    verify_domain(revision)
+
+
+def verify_domain(revision):
+    """Domínio do site de venda: precisa servir esta mesma versão e levar a Área do Aluno e a Administração ao
+    endereço .pages.dev. Indisponibilidade do domínio é só avisada (DNS e certificado ficam fora desta publicação);
+    resposta divergente reprova."""
+    if not PUBLIC_SITE:
+        return
+    try:
+        code, _, raw = http(PUBLIC_SITE + '/api/v1/health', {'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-QA/1.0'})
+        live = json.loads(raw).get('revision') if code == 200 else None
+    except (OSError, ValueError):
+        code, live = 0, None
+    if code != 200:
+        print('Aviso: o domínio do site não respondeu agora (HTTP ' + str(code) + '); nada foi conferido nele')
+        return
+    require(live == revision, 'O domínio do site está servindo outra versão')
+    for route in ('/student', '/gestao'):
+        code, headers, _ = http(PUBLIC_SITE + route, {'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-QA/1.0'})
+        require(code == 302 and headers.get('Location') == SITE + route, 'O domínio do site não levou ' + route + ' ao endereço .pages.dev')
+    print('Domínio do site conferido: mesma versão, com /student e /gestao levados ao endereço .pages.dev')
 
 
 def verify_examples(revision):
@@ -801,6 +872,37 @@ def seed_catalog(db_id, admin):
     print('Persona de combo pronta: três matrículas de Excel em um único Pix simulado de R$ 44,90')
 
 
+def seed_test_student(db_id, admin):
+    """Aluno de teste do titular: conta sem senha (o titular cria a senha no cadastro, com o código do e-mail),
+    três cursos comprados em um combo pelo Pix simulado e as primeiras aulas de um deles concluídas.
+    Só prepara a conta enquanto ela não tem matrículas: o que o titular fizer depois não é refeito."""
+    found = query(db_id, 'SELECT id FROM users WHERE email=?', TEST_STUDENT)
+    student = found[0]['id'] if found else api('admin/students', 201, {'email': TEST_STUDENT}, admin)['id']
+    require(query(db_id, "SELECT role FROM users WHERE id=?", student)[0]['role'] == 'student', 'Aluno de teste com perfil inesperado')
+    pupil = session_for(db_id, student)
+    try:
+        if api('enrollments', cookie=pupil)['items']:
+            print('Aluno de teste já preparado: matrículas e progresso preservados')
+            return
+        live = api('catalog')['items']
+        wanted = [next(c['versionId'] for c in live if c['slug'] == s) for s in TEST_COURSES]
+        quote = api('pix/quote', body={'items': wanted}, cookie=pupil)
+        require(quote['amountCents'] == 4490, 'Preço do combo do aluno de teste divergente')
+        order = api('pix/orders', body={'items': wanted, 'requestId': str(uuid.uuid4()), 'quote': quote['quote']}, cookie=pupil)
+        require(api('admin/pix/simulated/' + order['orderId'] + '/approve', body={}, cookie=admin)['status'] == 'confirmed',
+                'Compra simulada do aluno de teste não confirmada')
+        require({e['version_id'] for e in api('enrollments', cookie=pupil)['items']} >= set(wanted), 'Matrículas do aluno de teste ausentes')
+        # Primeiras aulas concluídas para a Área do Aluno abrir com um curso em andamento (falha aqui não reprova).
+        done = 0
+        for lesson in [l for m in content_key(TEST_COURSES[0])['modules'][:2] for l in m['lessons']][:3]:
+            status, _, _ = http(SITE + '/api/v1/study/' + TEST_COURSES[0] + '/lesson', {'Origin': SITE, 'Cookie': pupil, 'Cache-Control': 'no-cache'},
+                                {'lessonId': lesson, 'done': True}, 'POST')
+            done += status == 200
+        print('Aluno de teste pronto: três cursos em um combo pelo Pix simulado e', done, 'aula(s) concluída(s); a senha é criada pelo titular no cadastro')
+    finally:
+        query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', student)
+
+
 VERIFY_SLUG = 'verificacao-homologacao'
 VERIFY_PERSONA = 'aluno.verificacao@homologacao.invalid'
 VERIFY_NAME = 'Aluno Verificação Homologação'
@@ -930,6 +1032,7 @@ def seed_demo(db_id):
             api('logout', 200, {}, pupil)
         print('Personas fictícias prontas: matriculada, em andamento e com curso concluído')
         seed_catalog(db_id, admin)
+        seed_test_student(db_id, admin)
         # Amostras sintéticas de avaliações: tabela própria, só para a pré-visualização da gestão (nunca públicas).
         existing = query(db_id, 'SELECT count(*) AS n FROM review_samples')[0]['n']
         samples = api('admin/reviews/amostras', 200 if existing else 201, {}, admin)
