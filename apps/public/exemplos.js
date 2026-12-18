@@ -246,8 +246,15 @@
       all.push(...items);
     }
     if (!all.length) return;
-    document.head.append(el('link', { rel: 'stylesheet', href: '/exemplos.css' }));
+    // O estilo é carregado antes de desenhar: as medidas de "Ler mais" dependem dele (e das fontes, conferidas depois).
+    await new Promise(done => {
+      const link = el('link', { rel: 'stylesheet', href: '/exemplos.css' });
+      link.addEventListener('load', done);
+      link.addEventListener('error', done);
+      document.head.append(link);
+    });
     document.documentElement.dataset.exemplos = 'on';
+    document.fonts?.ready.then(() => fit(document));
     if (where === 'lista') list(all, courses);
     if (where === 'curso') course(all, courses);
     if (where === 'inicio') home(all, courses);
