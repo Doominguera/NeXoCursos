@@ -9,17 +9,17 @@ permissions:
 concurrency: nexo-pages-preview
 jobs:
   preview:
-    if: github.repository == 'Doominguera/NeXoCursos' && github.event.before == 'e2dfb7dc0f03f223eba223a72c45917eb056d8e4' && github.run_attempt == 1
+    if: github.repository == 'Doominguera/NeXoCursos' && github.event.before == 'f0154f0df219222aefd88f2b21b8ab6962b1e999' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
-      QA_REVISION: e2dfb7dc0f03f223eba223a72c45917eb056d8e4
+      QA_REVISION: f0154f0df219222aefd88f2b21b8ab6962b1e999
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: e2dfb7dc0f03f223eba223a72c45917eb056d8e4
+          ref: f0154f0df219222aefd88f2b21b8ab6962b1e999
       - name: Conferir o SHA e o sucesso da CI antes da atualização
         env:
           GH_TOKEN: ${{ github.token }}
