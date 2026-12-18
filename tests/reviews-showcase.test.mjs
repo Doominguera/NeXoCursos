@@ -71,7 +71,13 @@ test('A prévia de exemplos foi retirada: não há chave nem rota para ligá-la,
     assert.doesNotMatch(await res.text(), /enabled/);
   }
   for (const file of readdirSync(new URL('services/api/', root))) assert.doesNotMatch(readFileSync(new URL('services/api/' + file, root), 'utf8'), /REVIEWS_PREVIEW|examplesFlag/, file);
-  assert.doesNotMatch(readFileSync(new URL('infrastructure/cloudflare/staging.py', root), 'utf8'), /REVIEWS_PREVIEW/);
+  // A publicação não configura mais a variável. O nome só aparece na conferência de entrada, como variável aposentada que a
+  // publicação anterior deixou no Worker e que esta remove (sem isso, a atualização seria barrada antes de removê-la).
+  const staging = readFileSync(new URL('infrastructure/cloudflare/staging.py', root), 'utf8');
+  const mentions = staging.split('\n').filter(line => line.includes('REVIEWS_PREVIEW'));
+  assert.equal(mentions.length, 2, 'um comentário e a lista de nomes aceitos na conferência de entrada');
+  assert.ok(mentions.every(line => line.trimStart().startsWith('#') || line.includes("b.get('name') in (")), mentions.join('\n'));
+  assert.doesNotMatch(staging, /['"]REVIEWS_PREVIEW['"]\s*[:=]|REVIEWS_PREVIEW\s*=/, 'nenhuma atribuição da variável');
 });
 
 const uid = (kind, n) => `${kind}0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

@@ -269,7 +269,10 @@ def check_resources(revision):
     bindings = cloud(path + '/settings')['bindings']
     require(any(b.get('type') == 'd1' and b.get('name') == 'DB' and b.get('id') == db_id for b in bindings),
             'Binding D1 não corresponde ao banco exclusivo')
-    require(all(b.get('name') in ('DB', 'QA_REVISION', 'NEXO_ENV', 'PIX_MODE', 'MAIL_MODE', 'MAIL_FROM', 'EMAIL', 'NEXO_ADMIN_EMAIL')
+    # REVIEWS_PREVIEW é uma variável aposentada (prévia de avaliações de exemplo, retirada do site): a publicação anterior
+    # a deixou no Worker e esta a remove, porque a configuração nova não a declara. Qualquer outro nome fora da lista
+    # continua barrando a atualização.
+    require(all(b.get('name') in ('DB', 'QA_REVISION', 'NEXO_ENV', 'PIX_MODE', 'MAIL_MODE', 'MAIL_FROM', 'EMAIL', 'NEXO_ADMIN_EMAIL', 'REVIEWS_PREVIEW')
                 for b in bindings), 'Configuração adicional do Worker requer preservação')
     sub = cloud(path + '/subdomain')
     require(sub.get('enabled') is False and sub.get('previews_enabled') is False, 'Worker público')
