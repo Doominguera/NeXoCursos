@@ -49,7 +49,7 @@ O build de produção gera as mesmas páginas, com estas diferenças:
 - `robots.txt` com `Allow`, os bloqueios da gestão, da área do aluno e da API, e o endereço do sitemap;
 - sem `/acesso-homologacao`.
 
-Os arquivos estáticos que não são gerados (scripts, estilos, imagens, `student.html`, `gestao.html`, `_worker.js`, `_routes.json`) são copiados de `apps/public` para a mesma pasta. O teste `tests/public-site.test.mjs` executa esse build numa pasta temporária e confere todas as regras acima.
+Os arquivos estáticos que não são gerados (scripts, estilos, imagens, `student.html`, `gestao.html`, `_worker.js`, `_routes.json`) são copiados de `apps/public` para a mesma pasta pelo próprio build, sem os arquivos que só existem na homologação (a prévia das avaliações de exemplo: `exemplos/`, `exemplos.js` e `exemplos.css`; ver `docs/avaliacoes-exemplo.md`). O teste `tests/public-site.test.mjs` executa esse build numa pasta temporária e confere todas as regras acima.
 
 ## 5. Avaliações: só reais em produção
 

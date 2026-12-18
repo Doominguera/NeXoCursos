@@ -18,7 +18,7 @@ import { funnelEvent, funnelAdmin } from './funnel.mjs';
 import { publicCombos, combosAdmin, salesAdmin } from './combos-admin.mjs';
 import { ordersAdmin } from './orders-admin.mjs';
 import { courseMedia, courseImagesAdmin } from './course-images.mjs';
-import { publicReviews, studentReviews, reviewsAdmin } from './reviews.mjs';
+import { publicReviews, studentReviews, reviewsAdmin, examplesFlag } from './reviews.mjs';
 import { publicCertificate, certificatePdfRoute, studentCertificates, profileRoute, studyRoute, learningAdmin } from './study-routes.mjs';
 import { workspace } from './workspace.mjs';
 import { guard, auditStaff } from './permissions.mjs';
@@ -55,6 +55,7 @@ export default {
       if (pathname === '/api/v1/funnel') return await funnelEvent(req, env);
       if (pathname.startsWith('/api/v1/media/')) return await courseMedia(req, env);
       if (pathname === '/api/v1/reviews' && req.method === 'GET') return await publicReviews(req, env);
+      if (pathname === '/api/v1/reviews/exemplos' && req.method === 'GET') return examplesFlag(env);
       if (pathname === '/api/v1/combos') return await publicCombos(req, env);
       if (pathname === '/api/v1/pix/webhook/pix') return await pixWebhook(req, env);
       const token = req.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43,128})$/)?.[1] ||

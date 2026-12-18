@@ -11,7 +11,7 @@ import { database } from '../support/database.mjs';
 import { simulatedPix } from '../support/pix-provider.mjs';
 
 const types = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', html: 'text/html; charset=utf-8',
-  svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8', xml: 'application/xml; charset=utf-8' };
+  svg: 'image/svg+xml', webp: 'image/webp', json: 'application/json', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8', xml: 'application/xml; charset=utf-8' };
 // Espelha o Cloudflare Pages: URLs sem extensão servem o .html correspondente; arquivos internos (_*) não são públicos.
 const assets = {
   fetch(req) {
@@ -19,7 +19,8 @@ const assets = {
     const pathname = path === '/' ? '/index' : path;
     if (!/^\/(?:fonts\/|cursos\/)?[a-z0-9][a-z0-9-]*(?:\.(?:js|css|html|svg|woff2|txt|xml))?$/.test(pathname) &&
         !/^\/assets\/images\/(?:courses\/[a-z0-9-]+|site|app)\/[a-z0-9-]+\.webp$/.test(pathname) &&
-        !/^\/assets\/icons\/[a-z0-9-]+\.svg$/.test(pathname)) return new Response(null, { status: 404 });
+        !/^\/assets\/icons\/[a-z0-9-]+\.svg$/.test(pathname) &&
+        !/^\/exemplos\/(?:avaliacoes\.json|retratos\/[a-z0-9_-]+\.webp)$/.test(pathname)) return new Response(null, { status: 404 });
     const file = pathname.includes('.') ? pathname : pathname + '.html';
     const url = new URL('../../apps/public' + file, import.meta.url);
     if (!existsSync(url)) return new Response(readFileSync(new URL('../../apps/public/404.html', import.meta.url)), {
@@ -91,7 +92,7 @@ export async function start({ mode = 'test' } = {}) {
   await once(server, 'listening');
   origin = 'https://127.0.0.1:' + server.address().port;
   return {
-    origin, admin, student, sql, offer, identity, DB, outbox, lastCode,
+    origin, admin, student, sql, offer, identity, DB, outbox, lastCode, env,
     // Recursos internos do processo de testes. Nenhum endpoint de simulação adicional.
     async signal(ref, change = {}, signed = true) {
       const charge = pix.charges.get(ref);

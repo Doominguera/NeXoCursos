@@ -140,6 +140,12 @@ FOOTER = f'''</main>
 '''
 
 
+# Arquivos que só existem na homologação e ficam fora da versão de produção: a prévia das avaliações de exemplo
+# (dados, retratos, script e estilo) e a página de acesso antiga da homologação.
+EXAMPLE_PAGES = ('index', 'cursos', 'curso', 'avaliacoes')
+STAGING_ONLY = ('exemplos', 'exemplos.js', 'exemplos.css', 'acesso-homologacao.html')
+
+
 def page(name, title, description, path, body, scripts=('nexo.js',), extra_head='', og_image=None, canonical=None):
     """name é o arquivo (sem .html) relativo à pasta pública; path marca o item ativo do menu."""
     canonical_path = canonical or ('/' if name == 'index' else '/' + name)
@@ -150,6 +156,9 @@ def page(name, title, description, path, body, scripts=('nexo.js',), extra_head=
         scripts = scripts[:scripts.index('capas.js')] + ('capas-imagens.js',) + scripts[scripts.index('capas.js'):]
     first = ('catalogo-data.js', 'capas-imagens.js', 'capas.js')
     order = ['sessao.js'] + [s for s in scripts if s in first] + ['carrinho.js', 'nexo.js'] + [s for s in scripts if s not in first]
+    # Prévia das avaliações de exemplo: só fora da produção (o script confere a configuração explícita na API).
+    if not PRODUCTION and (name in EXAMPLE_PAGES or name.startswith('cursos/')):
+        order.append('exemplos.js')
     tags = ''.join(f'<script src="/{s}"></script>\n' for s in order)
     html = head(title, description, path, canonical_path, extra_head, og_image) + body + FOOTER + CART_UI + tags + '</body>\n</html>\n'
     target = OUT / f'{name}.html'
@@ -984,5 +993,17 @@ for p in paths:
     if PRODUCTION and p in NO_REFERRER | {'/404'}:
         rules.append('  X-Robots-Tag: noindex, nofollow')
 (OUT / '_headers').write_text('\n'.join(rules) + '\n', encoding='utf-8')
+
+# Produção em pasta própria: os arquivos estáticos que não são gerados (scripts, estilos, imagens, área do aluno,
+# administração) são copiados de apps/public, sem sobrescrever as páginas geradas e sem os arquivos da homologação.
+if PRODUCTION and OUT.resolve() != (ROOT / 'apps' / 'public').resolve():
+    import shutil
+    source = ROOT / 'apps' / 'public'
+    for item in sorted(source.rglob('*')):
+        rel = item.relative_to(source)
+        if item.is_dir() or rel.parts[0] in STAGING_ONLY or (OUT / rel).exists():
+            continue
+        (OUT / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(item, OUT / rel)
 
 print('Páginas geradas em', OUT, '(produção)' if PRODUCTION else '(homologação, noindex)')

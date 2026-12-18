@@ -18,6 +18,9 @@ WORKER = PROJECT + '-api'
 DATABASE = PROJECT + '-db'
 SITE = 'https://homologacao.' + PROJECT + '.pages.dev'
 CONFIG = Path('wrangler.homologacao.json')
+# Prévia das 120 avaliações de exemplo (perfis e relatos criados para testes, com retratos gerados por IA).
+# Só existe na homologação. Para desligar: troque para False e publique; o site volta ao estado sem avaliações.
+REVIEWS_PREVIEW = True
 ADMIN_EMAIL = 'nexocursos@outlook.com'
 PBKDF2_ITERATIONS = 100000
 MIGRATIONS = sorted(p.name for p in Path('database/migrations').glob('*.sql'))
@@ -246,7 +249,7 @@ def check_resources(revision):
     bindings = cloud(path + '/settings')['bindings']
     require(any(b.get('type') == 'd1' and b.get('name') == 'DB' and b.get('id') == db_id for b in bindings),
             'Binding D1 não corresponde ao banco exclusivo')
-    require(all(b.get('name') in ('DB', 'QA_REVISION', 'NEXO_ENV', 'PIX_MODE', 'MAIL_MODE', 'MAIL_FROM', 'EMAIL', 'NEXO_ADMIN_EMAIL')
+    require(all(b.get('name') in ('DB', 'QA_REVISION', 'NEXO_ENV', 'PIX_MODE', 'MAIL_MODE', 'MAIL_FROM', 'EMAIL', 'NEXO_ADMIN_EMAIL', 'REVIEWS_PREVIEW')
                 for b in bindings), 'Configuração adicional do Worker requer preservação')
     sub = cloud(path + '/subdomain')
     require(sub.get('enabled') is False and sub.get('previews_enabled') is False, 'Worker público')
@@ -295,7 +298,7 @@ def configure(db_id, revision):
         'name': WORKER, 'main': 'services/api/worker.mjs', 'compatibility_date': '2026-12-01',
         'workers_dev': False, 'preview_urls': False, 'observability': {'enabled': False},
         'vars': {'QA_REVISION': revision, 'NEXO_ENV': 'homologacao', 'PIX_MODE': 'simulated', 'MAIL_MODE': 'simulated',
-                 'NEXO_ADMIN_EMAIL': ADMIN_EMAIL},
+                 'NEXO_ADMIN_EMAIL': ADMIN_EMAIL, **({'REVIEWS_PREVIEW': 'on'} if REVIEWS_PREVIEW else {})},
         'd1_databases': [{'binding': 'DB', 'database_name': DATABASE, 'database_id': db_id,
                           'migrations_dir': 'database/migrations'}]
     }
@@ -465,6 +468,31 @@ def verify_pages(revision):
     code, _, _ = http(SITE + '/admin?qa=' + revision, {'Cache-Control': 'no-cache'})
     require(code == 404, 'O painel demonstrativo público deveria ter sido retirado (/admin)')
     print('Links HTTP 200 conferidos em', len(links), 'páginas, sem atalhos administrativos nas páginas públicas e /admin com 404')
+    verify_examples(revision)
+
+
+def verify_examples(revision):
+    """Prévia das avaliações de exemplo: a chave lida pela API corresponde à configuração e, com ela ligada, os
+    arquivos separados respondem (120 registros com id único, todos marcados como exemplo, e os retratos em WebP)."""
+    flag = api('reviews/exemplos')
+    require(flag == {'enabled': REVIEWS_PREVIEW}, 'Chave da prévia das avaliações de exemplo diverge da configuração')
+    if not REVIEWS_PREVIEW:
+        print('Prévia das avaliações de exemplo desligada: o site segue no estado sem avaliações')
+        return
+    for route in ('/', '/cursos', '/avaliacoes', '/cursos/excel-basico'):
+        code, _, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
+        require(code == 200 and b'src="/exemplos.js"' in data, 'Página sem o script da prévia em ' + route)
+    code, _, raw = http(SITE + '/exemplos/avaliacoes.json?qa=' + revision, {'Cache-Control': 'no-cache'})
+    require(code == 200, 'Arquivo das avaliações de exemplo indisponível')
+    data = json.loads(raw)
+    items = [(c['slug'], r) for c in data['cursos'] for r in c['avaliacoes']]
+    require(len(items) == 120 and len({r['id'] for _, r in items}) == 120, 'Avaliações de exemplo incompletas ou com id repetido')
+    require(all(r['curso_slug'] == slug and r['simulada'] is True and r['foto_sintetica'] is True and r['ambiente'] == 'homologacao'
+                for slug, r in items), 'Avaliação de exemplo sem a marcação de simulação ou em curso divergente')
+    for _, r in (items[0], items[len(items) // 2], items[-1]):
+        code, _, photo = http(SITE + '/exemplos/' + r['foto'], {'Cache-Control': 'no-cache'})
+        require(code == 200 and photo[:4] == b'RIFF' and photo[8:12] == b'WEBP', 'Retrato de exemplo indisponível: ' + r['foto'])
+    print('Prévia das avaliações de exemplo ligada: 120 registros marcados como exemplo, retratos em WebP e script nas páginas')
 
 
 def check_version(revision):

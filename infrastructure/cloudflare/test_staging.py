@@ -143,19 +143,49 @@ class GuardTests(unittest.TestCase):
             asset = staging.Path('apps/public') / (('index' if path == '/' else path[1:]) + '.html')
             return (200, {}, asset.read_bytes()) if asset.exists() else (404, {}, b'')
 
-        with patch.object(staging, 'http', side_effect=local_site) as fetch, patch('builtins.print'):
+        with patch.object(staging, 'http', side_effect=local_site) as fetch, patch('builtins.print'), patch.object(staging, 'verify_examples') as examples:
             staging.verify_pages('a' * 40)
             self.assertEqual(fetch.call_count, 22)
-        with patch.object(staging, 'http', return_value=(200, {}, local_site(staging.SITE, {})[2])):
+            examples.assert_called_once_with('a' * 40)
+        with patch.object(staging, 'http', return_value=(200, {}, local_site(staging.SITE, {})[2])), patch.object(staging, 'verify_examples'):
             with self.assertRaisesRegex(RuntimeError, 'Página'):
                 staging.verify_pages('b' * 40)
         # Um atalho administrativo em página pública reprova a publicação.
         def leaked(url, headers):
             code, h, data = local_site(url, headers)
             return code, h, data.replace(b'href="/student"', b'href="/student"><a href="/gestao"', 1) if '/cursos?' in url else data
-        with patch.object(staging, 'http', side_effect=leaked), patch('builtins.print'):
+        with patch.object(staging, 'http', side_effect=leaked), patch('builtins.print'), patch.object(staging, 'verify_examples'):
             with self.assertRaisesRegex(RuntimeError, 'atalho administrativo'):
                 staging.verify_pages('c' * 40)
+
+    def test_examples_preview_matches_the_explicit_setting(self):
+        def local_site(url, headers):
+            path = url.split('?')[0][len(staging.SITE):] or '/'
+            name = ('index' if path == '/' else path[1:])
+            asset = staging.Path('apps/public') / (name if '.' in name else name + '.html')
+            return (200, {}, asset.read_bytes()) if asset.exists() else (404, {}, b'')
+
+        def run(flag, site=local_site):
+            with patch.object(staging, 'api', return_value={'enabled': flag}), patch.object(staging, 'http', side_effect=site), patch('builtins.print'):
+                staging.verify_examples('a' * 40)
+        self.assertTrue(staging.REVIEWS_PREVIEW)
+        run(True)
+        with self.assertRaisesRegex(RuntimeError, 'diverge da configuração'):
+            run(False)
+        # Um registro sem a marcação de simulação reprova a publicação.
+        def unmarked(url, headers):
+            code, h, data = local_site(url, headers)
+            return code, h, data.replace(b'"simulada": true', b'"simulada": false', 3) if 'avaliacoes.json' in url else data
+        with self.assertRaisesRegex(RuntimeError, 'marcação de simulação'):
+            run(True, unmarked)
+        with self.assertRaisesRegex(RuntimeError, 'Retrato de exemplo indisponível'):
+            run(True, lambda url, headers: (404, {}, b'') if '/retratos/' in url else local_site(url, headers))
+        # Desligada na configuração: a API precisa informar o mesmo e nada mais é exigido.
+        with patch.object(staging, 'REVIEWS_PREVIEW', False), patch.object(staging, 'http', side_effect=AssertionError('sem leitura de arquivos')):
+            with patch.object(staging, 'api', return_value={'enabled': False}), patch('builtins.print'):
+                staging.verify_examples('a' * 40)
+            with patch.object(staging, 'api', return_value={'enabled': True}), self.assertRaisesRegex(RuntimeError, 'diverge da configuração'):
+                staging.verify_examples('a' * 40)
 
     def test_upgrade_preserves_existing_tickets_and_audited_registration(self):
         db = sqlite3.connect(':memory:')

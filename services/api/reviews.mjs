@@ -166,3 +166,9 @@ export function syntheticReviews(slug, category) {
       day: new Date(base - Math.floor(r() * 120) * 864e5).toISOString().slice(0, 10) };
   });
 }
+
+// Prévia das avaliações de exemplo (arquivos estáticos separados, com retratos gerados por IA): só na homologação
+// e só com a configuração explícita REVIEWS_PREVIEW=on. Desligada por padrão; em produção nunca liga.
+// Os exemplos não passam pelo banco nem entram em médias, totais, dados estruturados ou exportações.
+export const examplesPreview = env => env.REVIEWS_PREVIEW === 'on' && (env.NEXO_ENV === 'homologacao' || env.NEXO_ENV === 'test');
+export const examplesFlag = env => Response.json({ enabled: examplesPreview(env) }, { headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
