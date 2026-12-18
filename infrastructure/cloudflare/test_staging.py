@@ -174,27 +174,86 @@ class GuardTests(unittest.TestCase):
             return (200, dict(sent), asset.read_bytes()) if asset.exists() else (404, {}, b'')
 
         with patch.object(staging, 'http', side_effect=local_site) as fetch, patch('builtins.print'), patch.object(staging, 'verify_reviews') as examples, \
-                patch.object(staging, 'verify_domain') as domain:
+                patch.object(staging, 'verify_frozen_domain') as domain:
             staging.verify_pages('a' * 40)
             self.assertEqual(fetch.call_count, 22)
             examples.assert_called_once_with('a' * 40)
-            domain.assert_called_once_with('a' * 40)
+            domain.assert_called_once_with()
         with patch.object(staging, 'http', return_value=(200, {}, local_site(staging.SITE, {})[2])), patch.object(staging, 'verify_reviews'), \
-                patch.object(staging, 'verify_domain'):
+                patch.object(staging, 'verify_frozen_domain'):
             with self.assertRaisesRegex(RuntimeError, 'Página'):
                 staging.verify_pages('b' * 40)
         # Página entregue pelo _worker.js sem os cabeçalhos de segurança reprova a publicação.
         bare = lambda url, headers: local_site(url, headers, {} if '/entrar?' in url else secure)
-        with patch.object(staging, 'http', side_effect=bare), patch('builtins.print'), patch.object(staging, 'verify_reviews'), patch.object(staging, 'verify_domain'):
+        with patch.object(staging, 'http', side_effect=bare), patch('builtins.print'), patch.object(staging, 'verify_reviews'), patch.object(staging, 'verify_frozen_domain'):
             with self.assertRaisesRegex(RuntimeError, 'cabeçalhos de segurança em /entrar'):
                 staging.verify_pages('f' * 40)
         # Um atalho administrativo em página pública reprova a publicação.
         def leaked(url, headers):
             code, h, data = local_site(url, headers)
             return code, h, data.replace(b'href="/student"', b'href="/student"><a href="/gestao"', 1) if '/cursos?' in url else data
-        with patch.object(staging, 'http', side_effect=leaked), patch('builtins.print'), patch.object(staging, 'verify_reviews'), patch.object(staging, 'verify_domain'):
+        with patch.object(staging, 'http', side_effect=leaked), patch('builtins.print'), patch.object(staging, 'verify_reviews'), patch.object(staging, 'verify_frozen_domain'):
             with self.assertRaisesRegex(RuntimeError, 'atalho administrativo'):
                 staging.verify_pages('c' * 40)
+
+    def test_frozen_domain_must_keep_the_frozen_revision(self):
+        out = []
+        answer = lambda rev, code=200: (lambda url, headers: (code, {}, staging.json.dumps({'revision': rev}).encode()))
+        with patch.object(staging, 'http', side_effect=answer(staging.FROZEN_REVISION)), patch('builtins.print', side_effect=lambda *a: out.append(' '.join(map(str, a)))):
+            staging.verify_frozen_domain()
+        self.assertIn('Domínio comercial intocado', out[-1])
+        with patch.object(staging, 'http', side_effect=answer('e' * 40)), self.assertRaisesRegex(RuntimeError, 'deixou de servir a publicação congelada'):
+            staging.verify_frozen_domain()
+        with patch.object(staging, 'http', side_effect=answer(None, 503)), patch('builtins.print', side_effect=lambda *a: out.append(' '.join(map(str, a)))):
+            staging.verify_frozen_domain()
+        self.assertIn('Aviso: o domínio comercial não respondeu', out[-1])
+
+    def test_bootstrap_copies_frozen_database_once_and_never_writes_to_it(self):
+        new_id, old_id = '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'
+        state = {'tables': 0, 'missing': None, 'scripts': [], 'services': {}}
+        calls = []
+
+        def cloud(path, data=None, method=None):
+            calls.append((path, method, data))
+            if path.startswith('/d1/database'):
+                return [{'name': staging.DATABASE, 'uuid': new_id}, {'name': staging.FROZEN_DATABASE, 'uuid': old_id}, {'name': 'outro', 'uuid': new_id}]
+            if path == '/workers/scripts':
+                return [{'id': s} for s in state['scripts']]
+            if path == '/pages/projects/' + staging.PROJECT and data is None:
+                return {'deployment_configs': {'preview': {'services': state['services']}}}
+            return {}
+
+        def query(db, sql, *params):
+            if 'sqlite_master' in sql:
+                return [{'n': state['tables']}]
+            if 'pragma_table_info' in sql:
+                return [{'name': 'id', 'pk': 1}, {'name': 'texto', 'pk': 0}]
+            rows = [{'id': 'a'}, {'id': 'b'}]
+            return rows[:1] if db == new_id and state['missing'] and state['missing'] in sql else rows
+
+        cli = []
+        with patch.object(staging, 'cloud', side_effect=cloud), patch.object(staging, 'query', side_effect=query), \
+                patch.object(staging, 'run_cli', side_effect=lambda *a: cli.append(a)), patch.object(staging, 'configure') as configure, patch('builtins.print'):
+            staging.bootstrap('a' * 40)
+            self.assertEqual([c[:2] for c in cli], [('d1', 'export'), ('d1', 'execute'), ('deploy', '--config')])
+            self.assertEqual(cli[0][2], staging.FROZEN_DATABASE)
+            self.assertEqual(cli[1][2], staging.DATABASE)
+            configure.assert_called_once_with(new_id, 'a' * 40)
+            patch_call = [c for c in calls if c[1] == 'PATCH']
+            self.assertEqual(patch_call[0][2]['deployment_configs']['preview']['services']['NEXO_API']['service'], staging.WORKER)
+            # Nada é escrito nos recursos congelados.
+            self.assertFalse([c for c in calls if c[1] or c[2]] and any(staging.FROZEN_PROJECT in c[0] for c in calls if c[1] or c[2]))
+            # Segunda publicação: banco, Worker e ligação já existem; só confere os identificadores.
+            cli.clear(); calls.clear(); configure.reset_mock()
+            state.update(tables=83, scripts=[staging.WORKER], services={'NEXO_API': {'service': staging.WORKER}})
+            staging.bootstrap('b' * 40)
+            self.assertEqual(cli, [])
+            configure.assert_not_called()
+            self.assertFalse([c for c in calls if c[1] == 'PATCH'])
+            # Identificador da publicação congelada ausente na cópia reprova.
+            state['missing'] = 'certificates'
+            with self.assertRaisesRegex(RuntimeError, 'ausentes na homologação independente: certificates'):
+                staging.bootstrap('c' * 40)
 
     def test_reviews_showcase_has_only_real_reviews_and_no_example_files(self):
         def local_site(url, headers):

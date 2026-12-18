@@ -21,7 +21,7 @@ import termos  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 ARGS = sys.argv[1:]
 PRODUCTION = '--producao' in ARGS
-SITE = (ARGS[ARGS.index('--site') + 1] if '--site' in ARGS else 'https://homologacao.nexo-cursos-homologacao.pages.dev').rstrip('/')
+SITE = (ARGS[ARGS.index('--site') + 1] if '--site' in ARGS else 'https://homologacao.nexo-cursos-hml.pages.dev').rstrip('/')
 OUT = Path(ARGS[ARGS.index('--out') + 1]) if '--out' in ARGS else ROOT / 'apps' / 'public'
 if PRODUCTION and '--site' not in ARGS:
     sys.exit('Informe o domínio de produção com --site https://...')

@@ -14,11 +14,22 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-PROJECT = 'nexo-cursos-homologacao'
+# Homologação independente (desde 18/12/2026): Pages, Worker e D1 próprios, sem o domínio comercial. A publicação
+# anterior (FROZEN_*) continua congelada em nexocursos.net.br até a separação autorizada: esta esteira só a lê (cópia
+# do banco na criação da homologação independente e conferência de que o domínio segue na mesma versão).
+PROJECT = 'nexo-cursos-hml'
 WORKER = PROJECT + '-api'
 DATABASE = PROJECT + '-db'
 SITE = 'https://homologacao.' + PROJECT + '.pages.dev'
 CONFIG = Path('wrangler.homologacao.json')
+FROZEN_PROJECT = 'nexo-cursos-homologacao'
+FROZEN_DATABASE = FROZEN_PROJECT + '-db'
+FROZEN_REVISION = '2d229a9677e4810a4811195e189ef33c06a058fb'
+WRANGLER = os.environ.get('WRANGLER') or str(Path(os.environ.get('RUNNER_TEMP', '/tmp')) / 'tools' / 'node_modules' / '.bin' / 'wrangler')
+# Tabelas cujos identificadores precisam sobreviver à cópia: contas, pedidos, matrículas, progresso, anotações,
+# tentativas e certificados.
+IDENTITY_TABLES = ('users', 'account_credentials', 'financial_orders', 'order_items', 'enrollments', 'learning_position',
+                   'lesson_marks', 'student_notes', 'exam_attempts', 'academic_attempts', 'certificates', 'study_plans')
 # Prévia das 120 avaliações de exemplo (perfis e relatos criados para testes, com retratos gerados por IA).
 # Só existe na homologação. Para desligar: troque para False e publique; o site volta ao estado sem avaliações.
 ADMIN_EMAIL = 'nexocursos@outlook.com'
@@ -61,9 +72,9 @@ def http(url, headers, body=None, method=None):
         return response.code, response.headers, response.read()
 
 
-def cloud(path, data=None):
+def cloud(path, data=None, method=None):
     base = 'https://api.cloudflare.com/client/v4/accounts/' + os.environ['CLOUDFLARE_ACCOUNT_ID']
-    status, _, raw = http(base + path, {'Authorization': 'Bearer ' + os.environ['CLOUDFLARE_API_TOKEN']}, data)
+    status, _, raw = http(base + path, {'Authorization': 'Bearer ' + os.environ['CLOUDFLARE_API_TOKEN']}, data, method)
     require(status == 200, 'API Cloudflare HTTP ' + str(status) + ' em ' + path.split('/')[1])
     result = json.loads(raw)
     require(result.get('success') is True, 'Operação Cloudflare recusada')
@@ -525,6 +536,90 @@ def verify_access(db_id):
 WORKER_PAGES = ('/student', '/gestao', '/entrar', '/cadastro')
 
 
+def run_cli(*args):
+    """Wrangler da esteira, sem telemetria; a saída só aparece se falhar (sem dados do banco no registro)."""
+    done = subprocess.run([WRANGLER, *args], capture_output=True, text=True,
+                          env={**os.environ, 'WRANGLER_SEND_METRICS': 'false', 'CI': '1'})
+    require(done.returncode == 0, 'Wrangler falhou em ' + ' '.join(args[:2]) + ': ' + (done.stderr or done.stdout)[-400:])
+
+
+def primary_key(db_id, table):
+    cols = sorted((c['pk'], c['name']) for c in query(db_id, "SELECT name, pk FROM pragma_table_info(?)", table) if c['pk'])
+    require(cols, 'Tabela sem chave primária: ' + table)
+    return [name for _, name in cols]
+
+
+def identifiers(db_id, table, key):
+    return {json.dumps([row[k] for k in key]) for row in query(db_id, 'SELECT ' + ','.join(key) + ' FROM ' + table)}
+
+
+def database_ids():
+    found = {db.get('name'): str(uuid.UUID(db['uuid'])) for db in cloud('/d1/database?per_page=100')
+             if db.get('name') in (DATABASE, FROZEN_DATABASE)}
+    require(set(found) == {DATABASE, FROZEN_DATABASE}, 'Bancos da homologação ausentes')
+    return found[DATABASE], found[FROZEN_DATABASE]
+
+
+def preserved_identifiers(new_id, old_id):
+    """Todo identificador da publicação congelada existe na homologação independente (contas, pedidos, matrículas,
+    progresso, anotações, tentativas e certificados). Devolve a contagem conferida por tabela."""
+    counts = {}
+    for table in IDENTITY_TABLES:
+        key = primary_key(old_id, table)
+        old = identifiers(old_id, table, key)
+        missing = old - identifiers(new_id, table, key)
+        require(not missing, 'Identificadores da publicação congelada ausentes na homologação independente: ' + table)
+        counts[table] = len(old)
+    return counts
+
+
+def bootstrap(revision):
+    """Homologação independente: na primeira publicação, copia o banco congelado (esquema, histórico de migrações e
+    dados, com os mesmos identificadores), publica o Worker próprio e liga o Pages ao Worker. Nas seguintes, só confere.
+    Nada é gravado no banco, no Worker ou no Pages congelados."""
+    require(DATABASE != FROZEN_DATABASE and PROJECT != FROZEN_PROJECT, 'A homologação independente não pode usar os recursos congelados')
+    new_id, old_id = database_ids()
+    tables = query(new_id, "SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' "
+                           "AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'")[0]['n']
+    if not tables:
+        dump = Path(os.environ.get('RUNNER_TEMP', '/tmp')) / 'homologacao-congelada.sql'
+        run_cli('d1', 'export', FROZEN_DATABASE, '--remote', '--output', str(dump))
+        try:
+            run_cli('d1', 'execute', DATABASE, '--remote', '--file', str(dump), '--yes')
+        finally:
+            dump.unlink(missing_ok=True)
+        print('Banco da homologação independente criado como cópia do banco congelado (esquema, migrações e dados)')
+    counts = preserved_identifiers(new_id, old_id)
+    print('Identificadores preservados na homologação independente:', ', '.join(f'{t} {n}' for t, n in counts.items()))
+    scripts = [w.get('id') for w in cloud('/workers/scripts')]
+    if WORKER not in scripts:
+        configure(new_id, revision)
+        run_cli('deploy', '--config', str(CONFIG))
+        print('Worker privado da homologação independente publicado:', WORKER)
+    project = cloud('/pages/projects/' + PROJECT)
+    services = project['deployment_configs']['preview'].get('services') or {}
+    if (services.get('NEXO_API') or {}).get('service') != WORKER:
+        require(not services, 'O Pages da homologação independente já tem outra ligação')
+        cloud('/pages/projects/' + PROJECT, {'deployment_configs': {'preview': {'services': {'NEXO_API': {'service': WORKER, 'environment': 'production'}},
+                                                                         'compatibility_date': '2026-12-16'}}}, method='PATCH')
+        print('Pages da homologação independente ligado ao Worker', WORKER)
+
+
+def verify_frozen_domain():
+    """A publicação congelada no domínio comercial não muda com esta esteira: o domínio continua respondendo com a
+    versão congelada. Domínio fora do ar só gera aviso."""
+    try:
+        code, _, raw = http(PUBLIC_SITE + '/api/v1/health', {'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-QA/1.0'})
+        live = json.loads(raw).get('revision') if code == 200 else None
+    except (OSError, ValueError):
+        code, live = 0, None
+    if code != 200:
+        print('Aviso: o domínio comercial não respondeu agora (HTTP ' + str(code) + '); nada foi conferido nele')
+        return
+    require(live == FROZEN_REVISION, 'O domínio comercial deixou de servir a publicação congelada')
+    print('Domínio comercial intocado: continua na publicação congelada ' + FROZEN_REVISION[:7] + ', separado desta homologação')
+
+
 def verify_pages(revision):
     links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/student"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"',
                    'id="cart-link"', 'id="cart-live"', 'data-cert-doc', 'Comece a aprender hoje', 'como-funciona-notebook-960.webp'],
@@ -562,7 +657,7 @@ def verify_pages(revision):
     require(code == 404, 'O painel demonstrativo público deveria ter sido retirado (/admin)')
     print('Links HTTP 200 conferidos em', len(links), 'páginas, sem atalhos administrativos nas páginas públicas e /admin com 404')
     verify_reviews(revision)
-    verify_domain(revision)
+    verify_frozen_domain()
 
 
 def domain_problem(revision):
@@ -1259,6 +1354,12 @@ def main():
         print('D1 aceita parâmetros do tamanho máximo das imagens da gestão (410000 caracteres), sem gravar')
         return
     revision = os.environ['QA_REVISION']
+    if mode == 'bootstrap':
+        require(os.environ.get('GITHUB_REPOSITORY') == 'Doominguera/NeXoCursos' and re.fullmatch('[0-9a-f]{40}', revision),
+                'Origem da atualização inválida')
+        cost_gate(dt.datetime.now(dt.timezone.utc))
+        bootstrap(revision)
+        return
     db_id, applied = check_resources(revision)
     if mode == 'preflight':
         configure(db_id, revision)

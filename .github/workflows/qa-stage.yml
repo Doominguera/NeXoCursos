@@ -36,6 +36,11 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Instalar a mesma versão da CLI do preview sem segredos
         run: npm install --prefix "$RUNNER_TEMP/tools" --no-fund --no-audit wrangler@4.50.0
+      - name: Homologação independente (cópia do banco congelado na primeira publicação; depois, só conferência)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 -B infrastructure/cloudflare/staging.py bootstrap
       - name: Verificar plano, identidade dos recursos e histórico D1
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -48,14 +53,14 @@ jobs:
         run: |
           set -euo pipefail
           cli="$RUNNER_TEMP/tools/node_modules/.bin/wrangler"
-          "$cli" d1 migrations apply nexo-cursos-homologacao-db --remote --config wrangler.homologacao.json
+          "$cli" d1 migrations apply nexo-cursos-hml-db --remote --config wrangler.homologacao.json
           "$cli" deploy --config wrangler.homologacao.json
-      - name: Publicar somente na branch de preview homologacao
+      - name: Publicar somente na homologação independente (branch homologacao do projeto nexo-cursos-hml)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          "$RUNNER_TEMP/tools/node_modules/.bin/wrangler" pages deploy apps/public --project-name=nexo-cursos-homologacao --branch=homologacao --commit-hash="$QA_REVISION"
+          "$RUNNER_TEMP/tools/node_modules/.bin/wrangler" pages deploy apps/public --project-name=nexo-cursos-hml --branch=homologacao --commit-hash="$QA_REVISION"
       - name: Conferir links, painel, CRM e atendimento no D1 de QA
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -73,8 +78,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 -B infrastructure/cloudflare/staging.py seed-demo
       - name: Capturas públicas da prévia de avaliações (10 cursos, computador e celular)
-        env:
-          CAPTURA_DOMINIO: https://nexocursos.net.br
         run: |
           ./node_modules/.bin/playwright install --with-deps chromium
-          node scripts/capturas-vitrine.mjs https://homologacao.nexo-cursos-homologacao.pages.dev
+          node scripts/capturas-vitrine.mjs https://homologacao.nexo-cursos-hml.pages.dev
