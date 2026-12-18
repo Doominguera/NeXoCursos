@@ -230,6 +230,11 @@ test('Falha no meio da exportação não baixa arquivo incompleto; nova tentativ
   await expect(page.locator('.rel-result.error')).toContainText('Falha de rede');
   expect(downloads).toBe(0);
   await page.unroute('**/api/v1/admin/reports/rows');
+  // A atualização silenciosa do catálogo (modelos e usos recentes), feita depois do download, fica retida até a troca
+  // de perfil: assim ela chega já sem o relatório aberto, que é a ordem mais difícil para a tela.
+  let release; const held = new Promise(resolve => { release = resolve; });
+  const catalogUrl = url => url.pathname === '/api/v1/admin/reports';
+  await page.route(catalogUrl, async route => { if (route.request().method() === 'GET') await held; await route.continue(); });
   const retry = await download(page, page.locator('.rel-result').getByRole('button', { name: 'Tentar de novo' }));
   expect(readXlsx(retry.bytes).sheets.Pedidos.table.ref).toBe('B8:T20');
   await expect(page.locator('.rel-result.ok')).toHaveText('Arquivo baixado. 12 pedidos.');
@@ -237,6 +242,10 @@ test('Falha no meio da exportação não baixa arquivo incompleto; nova tentativ
   expect(app.sql.prepare("SELECT action FROM audit_events WHERE action LIKE 'report.export.%' ORDER BY rowid").all().map(r => r.action)).toEqual(['report.export.falha', 'report.export.ok']);
   // O perfil perde o acesso depois da prévia: o servidor recusa e nada é baixado.
   app.sql.prepare("UPDATE team_members SET role_id='editor-aulas' WHERE user_id=?").run(support.id);
+  const refreshed = page.waitForResponse(r => catalogUrl(new URL(r.url())) && r.request().method() === 'GET');
+  release();
+  expect((await (await refreshed).json()).reports.map(r => r.id)).not.toContain('04');
+  await page.unroute(catalogUrl);
   await go(page).click();
   await expect(page.locator('.rel-result.error')).toContainText('O seu perfil não tem mais acesso a este relatório.');
   expect(downloads).toBe(1);

@@ -174,7 +174,13 @@
   }
   const home = () => { st = fresh(); seq++; draw(); };
   async function catalog(silent) {
-    try { cat = await A.req('admin/reports'); } catch (e) { if (!silent) A.fill(root, A.failure(e, () => catalog())); return false; }
+    let next;
+    try { next = await A.req('admin/reports'); } catch (e) { if (!silent) A.fill(root, A.failure(e, () => catalog())); return false; }
+    // Atualização silenciosa (depois de exportar ou de salvar um modelo): se o perfil perdeu o acesso ao relatório aberto,
+    // a tela mantém as definições da prévia e só atualiza modelos e usos recentes. A leitura seguinte é recusada pelo
+    // servidor e a pessoa vê o aviso de acesso, em vez de um botão que não responde.
+    if (silent && cat && st.tables.some(k => !next.tables[k])) cat = { ...cat, models: next.models, recent: next.recent };
+    else cat = next;
     return true;
   }
 
