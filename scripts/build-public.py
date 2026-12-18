@@ -157,7 +157,7 @@ FOOTER = f'''</main>
 
 
 # Arquivos que só existem na homologação e ficam fora da versão de produção.
-STAGING_ONLY = ('acesso-homologacao.html',)
+STAGING_ONLY = ('acesso-homologacao.html', 'avaliacoes-ia.js')
 
 
 def page(name, title, description, path, body, scripts=('nexo.js',), extra_head='', og_image=None, canonical=None):
@@ -283,6 +283,9 @@ HOME_FAQ = [FAQ_GROUPS[1][2][1], FAQ_GROUPS[2][2][0], FAQ_GROUPS[4][2][0], FAQ_G
 
 CATALOG_SCRIPTS = ('catalogo-data.js', 'capas.js', 'nexo.js')
 REVIEW_SCRIPTS = CATALOG_SCRIPTS + ('avaliacoes.js',)
+# Prévia de avaliações criadas por IA: só na homologação (a produção sai sem a seção e sem o script).
+COURSE_SCRIPTS = REVIEW_SCRIPTS + (() if PRODUCTION else ('avaliacoes-ia.js',))
+IA_PREVIEW = '' if PRODUCTION else '<section class="ia-prev" id="avaliacoes-ia" data-ia-reviews aria-labelledby="t-ia" hidden></section>\n'
 
 # ---------- blocos reutilizados ----------
 ACCESS_CARD = (f'<li data-access="vitalicio">{icon("infinity")}<h3>Acesso vitalício</h3><p>Acesse o curso por toda a vida e reveja as aulas sempre que quiser.</p></li>'
@@ -642,7 +645,7 @@ def course_body(c=None):
 <div><h3>Condições de acesso</h3><p id="invest-access" class="muted"></p><ul class="checklist"><li>Pagamento único via Pix, sem mensalidade</li><li>Certificado digital incluído, sem taxa de emissão</li><li>Matrícula liberada automaticamente, sem envio de comprovante</li><li>Comece a estudar logo após a confirmação</li></ul></div>
 </section>
 <section id="avaliacoes" aria-labelledby="t-aval"><h2 id="t-aval">Avaliações dos alunos</h2><div data-reviews="course"></div></section>
-<section id="duvidas" aria-labelledby="t-duvidas" class="faq"><h2 id="t-duvidas">Dúvidas sobre este curso</h2>
+{IA_PREVIEW}<section id="duvidas" aria-labelledby="t-duvidas" class="faq"><h2 id="t-duvidas">Dúvidas sobre este curso</h2>
 <details><summary>Como faço a inscrição?</summary><p>Use "Comprar": o curso entra no carrinho e você continua na página. Quando quiser, abra o carrinho no topo, use "Finalizar compra", entre ou crie a sua conta e pague com o Pix gerado só para você.</p></details>
 <details><summary>Quais são as formas de pagamento?</summary><p>Pagamento único via Pix, à vista, sem mensalidade e sem taxas adicionais. Cupons válidos podem ser aplicados no pedido antes de gerar o Pix.</p></details>
 <details><summary>Quanto tempo leva para liberar o acesso?</summary><p>A matrícula é liberada automaticamente assim que o banco confirma o Pix, normalmente em poucos instantes. A página do pedido se atualiza sozinha e mostra o botão para começar.</p></details>
@@ -660,7 +663,7 @@ def course_body(c=None):
 '''
 
 
-page('curso', 'Curso | NeXo Cursos', 'Página do curso online da NeXo: programa, carga horária, certificado e investimento.', '', course_body(), REVIEW_SCRIPTS)
+page('curso', 'Curso | NeXo Cursos', 'Página do curso online da NeXo: programa, carga horária, certificado e investimento.', '', course_body(), COURSE_SCRIPTS)
 for c in CATALOG:
     schema = {'@context': 'https://schema.org', '@type': 'Course', 'name': c['title'], 'description': c['summary'],
               'url': f"{SITE}/cursos/{c['slug']}", 'inLanguage': 'pt-BR', 'educationalLevel': c['level'],
@@ -668,7 +671,7 @@ for c in CATALOG:
               'provider': {'@type': 'EducationalOrganization', 'name': 'NeXo Cursos', 'url': SITE + '/'},
               'hasCourseInstance': {'@type': 'CourseInstance', 'courseMode': 'online', 'courseWorkload': f"PT{c['hours']}H"}}
     INDEXABLE.add(f"/cursos/{c['slug']}")
-    page(f"cursos/{c['slug']}", f"{c['title']} | Curso online | NeXo Cursos", c['summary'], '/cursos', course_body(c), REVIEW_SCRIPTS,
+    page(f"cursos/{c['slug']}", f"{c['title']} | Curso online | NeXo Cursos", c['summary'], '/cursos', course_body(c), COURSE_SCRIPTS,
          jsonld(schema), f"/assets/images/courses/{c['slug']}/cover.webp", f"/cursos/{c['slug']}")
 
 # ---------- Sobre a NeXo ----------

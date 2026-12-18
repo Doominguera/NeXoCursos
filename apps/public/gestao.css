@@ -744,3 +744,19 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
   .adm .rel-actions > button, .adm button.rel-go { flex: 1 1 100%; width: 100%; }
   .adm .rel-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Prévia de avaliações criadas por IA: situação, filtros e cartões com foto. */
+.adm .ia-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; margin: 6px 0 16px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 12px; }
+.adm .ia-state { margin: 0; max-width: 80ch; }
+.adm .ia-state[data-kind="success"] { color: var(--ok, #6ee7b7); }
+.adm .ia-filters { display: flex; flex-wrap: wrap; gap: 12px 18px; margin: 18px 0 8px; }
+.adm .ia-filters > div { display: grid; gap: 6px; min-width: 220px; }
+.adm .ia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 10px; }
+.adm .ia-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line-2); border-radius: 12px; min-width: 0; }
+.adm .ia-card header { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.adm .ia-card img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+.adm .ia-card strong { display: block; overflow-wrap: anywhere; }
+.adm .ia-card span.muted { display: block; font-size: .86rem; }
+.adm .ia-card p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.adm .ia-stars { color: #f6b93b; letter-spacing: 1px; white-space: nowrap; }
+@media (max-width: 560px) { .adm .ia-card header { grid-template-columns: 56px minmax(0, 1fr); } .adm .ia-card img { width: 56px; height: 56px; } .adm .ia-stars { grid-column: 2; } }

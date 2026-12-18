@@ -294,6 +294,19 @@
 </section>
 </section>
 
+<section class="admin-panel" data-panel="cursos/previa" aria-labelledby="panelTitle" hidden>
+<section id="previaIa" class="panel">
+<div class="panel-head" data-actions><button id="iaRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Prévia de avaliações criadas por IA</h2>
+<p class="lead">Avaliações importadas para a prévia do site, 12 por curso, numa tabela própria: não se misturam às avaliações reais dos alunos nem às médias, aos relatórios e aos dados estruturados. Com a prévia ligada, a página de cada curso mostra a seção com o aviso de origem no cabeçalho. Só existe na homologação.</p>
+<p class="lead">As avaliações reais dos alunos são administradas à parte, em <a href="#cursos/opinioes">Avaliações dos alunos</a>.</p>
+<div class="ia-bar"><p id="iaState" class="ia-state" role="status"></p><button id="iaToggle" type="button" hidden>Ligar a prévia</button></div>
+<div class="table-wrap"><table><caption class="sr-only">Avaliações da prévia por curso</caption><thead><tr><th scope="col">Curso</th><th scope="col">Avaliações</th><th scope="col">Média</th></tr></thead><tbody id="iaCourses"></tbody></table></div>
+<div class="ia-filters"><div><label for="iaCurso">Curso</label><select id="iaCurso"><option value="">Todos os cursos</option></select></div><div><label for="iaNota">Nota</label><select id="iaNota"><option value="">Todas as notas</option><option value="5">5 estrelas</option><option value="4">4 estrelas</option><option value="3">3 estrelas</option><option value="2">2 estrelas</option><option value="1">1 estrela</option></select></div></div>
+<p id="iaStatus" class="lead" role="status"></p>
+<div id="iaGrid" class="ia-grid"></div>
+</section>
+</section>
 <!-- 04 Editor de aula -->
 <section class="admin-panel" data-panel="aulas" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAulas"></div></section>
 <section class="admin-panel" data-panel="aulas/situacao" aria-labelledby="panelTitle" hidden>
@@ -453,6 +466,6 @@
 <div class="editor-actions"><button type="button" id="helpClose">Fechar</button></div></dialog>
 <dialog id="admDialog" class="adm-dialog" aria-labelledby="admDialogTitle"><form method="dialog" id="admDialogForm" novalidate><h2 id="admDialogTitle"></h2><div id="admDialogBody"></div><p class="form-status" id="admDialogStatus" role="status"></p><div class="editor-actions" id="admDialogActions"></div></form></dialog>
 <div class="toast" id="admToast" role="status" aria-live="polite" hidden></div>
-<script src="/sessao.js" defer></script><script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/comercial.js" defer></script><script src="/capas-imagens.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script><script src="/imagens.js" defer></script><script src="/avaliacoes-gestao.js" defer></script><script src="/combos-gestao.js" defer></script><script src="/pedidos.js" defer></script><script src="/gestao-academico.js" defer></script><script src="/adm-base.js" defer></script><script src="/planilha.js" defer></script><script src="/adm-relatorios.js" defer></script><script src="/adm-telas.js" defer></script><script src="/adm-conteudo.js" defer></script><script src="/adm-equipe.js" defer></script>
+<script src="/sessao.js" defer></script><script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/comercial.js" defer></script><script src="/capas-imagens.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script><script src="/imagens.js" defer></script><script src="/avaliacoes-gestao.js" defer></script><script src="/avaliacoes-ia-gestao.js" defer></script><script src="/combos-gestao.js" defer></script><script src="/pedidos.js" defer></script><script src="/gestao-academico.js" defer></script><script src="/adm-base.js" defer></script><script src="/planilha.js" defer></script><script src="/adm-relatorios.js" defer></script><script src="/adm-telas.js" defer></script><script src="/adm-conteudo.js" defer></script><script src="/adm-equipe.js" defer></script>
 </body>
 </html>

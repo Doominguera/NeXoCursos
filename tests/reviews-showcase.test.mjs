@@ -164,6 +164,14 @@ test('O site público não traz perfis, retratos, relatos, médias nem rótulos 
     assert.doesNotMatch(html, /AggregateRating|"@type": ?"Review"|ratingValue/, page);
   }
   assert.match(readFileSync(pub('cursos/excel-basico.html'), 'utf8'), /<section id="avaliacoes"/, 'âncora #avaliacoes preservada');
+  // Na homologação, cada curso tem também a seção da prévia de avaliações criadas por IA, vazia na página estática:
+  // nome, foto, nota e aviso de origem vêm só da API, com a prévia ligada pela gestão.
+  for (const page of ['curso.html', 'cursos/excel-basico.html', 'cursos/ia-do-zero-na-pratica.html']) {
+    const html = readFileSync(pub(page), 'utf8');
+    assert.equal(html.split('data-ia-reviews').length, 2, page);
+    assert.match(html, /<section class="ia-prev" id="avaliacoes-ia" data-ia-reviews aria-labelledby="t-ia" hidden><\/section>/, page);
+  }
+  for (const page of ['index.html', 'avaliacoes.html', 'cursos.html']) assert.doesNotMatch(readFileSync(pub(page), 'utf8'), /data-ia-reviews|avaliacoes-ia\.js/, page);
 });
 
 test('A versão de produção sai sem arquivos de exemplo e com a seção de avaliações reais', () => {
@@ -181,4 +189,7 @@ test('A versão de produção sai sem arquivos de exemplo e com a seção de ava
   }
   assert.ok(!files.some(f => /retratos/.test(f)));
   assert.match(readFileSync(join(out, 'avaliacoes.html'), 'utf8'), /data-reviews="page"/, 'a página de avaliações reais continua na produção');
+  // A prévia de avaliações criadas por IA (homologação) não vai para a produção: nem o script, nem a seção nas páginas dos cursos.
+  assert.ok(!existsSync(join(out, 'avaliacoes-ia.js')), 'avaliacoes-ia.js fora da produção');
+  for (const page of ['curso.html', 'cursos/excel-basico.html']) assert.doesNotMatch(readFileSync(join(out, page), 'utf8'), /data-ia-reviews|avaliacoes-ia\.js/, page);
 });

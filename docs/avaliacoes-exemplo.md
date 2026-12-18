@@ -1,5 +1,10 @@
 # Avaliações de exemplo: retiradas do site em 18/12/2026
 
+> **Atualização de 18/12/2026, à tarde.** O titular pediu uma nova prévia, com outro conjunto de 120 avaliações
+> criadas por IA (12 por curso), importadas no banco da homologação numa tabela própria. Ela está descrita em
+> `docs/avaliacoes-ia.md`. Este arquivo continua descrevendo o pacote anterior, que segue guardado em
+> `data/avaliacoes-exemplo/` e não foi importado.
+
 > **Situação atual.** A prévia das avaliações de exemplo saiu do site a pedido do titular (ajuste 07 do site de vendas).
 > A vitrine pública tem uma única seção, "Avaliações dos alunos", ligada só às avaliações reais de alunos matriculados,
 > aprovadas na moderação (`GET /api/v1/reviews`). Não existe mais chave para ligar a prévia: `REVIEWS_PREVIEW`,

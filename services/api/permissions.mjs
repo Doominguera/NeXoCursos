@@ -42,6 +42,8 @@ const RULES = [
   ['POST', r('course-images\\/activate'), 'cursos', 'publicar'],
   ['POST', r('course-images'), 'cursos', 'editar'],
   ['POST', r('reviews\\/amostras'), 'cursos', 'criar'],
+  // Prévia de avaliações criadas por IA (só homologação): importar e ligar ou desligar a prévia.
+  ['POST', r('reviews\\/previa\\/(?:ativar|importar)'), 'cursos', 'editar'],
   ['POST', r('reviews\\/[0-9a-f-]{36}\\/moderar'), 'cursos', 'editar'],
   ['POST', r('paths\\/[a-z0-9-]{3,80}\\/publish'), 'cursos', 'publicar'],
   ['POST', r('paths\\/[a-z0-9-]{3,80}\\/discard'), 'cursos', 'editar'],

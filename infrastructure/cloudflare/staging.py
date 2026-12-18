@@ -1,4 +1,5 @@
 """Atualização exclusiva dos recursos de homologação já existentes da NeXo Cursos."""
+import base64
 import datetime as dt
 import hashlib
 import json
@@ -529,10 +530,11 @@ def verify_pages(revision):
                    'id="cart-link"', 'id="cart-live"', 'data-cert-doc', 'Comece a aprender hoje', 'como-funciona-notebook-960.webp'],
              '/student': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
                         'src="/adm-base.js"', 'src="/adm-telas.js"', 'src="/adm-conteudo.js"', 'src="/adm-equipe.js"', 'id="telaVisao"', 'id="telaEquipe"', 'href="/gestao.css"',
-                        'src="/planilha.js"', 'src="/adm-relatorios.js"', 'id="telaRelatorios"', 'data-route="relatorios"'],
+                        'src="/planilha.js"', 'src="/adm-relatorios.js"', 'id="telaRelatorios"', 'data-route="relatorios"',
+                        'src="/avaliacoes-ia-gestao.js"', 'data-panel="cursos/previa"'],
              '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
-             '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"'],
+             '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"', 'data-ia-reviews', 'src="/avaliacoes-ia.js"'],
              '/sobre': ['href="/nexo.css"', 'mailto:suporteNeXo@outlook.com', 'sobre-proposito-1080.webp', 'sobre-missao-1080.webp', 'sobre-visao-1080.webp'], '/como-funciona': ['como-funciona-notebook-960.webp'],
              '/avaliacoes': ['data-reviews="page"'], '/duvidas': ['<details>', 'mailto:suporteNeXo@outlook.com'], '/contato': ['mailto:suporteNeXo@outlook.com'],
              '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Direito de arrependimento', 'Lei nº 8.078/1990'],
@@ -1158,10 +1160,57 @@ def seed_demo(db_id):
         require(public['count'] == query(db_id, "SELECT count(*) AS n FROM course_reviews WHERE status='approved'")[0]['n'],
                 'Vitrine de avaliações divergente das avaliações reais aprovadas')
         print('Amostras sintéticas de avaliações isoladas:', samples['total'], '(fora da vitrine pública, que mostra', public['count'], 'reais)')
+        seed_review_preview(db_id, admin)
     finally:
         query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', admin_id)
         # O administrador temporário do preparo deixa de ser administrador (histórico preservado).
         retire_staff(db_id, admin_id, admin_email)
+
+
+PREVIEW_DIR = Path('data/avaliacoes-ia')
+
+
+def seed_review_preview(db_id, admin):
+    """Prévia de avaliações criadas por IA (pedido do titular em 18/12/2026): importação única dos 120 registros de
+    data/avaliacoes-ia (12 por curso, tabela própria, separada das avaliações reais), prévia ligada e conferência pela
+    vitrine de cada curso: aviso de origem, 12 avaliações, média igual à informada e fotos servidas."""
+    data = json.loads((PREVIEW_DIR / 'avaliacoes.json').read_text(encoding='utf8'))
+    courses = data['cursos']
+    require(data.get('criadas_por_ia') is True and len(courses) == 10 and all(len(c['avaliacoes']) == 12 for c in courses),
+            'Arquivo da prévia fora do formato (10 cursos, 12 avaliações por curso)')
+    have = {r['source_id'] for r in query(db_id, 'SELECT source_id FROM review_previews')}
+    created = 0
+    for c in courses:
+        items = c['avaliacoes']
+        for start in range(0, 12, 4):
+            batch = items[start:start + 4]
+            payload = [{'id': r['id'], 'curso_slug': r['curso_slug'], 'posicao': r['posicao'], 'nome': r['nome'], 'idade': r['idade'],
+                        'cidade': r['cidade'], 'uf': r['uf'], 'nota': r['nota'], 'comentario': r['comentario'],
+                        'foto_base64': base64.b64encode((PREVIEW_DIR / r['foto']).read_bytes()).decode(), 'foto_sha256': r['foto_sha256']} for r in batch]
+            new = sum(1 for r in batch if r['id'] not in have)
+            result = api('admin/reviews/previa/importar', 201 if new else 200, {'itens': payload}, admin)
+            require(result['created'] == new and not result['divergent'], 'Importação da prévia divergente em ' + c['slug'])
+            created += result['created']
+    counts = {r['slug']: r['n'] for r in query(db_id, 'SELECT slug, count(*) AS n FROM review_previews GROUP BY slug')}
+    require(len(counts) == 10 and all(n == 12 for n in counts.values()), 'Prévia sem 12 avaliações em cada curso')
+    state = api('admin/reviews/previa/ativar', 200, {'ativa': True}, admin)
+    require(state['active'] is True and state['total'] == 120, 'Prévia não ligada')
+    averages = []
+    for c in courses:
+        r = api('reviews/previa?curso=' + c['slug'])
+        shown = f"{r.get('average', 0):.2f}".replace('.', ',')
+        require(r.get('active') is True and r.get('origin') == 'ia' and 'inteligência artificial' in r.get('notice', '') and r.get('count') == 12 and
+                shown == c['media_informada'] and [i['name'] for i in r['items']] == [a['nome'] for a in c['avaliacoes']] and
+                [i['comment'] for i in r['items']] == [a['comentario'] for a in c['avaliacoes']], 'Prévia divergente na vitrine de ' + c['slug'])
+        first = r['items'][0]
+        code, headers, raw = http(SITE + first['photo'], {'Cache-Control': 'no-cache'})
+        require(code == 200 and headers.get('content-type') == 'image/webp' and hashlib.sha256(raw).hexdigest() == c['avaliacoes'][0]['foto_sha256'],
+                'Foto da prévia não servida em ' + c['slug'])
+        averages.append(c['slug'] + ' ' + shown)
+    real = api('reviews')
+    require(real['count'] == query(db_id, "SELECT count(*) AS n FROM course_reviews WHERE status='approved'")[0]['n'], 'Avaliações reais alteradas pela prévia')
+    print('Prévia de avaliações criadas por IA: 120 registros (12 por curso; ' + str(created) + ' importado(s) nesta publicação, sem duplicar),',
+          'prévia ligada; médias conferidas na vitrine: ' + '; '.join(averages) + '; fotos servidas; avaliações reais:', real['count'])
 
 
 def main():
