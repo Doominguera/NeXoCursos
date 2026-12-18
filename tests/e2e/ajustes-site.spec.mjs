@@ -133,7 +133,8 @@ test('Monte seu combo e combos recomendados: alinhamento, caixa de seleção, li
     await builder.locator('.pick-list li').first().locator('.thumb').click();
     await expect(builder.locator('.pick-list li').first().getByRole('checkbox')).not.toBeChecked();
     const first = builder.locator('.pick-list li').first(), edge = await first.boundingBox();
-    await first.click({ position: { x: edge.width - 4, y: 4 } });
+    // Clique na borda direita da linha, à meia altura (fora do canto arredondado, que não pertence à linha).
+    await first.click({ position: { x: edge.width - 5, y: Math.round(edge.height / 2) } });
     await expect(builder.locator('.pick-list li').first().getByRole('checkbox')).toBeChecked();
     await expect(builder.locator('.pick-list li.picked')).toHaveCount(1);
     await expect(input).toHaveCount(1);
@@ -204,9 +205,19 @@ test('Prévia do certificado: desenho do documento emitido, marca "Exemplo" prop
       const mark = doc.locator('.cert-mark');
       await expect(mark).toHaveText('Exemplo');
       await expect(mark).toHaveAttribute('transform', 'rotate(-24 421 297)');
-      const d = await doc.boundingBox(), m = await mark.boundingBox();
+      // Geometria lida de uma vez, do próprio desenho (caixa do texto levada à tela pela matriz do SVG): a mesma conta em
+      // todos os navegadores, sem depender de como cada um informa a caixa de um texto girado.
+      const { d, m } = await mark.evaluate(node => {
+        const box = node.getBBox(), ctm = node.getScreenCTM(), svg = node.ownerSVGElement.getBoundingClientRect();
+        const at = (x, y) => [ctm.a * x + ctm.c * y + ctm.e, ctm.b * x + ctm.d * y + ctm.f];
+        const corners = [at(box.x, box.y), at(box.x + box.width, box.y), at(box.x, box.y + box.height), at(box.x + box.width, box.y + box.height)];
+        const xs = corners.map(c => c[0]), ys = corners.map(c => c[1]);
+        return { d: { x: svg.x, y: svg.y, width: svg.width, height: svg.height },
+          m: { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) } };
+      });
       expect(d.width / d.height).toBeCloseTo(842 / 595, 1);
       expect(m.width / d.width).toBeGreaterThan(0.6);
+      expect(m.width / d.width).toBeLessThan(0.95);
       expect(Math.abs((m.x + m.width / 2) - (d.x + d.width / 2)) / d.width).toBeLessThan(0.04);
       expect(Math.abs((m.y + m.height / 2) - (d.y + d.height / 2)) / d.height).toBeLessThan(0.06);
       expect(Number(await mark.getAttribute('fill-opacity'))).toBeLessThanOrEqual(0.2);
@@ -323,8 +334,10 @@ test('Indicação de curso: as nove combinações mostram capa, título, descri�
   await page.getByRole('button', { name: /Ver indicação/ }).click();
   const mobile = page.locator('#guide-result .guide-card');
   await expect(mobile.locator('.guide-card-cover')).toBeInViewport();
-  const c2 = await mobile.locator('.guide-card-cover').boundingBox(), b2 = await mobile.locator('.guide-card-body').boundingBox();
-  expect(b2.y).toBeGreaterThanOrEqual(c2.y + c2.height);
+  // As duas caixas são lidas no mesmo instante (a página ainda pode estar rolando até o resultado).
+  const stacked = await mobile.evaluate(card => ({ coverBottom: card.querySelector('.guide-card-cover').getBoundingClientRect().bottom,
+    bodyTop: card.querySelector('.guide-card-body').getBoundingClientRect().top }));
+  expect(stacked.bodyTop).toBeGreaterThanOrEqual(stacked.coverBottom);
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
 

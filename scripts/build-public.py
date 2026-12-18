@@ -420,7 +420,7 @@ def cert_preview(title='Nome do curso', hours=80):
             f'<text x="684" y="464" font-size="8.5" fill="{soft}">Aponte a câmera para o QR Code ou</text><text x="684" y="476" font-size="8.5" fill="{soft}">informe o código na página</text>'
             f'<text x="684" y="488" font-size="8.5" font-weight="700" fill="{teal}">nexocursos.net.br/certificado</text>'
             f'<text x="684" y="515" font-size="10" font-weight="700" fill="{navy}" letter-spacing=".5">NX-0000-0000</text></g>'
-            f'<text class="cert-mark" x="421" y="297" {serif} font-size="150" font-weight="700" text-anchor="middle" dominant-baseline="central" '
+            f'<text class="cert-mark" x="421" y="342" {serif} font-size="150" font-weight="700" text-anchor="middle" '
             f'transform="rotate(-24 421 297)" fill="{navy}" fill-opacity=".13" stroke="{navy}" stroke-opacity=".3" stroke-width="1.4" letter-spacing="6">Exemplo</text>'
             f'</svg><figcaption>Exemplo ilustrativo, com código sem validade. O certificado emitido traz os seus dados e os do curso concluído.</figcaption></figure>')
 
