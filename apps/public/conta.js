@@ -59,19 +59,19 @@
 
   // Destino depois da entrada: só caminhos internos conhecidos. A permissão de cada área é conferida no servidor.
   const cart = window.NEXO_CART;
-  const SAFE_NEXT = /^\/(?:checkout\?(?:versao=[A-Za-z0-9-]{1,100}(?:&curso=[a-z0-9-]{3,80})?|itens=[a-z0-9-]{3,80}(?:,[a-z0-9-]{3,80}){0,2}(?:&combo=[a-z0-9-]{3,80})?)|student(?:\?qa=1)?(?:#(?:[A-Za-z0-9-]{1,60}|curso\/[a-z0-9-]{3,80}(?:\/[a-z0-9-]{1,40})?))?|gestao(?:#[A-Za-z0-9-]{1,40}(?:\/[A-Za-z0-9-]{1,80}){0,2}(?:\?[a-z]{1,12}=[A-Za-z0-9-]{1,80})?)?|carrinho|combos|favoritos|cursos(?:\/[a-z0-9-]{3,80})?)?$/;
+  const SAFE_NEXT = /^\/(?:checkout\?(?:versao=[A-Za-z0-9-]{1,100}(?:&curso=[a-z0-9-]{3,80})?|itens=[a-z0-9-]{3,80}(?:,[a-z0-9-]{3,80}){0,2}(?:&combo=[a-z0-9-]{3,80})?)|(?:aluno|student)(?:\?qa=1)?(?:#(?:[A-Za-z0-9-]{1,60}|curso\/[a-z0-9-]{3,80}(?:\/[a-z0-9-]{1,40})?|cursos\/novos\/[a-z0-9-]{3,80}(?:,[a-z0-9-]{3,80}){0,9}))?|gestao(?:#[A-Za-z0-9-]{1,40}(?:\/[A-Za-z0-9-]{1,80}){0,2}(?:\?[a-z]{1,12}=[A-Za-z0-9-]{1,80})?)?|carrinho|combos|favoritos|cursos(?:\/[a-z0-9-]{3,80})?)?$/;
   const cartNext = () => (cart && cart.get().items.length ? cart.checkoutUrl() : '');
   const askedNext = () => { const n = new URLSearchParams(location.search).get('next') || ''; return SAFE_NEXT.test(n) ? n : ''; };
   function destination(role) {
     const asked = askedNext();
     if (asked) {
-      if (asked.startsWith('/gestao') && role !== 'admin') return '/student';
-      if (asked.startsWith('/student') && role === 'admin') return '/gestao';
+      if (asked.startsWith('/gestao') && role !== 'admin') return '/aluno';
+      if ((asked.startsWith('/aluno') || asked.startsWith('/student')) && role === 'admin') return '/gestao';
       return asked;
     }
     const fromCart = cartNext();
     if (role === 'student' && SAFE_NEXT.test(fromCart)) return fromCart;
-    return role === 'admin' ? '/gestao' : '/student';
+    return role === 'admin' ? '/gestao' : '/aluno';
   }
 
   // Continuidade da inscrição: com cursos no carrinho, as páginas de conta mostram as etapas e o resumo do pedido.

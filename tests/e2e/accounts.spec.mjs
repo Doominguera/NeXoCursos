@@ -32,7 +32,7 @@ test.describe('Conta e acesso', () => {
     const code = app.lastCode('bruna@example.invalid');
     await page.getByLabel('Código de confirmação').fill(code);
     await page.getByRole('button', { name: 'Confirmar e entrar' }).click();
-    await expect(page).toHaveURL(app.origin + '/student');
+    await expect(page).toHaveURL(app.origin + '/aluno');
     // Nenhuma senha, código ou token no armazenamento do navegador nem acessível ao JavaScript.
     const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + document.cookie);
     expect(stored).not.toContain('planilha2026');
@@ -48,7 +48,7 @@ test.describe('Conta e acesso', () => {
     await again.goto(app.origin + '/cursos');
     await expect(again.locator('.site-header').getByRole('link', { name: 'Meus cursos' })).toBeVisible();
     await again.locator('.site-header').getByRole('link', { name: 'Meus cursos' }).click();
-    await expect(again).toHaveURL(app.origin + '/student');
+    await expect(again).toHaveURL(app.origin + '/aluno');
     await expect(again.locator('#sessionStatus')).toHaveText('Sessão ativa');
     const cookie = (await again.context().cookies()).find(c => c.name === '__Host-nexo');
     expect(cookie.httpOnly && cookie.secure && cookie.sameSite === 'Strict').toBe(true);
@@ -83,13 +83,13 @@ test.describe('Conta e acesso', () => {
     await expect(page.locator('#code-error')).toContainText('Código incorreto');
     await page.getByLabel('Código de confirmação').fill(app.lastCode(app.student.email));
     await page.getByRole('button', { name: 'Confirmar e entrar' }).click();
-    await expect(page).toHaveURL(app.origin + '/student');
+    await expect(page).toHaveURL(app.origin + '/aluno');
     const other = await page.context().newPage();
-    await other.goto(app.origin + '/student');
+    await other.goto(app.origin + '/aluno');
     await expect(other.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await studentLogout(page);
     await expect(page).toHaveURL(app.origin + '/');
-    await expect(other).toHaveURL(/\/entrar\?next=%2Fstudent/);
+    await expect(other).toHaveURL(/\/entrar\?next=%2Faluno/);
     expect(await other.evaluate(async () => (await fetch('/api/v1/me')).status)).toBe(401);
   });
 
@@ -113,7 +113,7 @@ test.describe('Conta e acesso', () => {
     await page.getByLabel('Repita a nova senha').fill('terceira2026');
     await page.getByRole('button', { name: 'Salvar nova senha' }).click();
     await expect(page.locator('#form-status')).toContainText('Link inválido ou expirado');
-    await enter(page, app, 'student', { email: app.student.email, password: 'segunda2026x' });
+    await enter(page, app, 'aluno', { email: app.student.email, password: 'segunda2026x' });
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
 
     const context = await browser.newContext({ locale: 'pt-BR' });

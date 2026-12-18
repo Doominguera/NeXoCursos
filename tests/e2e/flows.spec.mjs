@@ -28,7 +28,7 @@ test('Sem convites: aluno entra com senha e código, nunca alcança a Administra
   await expect(page.getByText(/convite/i)).toHaveCount(0);
   const pupil = await browser.newPage();
   try {
-    await enter(pupil, app, 'student', app.student);
+    await enter(pupil, app, 'aluno', app.student);
     await expect(pupil.locator('#sessionStatus')).toHaveText('Sessão ativa');
     expect(await pupil.evaluate(async () => (await fetch('/api/v1/admin/finance')).status)).toBe(403);
     // Pela URL: a Administração mostra só o aviso, sem nenhum dado.
@@ -36,18 +36,18 @@ test('Sem convites: aluno entra com senha e código, nunca alcança a Administra
     await expect(pupil.getByText('Esta área é exclusiva da equipe NeXo.')).toBeVisible();
     await expect(pupil.locator('#management')).toBeHidden();
     await expect(pupil.locator('#financeTotals dd')).toHaveCount(0);
-    await pupil.goto(app.origin + '/student');
+    await pupil.goto(app.origin + '/aluno');
     await openPanel(page, 'Alunos');
     const row = page.locator('#studentList li', { hasText: app.student.email });
     await row.getByRole('button', { name: 'Encerrar sessões' }).click();
     await expect(page.locator('#studentsStatus')).toContainText('Sessões encerradas');
     await pupil.reload();
-    await expect(pupil).toHaveURL(/\/entrar\?next=%2Fstudent/);
+    await expect(pupil).toHaveURL(/\/entrar\?next=%2Faluno/);
   } finally { await pupil.close(); }
 });
 
 test('Pix simulado passa pelo webhook, matricula e aparece nos filtros e no CSV', async ({ page, app }) => {
-  await enter(page, app, 'student?qa=1', app.student);
+  await enter(page, app, 'aluno?qa=1', app.student);
   await expect(page.locator('#myEnrollments')).toContainText('Nenhuma matrícula disponível');
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#qaResult')).toContainText('Aguardando confirmação');
@@ -87,13 +87,13 @@ test('Pix simulado passa pelo webhook, matricula e aparece nos filtros e no CSV'
 });
 
 test('Aluno só vê a avaliação após revisão e créditos, com aprovação persistente', async ({ page, app, browser }) => {
-  await enter(page, app, 'student?qa=1', app.student);
+  await enter(page, app, 'aluno?qa=1', app.student);
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#qaResult')).toContainText('Aguardando confirmação');
   expect((await app.confirm()).status).toBe(204);
   await button(page, 'Consultar pagamento').click();
   await expect(page.locator('#qaResult')).toHaveText('Pagamento de teste confirmado.');
-  await page.goto(app.origin + '/student?qa=1#cursos');
+  await page.goto(app.origin + '/aluno?qa=1#cursos');
   await button(page, 'Abrir curso').click();
   await expect(page.locator('#lesson')).toContainText('Conteúdo ainda em revisão');
   await expect(page.getByRole('radio')).toHaveCount(0);
@@ -141,7 +141,7 @@ test('Aluno só vê a avaliação após revisão e créditos, com aprovação pe
 
 test('Celular exibe o pedido sem rolagem horizontal e limpa Pix e sessão ao sair', async ({ page, app }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await enter(page, app, 'student?qa=1', app.student);
+  await enter(page, app, 'aluno?qa=1', app.student);
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#paymentCode')).toBeVisible();
   await expect(page.locator('#offers button')).toBeHidden();

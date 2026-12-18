@@ -657,3 +657,9 @@ body.app .transcript-tools input { padding-left: 36px !important; }
 .day-tile, .week-days { position: relative; }
 @media (max-width: 760px) { .day-tile .today-tag { display: none; } }
 @media (max-width: 560px) { .crumbs li.back { display: flex; } .crumbs li.back + li:not(:last-child) { display: none; } }
+
+/* Cursos recém-liberados por uma compra (#cursos/novos/...): primeiro na lista, contorno e selo. */
+.lib-fresh { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--accent); border-radius: 8px; background: rgba(255, 94, 48, .08); color: var(--text, #fff); }
+.course-card.is-fresh { outline: 2px solid var(--accent); outline-offset: 3px; }
+.course-card > .fresh-tag { position: absolute; top: 46px; left: 12px; z-index: 2; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #0e0e10; font-size: .78rem; font-weight: 700; }
+.posters.as-list .poster > .fresh-tag { position: static; justify-self: start; }

@@ -4,7 +4,7 @@ import { support } from './support.mjs';
 import { certificateRoute } from '../education/certificates.mjs';
 import { qaCheckout, checkoutOrder, simulatedApprovals, pixWebhook, publicOffers, checkoutQuote } from '../finance/qa-checkout.mjs';
 import { logout, hash as digest } from './auth.mjs';
-import { currentUser } from './sessions.mjs';
+import { currentUser, wrongArea } from './sessions.mjs';
 import { favorites } from './favorites.mjs';
 import { settingsAdmin } from './settings-admin.mjs';
 import { manage } from './management.mjs';
@@ -75,6 +75,11 @@ export default {
         return json({ role: 'student', name: user.name ?? null, owned: owned.results.map(r => r.version_id), pending: pending.results.map(r => r.version_id) });
       }
       if (!user) return json({ error: 'Sessão inválida' }, 401);
+      // Produção: rotas da equipe só no endereço da Administração; sessão de outro endereço não abre a área.
+      if (env.ADMIN_HOST && pathname.startsWith('/api/v1/admin/') && new URL(req.url).hostname !== env.ADMIN_HOST)
+        return json({ error: 'Recurso não encontrado' }, 404);
+      const area = wrongArea(env, req, user.role);
+      if (area) return json({ error: area }, 403);
       // Permissão da equipe conferida no servidor antes de qualquer rota da Administração (inclusive chamadas diretas).
       const denied = await guard(req, env, user);
       if (denied) return denied;

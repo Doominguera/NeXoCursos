@@ -1,4 +1,5 @@
 import { test, expect, enter } from './fixture.mjs';
+import { openCatalog } from './catalogo.mjs';
 
 const versionOf = app => app.sql.prepare('SELECT id FROM course_versions').get().id;
 function coupon(app, code, fields = {}) {
@@ -25,7 +26,7 @@ test.describe('Jornada de compra', () => {
 
   test('Aluno aplica cupom, gera Pix exclusivo, paga e recebe a matrícula com histórico de compra', async ({ page, app }) => {
     coupon(app, 'BOASVINDAS');
-    await enter(page, app, 'student', app.student);
+    await enter(page, app, 'aluno', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/checkout?versao=' + versionOf(app));
     await page.getByLabel(/Cupom de desconto/).fill('naovale');
@@ -56,11 +57,51 @@ test.describe('Jornada de compra', () => {
     // A página avança sozinha pela consulta automática, sem clique.
     await expect(page.getByRole('heading', { name: 'Pagamento confirmado' })).toBeVisible({ timeout: 15000 });
     await expect(page.locator('#step-done')).toHaveAttribute('aria-current', 'step');
-    await page.getByRole('link', { name: 'Comece a aprender' }).click();
+    await page.getByRole('link', { name: 'Ver meus cursos agora' }).click();
     await expect(page.locator('#myEnrollments')).toContainText('Planilhas para o trabalho');
     await expect(page.locator('#purchaseList')).toContainText('R$ 17,91 · cupom BOASVINDAS · Pago');
     await page.goto(app.origin + '/checkout?versao=' + versionOf(app));
     await expect(page.getByRole('heading', { name: 'Você já está matriculado' })).toBeVisible();
+  });
+
+  test('Compra individual: pendente não libera; confirmado, o curso abre sozinho na Área do Aluno sem novo login; sessão expirada volta ao mesmo destino', async ({ page, app, browser }) => {
+    openCatalog(app);
+    await enter(page, app, 'aluno', app.student);
+    await page.goto(app.origin + '/checkout?itens=excel-basico');
+    await page.getByRole('button', { name: 'Gerar Pix' }).click();
+    await expect(page.locator('#co-code')).toHaveValue(/^NEXO-TESTE-SEM-VALOR:[a-f0-9]{32}$/);
+    // Pedido pendente: nenhuma matrícula e o curso não abre.
+    expect(app.sql.prepare('SELECT count(*) n FROM enrollments').get().n).toBe(0);
+    await page.getByRole('button', { name: 'Já paguei, consultar' }).click();
+    await expect(page.locator('#co-status')).toContainText('Ainda não recebemos');
+    expect((await app.confirm()).status).toBe(204);
+    await expect(page.getByRole('heading', { name: 'Pagamento confirmado' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('link', { name: 'Começar o curso agora' })).toHaveAttribute('href', '/aluno#curso/excel-basico');
+    // A Área do Aluno fica no mesmo endereço da compra: abre sozinha, já autenticada.
+    await page.waitForURL(url => url.pathname === '/aluno' && url.hash.startsWith('#curso/excel-basico'), { timeout: 10000 });
+    await expect(page.locator('#player')).toBeVisible();
+    expect(app.sql.prepare('SELECT count(*) n FROM enrollments').get().n).toBe(1);
+    // Fechar e abrir o navegador (novo contexto com os mesmos cookies): continua dentro.
+    const state = await page.context().storageState();
+    const again = await browser.newContext({ storageState: state, ignoreHTTPSErrors: true });
+    const tab = await again.newPage();
+    await tab.goto(app.origin + '/aluno#cursos');
+    await expect(tab.locator('#myEnrollments')).toContainText('Excel Básico');
+    await again.close();
+    // Sessão expirada: o destino (curso aberto) é preservado para depois da entrada.
+    app.sql.prepare('UPDATE sessions SET expires_at=unixepoch()-1 WHERE user_id=?').run(app.student.id);
+    await page.goto(app.origin + '/cursos');
+    await page.goto(app.origin + '/aluno#curso/excel-basico');
+    await page.waitForURL(/\/entrar\?next=/);
+    expect(new URL(page.url()).searchParams.get('next')).toBe('/aluno#curso/excel-basico');
+    await page.getByLabel('E-mail', { exact: true }).fill(app.student.email);
+    await page.getByLabel('Senha', { exact: true }).fill(app.student.password);
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
+    await page.getByLabel('Código de confirmação').fill(app.lastCode(app.student.email));
+    await page.getByRole('button', { name: 'Confirmar e entrar' }).click();
+    await page.waitForURL(url => url.pathname === '/aluno' && url.hash.startsWith('#curso/excel-basico'), { waitUntil: 'commit' });
+    await expect(page.locator('#player')).toBeVisible();
   });
 
   test('Gestão salva preço e promoção, cria e desativa cupom com confirmação', async ({ page, app }) => {

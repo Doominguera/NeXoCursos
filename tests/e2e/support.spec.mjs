@@ -4,7 +4,7 @@ test('Aluno e equipe acompanham o mesmo chamado com privacidade, resposta e ence
   const staff = await browser.newPage();
   try {
     await page.setViewportSize({ width: 390, height: 844 });
-    await enter(page, app, 'student#suporte', app.student);
+    await enter(page, app, 'aluno#suporte', app.student);
     await button(page, 'Novo chamado').click();
     await page.getByLabel('Assunto do chamado').fill('Dúvida sobre atividades');
     await page.getByLabel('Mensagem para a equipe').fill('Como ver <b>minhas atividades</b>?');

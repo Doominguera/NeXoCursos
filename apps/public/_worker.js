@@ -1,22 +1,36 @@
-// Site principal (venda de cursos e criação da matrícula) no domínio próprio; Área do Aluno e Administração no
-// endereço da Cloudflare (.pages.dev). A mesma publicação atende os dois endereços: toda atualização vale para ambos.
-const SITES={'nexocursos.net.br':'homologacao.nexo-cursos-homologacao.pages.dev'};
-const APP=/^\/(?:student|gestao)(?:\.html)?(?:\/|$)/;
-const ENTRY=/^\/(?:entrar|cadastro)(?:\.html)?$/;
-function elsewhere(url){
- const bare=url.hostname.replace(/^www\./,''),app=SITES[bare];
- if(!app)return null;
- const next=url.searchParams.get('next')||'';
- // Entrada sem destino de compra leva à Área do Aluno ou à Administração: o acesso é feito direto no endereço delas.
- if(APP.test(url.pathname)||(ENTRY.test(url.pathname)&&(!next||APP.test(next.split(/[?#]/)[0]))))return 'https://'+app+url.pathname+url.search;
- return bare===url.hostname?null:'https://'+bare+url.pathname+url.search;
+// Endereços da NeXo Cursos (prioridade 04). Site comercial e Área do Aluno (/aluno) no mesmo endereço: o login feito
+// na compra vale para os cursos, sem digitar senha ou código de novo. Administração em endereço próprio (admin.), com
+// sessão separada. Homologação em endereço à parte, fora da busca, com todas as áreas juntas. O build de produção troca
+// ENV para 'producao' e DOMAIN para o domínio publicado; a homologação não separa os endereços.
+const ENV='homologacao';
+const DOMAIN='nexocursos.net.br',ADMIN='admin.'+DOMAIN;
+// Links antigos da Área do Aluno: o caminho muda e o restante segue igual. O trecho depois do # (curso, aula, posição
+// do vídeo, certificados) não chega ao servidor e o navegador o mantém no redirecionamento.
+const OLD_STUDENT=/^\/student(?:\.html)?\/?$/;
+const GESTAO=/^\/gestao(?:\.html)?(?:\/|$)/;
+const ADMIN_PAGES=/^\/(?:entrar|recuperar-senha|redefinir-senha)(?:\.html)?$/;
+function destination(url){
+ if(OLD_STUDENT.test(url.pathname))return [301,'/aluno'+url.search];
+ if(ENV!=='producao')return null;
+ const host=url.hostname,next=(url.searchParams.get('next')||'').split(/[?#]/)[0];
+ if(host==='www.'+DOMAIN)return [301,'https://'+DOMAIN+url.pathname+url.search];
+ if(host===ADMIN){
+  if(url.pathname==='/')return [302,'/gestao'];
+  if(GESTAO.test(url.pathname)||ADMIN_PAGES.test(url.pathname))return null;
+  return [302,'https://'+DOMAIN+url.pathname+url.search];
+ }
+ if(host===DOMAIN&&(GESTAO.test(url.pathname)||(/^\/entrar(?:\.html)?$/.test(url.pathname)&&GESTAO.test(next))))
+  return [302,'https://'+ADMIN+url.pathname+url.search];
+ return null;
 }
 export default {async fetch(request,env){
  const url=new URL(request.url);
  if(request.method==='GET'||request.method==='HEAD'){
-  const to=url.pathname.startsWith('/api/')?null:elsewhere(url);
-  if(to)return new Response(null,{status:302,headers:{Location:to,'Cache-Control':'no-store'}});
+  const to=url.pathname.startsWith('/api/')?null:destination(url);
+  if(to)return new Response(null,{status:to[0],headers:{Location:to[1],'Cache-Control':'no-store'}});
  }
+ // Produção: as rotas da equipe só respondem no endereço da Administração.
+ if(ENV==='producao'&&url.hostname!==ADMIN&&url.pathname.startsWith('/api/v1/admin/'))return Response.json({error:'Recurso não encontrado'},{status:404,headers:{'Cache-Control':'no-store'}});
  if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(request);
  if(!url.pathname.startsWith('/api/v1/'))return new Response('Not found',{status:404});
  if(!['GET','POST'].includes(request.method))return new Response('Method not allowed',{status:405});

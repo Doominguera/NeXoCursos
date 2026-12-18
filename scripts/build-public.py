@@ -127,7 +127,7 @@ def head(title, description, path, canonical_path, extra_head='', og_image=None)
 <form class="nav-search" action="/cursos" role="search"><label class="sr-only" for="site-q-menu">Pesquisar cursos</label><input id="site-q-menu" name="q" type="search" placeholder="Pesquisar cursos" maxlength="80" autocomplete="off"></form>
 {nav}
 </nav>
-<div class="nav-end"><form class="head-search" action="/cursos" role="search">{icon('search')}<label class="sr-only" for="site-q">Pesquisar cursos</label><input id="site-q" name="q" type="search" placeholder="Buscar cursos" maxlength="80" autocomplete="off"></form><a class="icon-link search-link" href="/cursos#lista" aria-label="Pesquisar cursos">{icon('search')}</a><a class="cart-link" id="cart-link" href="/carrinho" aria-label="Carrinho">{icon('cart')}<span class="cart-count" id="cart-count" aria-hidden="true" hidden>0</span></a><a class="btn btn-solid" href="/student">Área do Aluno</a><button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>
+<div class="nav-end"><form class="head-search" action="/cursos" role="search">{icon('search')}<label class="sr-only" for="site-q">Pesquisar cursos</label><input id="site-q" name="q" type="search" placeholder="Buscar cursos" maxlength="80" autocomplete="off"></form><a class="icon-link search-link" href="/cursos#lista" aria-label="Pesquisar cursos">{icon('search')}</a><a class="cart-link" id="cart-link" href="/carrinho" aria-label="Carrinho">{icon('cart')}<span class="cart-count" id="cart-count" aria-hidden="true" hidden>0</span></a><a class="btn btn-solid" href="/aluno">Área do Aluno</a><button class="btn btn-line menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button></div>
 </div>
 </header>
 <main id="conteudo">
@@ -150,7 +150,7 @@ FOOTER = f'''</main>
 <div class="foot-brand"><a class="brand" href="/">{LOGO}<span>NeXo Cursos</span></a><p><a class="mail" href="{MAILTO}">{EMAIL}</a></p></div>
 <div><h2>Cursos</h2><ul><li><a href="/cursos">Todos os cursos</a></li><li><a href="/cursos?area=Intelig%C3%AAncia%20artificial">Inteligência Artificial</a></li><li><a href="/cursos?area=Carreira">Carreira</a></li><li><a href="/cursos?area=Excel">Excel</a></li><li><a href="/combos">Monte seu combo</a></li></ul></div>
 <div class="foot-about"><h2>Institucional</h2><p class="slogan">{SLOGAN}</p><p class="about">{MANIFESTO}</p><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/como-funciona">Como Funciona</a></li><li><a href="/avaliacoes">Avaliações</a></li><li><a href="/duvidas">Dúvidas</a></li></ul></div>
-<div><h2>Atendimento</h2><ul><li><a href="/student">Área do Aluno</a></li><li><a href="/contato">Contato</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/termos">Termos de Uso</a></li><li><a href="/privacidade">Aviso de Privacidade</a></li></ul></div>
+<div><h2>Atendimento</h2><ul><li><a href="/aluno">Área do Aluno</a></li><li><a href="/contato">Contato</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/termos">Termos de Uso</a></li><li><a href="/privacidade">Aviso de Privacidade</a></li></ul></div>
 </div>
 <div class="legal"><p>© 2026 NeXo Cursos. Todos os direitos reservados.</p><p>Cursos online para desenvolver competências profissionais, com certificado de conclusão verificável.</p></div>
 </div>
@@ -785,7 +785,7 @@ page('contato', 'Contato | NeXo Cursos', f'Fale com a NeXo Cursos pelo e-mail {E
 <section class="section"><div class="wrap">
 {support_block('Central de Suporte', 'central-suporte')}
 <ul class="feature-grid three spaced">
-<li>{icon('online')}<h3>Já sou aluno</h3><p>Na <a href="/student#suporte">Área do Aluno</a>, a Central de Suporte guarda o histórico dos seus chamados.</p></li>
+<li>{icon('online')}<h3>Já sou aluno</h3><p>Na <a href="/aluno#suporte">Área do Aluno</a>, a Central de Suporte guarda o histórico dos seus chamados.</p></li>
 <li>{icon('search')}<h3>Dúvidas frequentes</h3><p>Compra, pagamento, acesso e certificados: veja as <a href="/duvidas">Dúvidas</a>.</p></li>
 <li>{icon('cert')}<h3>Conferir um certificado</h3><p>Use o código impresso no certificado na <a href="/certificado">página de verificação</a>.</p></li>
 </ul></div></section>
@@ -1002,7 +1002,7 @@ page('checkout', 'Inscrição | NeXo Cursos', 'Identificação, pagamento por Pi
 <div id="co-signin" hidden><h2>Identifique-se para continuar</h2><p>A matrícula fica vinculada à sua conta, onde você acompanha as aulas e baixa o certificado. Se já tem conta, é só entrar: seus dados são reaproveitados.</p>
 <div class="actions-row"><a class="btn btn-solid" id="co-login" href="/entrar">Entrar</a><a class="btn btn-line" id="co-register" href="/cadastro">Criar conta</a></div>
 <p class="hint">O curso escolhido e o cupom informado ficam guardados neste navegador até você voltar.</p></div>
-<div id="co-enrolled" hidden><h2>Você já está matriculado</h2><p>Continue de onde parou na área do aluno.</p><a class="btn btn-solid" href="/student#cursos">Acessar curso</a></div>
+<div id="co-enrolled" hidden><h2>Você já está matriculado</h2><p>Continue de onde parou na área do aluno.</p><a class="btn btn-solid" href="/aluno#cursos">Acessar curso</a></div>
 <p class="who" id="co-who" hidden><span class="ok-dot" aria-hidden="true"></span><span>Identificação concluída: <strong id="co-who-name"></strong></span><button class="linklike" id="co-logout" type="button">Não é você? Sair</button></p>
 <div id="co-method" class="pay-method" hidden><h2>Forma de pagamento</h2>
 <p class="method-card"><span class="method-mark" aria-hidden="true">Pix</span><span><strong>Pix à vista</strong><br>Pagamento único, sem mensalidade e sem taxas. A matrícula é liberada assim que o banco confirma.</span></p></div>
@@ -1022,7 +1022,7 @@ page('checkout', 'Inscrição | NeXo Cursos', 'Identificação, pagamento por Pi
 <p class="hint">Não é preciso enviar comprovante. Se fechar esta página, o mesmo Pix é retomado quando você voltar.</p>
 <div class="actions-row"><button class="btn btn-line" id="co-check" type="button">Já paguei, consultar</button></div>
 </div></div>
-<div id="co-done" class="done-box" hidden><h2 tabindex="-1">Pagamento confirmado</h2><p id="co-done-text">Sua matrícula está liberada. O curso já aparece na área do aluno.</p><ul class="checklist" id="co-done-list" hidden></ul><a class="btn btn-solid" href="/student#cursos">Comece a aprender</a></div>
+<div id="co-done" class="done-box" hidden><h2 tabindex="-1">Pagamento confirmado</h2><p id="co-done-text">Sua matrícula está liberada. O curso já aparece na área do aluno.</p><ul class="checklist" id="co-done-list" hidden></ul><a class="btn btn-solid" href="/aluno#cursos">Comece a aprender</a></div>
 <div id="co-conflict" class="conflict-box" hidden><h2>Ajuste o seu pedido</h2><p id="co-conflict-text"></p><div class="actions-row"><a class="btn btn-solid" id="co-conflict-fix" href="/carrinho">Continuar sem esse curso</a><a class="btn btn-line" href="/carrinho">Voltar ao carrinho</a></div></div>
 <div id="co-expired" hidden><h2>O código Pix venceu</h2><p>Nenhum valor foi cobrado. Gere um novo código para continuar.</p><button class="btn btn-solid" id="co-retry" type="button">Gerar novo Pix</button></div>
 <p id="co-status" class="form-status" role="status" aria-live="polite"></p>
@@ -1044,7 +1044,7 @@ page('checkout', 'Inscrição | NeXo Cursos', 'Identificação, pagamento por Pi
 # ---------- Página não encontrada (o Cloudflare Pages serve 404.html com status 404) ----------
 page('404', 'Página não encontrada | NeXo Cursos', 'O endereço acessado não existe na NeXo Cursos.', '',
      f'''<div class="page-head"><div class="wrap"><h1>Página não encontrada</h1><p>O endereço pode ter mudado ou estar incompleto. Confira o link ou siga por um destes caminhos.</p>
-<div class="actions-row"><a class="btn btn-solid" href="/cursos">Ver os cursos {ARROW}</a><a class="btn btn-line" href="/">Ir para o início</a><a class="btn btn-line" href="/student">Área do Aluno</a></div></div></div>
+<div class="actions-row"><a class="btn btn-solid" href="/cursos">Ver os cursos {ARROW}</a><a class="btn btn-line" href="/">Ir para o início</a><a class="btn btn-line" href="/aluno">Área do Aluno</a></div></div></div>
 ''')
 
 # ---------- Indexação: robots.txt, sitemap.xml e cabeçalhos ----------
@@ -1052,7 +1052,7 @@ if PRODUCTION:
     urls = sorted(p for p, ok in GENERATED if ok)
     (OUT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
                                      ''.join(f'<url><loc>{SITE}{u}</loc></url>\n' for u in urls) + '</urlset>\n', encoding='utf-8')
-    (OUT / 'robots.txt').write_text('User-agent: *\nAllow: /\nDisallow: /gestao\nDisallow: /student\nDisallow: /api/\nDisallow: /checkout\n'
+    (OUT / 'robots.txt').write_text('User-agent: *\nAllow: /\nDisallow: /gestao\nDisallow: /aluno\nDisallow: /student\nDisallow: /api/\nDisallow: /checkout\n'
                                     'Disallow: /carrinho\nDisallow: /entrar\nDisallow: /cadastro\n'
                                     f'Sitemap: {SITE}/sitemap.xml\n', encoding='utf-8')
 else:
@@ -1071,7 +1071,7 @@ rules += ['', '/fonts/*', '  Cache-Control: public, max-age=31536000, immutable'
           '', '/nexo.css', '  Cache-Control: public, max-age=3600', '', '/nexo.js', '  Cache-Control: public, max-age=3600',
           '', '/catalogo-data.js', '  Cache-Control: public, max-age=3600']
 if PRODUCTION:
-    for p in ('/gestao', '/student', '/checkout', '/carrinho'):
+    for p in ('/gestao', '/aluno', '/checkout', '/carrinho'):
         rules += ['', p, '  X-Robots-Tag: noindex, nofollow']
 paths = sorted({p for p, _ in GENERATED} | {'/cursos/*'})
 for p in paths:
@@ -1095,6 +1095,16 @@ if PRODUCTION and OUT.resolve() != (ROOT / 'apps' / 'public').resolve():
             continue
         (OUT / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(item, OUT / rel)
+    # Endereços de produção (prioridade 04): site e Área do Aluno no domínio, Administração em admin.<domínio>.
+    from urllib.parse import urlparse
+    host = urlparse(SITE).hostname or ''
+    host = host[4:] if host.startswith('www.') else host
+    router = (OUT / '_worker.js').read_text(encoding='utf-8')
+    for old, new in (("const ENV='homologacao';", "const ENV='producao';"), ("const DOMAIN='nexocursos.net.br',", f"const DOMAIN='{host}',")):
+        if old not in router:
+            raise SystemExit('Roteador de produção sem o marcador: ' + old)
+        router = router.replace(old, new, 1)
+    (OUT / '_worker.js').write_text(router, encoding='utf-8')
 
 # Versão de conteúdo nos estilos e scripts locais (?v= dez primeiros dígitos do SHA-256 do arquivo). O domínio do
 # site guarda nexo.css, nexo.js e catalogo-data.js no cache da Cloudflare e do navegador por até 4 horas: sem a

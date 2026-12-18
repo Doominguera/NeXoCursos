@@ -17,13 +17,13 @@ async function audit(page, label) {
 }
 
 for (const path of ['/', '/cursos', '/combos', '/carrinho', '/cursos/excel-avancado', '/curso?c=excel-avancado', '/sobre', '/como-funciona', '/avaliacoes', '/duvidas',
-  '/contato', '/privacidade', '/termos', '/certificado', '/student', '/gestao', '/inexistente',
+  '/contato', '/privacidade', '/termos', '/certificado', '/aluno', '/gestao', '/inexistente',
   '/entrar', '/cadastro', '/recuperar-senha', '/redefinir-senha', '/confirmar-email', '/checkout?versao=x', '/acesso-homologacao']) {
   test(`Acessibilidade WCAG 2.2 AA sem falhas graves em ${path}`, async ({ page, app }) => {
     await page.goto(app.origin + path);
     // Sem sessão, a Área do Aluno e a Administração levam à entrada; endereços antigos redirecionam. A auditoria é feita
     // na página final, depois do redirecionamento.
-    if (['/student', '/gestao'].includes(path)) await page.waitForURL(url => url.pathname === '/entrar');
+    if (['/aluno', '/gestao'].includes(path)) await page.waitForURL(url => url.pathname === '/entrar');
     if (['/confirmar-email', '/acesso-homologacao'].includes(path)) await page.waitForURL(url => url.pathname === '/entrar');
     await page.waitForLoadState('load');
     await expect(page.locator('h1')).toBeVisible();
@@ -58,7 +58,7 @@ test('Acessibilidade do montador de combo, do carrinho e do botão Comprar', asy
 });
 
 test('Acessibilidade sem falhas graves com sessão do aluno e da gestão', async ({ page, app, browser, browserName }) => {
-  await enter(page, app, 'student', app.student);
+  await enter(page, app, 'aluno', app.student);
   await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
   await audit(page, 'aluno autenticado');
   const context = await browser.newContext({ locale: 'pt-BR' });
@@ -90,38 +90,38 @@ test('Acessibilidade da Área do Aluno: as nove telas, sala de aula, exercícios
   app.sql.prepare("INSERT INTO course_versions VALUES (?,?,1,'published')").run(version, course);
   app.sql.prepare("UPDATE catalog_courses SET version_id=? WHERE slug='excel-basico'").run(version);
   app.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(randomUUID(), app.student.id, version);
-  await enter(page, app, 'student', app.student);
+  await enter(page, app, 'aluno', app.student);
   for (const [hash, title] of [['inicio', /^Olá/], ['cursos', 'Cursos'], ['favoritos', 'Favoritos'], ['trilhas', 'Excel Completo'], ['agenda', 'Minha semana'],
     ['anotacoes', 'Anotações'], ['anotacoes/excel-basico/m1-l1', 'Interface e navegação'], ['exercicios', 'Exercícios'], ['certificados', 'Minhas conquistas']]) {
-    await page.goto(app.origin + '/student#' + hash);
+    await page.goto(app.origin + '/aluno#' + hash);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await page.waitForTimeout(300);
     await audit(page, 'tela ' + hash);
   }
-  await page.goto(app.origin + '/student#curso/excel-basico/m1-l1');
+  await page.goto(app.origin + '/aluno#curso/excel-basico/m1-l1');
   await expect(page.getByRole('heading', { name: 'Interface e navegação', level: 1 })).toBeVisible();
   await audit(page, 'aula');
   await page.getByRole('tab', { name: /^Materiais/ }).click();
   await audit(page, 'materiais da aula');
   await page.getByRole('tab', { name: /^Anotações/ }).click();
   await audit(page, 'anotações da aula');
-  await page.goto(app.origin + '/student#exercicios/excel-basico/m1');
+  await page.goto(app.origin + '/aluno#exercicios/excel-basico/m1');
   await page.locator('.ex-options button').first().click();
   await expect(page.locator('.ex-feedback')).toBeVisible();
   await audit(page, 'exercício com resposta');
-  await page.goto(app.origin + '/student#curso/excel-basico/avaliacao');
+  await page.goto(app.origin + '/aluno#curso/excel-basico/avaliacao');
   await expect(page.getByRole('heading', { name: 'Avaliação final', level: 1 })).toBeVisible();
   await audit(page, 'avaliação');
   await page.getByRole('link', { name: 'Voltar para Cursos' }).click();
-  await page.goto(app.origin + '/student#dados');
+  await page.goto(app.origin + '/aluno#dados');
   await expect(page.locator('#dados')).toBeVisible();
   await audit(page, 'Meus dados');
-  await page.goto(app.origin + '/student#agenda');
+  await page.goto(app.origin + '/aluno#agenda');
   await page.locator('#agenda .hero').getByRole('button', { name: 'Agendar estudo' }).click();
   await audit(page, 'diálogo da agenda');
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(app.origin + '/student#curso/excel-basico/m1-l1');
+  await page.goto(app.origin + '/aluno#curso/excel-basico/m1-l1');
   await expect(page.getByRole('heading', { name: 'Interface e navegação', level: 1 })).toBeVisible();
   await audit(page, 'aula no celular');
   await page.getByRole('button', { name: 'Menu', exact: true }).click();

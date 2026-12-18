@@ -179,7 +179,7 @@ test('A versão de produção sai sem arquivos de exemplo e com a seção de ava
   execFileSync('python3', ['scripts/build-public.py', '--producao', '--site', 'https://www.exemplo.invalid', '--out', out], { cwd: root });
   for (const name of ['exemplos', 'exemplos.js', 'exemplos.css', 'acesso-homologacao.html']) assert.ok(!existsSync(join(out, name)), name + ' fora da produção');
   // Os demais arquivos estáticos acompanham a versão de produção.
-  for (const name of ['nexo.js', 'nexo.css', 'avaliacoes.js', 'student.html', 'gestao.html', '_worker.js', 'assets/icons/app.svg']) assert.ok(existsSync(join(out, name)), name);
+  for (const name of ['nexo.js', 'nexo.css', 'avaliacoes.js', 'aluno.html', 'gestao.html', '_worker.js', 'assets/icons/app.svg']) assert.ok(existsSync(join(out, name)), name);
   const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]);
   const sample = all[0].nome, files = walk(out);
   assert.ok(files.length > 100);

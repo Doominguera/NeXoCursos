@@ -114,7 +114,7 @@ test.describe('Área do aluno', () => {
     // Progresso real no ambiente de estudo: uma aula concluída de 17. Os minutos do plano anterior não contam.
     app.sql.prepare("INSERT INTO learning_lessons(user_id,slug,lesson_id) VALUES (?,'excel-basico','m1-l1')").run(app.student.id);
 
-    await enter(page, app, 'student#cursos', app.student);
+    await enter(page, app, 'aluno#cursos', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     const cards = page.locator('#myEnrollments li.course-card');
     await expect(cards).toHaveCount(2);

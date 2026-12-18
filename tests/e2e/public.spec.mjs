@@ -92,12 +92,12 @@ test('Indicação de ponto de partida escolhe o curso da área no nível mais pr
 });
 
 test('Painel do aluno conta matrículas reais e retoma o curso pelo atalho', async ({ page, app }) => {
-  await enter(page, app, 'student', app.student);
+  await enter(page, app, 'aluno', app.student);
   await expect(page.locator('#navCoursesCount')).toBeHidden();
   await expect(page.locator('#homeCourses')).toContainText('Nenhuma matrícula ainda');
   // O pagamento de teste é ferramenta interna: só aparece com ?qa=1 (em Minha conta).
   await expect(page.locator('#qaCheckout')).toBeHidden();
-  await page.goto(app.origin + '/student?qa=1');
+  await page.goto(app.origin + '/aluno?qa=1');
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#paymentCode')).toBeVisible();
   expect((await app.confirm()).status).toBe(204);

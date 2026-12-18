@@ -93,7 +93,7 @@ test('Chamado → pedido → matrícula: o acesso pendente é liberado uma vez e
   const paid = order(ana, 'excel-intermediario');
   // O aluno abre o chamado pela Área do Aluno (API com a sessão dele).
   const pupil = await browser.newPage({ ignoreHTTPSErrors: true });
-  await enter(pupil, app, 'student', ana);
+  await enter(pupil, app, 'aluno', ana);
   const opened = await api(pupil, 'support', { requestId: randomUUID(), subject: 'Curso não aparece na conta', category: 'enrollment', message: 'Paguei por Pix e o curso não apareceu.' });
   expect(opened.status).toBe(201);
   await enter(page, app, 'gestao#atendimento', app.admin);
@@ -123,7 +123,7 @@ test('Chamado → pedido → matrícula: o acesso pendente é liberado uma vez e
   await expect(page.locator('.person-detail')).not.toContainText('Acesso pendente');
   expect((await api(page, 'admin/people/' + ana.id + '/grant', { orderId: paid.id, versionId: app.sql.prepare('SELECT version_id FROM financial_orders WHERE id=?').get(paid.id).version_id })).data.created).toBe(false);
   expect(app.sql.prepare('SELECT count(*) AS n FROM enrollments WHERE user_id=?').get(ana.id).n).toBe(1);
-  await pupil.goto(app.origin + '/student?atualizar=1#cursos');
+  await pupil.goto(app.origin + '/aluno?atualizar=1#cursos');
   await expect(pupil.locator('.course-card').filter({ hasText: 'Excel Intermediário' })).toHaveCount(1);
   // Resolver e reabrir.
   await page.goto(app.origin + '/gestao#atendimento/' + opened.data.id);
@@ -152,7 +152,7 @@ test('Perfil restrito (Atendimento) vê só as telas do perfil; endereço direto
   // Aluno: nada da Administração, nem pela API.
   const student = await app.identity('student', 'aluna@example.invalid', 'Aluna Teste');
   const other = await page.context().browser().newPage({ ignoreHTTPSErrors: true });
-  await enter(other, app, 'student', student);
+  await enter(other, app, 'aluno', student);
   for (const path of ['admin/me', 'admin/people', 'admin/support/tickets', 'admin/dashboard']) expect((await api(other, path)).status, path).toBe(403);
   await other.goto(app.origin + '/gestao');
   await expect(other.getByText('Esta área é exclusiva da equipe NeXo.')).toBeVisible();
@@ -205,7 +205,7 @@ test('Editor de aula: o rascunho não muda o AVA; publicar mantém a aula, o pro
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await expect(toast(page)).toContainText('Rascunho salvo');
   const pupil = await browser.newPage({ ignoreHTTPSErrors: true });
-  await enter(pupil, app, 'student#curso/excel-basico/m1-l2', ana);
+  await enter(pupil, app, 'aluno#curso/excel-basico/m1-l2', ana);
   await expect(pupil.getByRole('heading', { level: 1 })).toHaveText('Digitação e formatação de dados');
   await page.getByRole('button', { name: 'Publicar aulas' }).click();
   await dialog(page).getByRole('button', { name: 'Publicar aulas' }).click();
@@ -230,7 +230,7 @@ test('Certificados: emite só o elegível, consulta por código e mostra o revog
     app.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(randomUUID(), who.id, v);
     // Percurso real pela API com a sessão do aluno: aulas, atividades, exercícios e avaliação final.
     const pupil = await browser.newPage({ ignoreHTTPSErrors: true });
-    await enter(pupil, app, 'student', who);
+    await enter(pupil, app, 'aluno', who);
     for (const m of c.modules) {
       for (const l of m.lessons) await api(pupil, 'study/' + slug + '/lesson', { lessonId: l.id, done: true });
       await api(pupil, 'study/' + slug + '/activity', { moduleId: m.id });

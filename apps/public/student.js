@@ -593,7 +593,7 @@ $('reviewForm').onsubmit = async event => {
   finally { $('reviewSend').disabled = false; }
 };
 // Entrada: sem sessão, vai para a página de entrada e volta para cá depois do código de confirmação.
-function toLogin() { location.replace('/entrar?next=' + encodeURIComponent('/student' + location.search + location.hash)); }
+function toLogin() { location.replace('/entrar?next=' + encodeURIComponent('/aluno' + location.search + location.hash)); }
 async function start() {
   const state = await window.NEXO_SESSION.get();
   if (state.role === 'student') { refresh().catch(() => { lock(); $('lockedText').textContent = 'Não foi possível abrir a sua área agora. Recarregue a página.'; }); return; }

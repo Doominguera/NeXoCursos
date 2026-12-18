@@ -7,7 +7,7 @@ async function admin(page, app) {
 }
 const section = (page, name) => page.getByRole('navigation', { name: 'Seções da tela' }).getByRole('link', { name: new RegExp('^' + name + '( · \\d+)?$') });
 async function student(page, app, account = app.student) {
-  await enter(page, app, 'student?qa=1', account);
+  await enter(page, app, 'aluno?qa=1', account);
   await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
 }
 async function issue(page, title = 'Planilhas') {
@@ -147,11 +147,11 @@ test('05 • Alteração não salva pede confirmação antes de trocar de tela o
 test('06 • Saída do aluno invalida a sessão compartilhada em outra aba', async ({ page, app }) => {
   await student(page, app);
   const second = await page.context().newPage();
-  await second.goto(app.origin + '/student');
+  await second.goto(app.origin + '/aluno');
   await expect(second.locator('#sessionStatus')).toHaveText('Sessão ativa');
   await studentLogout(page);
   await expect(page).toHaveURL(app.origin + '/');
-  await expect(second).toHaveURL(/\/entrar\?next=%2Fstudent/);
+  await expect(second).toHaveURL(/\/entrar\?next=%2Faluno/);
   expect(await second.evaluate(async () => (await fetch('/api/v1/enrollments')).status)).toBe(401);
 });
 
@@ -189,7 +189,7 @@ test('09 • Webhook repetido matricula automaticamente uma vez, sem liberar out
   expect((await app.signal(ref, { status: 'confirmed' })).status).toBe(204);
   expect((await app.signal(ref)).status).toBe(204);
   const owner = await page.context().newPage();
-  await owner.goto(app.origin + '/student');
+  await owner.goto(app.origin + '/aluno');
   await expect(owner.locator('#myEnrollments li')).toHaveCount(1);
   await expect(owner.locator('#myEnrollments')).toContainText('Planilhas');
   await expect(owner.locator('#qaCheckout')).toBeHidden();

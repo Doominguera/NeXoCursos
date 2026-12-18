@@ -37,8 +37,8 @@ test('Ambiente de estudo: aulas, conclusão, retomada após recarregar, question
   // Curso em construção (como um curso novo criado na Administração): dois módulos desenvolvidos e quatro planejados.
   app.unfinish('excel-basico');
   enroll(app, who.id, 'excel-basico');
-  await enter(page, app, 'student', who);
-  await page.goto(app.origin + '/student#cursos');
+  await enter(page, app, 'aluno', who);
+  await page.goto(app.origin + '/aluno#cursos');
   const card = page.locator('.course-card').filter({ hasText: 'Excel Básico' });
   await expect(card.locator('.course-status')).toHaveText('Não iniciado');
   await card.getByRole('button', { name: 'Iniciar curso' }).click();
@@ -89,7 +89,7 @@ test('Ambiente de estudo: aulas, conclusão, retomada após recarregar, question
   await page.getByRole('button', { name: 'Concluir exercício' }).click();
   await expect(page.getByRole('heading', { name: 'Você acertou 2 de 3' })).toBeVisible();
   await expect(page.locator('.ex-review li').nth(1)).toHaveAttribute('data-result', 'wrong');
-  await page.goto(app.origin + '/student#curso/excel-basico/m1-l1');
+  await page.goto(app.origin + '/aluno#curso/excel-basico/m1-l1');
   // Atividade: o botão só libera com o checklist completo.
   await nav(page).getByRole('link', { name: /Atividade: Minha primeira planilha organizada/ }).click();
   const done = page.getByRole('button', { name: 'Marcar atividade como concluída' });
@@ -113,28 +113,28 @@ test('Do curso concluído ao certificado: avaliação final, Meus dados, PDF e v
   const who = await app.identity('student', 'certificado@example.invalid', 'Joana Prado Lima');
   const slug = 'verificacao-homologacao';
   enroll(app, who.id, slug);
-  await enter(page, app, 'student', who);
-  await page.goto(app.origin + '/student#curso/' + slug + '/m0-l1');
+  await enter(page, app, 'aluno', who);
+  await page.goto(app.origin + '/aluno#curso/' + slug + '/m0-l1');
   // Conclui o percurso pela interface: aulas, atividades e questionários.
   for (const m of COURSES[slug].modules) {
     for (const l of m.lessons) {
-      await page.goto(app.origin + '/student#curso/' + slug + '/' + l.id);
+      await page.goto(app.origin + '/aluno#curso/' + slug + '/' + l.id);
       await page.getByRole('button', { name: 'Marcar como concluída' }).click();
       await expect(page.getByRole('button', { name: 'Aula concluída' })).toBeVisible();
     }
-    await page.goto(app.origin + '/student#curso/' + slug + '/' + m.id + '-atividade');
+    await page.goto(app.origin + '/aluno#curso/' + slug + '/' + m.id + '-atividade');
     // A troca de endereço só por "#" termina antes de a tela mudar em alguns navegadores: espera o checklist completo.
     const boxes = page.locator('.study-checklist input');
     await expect(boxes).toHaveCount(m.activity.checklist.length);
     for (const box of await boxes.all()) await box.check();
     await page.getByRole('button', { name: 'Marcar atividade como concluída' }).click();
     await expect(page.getByRole('button', { name: 'Atividade concluída' })).toBeVisible();
-    await page.goto(app.origin + '/student#exercicios/' + slug + '/' + m.id);
+    await page.goto(app.origin + '/aluno#exercicios/' + slug + '/' + m.id);
     await practice(page, m.quiz.map(q => q.options[q.correct]));
     await expect(page.getByRole('heading', { name: 'Você acertou ' + m.quiz.length + ' de ' + m.quiz.length })).toBeVisible();
   }
   // Avaliação final: dez questões; envio com confirmação; correção no servidor.
-  await page.goto(app.origin + '/student#curso/' + slug + '/avaliacao');
+  await page.goto(app.origin + '/aluno#curso/' + slug + '/avaliacao');
   await expect(page.locator('.study-exam fieldset')).toHaveCount(10);
   for (const [i, q] of COURSES[slug].exam.entries()) await page.locator('.study-exam fieldset').nth(i).getByLabel(q.options[q.correct], { exact: true }).check();
   const send = page.getByRole('button', { name: 'Enviar respostas' });
@@ -152,7 +152,7 @@ test('Do curso concluído ao certificado: avaliação final, Meus dados, PDF e v
   await page.getByRole('button', { name: 'Salvar meus dados' }).click();
   await expect(page.locator('#profileStatus')).toHaveText('Dados salvos. O seu certificado foi emitido.');
   await expect(page.locator('#cpfHint')).toContainText('***.000.001-**');
-  await page.goto(app.origin + '/student#certificados');
+  await page.goto(app.origin + '/aluno#certificados');
   const cert = page.locator('#myCertificates .cert-item');
   await expect(cert).toContainText('Verificação da Plataforma NeXo');
   const code = (await cert.textContent()).match(/NX-[0-9A-Z]{4}-[0-9A-Z]{4}/)[0];
@@ -177,10 +177,10 @@ test('Do curso concluído ao certificado: avaliação final, Meus dados, PDF e v
     await expect(visitor.locator('#r-course')).toHaveText('Verificação da Plataforma NeXo');
   } finally { await visitor.close(); }
   // No ambiente de estudo, a avaliação aparece aprovada e o certificado com as ações.
-  await page.goto(app.origin + '/student#curso/' + slug + '/certificado');
+  await page.goto(app.origin + '/aluno#curso/' + slug + '/certificado');
   await expect(page.locator('.study-cert')).toContainText(code);
   // Certificados: conta elegível com o documento oficial, a nota e a carga horária certificada.
-  await page.goto(app.origin + '/student#certificados');
+  await page.goto(app.origin + '/aluno#certificados');
   await expect(page.locator('#certificateStatus')).toHaveText('Seu certificado de Verificação da Plataforma NeXo já está disponível.');
   await expect(page.locator('#latestCert')).toHaveAttribute('href', new RegExp('/api/v1/certificates/[0-9a-f-]{36}/pdf\\?ver=1$'));
   await expect(page.locator('#certStats')).toContainText('1Curso concluído');
@@ -194,8 +194,8 @@ test('Celular: índice do curso recolhível e navegação entre aulas', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   const who = await app.identity('student', 'celular@example.invalid', 'Rafael Souza Costa');
   enroll(app, who.id, 'ia-do-zero-na-pratica');
-  await enter(page, app, 'student', who);
-  await page.goto(app.origin + '/student#curso/ia-do-zero-na-pratica/m1-l1');
+  await enter(page, app, 'aluno', who);
+  await page.goto(app.origin + '/aluno#curso/ia-do-zero-na-pratica/m1-l1');
   await expect(page.getByRole('heading', { name: 'O que os modelos fazem e o que não fazem', level: 1 })).toBeVisible();
   const index = page.locator('.study-nav');
   await expect(index).not.toHaveAttribute('open', '');

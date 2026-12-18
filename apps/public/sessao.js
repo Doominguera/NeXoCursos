@@ -74,13 +74,13 @@
   // Cabeçalho do site: com sessão, "Área do Aluno" vira "Meus cursos" (ou "Administração") e aparece "Sair".
   const header = document.querySelector('.site-header .nav-end');
   if (!header) return;
-  const area = header.querySelector('a.btn[href="/student"]');
+  const area = header.querySelector('a.btn[href="/aluno"]');
   let exit = null;
   function paint(state) {
     if (!area) return;
     const role = state?.role;
     area.textContent = role === 'student' ? 'Meus cursos' : role === 'admin' ? 'Administração' : 'Área do Aluno';
-    area.href = role === 'admin' ? '/gestao' : '/student';
+    area.href = role === 'admin' ? '/gestao' : '/aluno';
     if (role && !exit) {
       exit = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-line btn-exit', textContent: 'Sair' });
       exit.addEventListener('click', () => logout({ to: location.pathname + location.search }));

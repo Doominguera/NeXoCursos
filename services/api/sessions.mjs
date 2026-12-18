@@ -41,3 +41,14 @@ export async function currentUser(db, token) {
 
 export const revokeAll = (db, userId) =>
   db.prepare('UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL').bind(userId);
+
+// Produção (prioridade 04): a Administração só funciona no próprio endereço (ADMIN_HOST) e a Área do Aluno só fora
+// dele. Como o cookie é __Host- (preso ao endereço), as sessões da equipe e dos alunos ficam separadas. Sem ADMIN_HOST
+// (homologação e testes), todas as áreas usam o mesmo endereço.
+export function wrongArea(env, req, role) {
+  if (!env.ADMIN_HOST) return null;
+  const admin = new URL(req.url).hostname === env.ADMIN_HOST;
+  if (role === 'admin' && !admin) return 'Contas da equipe entram pelo endereço da Administração.';
+  if (role !== 'admin' && admin) return 'Este endereço é exclusivo da equipe. Entre pela Área do Aluno, no site da NeXo.';
+  return null;
+}

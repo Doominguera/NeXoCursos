@@ -1,7 +1,7 @@
 // Sala de aula (referência "Sala de aula", 17/12/2026): vídeo ou capa da aula em texto no centro, "Conteúdo do curso"
 // à direita (abaixo do vídeo no celular), abas Sobre a aula, Materiais, Transcrição e Anotações, aula anterior,
 // conclusão e próxima aula. O progresso, a retomada (aula e instante do vídeo), as atividades, os exercícios de
-// fixação, a avaliação final e o certificado ficam salvos na conta. Endereços: /student#curso/<curso>[/<item>[/t<segundos>]]
+// fixação, a avaliação final e o certificado ficam salvos na conta. Endereços: /aluno#curso/<curso>[/<item>[/t<segundos>]]
 // (atualizar e voltar mantêm o ponto). Usa os componentes de ava.js (nexoAva.ui).
 (() => {
   const $ = id => document.getElementById(id);

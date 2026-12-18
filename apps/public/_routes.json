@@ -2,8 +2,13 @@
   "version": 1,
   "include": [
     "/api/*",
+    "/",
+    "/aluno",
     "/student",
+    "/student.html",
+    "/student/*",
     "/gestao",
+    "/gestao.html",
     "/entrar",
     "/cadastro"
   ],

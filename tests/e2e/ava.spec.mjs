@@ -23,7 +23,7 @@ const today = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0
 test('Menu lateral nas nove telas: destino ativo, títulos, recolher lembrado e rotas mantidas ao recarregar', async ({ page, app }) => {
   const who = await app.identity('student', 'menu@example.invalid', 'Gabriel Domingos');
   enroll(app, who.id, 'excel-basico');
-  await enter(page, app, 'student', who);
+  await enter(page, app, 'aluno', who);
   await expect(page.locator('#greeting')).toHaveText('Olá, Gabriel!');
   await expect(side(page).getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
   const views = [['Cursos', 'cursos', 'Cursos'], ['Trilhas', 'trilhas', 'Excel Completo'], ['Agenda', 'agenda', 'Minha semana'], ['Anotações', 'anotacoes', 'Anotações'],
@@ -40,7 +40,7 @@ test('Menu lateral nas nove telas: destino ativo, títulos, recolher lembrado e 
   // Recolher: só ícones com nomes acessíveis; a preferência fica neste navegador.
   await page.getByRole('button', { name: 'Recolher menu' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-sidebar', 'collapsed');
-  await page.goto(app.origin + '/student#agenda');
+  await page.goto(app.origin + '/aluno#agenda');
   await page.reload();
   await expect(page.locator('body')).toHaveAttribute('data-sidebar', 'collapsed');
   await expect(page.getByRole('heading', { level: 1, name: 'Minha semana' })).toBeVisible();
@@ -48,7 +48,7 @@ test('Menu lateral nas nove telas: destino ativo, títulos, recolher lembrado e 
   await page.getByRole('button', { name: 'Expandir menu' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-sidebar', 'open');
   // Sala de aula: "Cursos" continua ativo e o caminho do topo volta para a biblioteca.
-  await page.goto(app.origin + '/student#curso/excel-basico/m1-l1');
+  await page.goto(app.origin + '/aluno#curso/excel-basico/m1-l1');
   await expect(page.getByRole('heading', { level: 1, name: 'Interface e navegação' })).toBeVisible();
   await expect(side(page).getByRole('link', { name: /^Cursos/ })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.top-progress')).toContainText('Progresso do curso');
@@ -65,8 +65,8 @@ test('Menu lateral nas nove telas: destino ativo, títulos, recolher lembrado e 
 test('Agenda e meta semanal: agendar, editar, marcar como feito e remover; o Início mostra o compromisso depois de recarregar', async ({ page, app }) => {
   const who = await app.identity('student', 'agenda@example.invalid', 'Paula Moreira Reis');
   enroll(app, who.id, 'excel-basico');
-  await enter(page, app, 'student', who);
-  await page.goto(app.origin + '/student#agenda');
+  await enter(page, app, 'aluno', who);
+  await page.goto(app.origin + '/aluno#agenda');
   await expect(page.locator('.day-tile[aria-current="date"]')).toContainText('Hoje');
   await page.locator('#agenda .hero').getByRole('button', { name: 'Agendar estudo' }).click();
   const dialog = page.locator('#planDialog');
@@ -95,7 +95,7 @@ test('Agenda e meta semanal: agendar, editar, marcar como feito e remover; o In�
   await page.getByLabel('Horas por semana').fill('5');
   await page.getByRole('button', { name: 'Salvar meta' }).click();
   await expect(page.locator('#agendaSummary')).toContainText('de 5 h planejados');
-  await page.goto(app.origin + '/student#inicio');
+  await page.goto(app.origin + '/aluno#inicio');
   await page.reload();
   await expect(page.locator('#homeAgenda')).toContainText('20:30 · Excel Básico');
   await expect(page.locator('#homeAgenda')).toContainText('Interface e navegação');
@@ -119,8 +119,8 @@ test('Cursos e Favoritos: filtros com contadores, pesquisa, ordenação, lista e
   const who = await app.identity('student', 'biblioteca@example.invalid', 'Lia Campos Prado');
   enroll(app, who.id, 'excel-basico');
   enroll(app, who.id, 'ia-do-zero-na-pratica');
-  await enter(page, app, 'student', who);
-  await page.goto(app.origin + '/student#cursos');
+  await enter(page, app, 'aluno', who);
+  await page.goto(app.origin + '/aluno#cursos');
   await expect(page.getByRole('button', { name: 'Todos (2)' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Favoritos (0)' })).toBeVisible();
   const excel = page.locator('#myEnrollments .course-card').filter({ hasText: 'Excel' });
@@ -139,7 +139,7 @@ test('Cursos e Favoritos: filtros com contadores, pesquisa, ordenação, lista e
   await page.goto(app.origin + '/cursos');
   await expect(page.getByRole('button', { name: /^Remover dos favoritos: Excel Básico/ }).first()).toHaveAttribute('aria-pressed', 'true');
   // Pesquisa da biblioteca, ordenação e exibição em lista (lembrada neste navegador).
-  await page.goto(app.origin + '/student#cursos');
+  await page.goto(app.origin + '/aluno#cursos');
   await page.getByPlaceholder('Pesquisar na biblioteca').fill('inteligência');
   await expect(page.locator('#myEnrollments .course-card:visible')).toHaveCount(1);
   await expect(page.locator('#myEnrollments .course-card:visible')).toContainText('IA');
@@ -152,7 +152,7 @@ test('Cursos e Favoritos: filtros com contadores, pesquisa, ordenação, lista e
   await expect(page.locator('#myEnrollments')).toHaveClass(/as-list/);
   await expect(page.getByRole('button', { name: 'Lista' })).toHaveAttribute('aria-pressed', 'true');
   // Sem favoritos, a tela oferece voltar aos cursos.
-  await page.goto(app.origin + '/student#favoritos');
+  await page.goto(app.origin + '/aluno#favoritos');
   await page.locator('#myEnrollments .course-card:visible').getByRole('button', { name: /^Remover dos favoritos/ }).click();
   await expect(page.locator('.lib-none')).toContainText('Nenhum curso favorito ainda');
   await page.locator('.lib-none').getByRole('link', { name: 'Ver todos os cursos' }).click();
@@ -162,8 +162,8 @@ test('Cursos e Favoritos: filtros com contadores, pesquisa, ordenação, lista e
 test('Sala de aula e Anotações: aula favorita, aula salva, anotação ligada à aula, edição, exportação, exclusão e privacidade', async ({ page, app, browser }) => {
   const who = await app.identity('student', 'notas@example.invalid', 'Rita Gomes Prado');
   enroll(app, who.id, 'excel-basico');
-  await enter(page, app, 'student', who);
-  await page.goto(app.origin + '/student#curso/excel-basico/m1-l1');
+  await enter(page, app, 'aluno', who);
+  await page.goto(app.origin + '/aluno#curso/excel-basico/m1-l1');
   await expect(page.locator('.lesson-kicker')).toHaveText('Módulo 02 / Aula 03');
   await page.getByRole('button', { name: 'Aula favorita' }).click();
   await expect(page.getByRole('button', { name: 'Aula favorita' })).toHaveAttribute('aria-pressed', 'true');
@@ -176,19 +176,19 @@ test('Sala de aula e Anotações: aula favorita, aula salva, anotação ligada �
   await expect(page.locator('.notes-list')).toContainText('Atalhos úteis');
   await expect(page.locator('.notes-list li ul li')).toHaveText('Ctrl + seta pula para o fim dos dados');
   // Aula salva e aula favorita aparecem na biblioteca.
-  await page.goto(app.origin + '/student#cursos');
+  await page.goto(app.origin + '/aluno#cursos');
   await expect(page.locator('#savedLessons')).toContainText('Interface e navegação');
-  await page.goto(app.origin + '/student#favoritos');
+  await page.goto(app.origin + '/aluno#favoritos');
   await expect(page.locator('#favLessonList')).toContainText('Interface e navegação');
   // Anotações: lista geral, exportação e a tela da aula com edição e exclusão.
-  await page.goto(app.origin + '/student#anotacoes');
+  await page.goto(app.origin + '/aluno#anotacoes');
   await expect(page.locator('#notesView')).toContainText('Atalhos úteis');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar anotações' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe('anotacoes-nexo-todas-' + today() + '.md');
   expect(readFileSync(await file.path(), 'utf8')).toContain('Atalhos úteis');
-  await page.goto(app.origin + '/student#anotacoes/excel-basico/m1-l1');
+  await page.goto(app.origin + '/aluno#anotacoes/excel-basico/m1-l1');
   await expect(page.getByRole('heading', { level: 1, name: 'Interface e navegação' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Voltar ao curso: Interface e navegação' })).toHaveAttribute('href', '#curso/excel-basico/m1-l1');
   const note = page.locator('.notes-list > li').first();
@@ -204,7 +204,7 @@ test('Sala de aula e Anotações: aula favorita, aula salva, anotação ligada �
   const context = await browser.newContext({ locale: 'pt-BR', ignoreHTTPSErrors: true });
   const stranger = await context.newPage();
   try {
-    await enter(stranger, app, 'student', other);
+    await enter(stranger, app, 'aluno', other);
     const list = await stranger.evaluate(() => fetch('/api/v1/notes').then(r => r.json()));
     expect(list.items).toEqual([]);
     const change = await stranger.evaluate(id => fetch('/api/v1/notes/' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body: 'invasão' }) }).then(r => r.status), noteId);
@@ -220,8 +220,8 @@ test('Sala de aula e Anotações: aula favorita, aula salva, anotação ligada �
 test('Exercícios de fixação: uma questão por vez, correção com explicação, resultado registrado e avaliação final separada', async ({ page, app }) => {
   const who = await app.identity('student', 'exercicios@example.invalid', 'Caio Nunes Ramos');
   enroll(app, who.id, 'excel-basico');
-  await enter(page, app, 'student', who);
-  await page.goto(app.origin + '/student#exercicios');
+  await enter(page, app, 'aluno', who);
+  await page.goto(app.origin + '/aluno#exercicios');
   const card = page.locator('.ex-item').filter({ hasText: 'Primeiros passos' });
   await expect(card).toContainText('ainda não realizado');
   await card.getByRole('link', { name: 'Praticar' }).click();
@@ -252,7 +252,7 @@ test('Exercícios de fixação: uma questão por vez, correção com explicaçã
   await expect(final).toContainText('Bloqueada');
   await expect(final.getByRole('link', { name: 'Abrir avaliação' })).toHaveAttribute('href', '#curso/excel-basico/avaliacao');
   // Na sala de aula, o item de exercícios resume o resultado e leva à tela de Exercícios.
-  await page.goto(app.origin + '/student#curso/excel-basico/m1-questionario');
+  await page.goto(app.origin + '/aluno#curso/excel-basico/m1-questionario');
   await expect(page.locator('.study-meta')).toContainText('Melhor resultado: 2 de 3');
   await expect(page.getByRole('link', { name: 'Refazer os exercícios' })).toHaveAttribute('href', '#exercicios/excel-basico/m1');
 });
@@ -260,8 +260,8 @@ test('Exercícios de fixação: uma questão por vez, correção com explicaçã
 test('Trilha: etapas, "Começar a trilha" abre a próxima aula permitida e curso sem matrícula mostra só o programa', async ({ page, app }) => {
   const who = await app.identity('student', 'trilha@example.invalid', 'Bruno Alves Costa');
   enroll(app, who.id, 'excel-basico');
-  await enter(page, app, 'student', who);
-  await page.goto(app.origin + '/student#trilhas');
+  await enter(page, app, 'aluno', who);
+  await page.goto(app.origin + '/aluno#trilhas');
   await expect(page.getByRole('heading', { level: 1, name: 'Excel Completo' })).toBeVisible();
   await expect(page.locator('.journey-head')).toContainText('0 de 3 cursos');
   const cards = page.locator('.step-card');
@@ -275,26 +275,26 @@ test('Trilha: etapas, "Começar a trilha" abre a próxima aula permitida e curso
 
 test('Estados: primeiro acesso sem matrícula, carregamento com falha de rede e busca de aulas no topo', async ({ page, app }) => {
   const who = await app.identity('student', 'novo@example.invalid', 'Nina Torres Lima');
-  await enter(page, app, 'student', who);
+  await enter(page, app, 'aluno', who);
   await expect(page.locator('#nextLesson')).toContainText('Nenhuma aula por aqui');
   await expect(page.locator('#homeCourses')).toContainText('Nenhuma matrícula ainda');
-  await page.goto(app.origin + '/student#cursos');
+  await page.goto(app.origin + '/aluno#cursos');
   await expect(page.locator('#myEnrollments')).toContainText('Nenhuma matrícula disponível');
-  await page.goto(app.origin + '/student#exercicios');
+  await page.goto(app.origin + '/aluno#exercicios');
   await expect(page.locator('#exercisesView')).toContainText('Nenhum exercício disponível');
-  await page.goto(app.origin + '/student#certificados');
+  await page.goto(app.origin + '/aluno#certificados');
   await expect(page.locator('#latestCert')).toBeHidden();
   await expect(page.locator('#certificateStatus')).toContainText('Nenhum certificado emitido ainda');
   // Falha de rede: a tela explica e oferece tentar de novo, sem simular sucesso.
   await page.route('**/api/v1/paths', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"Serviço indisponível"}' }));
-  await page.goto(app.origin + '/student#trilhas');
+  await page.goto(app.origin + '/aluno#trilhas');
   await expect(page.locator('#pathsView .notice.err')).toContainText('Não foi possível carregar as trilhas');
   await page.unroute('**/api/v1/paths');
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Excel Completo' })).toBeVisible();
   // Busca do topo: aulas dos cursos do aluno.
   enroll(app, who.id, 'excel-basico');
-  await page.goto(app.origin + '/student#inicio');
+  await page.goto(app.origin + '/aluno#inicio');
   await page.reload();
   await page.getByPlaceholder('Buscar aulas ou cursos').fill('formatação');
   await page.locator('#searchResults').getByRole('link', { name: /Digitação e formatação de dados/ }).click();
@@ -307,7 +307,7 @@ test.describe('Celular', () => {
   test('Menu fecha com Esc, toque fora e escolha do destino; na sala de aula, os módulos ficam abaixo do vídeo', async ({ page, app }) => {
     const who = await app.identity('student', 'celular-ava@example.invalid', 'Davi Lopes Melo');
     enroll(app, who.id, 'excel-basico');
-    await enter(page, app, 'student', who);
+    await enter(page, app, 'aluno', who);
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     await menu.click();
     await expect(page.locator('body')).toHaveAttribute('data-drawer', 'open');
@@ -321,7 +321,7 @@ test.describe('Celular', () => {
     await side(page).getByRole('link', { name: 'Agenda' }).click();
     await expect(page.locator('body')).toHaveAttribute('data-drawer', 'closed');
     await expect(page.getByRole('heading', { level: 1, name: 'Minha semana' })).toBeVisible();
-    await page.goto(app.origin + '/student#curso/excel-basico/m1-l1');
+    await page.goto(app.origin + '/aluno#curso/excel-basico/m1-l1');
     const media = await page.locator('.class-media').boundingBox();
     const content = await page.locator('.course-content').boundingBox();
     const body = await page.locator('.class-body').boundingBox();

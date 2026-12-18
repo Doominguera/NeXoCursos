@@ -156,7 +156,7 @@ test.describe('Monte seu combo', () => {
 
   test('Combo recomendado pode ser trocado; compra gera um Pix e três matrículas', async ({ page, app }) => {
     openCatalog(app);
-    await enter(page, app, 'student', app.student);
+    await enter(page, app, 'aluno', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/combos');
     await page.locator('#presets .preset').filter({ hasText: 'Combo Excel Completo' }).getByRole('button', { name: 'Escolher este combo' }).click();
@@ -191,6 +191,11 @@ test.describe('Monte seu combo', () => {
     await shot(page, 'confirmacao-combo');
     expect(app.sql.prepare('SELECT count(*) n FROM enrollments').get().n).toBe(3);
     await expect(page.locator('#cart-count')).toBeHidden();
+    // Combo: abre "Meus cursos" sozinho, já autenticado, com os três cursos novos em destaque no topo.
+    await page.waitForURL(url => url.pathname === '/aluno' && url.hash === '#cursos/novos/excel-basico,excel-intermediario,excel-avancado', { timeout: 10000 });
+    await expect(page.locator('#myEnrollments > li.is-fresh')).toHaveCount(3);
+    await expect(page.locator('#myEnrollments > li .fresh-tag').first()).toHaveText('Liberado agora');
+    await expect(page.locator('#libFresh')).toContainText('3 cursos liberados agora');
     // Cursos já adquiridos aparecem marcados e não voltam ao carrinho.
     await page.goto(app.origin + '/combos');
     await expect(course(page.locator('[data-builder="combos"]'), 'Excel Básico')).toBeDisabled();
@@ -201,7 +206,7 @@ test.describe('Monte seu combo', () => {
     openCatalog(app);
     const basic = app.sql.prepare("SELECT version_id FROM catalog_courses WHERE slug='excel-basico'").get().version_id;
     app.sql.prepare('INSERT INTO enrollments(id,user_id,version_id) VALUES (?,?,?)').run(crypto.randomUUID(), app.student.id, basic);
-    await enter(page, app, 'student', app.student);
+    await enter(page, app, 'aluno', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/checkout?itens=excel-basico,excel-avancado');
     await expect(page.locator('#co-conflict')).toBeVisible();

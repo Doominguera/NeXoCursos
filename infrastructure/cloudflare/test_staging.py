@@ -170,13 +170,15 @@ class GuardTests(unittest.TestCase):
 
         def local_site(url, headers, sent=secure):
             path = url.split('?')[0][len(staging.SITE):] or '/'
+            if path == '/student':
+                return 301, {'Location': '/aluno?' + url.split('?')[1]}, b''
             asset = staging.Path('apps/public') / (('index' if path == '/' else path[1:]) + '.html')
             return (200, dict(sent), asset.read_bytes()) if asset.exists() else (404, {}, b'')
 
         with patch.object(staging, 'http', side_effect=local_site) as fetch, patch('builtins.print'), patch.object(staging, 'verify_reviews') as examples, \
                 patch.object(staging, 'verify_frozen_domain') as domain:
             staging.verify_pages('a' * 40)
-            self.assertEqual(fetch.call_count, 22)
+            self.assertEqual(fetch.call_count, 23)
             examples.assert_called_once_with('a' * 40)
             domain.assert_called_once_with()
         with patch.object(staging, 'http', return_value=(200, {}, local_site(staging.SITE, {})[2])), patch.object(staging, 'verify_reviews'), \
@@ -191,7 +193,7 @@ class GuardTests(unittest.TestCase):
         # Um atalho administrativo em página pública reprova a publicação.
         def leaked(url, headers):
             code, h, data = local_site(url, headers)
-            return code, h, data.replace(b'href="/student"', b'href="/student"><a href="/gestao"', 1) if '/cursos?' in url else data
+            return code, h, data.replace(b'href="/aluno"', b'href="/aluno"><a href="/gestao"', 1) if '/cursos?' in url else data
         with patch.object(staging, 'http', side_effect=leaked), patch('builtins.print'), patch.object(staging, 'verify_reviews'), patch.object(staging, 'verify_frozen_domain'):
             with self.assertRaisesRegex(RuntimeError, 'atalho administrativo'):
                 staging.verify_pages('c' * 40)
@@ -284,11 +286,12 @@ class GuardTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'fora do formato esperado'):
             run({**empty, 'count': 1, 'items': [{'id': 'x'}, {'id': 'y'}]})
 
-    def test_site_domain_must_serve_this_version_and_send_logged_areas_to_pages_dev(self):
+    def test_site_domain_must_serve_this_version_with_production_addresses(self):
         rev = 'd' * 40
         css = staging.Path('apps/public/nexo.css').read_bytes()
+        admin = staging.PUBLIC_SITE.replace('://', '://admin.')
 
-        def site(version=rev, student=None, code=200, www=301, shop=200, stale=0):
+        def site(version=rev, gestao=None, code=200, www=301, shop=200, stale=0):
             state = {'stale': stale}
 
             def answer(url, headers):
@@ -304,12 +307,14 @@ class GuardTests(unittest.TestCase):
                     return 200, {}, css
                 if route == '/cursos/excel-basico':
                     return shop, {}, staging.Path('apps/public/cursos/excel-basico.html').read_bytes()
-                if route in staging.WORKER_PAGES:
-                    if state['stale'] > 0:
-                        # A publicação anterior ainda responde no domínio: a página abre sem redirecionar.
-                        state['stale'] -= 1
-                        return 200, {}, b'pagina'
-                    return 302, {'Location': student if route == '/student' and student else staging.SITE + route}, b''
+                if route == '/aluno' and state['stale'] > 0:
+                    # A publicação anterior ainda responde no domínio: o endereço novo ainda não existe.
+                    state['stale'] -= 1
+                    return 404, {}, b''
+                if route == '/student':
+                    return 301, {'Location': '/aluno'}, b''
+                if route == '/gestao':
+                    return 302, {'Location': gestao or admin + '/gestao'}, b''
                 return shop, {}, b'pagina'
             return answer
         out = []
@@ -318,25 +323,26 @@ class GuardTests(unittest.TestCase):
             staging.verify_domain(rev)
             sleep.assert_not_called()
         self.assertIn('mesma publicação', out[-1])
+        self.assertIn('Administração em admin.', out[-1])
         self.assertIn('www leva ao endereço principal', out[-1])
         self.assertRegex(out[-1], r'estilos e scripts da página de curso com a versão desta publicação \(\d+ arquivos\)')
+        self.assertEqual([c.args[0][len(staging.PUBLIC_SITE):] for c in fetch.call_args_list[1:9]],
+                         ['/nexo.css?qa=' + rev, '/aluno', '/student', '/gestao', '/entrar', '/cadastro', '/cursos', '/entrar?next=%2Fcheckout'])
         # Cache do domínio entregando o estilo da publicação anterior no endereço versionado: reprova.
         stale_css = lambda url, headers: (200, {'CF-Cache-Status': 'HIT'}, b'/* anterior */') if '/nexo.css?v=' in url else site()(url, headers)
         with patch.object(staging, 'http', side_effect=stale_css), patch('builtins.print'), patch.object(staging.time, 'sleep'), \
                 self.assertRaisesRegex(RuntimeError, r'entregou /nexo\.css diferente da versão publicada \(HTTP 200, cache HIT\)'):
             staging.verify_domain(rev)
-        self.assertEqual([c.args[0][len(staging.PUBLIC_SITE):] for c in fetch.call_args_list[1:8]],
-                         ['/nexo.css?qa=' + rev, '/student', '/gestao', '/entrar', '/cadastro', '/cursos', '/entrar?next=%2Fcheckout'])
         # A troca de publicação no domínio pode atrasar alguns segundos: a conferência repete antes de reprovar.
         with patch.object(staging, 'http', side_effect=site(stale=2)), patch('builtins.print', side_effect=show), patch.object(staging.time, 'sleep') as sleep:
             staging.verify_domain(rev)
             self.assertEqual(sleep.call_count, 2)
         with patch.object(staging, 'http', side_effect=site(stale=10 ** 6)), patch.object(staging.time, 'sleep') as sleep, \
-                self.assertRaisesRegex(RuntimeError, r'não levou /student ao endereço \.pages\.dev \(HTTP 200\)'):
+                self.assertRaisesRegex(RuntimeError, r'fora do esperado em /aluno \(HTTP 404\)'):
             staging.verify_domain(rev)
         self.assertEqual(sleep.call_count, 17)
-        for broken, message in ((site(version='e' * 40), 'outra versão'), (site(student=staging.PUBLIC_SITE + '/student'), 'destino ' + staging.PUBLIC_SITE + '/student'),
-                                (site(shop=302), 'não abriu /cursos')):
+        for broken, message in ((site(version='e' * 40), 'outra versão'), (site(gestao=staging.SITE + '/gestao'), 'destino ' + staging.SITE + '/gestao'),
+                                (site(shop=302), 'fora do esperado em /aluno')):
             with patch.object(staging, 'http', side_effect=broken), patch.object(staging.time, 'sleep'), self.assertRaisesRegex(RuntimeError, message):
                 staging.verify_domain(rev)
         with patch.object(staging, 'http', side_effect=lambda url, headers: (200, {}, b'outro') if 'nexo.css' in url else site()(url, headers)), \
@@ -357,7 +363,8 @@ class GuardTests(unittest.TestCase):
         with patch.object(staging, 'http', side_effect=site()):
             report = staging.domain_report()
         self.assertEqual(len(report), 7)
-        self.assertIn('HTTP 302, destino ' + staging.SITE + '/student', report[0])
+        self.assertIn('HTTP 200', report[0])
+        self.assertIn('HTTP 302, destino ' + admin + '/gestao', report[1])
         self.assertIn('arquivo igual ao repositório', report[5])
         with patch.object(staging, 'http', side_effect=OSError('x')):
             self.assertTrue(all('sem resposta' in line for line in staging.domain_report()))

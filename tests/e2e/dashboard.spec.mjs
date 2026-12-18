@@ -36,7 +36,7 @@ test('Portal reúne os quatro acessos e mantém busca e categoria combináveis n
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   // O rodapé leva à Área do Aluno e à verificação de certificado; a gestão não tem atalho público.
   const footer = page.locator('footer');
-  for (const [name,path] of [['Área do Aluno','/entrar?next=%2Fstudent'],['Verificar certificado','/certificado'],['Termos de Uso','/termos'],['Aviso de Privacidade','/privacidade']]) {
+  for (const [name,path] of [['Área do Aluno','/entrar?next=%2Faluno'],['Verificar certificado','/certificado'],['Termos de Uso','/termos'],['Aviso de Privacidade','/privacidade']]) {
     await footer.getByRole('link',{name,exact:true}).click();
     await expect(page).toHaveURL(app.origin+path);
     await expect(page.locator('h1')).toBeVisible();
@@ -104,7 +104,7 @@ test('Filtrar a lista paginada do CRM substitui a seleção anterior, inclusive 
 });
 
 test('O protocolo do aluno é o mesmo da fila filtrada pela equipe e a prioridade persiste',async ({ app,page,browser }) => {
-  await enter(page,app,'student#suporte',app.student);
+  await enter(page, app, 'aluno#suporte',app.student);
   await button(page,'Novo chamado').click();
   await page.getByLabel('Categoria do chamado').selectOption('certificate');
   await page.getByLabel('Assunto do chamado').fill('Dúvida sobre o PDF');
@@ -164,7 +164,7 @@ test('O clique voluntário do aluno aparece uma única vez no segmento de intere
   consent(app);
   app.sql.prepare(`INSERT INTO comm_events(user_id,kind,actor_id,request_id,version_id,body)
     VALUES (?,'sent',?,?,?,'Conheça as atividades')`).run(app.student.id,app.admin.id,crypto.randomUUID(),version(app));
-  await enter(page,app,'student#mensagens',app.student);
+  await enter(page, app, 'aluno#mensagens',app.student);
   await button(page,'Caixa de entrada').click();
   await button(page,'Abrir conversa').click();
   await expect(page.locator('#commDesk')).toContainText('registra seu interesse');
@@ -215,7 +215,7 @@ test('Expiração permite uma única simulação de recuperação sem pagamento 
 
 test('Um novo Pix confirmado após uma expiração aparece no painel e no CSV agregado',async ({ page,app,browser }) => {
   checkout(app.sql,app.student.id,version(app),'expired');
-  await enter(page,app,'student?qa=1',app.student);
+  await enter(page, app, 'aluno?qa=1',app.student);
   await page.getByRole('button',{name:/Gerar Pix de teste/}).click();
   await expect(page.locator('#qaResult')).toContainText('Aguardando confirmação');
   const staff = await browser.newPage();

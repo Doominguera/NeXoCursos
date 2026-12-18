@@ -138,18 +138,31 @@
     orderId = undefined; requestId = crypto.randomUUID();
     show('co-who', 'co-expired'); step('step-pay'); status('');
   }
+  // Já matriculado: o botão leva direto ao curso (compra individual) ou a Meus cursos.
+  function enrolledLink() {
+    const slug = cartMode ? (courses.length === 1 ? courses[0].slug : '') : course?.slug || slugParam;
+    $('co-enrolled').querySelector('a.btn').href = slug ? '/aluno#curso/' + slug : '/aluno#cursos';
+  }
   function render(data) {
     orderId = data.orderId;
     if (data.status === 'confirmed') {
       stop(); saved.set(''); show('co-who', 'co-done'); step('step-done'); status('');
+      // A Área do Aluno fica no mesmo endereço da compra: a sessão usada aqui já vale lá, sem senha nem código de novo.
+      // Curso individual: abre o curso comprado. Combo ou carrinho: abre "Meus cursos" com os recém-liberados em destaque.
+      const bought = (cartMode ? courses.map(c => c.slug) : [course?.slug || slugParam]).filter(Boolean);
+      const dest = bought.length === 1 ? '/aluno#curso/' + bought[0] : bought.length ? '/aluno#cursos/novos/' + bought.join(',') : '/aluno#cursos';
+      const go = $('co-done').querySelector('a.btn');
+      go.href = dest; go.textContent = bought.length === 1 ? 'Começar o curso agora' : 'Ver meus cursos agora';
       if (cartMode && courses.length > 1) {
-        $('co-done-text').textContent = 'As ' + courses.length + ' matrículas estão liberadas e já aparecem na área do aluno:';
+        $('co-done-text').textContent = 'As ' + courses.length + ' matrículas estão liberadas. Abrindo Meus cursos com os cursos novos em destaque:';
         $('co-done-list').hidden = false;
         $('co-done-list').replaceChildren(...courses.map(c => node('li', c.title)));
-      }
+      } else $('co-done-text').textContent = 'Sua matrícula está liberada. Abrindo o curso em instantes.';
       // O que foi comprado sai do carrinho.
       if (cartMode && window.NEXO_CART) for (const c of courses) window.NEXO_CART.remove(c.slug);
       $('co-done').querySelector('h2').focus?.();
+      if (bought.length) setTimeout(() => { if (!document.hidden && location.pathname === '/checkout') location.assign(dest); }, 2500);
+      else $('co-done-text').textContent = 'Sua matrícula está liberada. O curso já aparece em Meus cursos.';
       return;
     }
     if (data.status === 'cancelled' && data.late) {
@@ -301,7 +314,7 @@
       if (!await signedIn()) return;
       const history = await api('pix/orders');
       const mine = (history.data.items || []).filter(o => o.versionId === versionId);
-      if (mine.some(o => o.status === 'confirmed')) { show('co-who', 'co-enrolled'); step('step-done'); return; }
+      if (mine.some(o => o.status === 'confirmed')) { enrolledLink(); show('co-who', 'co-enrolled'); step('step-done'); return; }
       const pending = mine.find(o => o.status === 'pending');
       if (pending) {
         status('Você já tem um Pix gerado para este curso. Retomamos o mesmo pedido.');
@@ -310,7 +323,7 @@
         if (r.status === 200) { render(r.data); return; }
       }
       const q = pendingCode ? await applyCoupon(pendingCode) : await api('pix/quote', quoteBody());
-      if (q.status === 409) { show('co-who', 'co-enrolled'); step('step-done'); return; }
+      if (q.status === 409) { enrolledLink(); show('co-who', 'co-enrolled'); step('step-done'); return; }
       if (q.status === 200 && !pendingCode) { quote = q.data; summary(quote); }
       if (q.status !== 200 && pendingCode) { const plain = await api('pix/quote', quoteBody()); if (plain.status === 200) { quote = plain.data; summary(quote); } }
       show(...payPanels());

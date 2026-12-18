@@ -4,7 +4,7 @@
 import { hash } from './auth.mjs';
 import { readBody } from './json-body.mjs';
 import { sendMail, deliver, mailReady, mask } from './mail.mjs';
-import { openSession, revokeAll } from './sessions.mjs';
+import { openSession, revokeAll, wrongArea } from './sessions.mjs';
 
 const ITERATIONS = 100000; // maior valor relatado como aceito pelo Workers (não documentado oficialmente); OWASP recomenda 600 mil. Ver docs/senhas-e-cpu.md
 const RESET_SECONDS = 1800, WINDOW = 900;
@@ -168,7 +168,7 @@ async function passwordLogin(req, env) {
   if (!email || typeof data.password !== 'string' || data.password.length > 128)
     return reply({ error: 'E-mail ou senha incorretos.' }, 401);
   if (await blocked(env.DB, 'login-email', email, 5) || await exceeded(env.DB, 'login-ip', clientIp(req), 30)) return tooMany();
-  const account = await env.DB.prepare(`SELECT u.id,c.display_name AS name,c.password_hash,c.salt,c.iterations FROM users u
+  const account = await env.DB.prepare(`SELECT u.id,u.role,c.display_name AS name,c.password_hash,c.salt,c.iterations FROM users u
     JOIN account_credentials c ON c.user_id=u.id WHERE u.email=?`).bind(email).first();
   // Sem conta, o cálculo acontece do mesmo jeito para não revelar a existência do e-mail pelo tempo de resposta.
   const candidate = await derive(data.password, account?.salt ?? '0'.repeat(32), account?.iterations ?? ITERATIONS);
@@ -176,6 +176,9 @@ async function passwordLogin(req, env) {
     await exceeded(env.DB, 'login-email', email, 5);
     return reply({ error: 'E-mail ou senha incorretos.' }, 401);
   }
+  // Só depois da senha correta: a mensagem não revela a quem pertence o e-mail.
+  const area = wrongArea(env, req, account.role);
+  if (area) return reply({ error: area, area: true }, 403);
   if (!mailReady(env)) return unavailable(env);
   if (await exceeded(env.DB, 'code-email', email, 6) || await exceeded(env.DB, 'code-ip', clientIp(req), 20)) return tooMany();
   const started = await startChallenge(env, new URL(req.url).origin, account, email, 'login');
@@ -214,6 +217,8 @@ async function confirmCode(req, env) {
   if (!used?.user_id) return restart();
   const user = await env.DB.prepare('SELECT id,role FROM users WHERE id=?').bind(used.user_id).first();
   if (!user) return restart();
+  const area = wrongArea(env, req, user.role);
+  if (area) return reply({ error: area, area: true }, 403);
   const session = await openSession(env.DB, user.id, user.role);
   await env.DB.batch([
     env.DB.prepare('UPDATE account_credentials SET email_verified_at=COALESCE(email_verified_at,unixepoch()),updated_at=unixepoch() WHERE user_id=?').bind(user.id),

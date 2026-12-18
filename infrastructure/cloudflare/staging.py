@@ -533,7 +533,7 @@ def verify_access(db_id):
 
 
 # Páginas que o Pages entrega ao _worker.js para decidir o endereço (domínio do site ou .pages.dev).
-WORKER_PAGES = ('/student', '/gestao', '/entrar', '/cadastro')
+WORKER_PAGES = ('/aluno', '/gestao', '/entrar', '/cadastro')
 
 
 def run_cli(*args):
@@ -621,9 +621,9 @@ def verify_frozen_domain():
 
 
 def verify_pages(revision):
-    links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/student"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"',
+    links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/aluno"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"',
                    'id="cart-link"', 'id="cart-live"', 'data-cert-doc', 'Comece a aprender hoje', 'como-funciona-notebook-960.webp'],
-             '/student': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
+             '/aluno': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
                         'src="/adm-base.js"', 'src="/adm-telas.js"', 'src="/adm-conteudo.js"', 'src="/adm-equipe.js"', 'id="telaVisao"', 'id="telaEquipe"', 'href="/gestao.css"',
                         'src="/planilha.js"', 'src="/adm-relatorios.js"', 'id="telaRelatorios"', 'data-route="relatorios"',
                         'src="/avaliacoes-ia-gestao.js"', 'data-panel="cursos/previa"'],
@@ -649,12 +649,15 @@ def verify_pages(revision):
             # Estas páginas passam pelo _worker.js (apps/public/_routes.json): os cabeçalhos de segurança dos
             # arquivos estáticos precisam continuar presentes.
             require(headers.get('X-Frame-Options') == 'DENY' and headers.get('X-Content-Type-Options') == 'nosniff' and
-                    (route in ('/student', '/gestao') or "frame-ancestors 'none'" in (headers.get('Content-Security-Policy') or '')),
+                    (route in ('/aluno', '/gestao') or "frame-ancestors 'none'" in (headers.get('Content-Security-Policy') or '')),
                     'Página servida sem os cabeçalhos de segurança em ' + route)
-        if route not in ('/gestao', '/student', '/confirmar-email', '/acesso-homologacao'):
+        if route not in ('/gestao', '/aluno', '/confirmar-email', '/acesso-homologacao'):
             require(not any(f in data for f in forbidden), 'Página pública com atalho administrativo ou texto de teste em ' + route)
     code, _, _ = http(SITE + '/admin?qa=' + revision, {'Cache-Control': 'no-cache'})
     require(code == 404, 'O painel demonstrativo público deveria ter sido retirado (/admin)')
+    # Links antigos da Área do Aluno (e-mails e favoritos) levam ao endereço novo, com a consulta preservada.
+    code, headers, _ = http(SITE + '/student?qa=' + revision, {'Cache-Control': 'no-cache'})
+    require(code == 301 and headers.get('Location') == '/aluno?qa=' + revision, 'O endereço antigo /student não leva a /aluno')
     print('Links HTTP 200 conferidos em', len(links), 'páginas, sem atalhos administrativos nas páginas públicas e /admin com 404')
     verify_reviews(revision)
     verify_frozen_domain()
@@ -678,16 +681,16 @@ def domain_problem(revision):
         code, _, data = http(PUBLIC_SITE + '/nexo.css?qa=' + revision, dict(agent))
         if code != 200 or data != Path('apps/public/nexo.css').read_bytes():
             return 'O domínio do site ainda serve os arquivos de outra publicação (HTTP ' + str(code) + ')'
-        for route in WORKER_PAGES:
+        # Endereços da produção (prioridade 04): site, Área do Aluno e entrada no domínio; links antigos de /student
+        # levam a /aluno; a Administração fica em admin.<domínio>.
+        admin = PUBLIC_SITE.replace('://', '://admin.')
+        expected = (('/aluno', 200, None), ('/student', 301, '/aluno'), ('/gestao', 302, admin + '/gestao'), ('/entrar', 200, None),
+                    ('/cadastro', 200, None), ('/cursos', 200, None), ('/entrar?next=%2Fcheckout', 200, None))
+        for route, want, target in expected:
             code, headers, _ = http(PUBLIC_SITE + route, dict(agent))
-            if code != 302 or headers.get('Location') != SITE + route:
-                return 'O domínio do site não levou ' + route + ' ao endereço .pages.dev (HTTP ' + str(code) + \
+            if code != want or headers.get('Location') != target:
+                return 'O domínio do site respondeu fora do esperado em ' + route.split('?')[0] + ' (HTTP ' + str(code) + \
                        (', destino ' + str(headers.get('Location')) if headers.get('Location') else '') + ')'
-        # A entrada para comprar e as páginas de venda ficam no domínio do site.
-        for route in ('/cursos', '/entrar?next=%2Fcheckout'):
-            code, _, _ = http(PUBLIC_SITE + route, dict(agent))
-            if code != 200:
-                return 'O domínio do site não abriu ' + route.split('?')[0] + ' (HTTP ' + str(code) + ')'
     except OSError:
         return 'Aviso: o domínio do site parou de responder durante a conferência'
     return None
@@ -744,7 +747,7 @@ def verify_domain(revision):
         code, headers = 0, {}
     www = code in (301, 302, 308) and headers.get('Location') == PUBLIC_SITE + '/cursos?x=1'
     assets = verify_domain_assets()
-    print('Domínio do site conferido: mesma publicação; Área do Aluno, Administração e entrada sem compra levadas ao endereço .pages.dev;',
+    print('Domínio do site conferido: mesma publicação; site, Área do Aluno (/aluno) e entrada no domínio, Administração em admin.;',
           'www leva ao endereço principal' if www else 'AVISO: www não levou ao endereço principal (HTTP ' + str(code) + ')',
           '; estilos e scripts da página de curso com a versão desta publicação (' + str(assets) + ' arquivos)')
 

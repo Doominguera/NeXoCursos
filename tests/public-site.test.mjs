@@ -105,7 +105,7 @@ test('Cabeçalho, rodapé e páginas institucionais seguem o conteúdo aprovado'
   const home = read('index.html');
   const nav = home.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
   assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(m => m[2]), ['Início', 'Cursos', 'Sobre a NeXo', 'Como Funciona', 'Avaliações', 'Dúvidas']);
-  assert.match(home, /class="btn btn-solid" href="\/student">Área do Aluno</);
+  assert.match(home, /class="btn btn-solid" href="\/aluno">Área do Aluno</);
   const footer = home.match(/<footer[\s\S]*<\/footer>/)[0];
   for (const item of ['Termos de Uso', 'Aviso de Privacidade', 'Conhecimento que transforma. Educação que conecta você ao futuro.', '© 2026 NeXo Cursos'])
     assert.ok(footer.includes(item), item);
@@ -157,7 +157,7 @@ test('Build de produção libera indexação só das páginas públicas, com sit
   assert.ok(!existsSync(join(out, 'acesso-homologacao.html')), 'ferramenta interna fora da produção');
   const sitemap = file('sitemap.xml');
   assert.match(sitemap, /<loc>https:\/\/www\.exemplo\.invalid\/cursos\/excel-basico<\/loc>/);
-  assert.doesNotMatch(sitemap, /checkout|entrar|gestao|student|carrinho/);
+  assert.doesNotMatch(sitemap, /checkout|entrar|gestao|student|aluno|carrinho/);
   assert.match(file('robots.txt'), /^Sitemap: https:\/\/www\.exemplo\.invalid\/sitemap\.xml$/m);
   assert.match(file('robots.txt'), /^Disallow: \/gestao$/m);
   const headers = file('_headers');

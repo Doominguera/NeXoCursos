@@ -34,7 +34,7 @@
       ...(payload === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }) });
     const data = await response.json().catch(() => ({}));
     if (response.status === 401) {
-      location.replace('/entrar?next=' + encodeURIComponent('/student' + location.hash));
+      location.replace('/entrar?next=' + encodeURIComponent('/aluno' + location.hash));
       throw Object.assign(Error('Sessão encerrada. Entre de novo.'), { status: 401 });
     }
     if (!response.ok) throw Object.assign(Error(data.error || 'Operação indisponível no momento. Tente de novo.'), { status: response.status, data });
@@ -248,7 +248,8 @@
       // ?qa=1 abre a ferramenta interna de pagamento de teste da homologação, em Minha conta.
       case '': return new URLSearchParams(location.search).get('qa') === '1' ? { view: 'conta', anchor: 'qaCheckout' } : { view: 'inicio' };
       case 'inicio': case 'painel': return { view: 'inicio' };
-      case 'cursos': return { view: 'cursos', lib: 'todos' };
+      // #cursos/novos/<curso>,<curso>: cursos recém-liberados por uma compra, em destaque no topo da lista.
+      case 'cursos': return { view: 'cursos', lib: 'todos', fresh: a === 'novos' && b ? b.split(',').filter(s => SLUG.test(s)).slice(0, 10) : [] };
       case 'favoritos': return { view: 'cursos', lib: 'favoritos', nav: 'favoritos' };
       case 'trilhas': return { view: 'trilhas', slug: SLUG.test(a ?? '') ? a : null };
       case 'agenda': return { view: 'agenda', day: validDay(a) ? a : null };
@@ -604,7 +605,22 @@
     const sorted = [...cards].sort((a, b) => S.lib.sort === 'progresso' ? Number(b.dataset.progress) - Number(a.dataset.progress)
       : S.lib.sort === 'titulo' ? a.dataset.title.localeCompare(b.dataset.title, 'pt-BR')
         : (order.get(a.dataset.slug) ?? 99) - (order.get(b.dataset.slug) ?? 99));
-    for (const li of sorted) list.append(li);
+    const fresh = new Set(S.route.fresh || []);
+    if (fresh.size) sorted.sort((a, b) => Number(fresh.has(b.dataset.slug)) - Number(fresh.has(a.dataset.slug)));
+    for (const li of sorted) {
+      const on = fresh.has(li.dataset.slug);
+      li.classList.toggle('is-fresh', on);
+      let tag = li.querySelector(':scope > .fresh-tag');
+      if (on && !tag) li.prepend(el('span', { class: 'fresh-tag', text: 'Liberado agora' }));
+      if (!on && tag) tag.remove();
+      list.append(li);
+    }
+    const note = $('libFresh');
+    if (note) {
+      const names = cards.filter(li => fresh.has(li.dataset.slug)).map(li => li.dataset.title);
+      note.hidden = !names.length;
+      note.textContent = names.length ? (names.length === 1 ? 'Curso liberado agora: ' : names.length + ' cursos liberados agora: ') + names.join(', ') + '.' : '';
+    }
     let none = list.querySelector('.lib-none');
     if (cards.length && !shown) {
       if (!none) none = el('li', { class: 'empty lib-none' });
