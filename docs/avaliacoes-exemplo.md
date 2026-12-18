@@ -45,6 +45,14 @@ python3 scripts/avaliacoes-exemplo.py <pasta com avaliacoes.json e retratos/> --
 ```
 
 O campo `id` é o identificador estável: uma nova execução regrava a mesma prévia, sem duplicar, e remove retratos
-que saíram da origem. Divergências de curso, de `id`, de campos ou de foto (204 × 204 px) interrompem a
-sincronização e são listadas. A versão atual foi montada a partir do PDF "NeXo — Avaliações" de 18/12/2026 (o
-`avaliacoes.json` e a pasta `retratos/` não foram anexados); os ids seguem o padrão `<curso>-NN`, na ordem do PDF.
+que saíram da origem. Divergências de curso (`curso_slug` ou nome do curso diferente do grupo, curso fora do
+catálogo), de `id` (repetido ou inválido), de campos, de foto (ausente, ilegível, fora da pasta ou diferente de
+204 × 204 px), das marcas de exemplo ou entre os totais declarados na origem e as notas individuais interrompem a
+sincronização e são listadas; nada é gravado enquanto houver divergência. As médias do site são sempre calculadas
+pelas notas individuais: os campos `quantidade`, `media` e `total` da origem servem só para essa conferência.
+
+A versão atual vem do pacote oficial `NeXo-Claude-Avaliacoes.zip` (avaliacoes.json e retratos/), recebido em
+18/12/2026: 120 registros com os ids da origem (`demo-CC-NN`), na ordem da origem, e os 120 retratos WebP
+copiados sem recompressão. A primeira versão da prévia tinha sido montada a partir do PDF, com ids provisórios
+`<curso>-NN`; a conferência com o pacote oficial não encontrou diferença de curso, nome, idade, cidade, UF, nota,
+comentário, ordem ou retrato, de modo que a troca alterou apenas os ids e os arquivos dos retratos.
