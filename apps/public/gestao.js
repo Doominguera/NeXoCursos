@@ -29,7 +29,7 @@ const SCREENS = {
     tabs: [['', 'Catálogo'], ['pagina', 'Página e oferta'], ['imagens', 'Imagens'], ['combos', 'Combos'], ['cupons', 'Cupons e preços'], ['opinioes', 'Avaliações dos alunos'], ['previa', 'Prévia de avaliações (IA)']] },
   aulas: { title: 'Editor de aula', kicker: 'Gestão de conteúdo', res: 'aulas', crumb: 'Aulas', tabs: [['', 'Editor de aula'], ['situacao', 'Situação dos cursos']] },
   trilhas: { title: 'Trilhas de aprendizagem', kicker: 'Editor de trilhas', res: 'cursos', crumb: 'Trilhas', art: 'trilha', tabs: [['', 'Trilhas']] },
-  avaliacoes: { title: 'Avaliações e exercícios', kicker: 'Avaliações', res: 'avaliacoes', crumb: 'Avaliações', art: 'exercicio', tabs: [['', 'Exercícios e avaliação final']] },
+  avaliacoes: { title: 'Avaliações e exercícios', kicker: 'Avaliações', res: 'avaliacoes', crumb: 'Avaliações', art: 'exercicio', tabs: [['', 'Exercícios e avaliação final'], ['evolucao', 'Pontos, níveis e conquistas']] },
   vendas: { title: 'Vendas e pedidos', kicker: 'Financeiro', res: 'vendas', crumb: 'Vendas',
     tabs: [['', 'Pedidos'], ['pix', 'Pix e conciliação'], ['modalidades', 'Modalidades'], ['funil', 'Funil'], ['financeiro', 'Financeiro'], ['simulador', 'Simulador']] },
   certificados: { title: 'Certificados', kicker: 'Emissão e validação', res: 'certificados', art: 'conquistas', tabs: [['', 'Fila de emissão'], ['emitidos', 'Emitidos e revogados'], ['trilhas', 'Certificados de trilha']] },

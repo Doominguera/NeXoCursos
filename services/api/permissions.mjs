@@ -62,6 +62,9 @@ const RULES = [
   ['POST', r('content\\/[a-z0-9-]{3,80}\\/assessments\\/publish'), 'avaliacoes', 'publicar'],
   ['POST', r('content\\/[a-z0-9-]{3,80}\\/assessments(?:\\/discard)?'), 'avaliacoes', 'editar'],
   ['POST', r('learning\\/settings'), 'avaliacoes', 'editar'],
+  // Pontos, níveis e conquistas (prioridade 14): regras na tela Avaliações.
+  ['GET', r('evolution'), 'avaliacoes', 'consultar'],
+  ['POST', r('evolution\\/settings'), 'avaliacoes', 'editar'],
   // Certificados
   ['GET', r('certificates(?:\\/.*)?'), 'certificados', 'consultar'],
   ['POST', r('certificates\\/issue'), 'certificados', 'criar'],

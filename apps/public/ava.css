@@ -676,3 +676,61 @@ body.app .transcript-tools input { padding-left: 36px !important; }
 .course-card.is-fresh { outline: 2px solid var(--accent); outline-offset: 3px; }
 .course-card > .fresh-tag { position: absolute; top: 46px; left: 12px; z-index: 2; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #0e0e10; font-size: .78rem; font-weight: 700; }
 .posters.as-list .poster > .fresh-tag { position: static; justify-self: start; }
+
+/* ---------- Evolução: pontos, níveis e conquistas ---------- */
+/* O nível é o elemento marcante da tela: número e nome em Bebas Neue, como o título de um filme, e a escada de
+   níveis logo abaixo. O resto fica quieto: cartões das cinco conquistas, regras e histórico. */
+.evo-hero h1.display { display: grid; gap: 2px; }
+.evo-hero .evo-num { font-size: clamp(1.4rem, 2.4vw, 1.9rem); color: var(--accent); letter-spacing: .06em; }
+.evo-hero .evo-name { font-size: clamp(3rem, 7vw, 5.2rem); }
+.evo-next { display: flex; align-items: center; gap: 12px; max-width: 420px; margin-top: 18px; font-size: .82rem; font-weight: 700; color: var(--soft); }
+.evo-next .progress { flex: 1; }
+.evo-ladder { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 0 0 8px; padding: 0; list-style: none; }
+.evo-ladder li { display: grid; gap: 4px; align-content: start; }
+.evo-ladder .evo-seg { display: block; height: 6px; border-radius: 6px; background: #2b2b30; overflow: hidden; }
+.evo-ladder .evo-seg > span { display: block; height: 100%; background: var(--accent); }
+.evo-ladder [data-state="done"] .evo-seg > span { background: var(--ok); }
+.evo-ladder strong { font-size: .86rem; }
+.evo-ladder small { color: var(--muted); font-size: .74rem; }
+.evo-ladder [data-state="current"] strong { color: var(--accent); }
+.evo-ladder [data-state="next"] strong { color: var(--soft); font-weight: 600; }
+.evo-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.evo-badge { display: grid; grid-template-rows: auto 1fr; gap: 12px; padding: 18px; border-radius: var(--r-l); background: var(--panel); border: 1px solid var(--line); }
+.evo-badge[data-state="unlocked"] { border-color: var(--accent-line); background: linear-gradient(160deg, rgba(255, 94, 48, .14), var(--panel) 62%); }
+.evo-medal { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #232327; color: var(--faint); border: 1px solid var(--line-2); }
+.evo-medal .icon { width: 24px; height: 24px; }
+.evo-badge[data-state="unlocked"] .evo-medal { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.evo-badge-body { display: grid; gap: 8px; align-content: start; }
+.evo-badge h3 { margin: 0; font-size: 1.02rem; font-weight: 800; }
+.evo-badge .evo-rule { margin: 0; color: var(--muted); font-size: .86rem; }
+.evo-when { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: .8rem; font-weight: 700; color: var(--ok); }
+.evo-when.locked { color: var(--faint); font-weight: 600; }
+.evo-prog { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: .8rem; font-weight: 700; color: var(--soft); }
+.evo-prog .progress { flex: 1; }
+.evo-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 18px; margin-top: 28px; }
+.evo-how { padding: 20px; align-self: start; }
+.evo-how h2, .evo-history h2 { margin: 0 0 14px; font-size: 1.1rem; }
+.evo-rules { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.evo-rules li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: .9rem; }
+.evo-rule-ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #232327; color: var(--soft); }
+.evo-rules strong { color: var(--accent); font-size: 1rem; }
+.evo-history { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.evo-history > section { padding: 20px; border-radius: var(--r-l); background: var(--panel); border: 1px solid var(--line); }
+.evo-timeline, .evo-ledger { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.evo-timeline li { display: grid; gap: 2px; padding: 10px 0 10px 16px; border-left: 2px solid var(--accent-line); position: relative; }
+.evo-timeline li::before { content: ''; position: absolute; left: -6px; top: 15px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.evo-timeline time { color: var(--muted); font-size: .76rem; font-weight: 700; }
+.evo-timeline span { color: var(--muted); font-size: .82rem; }
+.evo-ledger li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.evo-ledger li:last-child { border-bottom: 0; }
+.evo-ledger strong { display: block; font-size: .88rem; }
+.evo-ledger small { display: block; color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+.evo-ledger b { color: var(--ok); font-size: .9rem; }
+@media (max-width: 1100px) { .evo-grid, .evo-history { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .evo-ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .evo-badge { grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto; align-items: start; padding: 14px; }
+  .evo-medal { width: 44px; height: 44px; }
+  .evo-medal .icon { width: 20px; height: 20px; }
+}
+.evo-history .btn { margin-top: 10px; }

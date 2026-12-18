@@ -344,6 +344,34 @@
 
 <!-- 06 Avaliações e exercícios -->
 <section class="admin-panel" data-panel="avaliacoes" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAvaliacoes"></div></section>
+<section class="admin-panel" data-panel="avaliacoes/evolucao" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="evolutionAdmin" aria-labelledby="ev-title">
+<div class="panel-head"><h2 id="ev-title">Pontos, níveis e conquistas</h2><button class="btn small" type="button" id="evRefresh">Atualizar</button></div>
+<p class="lead">Os pontos vêm só do estudo: aula concluída, atividade prática concluída, exercícios do módulo enviados (uma vez por módulo, qualquer resultado) e dia de estudo. Notas não dão pontos e os pontos não mudam certificados. Cada evento pontua uma única vez. Uma alteração vale para os próximos eventos; os pontos já registrados não mudam.</p>
+<p id="evStatus" class="lead" role="status"></p>
+<form id="evForm" class="ev-form" novalidate>
+<fieldset><legend>Pontos por ação</legend><div class="grid-form">
+<label for="evLesson">Aula concluída <input id="evLesson" name="lesson" type="number" min="0" max="500" step="1" inputmode="numeric" required></label>
+<label for="evActivity">Atividade prática concluída <input id="evActivity" name="activity" type="number" min="0" max="500" step="1" inputmode="numeric" required></label>
+<label for="evQuiz">Exercícios do módulo enviados <input id="evQuiz" name="quiz" type="number" min="0" max="500" step="1" inputmode="numeric" required></label>
+<label for="evDay">Dia de estudo <input id="evDay" name="day" type="number" min="0" max="500" step="1" inputmode="numeric" required></label>
+</div></fieldset>
+<fieldset><legend>Dia de estudo e conquista Consistência</legend><div class="grid-form">
+<label for="evDayMin">Tempo mínimo de estudo para contar o dia, em segundos <input id="evDayMin" name="dayMinSeconds" type="number" min="0" max="3600" step="1" inputmode="numeric" required aria-describedby="evDayHelp"></label>
+<label for="evDays">Consistência: dias distintos de estudo <input id="evDays" name="consistencyDays" type="number" min="2" max="60" step="1" inputmode="numeric" required></label>
+</div><p class="hint" id="evDayHelp">Também conta como dia de estudo concluir uma aula ou atividade, enviar exercícios ou fazer a avaliação final no dia (horário de Brasília).</p></fieldset>
+<fieldset><legend>Níveis</legend>
+<div class="table-wrap"><table><caption class="sr-only">Níveis e pontos mínimos</caption><thead><tr><th scope="col">Nível</th><th scope="col">Nome</th><th scope="col">A partir de (pontos)</th><th scope="col">Ação</th></tr></thead><tbody id="evLevels"></tbody></table></div>
+<p class="hint">O primeiro nível começa em 0 ponto e cada limite precisa ser maior que o anterior (de 2 a 12 níveis).</p>
+<button type="button" class="ghost small" id="evAddLevel">Adicionar nível</button>
+</fieldset>
+<div class="mt-actions"><button type="submit" id="evSave">Salvar regras</button></div>
+</form>
+<h3>Conquistas</h3>
+<div class="table-wrap"><table><caption class="sr-only">Conquistas e quantidade de alunos que já conquistaram</caption><thead><tr><th scope="col">Conquista</th><th scope="col">Regra</th><th scope="col">Alunos</th></tr></thead><tbody id="evAchievements"></tbody></table></div>
+<p class="hint" id="evTotals"></p>
+</section>
+</section>
 
 <!-- 07 Vendas e pedidos -->
 <section class="admin-panel" data-panel="vendas" aria-labelledby="panelTitle" hidden><div class="tela" id="telaVendas"></div></section>
@@ -518,6 +546,6 @@
 <div class="editor-actions"><button type="button" id="helpClose">Fechar</button></div></dialog>
 <dialog id="admDialog" class="adm-dialog" aria-labelledby="admDialogTitle"><form method="dialog" id="admDialogForm" novalidate><h2 id="admDialogTitle"></h2><div id="admDialogBody"></div><p class="form-status" id="admDialogStatus" role="status"></p><div class="editor-actions" id="admDialogActions"></div></form></dialog>
 <div class="toast" id="admToast" role="status" aria-live="polite" hidden></div>
-<script src="/sessao.js?v=763fe8c190" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=1efc057cd2" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/emails-gestao.js?v=bd47b1f15f" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=5b6d5e2d2e" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
+<script src="/sessao.js?v=763fe8c190" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=07e6ab8c96" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=bd47b1f15f" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=5b6d5e2d2e" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
 </body>
 </html>

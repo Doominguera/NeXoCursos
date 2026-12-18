@@ -13,7 +13,7 @@ Atualizado a cada entrega. Situações separadas: **desenvolvido** (código pron
 | 11 | Videoaulas | 1 aula piloto produzida e validada (Excel Básico, aula 1) | conferência objetiva de fala e legendas | não (hospedagem de vídeo pendente) | — | `producao/videoaulas` | hospedagem privada (decisão) e produção das demais aulas |
 | 12 | NeXo Tutor | não iniciado | — | — | — | — | provedor de IA (custo) |
 | 13 | Biblioteca de materiais | não iniciado | — | — | — | — | — |
-| 14 | Pontos, níveis e conquistas | não iniciado | — | — | — | — | — |
+| 14 | Pontos, níveis e conquistas | sim: saldo, nível, progresso para o próximo nível, cinco conquistas (Primeiro passo, Em evolução, Consistência configurável, Especialista e Excelência NeXo), histórico e extrato; regras e níveis configuráveis; progresso anterior reconhecido com as datas originais | sim (evolution.test: limites antes e no desbloqueio de cada conquista, repetição, notas sem pontos, regras, reversão, permissões; evolucao.spec: sala de aula, Evolução, 360 px e Administração; a11y.spec) | ver última publicação | não se aplica (sem serviço externo) | Área do Aluno › Evolução; Administração › Avaliações › Pontos, níveis e conquistas; `services/education/evolution.mjs` | — |
 | 15 | Plano de estudos | agenda e metas semanais já existem | — | — | — | — | — |
 | 17 | Certificados de trilhas | sim: quatro trilhas (IA e Automação 3 cursos; Desenvolvimento de Carreira 4; Excel Corporativo Completo 3; Formação Profissional NeXo 10), emissão única, código, QR Code, consulta pública com CPF mascarado, reemissão e revogação com justificativa | sim (trail-certificates.test: emissão, curso faltando, curso revogado, horas somadas uma vez, reversão; trilhas-certificados.spec: Área do Aluno, consulta pública e Administração) | ver última publicação | não se aplica (sem serviço externo) | Área do Aluno › Trilhas e Certificados; `/certificado`; Administração › Certificados › Certificados de trilha; `services/education/trail-certificates.mjs` | — |
 | 20 | Painel comercial | indicadores de vendas existentes | — | — | — | — | Web Analytics bloqueado pela política de segurança |
@@ -25,6 +25,7 @@ Atualizado a cada entrega. Situações separadas: **desenvolvido** (código pron
 | 0034_mail_center | modelos, versões, campanhas, fila e registro de e-mails, descadastro | `database/rollback/0034_mail_center.down.sql` (testada em `mail-center.test.mjs`) |
 | 0035_coupon_edit | validade e limites do cupom editáveis com histórico | `database/rollback/0035_coupon_edit.down.sql` |
 | 0036_trail_certificates | certificados de trilha; três trilhas novas; "Excel Completo" passa a "Excel Corporativo Completo" | `database/rollback/0036_trail_certificates.down.sql`: guarda os certificados emitidos em `trail_certificates_0036`, arquiva as trilhas citadas (testada em `trail-certificates.test.mjs`, inclusive reaplicar e recuperar) |
+| 0037_evolution | regras de pontuação e níveis, extrato de pontos e conquistas | `database/rollback/0037_evolution.down.sql`: guarda extrato, conquistas e regras em tabelas `_0037`; nada de estudo é apagado e reaplicar reconstrói (testada em `evolution.test.mjs`) |
 
 Antes de aplicar uma migração na produção: exportar o banco (`wrangler d1 export`) ou anotar o marcador de
 restauração do D1 (Time Travel, `wrangler d1 time-travel info`). Para desfazer: aplicar o arquivo `.down.sql`

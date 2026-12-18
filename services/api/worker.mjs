@@ -22,6 +22,7 @@ import { publicReviews, studentReviews, reviewsAdmin } from './reviews.mjs';
 import { publicPreview, previewAdmin } from './reviews-preview.mjs';
 import { mailAdmin, unsubscribe, dispatch } from './mail-center.mjs';
 import { revokeTrail, reissueTrail } from '../education/trail-certificates.mjs';
+import { evolutionRoute, evolutionAdmin } from './evolution-routes.mjs';
 import { publicCertificate, certificatePdfRoute, studentCertificates, profileRoute, studyRoute, learningAdmin } from './study-routes.mjs';
 import { workspace } from './workspace.mjs';
 import { guard, auditStaff } from './permissions.mjs';
@@ -130,6 +131,8 @@ async function route(req, env, user, token, pathname) {
       if (pathname === '/api/v1/admin/reviews/previa' || pathname.startsWith('/api/v1/admin/reviews/previa/')) return await previewAdmin(req, env, user);
       if (pathname === '/api/v1/admin/mail' || pathname.startsWith('/api/v1/admin/mail/')) return await mailAdmin(req, env, user);
       if (pathname === '/api/v1/admin/trail-certificates' || pathname.startsWith('/api/v1/admin/trail-certificates/')) return await trailAdmin(req, env, user);
+      if (pathname === '/api/v1/evolucao') return await evolutionRoute(req, env, user);
+      if (pathname === '/api/v1/admin/evolution' || pathname === '/api/v1/admin/evolution/settings') return await evolutionAdmin(req, env, user);
       if (pathname === '/api/v1/admin/reviews' || pathname.startsWith('/api/v1/admin/reviews/')) return await reviewsAdmin(req, env, user);
       if (pathname === '/api/v1/reviews' || /^\/api\/v1\/reviews\/[0-9a-f-]{36}\/denuncia$/.test(pathname)) return await studentReviews(req, env, user);
       if (pathname === '/api/v1/admin/course-images' || pathname === '/api/v1/admin/course-images/activate')

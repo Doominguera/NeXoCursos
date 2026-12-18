@@ -121,7 +121,7 @@
     on: false, epoch: 0, me: null,
     ws: null, wsLoading: null,
     fav: new Set(),
-    paths: null, pathsLoading: null,
+    paths: null, pathsLoading: null, evolution: null,
     study: new Map(),
     lib: { filter: 'todos', sort: 'recentes', layout: 'grid', q: '' },
     agenda: { day: null, data: null },
@@ -236,7 +236,7 @@
 
   // ---------- Rotas ----------
   const TITLES = { inicio: 'Início', cursos: 'Cursos', favoritos: 'Favoritos', trilhas: 'Trilhas', agenda: 'Agenda', anotacoes: 'Anotações', exercicios: 'Exercícios',
-    certificados: 'Certificados', conta: 'Minha conta', mensagens: 'Mensagens', suporte: 'Ajuda e suporte', player: 'Sala de aula' };
+    certificados: 'Certificados', evolucao: 'Evolução', conta: 'Minha conta', mensagens: 'Mensagens', suporte: 'Ajuda e suporte', player: 'Sala de aula' };
   const HOME = { label: 'Início', href: '#inicio', home: true };
   const SLUG = /^[a-z0-9-]{3,80}$/, ITEM = /^[a-z0-9-]{1,40}$/;
   function parseHash() {
@@ -256,6 +256,7 @@
       case 'anotacoes': return { view: 'anotacoes', slug: SLUG.test(a ?? '') ? a : null, lesson: SLUG.test(a ?? '') && ITEM.test(b ?? '') ? b : null };
       case 'exercicios': return { view: 'exercicios', slug: SLUG.test(a ?? '') ? a : null, module: SLUG.test(a ?? '') && ITEM.test(b ?? '') ? b : null };
       case 'certificados': return { view: 'certificados' };
+      case 'evolucao': return { view: 'evolucao' };
       case 'conta': return { view: 'conta' };
       case 'dados': case 'compras': case 'qaCheckout': return { view: 'conta', anchor: head };
       case 'mensagens': return { view: 'mensagens' };
@@ -343,6 +344,7 @@
     else if (v === 'anotacoes') void renderNotes();
     else if (v === 'exercicios') void renderExercises();
     else if (v === 'certificados') renderCertificates();
+    else if (v === 'evolucao') void renderEvolution();
   }
   addEventListener('hashchange', route);
 
@@ -1636,6 +1638,82 @@
       : el('p', { class: 'muted', text: 'Nenhuma avaliação final realizada até agora. As notas das avaliações aparecem aqui.' }));
   }
 
+  // ---------- Evolução: pontos, níveis e conquistas (prioridade 14) ----------
+  const ptsLabel = v => v.toLocaleString('pt-BR') + (v === 1 ? ' ponto' : ' pontos');
+  const dayBR = s => new Date(s * 1000).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Sao_Paulo' });
+  // Extrato: os dez mais recentes; o restante abre no mesmo lugar.
+  function ledger(items) {
+    const row = h => el('li', {}, el('span', {}, el('strong', { text: h.what }), el('small', { text: h.kind === 'dia' ? h.detail : h.detail + ' · ' + dayBR(h.at) })),
+      el('b', { text: '+' + h.points }));
+    const list = el('ul', { class: 'evo-ledger' }, items.slice(0, 10).map(row));
+    if (items.length <= 10) return list;
+    const more = el('button', { type: 'button', class: 'btn btn-ghost sm', text: 'Mostrar os ' + items.length + ' registros recentes' });
+    more.addEventListener('click', () => { list.append(...items.slice(10).map(row)); more.remove(); list.children[10]?.querySelector('strong')?.setAttribute('tabindex', '-1'); list.children[10]?.querySelector('strong')?.focus(); });
+    return el('div', {}, list, more);
+  }
+  async function renderEvolution() {
+    const box = $('evolutionView'), epoch = S.epoch;
+    if (!S.evolution) box.replaceChildren(el('div', { class: 'skeleton hero-skeleton' }));
+    let d;
+    try { d = S.evolution = await api('evolucao'); } catch (error) {
+      if (epoch === S.epoch) box.replaceChildren(el('div', { class: 'notice err', role: 'status' }, icon('alert'), el('span', { text: 'Não foi possível carregar a sua evolução. ' + error.message }),
+        el('button', { type: 'button', class: 'btn btn-ghost sm', text: 'Tentar de novo', onclick: () => renderEvolution() })));
+      return;
+    }
+    if (epoch !== S.epoch || S.route.view !== 'evolucao') return;
+    const L = d.level;
+    // Escada de níveis: cada degrau mostra o nome e o limite; o atual é preenchido até o progresso.
+    const ladder = el('ol', { class: 'evo-ladder', 'aria-label': 'Níveis da NeXo' }, d.levels.map((l, i) => {
+      const state = i + 1 < L.number ? 'done' : i + 1 === L.number ? 'current' : 'next';
+      const seg = el('span', { class: 'evo-seg', 'aria-hidden': 'true' }, el('span'));
+      seg.firstChild.style.width = (state === 'done' ? 100 : state === 'current' ? (L.next ? L.progress : 100) : 0) + '%';
+      return el('li', { 'data-state': state }, seg, el('strong', { text: l.name }), el('small', { text: 'a partir de ' + ptsLabel(l.min) }),
+        el('span', { class: 'sr-only', text: state === 'current' ? 'Nível atual' : state === 'done' ? 'Nível alcançado' : 'Próximo nível' }));
+    }));
+    const hero = el('div', { class: 'hero evo-hero' },
+      el('img', { class: 'hero-art', src: '/assets/images/app/hero-n-laranja.webp', srcset: '/assets/images/app/hero-n-laranja-720.webp 720w, /assets/images/app/hero-n-laranja.webp 1200w',
+        sizes: '(max-width: 720px) 100vw, 70vw', alt: '', width: 1200, height: 560 }),
+      el('p', { class: 'eyebrow', text: 'Minha evolução' }),
+      el('h1', { class: 'display', id: 'evoTitulo' }, el('span', { class: 'evo-num', text: 'Nível ' + L.number }), el('span', { class: 'evo-name', text: L.name })),
+      el('p', { class: 'lead', text: ptsLabel(d.points) + ' de estudo. ' + (L.next ? 'Faltam ' + ptsLabel(L.next.missing) + ' para o nível ' + L.next.number + ', ' + L.next.name + '.' : 'Você chegou ao nível mais alto da NeXo.') }),
+      L.next ? el('div', { class: 'evo-next' }, progressBar(L.progress, false, 'Progresso para o nível ' + L.next.number), el('span', { text: L.progress + '%' })) : null);
+    const badges = el('ul', { class: 'evo-badges' }, d.achievements.map(a => el('li', { class: 'evo-badge', 'data-state': a.unlocked ? 'unlocked' : 'locked' },
+      el('span', { class: 'evo-medal', 'aria-hidden': 'true' }, icon(a.unlocked ? a.icon : 'lock')),
+      el('div', { class: 'evo-badge-body' }, el('h3', { text: a.title }), el('p', { class: 'evo-rule', text: a.rule }),
+        a.unlocked ? el('p', { class: 'evo-when' }, icon('check', 'icon sm'), 'Conquistada em ' + dayBR(a.unlockedAt) + (a.evidence ? ' · ' + a.evidence : ''))
+          : a.progress ? el('div', { class: 'evo-prog' }, progressBar(Math.floor(a.progress.current * 100 / a.progress.target), false, 'Andamento de ' + a.title),
+            el('span', { text: a.progress.current + ' de ' + a.progress.target }))
+          : el('p', { class: 'evo-when locked', text: 'Ainda não conquistada' })))));
+    const r = d.rules;
+    const rules = el('ul', { class: 'evo-rules' }, [['play', 'Aula concluída', r.lesson], ['checklist', 'Atividade prática concluída', r.activity],
+      ['target', 'Exercícios do módulo enviados, uma vez por módulo', r.quiz], ['calendar', 'Dia de estudo', r.day]].map(([ico, label, value]) =>
+      el('li', {}, el('span', { class: 'evo-rule-ico', 'aria-hidden': 'true' }, icon(ico, 'icon sm')), el('span', { text: label }), el('strong', { text: '+' + value }))));
+    const done = d.achievements.filter(a => a.unlocked).sort((a, b) => b.unlockedAt - a.unlockedAt);
+    const history = el('div', { class: 'evo-history' },
+      el('section', { 'aria-labelledby': 'evoConq' }, el('h2', { id: 'evoConq', text: 'Histórico de conquistas' }),
+        done.length ? el('ol', { class: 'evo-timeline' }, done.map(a => el('li', {}, el('time', { text: dayBR(a.unlockedAt) }), el('strong', { text: a.title }), el('span', { text: a.rule }))))
+          : el('p', { class: 'muted', text: 'Conclua a primeira aula para ganhar a conquista Primeiro passo.' })),
+      el('section', { 'aria-labelledby': 'evoPts' }, el('h2', { id: 'evoPts', text: 'Pontos recentes' }),
+        d.history.length ? ledger(d.history) : el('p', { class: 'muted', text: 'Nenhum ponto ainda. Os pontos aparecem aqui assim que você estudar.' })));
+    box.replaceChildren(hero, ladder,
+      el('div', { class: 'section-head' }, el('h2', { text: 'Conquistas' }), el('small', { class: 'muted', text: done.length + ' de ' + d.achievements.length })), badges,
+      el('div', { class: 'evo-grid' },
+        el('section', { class: 'card evo-how', 'aria-labelledby': 'evoHow' }, el('h2', { id: 'evoHow', text: 'Como ganhar pontos' }), rules,
+          el('p', { class: 'cert-foot' }, icon('info', 'icon sm'), el('span', { text: 'Notas não dão pontos e os pontos não mudam certificados. Rever uma aula ou refazer exercícios não soma de novo. Dia de estudo: concluir algo ou estudar pelo menos ' + Math.ceil(r.dayMinSeconds / 60) + (Math.ceil(r.dayMinSeconds / 60) === 1 ? ' minuto' : ' minutos') + ' no dia.' }))),
+        history));
+    const fresh = d.achievements.filter(a => a.fresh);
+    if (fresh.length) toast((fresh.length === 1 ? 'Nova conquista: ' : 'Novas conquistas: ') + fresh.map(a => a.title).join(', ') + '.');
+  }
+  // Conquista nova ao concluir aula, atividade ou exercícios: aviso discreto, sem sair da sala de aula.
+  addEventListener('nexo:progresso', () => {
+    if (!S.on) return;
+    api('evolucao').then(d => {
+      S.evolution = d;
+      const fresh = d.achievements.filter(a => a.fresh);
+      if (fresh.length) toast((fresh.length === 1 ? 'Nova conquista: ' : 'Novas conquistas: ') + fresh.map(a => a.title).join(', ') + '. Veja em Evolução.');
+    }).catch(() => {});
+  });
+
   // ---------- Busca do topo ----------
   let searchTimer, searchSeq = 0;
   function closeResults() {
@@ -1737,7 +1815,7 @@
   }
   function clear() {
     S.epoch++;
-    S.on = false; S.me = null; S.ws = null; S.paths = null; S.agenda = { day: null, data: null }; S.pending = 0;
+    S.on = false; S.me = null; S.ws = null; S.paths = null; S.evolution = null; S.agenda = { day: null, data: null }; S.pending = 0;
     S.study.clear(); S.fav.clear();
     for (const id of ['nextLesson', 'goalRing', 'goalDays', 'homeCourses', 'homeAgenda', 'pathsView', 'weekCard', 'dayDetail', 'notesView', 'exercisesView',
       'certStats', 'certProgress', 'savedLessons', 'favLessonList', 'libFilters']) $(id)?.replaceChildren();
