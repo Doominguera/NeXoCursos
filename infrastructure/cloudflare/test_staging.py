@@ -149,6 +149,7 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(db.execute('SELECT count(*) FROM sessions WHERE revoked_at IS NULL').fetchone()[0], 0)
         self.assertEqual(db.execute('SELECT count(*) FROM login_invites').fetchone()[0], 0, 'nenhum convite criado')
         self.assertEqual(db.execute('SELECT count(*) FROM comm_events').fetchone()[0], 0)
+        self.assertEqual(db.execute('SELECT count(*) FROM team_members').fetchone()[0], 0, 'conta temporária fora da equipe')
 
     def migrated(self):
         db = sqlite3.connect(':memory:')
@@ -183,6 +184,30 @@ class GuardTests(unittest.TestCase):
         self.assertIn('senha preservada', out[-1])
         self.assertEqual(db.execute('SELECT password_hash FROM account_credentials').fetchone()[0], row['password_hash'])
         self.assertEqual(db.execute("SELECT count(*) FROM audit_events WHERE action='admin.provision'").fetchone()[0], 1)
+        self.assertEqual([r[0] for r in db.execute('SELECT role_id FROM team_members')], ['administrador'])
+
+    def test_admin_profile_is_kept_and_only_restored_without_active_administrator(self):
+        db, local_query = self.migrated()
+        db.execute("INSERT INTO users VALUES ('inst','nexocursos@outlook.com','admin'), ('outra','outra@example.invalid','admin')")
+        db.execute("INSERT INTO account_credentials(user_id,display_name,password_hash,salt,iterations,terms_accepted_at) VALUES ('inst','Equipe',?,?,100000,1)", ('a' * 64, 'b' * 32))
+        db.execute("INSERT INTO team_members(user_id,role_id) VALUES ('outra','administrador'), ('inst','atendimento')")
+        def run():
+            with patch.dict(os.environ, {'NEXO_HML_ADMIN_INITIAL_PASSWORD': 'Inicial2026segura'}), \
+                    patch.object(staging, 'query', side_effect=local_query), patch('builtins.print'):
+                staging.provision_admin('local')
+        run()
+        self.assertEqual(db.execute("SELECT role_id FROM team_members WHERE user_id='inst'").fetchone()[0], 'atendimento',
+                         'o perfil definido pela equipe é mantido na publicação')
+        # A última conta com perfil Administrador não sai da equipe enquanto ativa; desativada, deixa de contar.
+        with self.assertRaisesRegex(sqlite3.IntegrityError, 'ultimo administrador'):
+            db.execute("DELETE FROM team_members WHERE user_id='outra'")
+        staging_query = local_query
+        with patch.object(staging, 'query', side_effect=staging_query):
+            staging.retire_staff('local', 'outra', 'outra@example.invalid')
+        self.assertEqual(db.execute("SELECT count(*) FROM team_members WHERE user_id='outra'").fetchone()[0], 0)
+        run()
+        self.assertEqual(db.execute("SELECT role_id FROM team_members WHERE user_id='inst'").fetchone()[0], 'administrador',
+                         'sem administrador ativo, a conta institucional recupera o perfil')
 
     def test_admin_email_used_by_student_is_never_promoted(self):
         db, local_query = self.migrated()

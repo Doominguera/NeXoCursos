@@ -71,6 +71,19 @@
             catch (error) { status('certStatus', error.message, 'error'); go.disabled = false; }
           });
           action.append(form);
+          // Reemissão: novo documento com os dados atuais; o atual é revogado com a justificativa na mesma operação.
+          if (globalThis.nexoShell?.can('certificados', 'editar')) {
+            const again = Object.assign(document.createElement('button'), { type: 'button', className: 'ghost small', textContent: 'Reemitir' });
+            again.setAttribute('aria-label', 'Reemitir ' + c.code);
+            again.onclick = () => globalThis.nexoAdm?.reason({ title: 'Reemitir o certificado ' + c.code + '?', label: 'Justificativa da reemissão', confirm: 'Reemitir', danger: false,
+              text: 'Um novo certificado, com novo código, é emitido com os dados atuais do aluno; o atual é revogado com esta justificativa. Se faltar algum dado, nada muda.',
+              onConfirm: async reason => {
+                const r = await api('admin/certificates/' + c.id + '/reissue', { reason });
+                status('certStatus', 'Certificado reemitido: ' + r.code + '. O anterior (' + c.code + ') foi revogado.', 'success');
+                await certificates();
+              } });
+            action.append(again);
+          }
         }
         tr.append(cell(when(c.issuedAt)), cell(c.name + ' · ' + c.email, 'wrap'), cell(c.course + ' · ' + c.hours + ' h', 'title'),
           cell((c.gradeTenths / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1 }), 'num'), cell(c.code, 'mono'), state, action);
@@ -105,6 +118,6 @@
     } catch (error) { $('mailInfo').replaceChildren(Object.assign(document.createElement('dd'), { textContent: error.message })); }
   }
 
-  const LOADERS = { 'conteudo-cursos': content, certificados: certificates, configuracoes: settings };
+  const LOADERS = { 'aulas/situacao': content, 'certificados/emitidos': certificates, configuracoes: settings };
   document.addEventListener('nexo:painel', event => LOADERS[event.detail.route]?.());
 })();

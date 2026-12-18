@@ -61,7 +61,7 @@ test('Acessibilidade sem falhas graves com sessão do aluno e da gestão', async
     await staff.getByRole('button', { name: /^Editar Excel Avançado/ }).click();
     await expect(staff.locator('#catalogHistory')).toContainText('Sem alterações registradas.');
     await audit(staff, 'editor de ofertas');
-    await openPanel(staff, 'Avaliações');
+    await openPanel(staff, 'Avaliações dos alunos');
     await staff.locator('#samplesCreate').click();
     await expect(staff.locator('#samplesStatus')).toContainText('avaliações sintéticas');
     await staff.goto(app.origin + '/avaliacoes?amostra=1');

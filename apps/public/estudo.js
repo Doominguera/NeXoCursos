@@ -176,17 +176,19 @@
 
   function aboutLesson(item, l, m) {
     const answer = el('textarea', { id: 'exercise-' + l.id, rows: 4, maxLength: 4000 });
+    // Aulas criadas na Administração podem ter só parte das seções: as vazias não aparecem.
+    const list = v => Array.isArray(v) ? v.filter(Boolean) : [];
     return [el('p', { class: 'study-meta', text: moduleLabel(m) + ' · Aula ' + (item.index + 1) + ' de ' + m.lessons.length + ' · cerca de ' + l.minutes + ' minutos' }),
       l.description ? el('p', { class: 'study-lead', text: l.description }) : null,
-      el('div', { class: 'study-objective' }, h2('Objetivo da aula'), el('p', { text: l.objective })),
-      h2('Introdução'), el('p', { text: l.intro }),
-      h2('Explicação'), l.explanation.map(t => el('p', { text: t })),
-      h2('Exemplos'), el('ul', { class: 'study-examples' }, l.examples.map(t => el('li', { text: t }))),
-      h2('Aplicação no trabalho'), el('p', { text: l.application }),
-      el('div', { class: 'study-exercise' }, h2('Exercício'), el('p', { text: l.exercise.prompt }),
+      l.objective ? el('div', { class: 'study-objective' }, h2('Objetivo da aula'), el('p', { text: l.objective })) : null,
+      l.intro ? [h2('Introdução'), el('p', { text: l.intro })] : null,
+      list(l.explanation).length ? [h2('Explicação'), list(l.explanation).map(t => el('p', { text: t }))] : null,
+      list(l.examples).length ? [h2('Exemplos'), el('ul', { class: 'study-examples' }, list(l.examples).map(t => el('li', { text: t })))] : null,
+      l.application ? [h2('Aplicação no trabalho'), el('p', { text: l.application })] : null,
+      l.exercise?.prompt ? el('div', { class: 'study-exercise' }, h2('Exercício'), el('p', { text: l.exercise.prompt }),
         el('label', { for: 'exercise-' + l.id, text: 'Sua resposta (fica só nesta tela, para você comparar)' }), answer,
-        el('details', {}, el('summary', { text: 'Ver resposta comentada' }), el('p', { text: l.exercise.guide }))),
-      h2('Resumo'), el('ul', {}, l.summary.map(t => el('li', { text: t })))];
+        l.exercise.guide ? el('details', {}, el('summary', { text: 'Ver resposta comentada' }), el('p', { text: l.exercise.guide })) : null) : null,
+      list(l.summary).length ? [h2('Resumo'), el('ul', {}, list(l.summary).map(t => el('li', { text: t })))] : null];
   }
 
   function lessonView(item, tabsRef) {

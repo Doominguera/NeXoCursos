@@ -15,13 +15,14 @@ export async function manage(req,db,user){
   "(SELECT k.title FROM catalog_courses k JOIN course_versions w ON w.id=k.version_id WHERE w.course_id=v.course_id LIMIT 1) AS catalogTitle,"+
   "p.total_minutes AS totalMinutes,y.number AS cycle,y.status AS cycleStatus,"+
   "COALESCE((SELECT SUM(r.minutes) FROM academic_credits r WHERE r.cycle_id=y.id),0) AS minutes,"+
-  "EXISTS(SELECT 1 FROM certificates t JOIN academic_cycles z ON z.id=t.cycle_id WHERE z.enrollment_id=e.id AND NOT EXISTS(SELECT 1 FROM certificate_revocations x WHERE x.certificate_id=t.id)) AS certified "+
+  "EXISTS(SELECT 1 FROM certificates t JOIN academic_cycles z ON z.id=t.cycle_id WHERE z.enrollment_id=e.id AND NOT EXISTS(SELECT 1 FROM certificate_revocations x WHERE x.certificate_id=t.id)) AS certified,"+
+  "EXISTS(SELECT 1 FROM enrollment_holds h WHERE h.enrollment_id=e.id) AS suspended "+
   "FROM enrollments e JOIN course_versions v ON v.id=e.version_id JOIN courses c ON c.id=v.course_id "+
   "LEFT JOIN academic_plans p ON p.version_id=e.version_id "+
   "LEFT JOIN academic_cycles y ON y.enrollment_id=e.id AND y.number=(SELECT MAX(number) FROM academic_cycles WHERE enrollment_id=e.id) "+
   "WHERE e.user_id=? ORDER BY e.id LIMIT 100";
  const result=admin?await db.prepare(base+" ORDER BY e.id LIMIT 100").all():await db.prepare(mine).bind(user.id).all();
- if(!admin)return reply({items:result.results.map(r=>({...r,certified:!!r.certified}))});
+ if(!admin)return reply({items:result.results.map(r=>({...r,certified:!!r.certified,suspended:!!r.suspended}))});
  return reply({items:result.results});
  }
  if(path==='/api/v1/admin/finance'||path==='/api/v1/admin/finance.csv'){

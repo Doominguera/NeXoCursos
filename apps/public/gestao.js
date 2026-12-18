@@ -1,6 +1,7 @@
-// NeXo Cursos — Administração: acesso, menu lateral com rotas por painel e painéis básicos (alunos, matrículas,
-// financeiro e planos no formato anterior). A permissão de cada operação é conferida no servidor; a interface
-// só esconde o que a pessoa não pode usar.
+// NeXo Cursos — Administração (referência "NeXo Administrativo — 10 telas"): acesso, menu lateral com as dez telas,
+// seções de cada tela, busca do painel, pendências, ajuda e os painéis básicos do formato anterior (contas, matrículas,
+// financeiro e planos). A permissão de cada operação é conferida no servidor; a interface só esconde o que o perfil
+// da pessoa não inclui.
 const $ = id => document.getElementById(id);
 async function api(path, body, method = 'POST') {
   const r = await fetch('/api/v1/' + path, { credentials: 'same-origin', cache: 'no-store',
@@ -8,7 +9,7 @@ async function api(path, body, method = 'POST') {
   if (r.status === 401) { toLogin(); throw Error('Sessão encerrada. Entre novamente.'); }
   if (!r.headers.get('content-type')?.includes('application/json')) throw Error('API indisponível');
   const d = await r.json();
-  if (!r.ok) throw Error(d.error || 'Operação indisponível');
+  if (!r.ok) throw Object.assign(Error(d.error || 'Operação indisponível'), { status: r.status, data: d });
   return d;
 }
 globalThis.nexoAdminApi = api;
@@ -17,96 +18,165 @@ function toLogin() {
   location.replace('/entrar?next=' + encodeURIComponent('/gestao' + (location.hash || '')));
 }
 
-// ---------- Rotas dos painéis ----------
-const ROUTES = {
-  'visao-geral': ['Visão geral', 'Indicadores do período, CRM e fila de atendimento.'],
-  'cursos-ofertas': ['Cursos e ofertas', 'Página comercial, preço, promoção e abertura das inscrições de cada curso.'],
-  'conteudo-cursos': ['Conteúdo e avaliações', 'Situação pedagógica dos cursos e critério de aprovação.'],
-  imagens: ['Imagens dos cursos', 'Capas e thumbnails usadas no site, no carrinho e na Área do Aluno.'],
-  pedidos: ['Pedidos e pagamentos', 'Pedidos, Pix e matrículas liberadas.'],
-  combos: ['Combos', 'Faixas de preço e combos recomendados.'],
-  cupons: ['Cupons e preços por versão', 'Ofertas por versão de curso e cupons de desconto.'],
-  vendas: ['Vendas por modalidade', 'Individual, Combo Duplo e Combo Triplo.'],
-  funil: ['Funil de inscrição', 'Da visita à matrícula, por curso.'],
-  financeiro: ['Financeiro', 'Conciliação interna dos pedidos.'],
-  simulador: ['Simulador comercial', 'Teste preços e campanhas sem salvar nada.'],
-  alunos: ['Alunos', 'Contas, confirmação de e-mail e sessões.'],
-  matriculas: ['Matrículas', 'Matrículas liberadas por pagamento confirmado.'],
-  certificados: ['Certificados', 'Certificados emitidos e autenticidade.'],
-  avaliacoes: ['Avaliações dos alunos', 'Moderação das avaliações publicadas no site.'],
-  comunicacao: ['Comunicação', 'Mensagens, preferências e lembretes.'],
-  suporte: ['Suporte', 'Chamados abertos pelos alunos.'],
-  configuracoes: ['Configurações', 'Envio de e-mails, sessões e ambiente.']
+// ---------- Telas e seções ----------
+// [chave da seção, rótulo]. A primeira seção é a própria tela (endereço #tela); as demais, #tela/seção.
+// res: recurso conferido no servidor para consultar a tela (null: qualquer pessoa da equipe com perfil).
+const SCREENS = {
+  'visao-geral': { title: 'Visão geral', kicker: 'today', res: null, art: 'n', tabs: [['', 'Indicadores'], ['crm', 'CRM e relacionamento', 'vendas']] },
+  alunos: { title: 'Alunos e matrículas', kicker: 'Gestão de acesso', res: 'alunos', crumb: 'Alunos',
+    tabs: [['', 'Alunos e matrículas'], ['contas', 'Contas e sessões'], ['matriculas', 'Matrículas e atividades']] },
+  cursos: { title: 'Catálogo de cursos', kicker: 'Gestão de conteúdo', res: 'cursos', crumb: 'Cursos',
+    tabs: [['', 'Catálogo'], ['pagina', 'Página e oferta'], ['imagens', 'Imagens'], ['combos', 'Combos'], ['cupons', 'Cupons e preços'], ['opinioes', 'Avaliações dos alunos']] },
+  aulas: { title: 'Editor de aula', kicker: 'Gestão de conteúdo', res: 'aulas', crumb: 'Aulas', tabs: [['', 'Editor de aula'], ['situacao', 'Situação dos cursos']] },
+  trilhas: { title: 'Trilhas de aprendizagem', kicker: 'Editor de trilhas', res: 'cursos', crumb: 'Trilhas', art: 'trilha', tabs: [['', 'Trilhas']] },
+  avaliacoes: { title: 'Avaliações e exercícios', kicker: 'Avaliações', res: 'avaliacoes', crumb: 'Avaliações', art: 'exercicio', tabs: [['', 'Exercícios e avaliação final']] },
+  vendas: { title: 'Vendas e pedidos', kicker: 'Financeiro', res: 'vendas', crumb: 'Vendas',
+    tabs: [['', 'Pedidos'], ['pix', 'Pix e conciliação'], ['modalidades', 'Modalidades'], ['funil', 'Funil'], ['financeiro', 'Financeiro'], ['simulador', 'Simulador']] },
+  certificados: { title: 'Certificados', kicker: 'Emissão e validação', res: 'certificados', art: 'conquistas', tabs: [['', 'Fila de emissão'], ['emitidos', 'Emitidos e revogados']] },
+  atendimento: { title: 'Central de atendimento', kicker: 'Suporte ao aluno', res: 'atendimento', crumb: 'Atendimento',
+    tabs: [['', 'Chamados'], ['fila', 'Fila e prazos'], ['comunicacao', 'Comunicação']] },
+  equipe: { title: 'Equipe e acessos', kicker: 'Administração da plataforma', res: 'equipe',
+    tabs: [['', 'Membros'], ['perfis', 'Perfis e permissões'], ['convites', 'Convites'], ['auditoria', 'Auditoria']] },
+  configuracoes: { title: 'Configurações', kicker: 'Sistema', res: 'full', tabs: [['', 'Configurações']] }
 };
-// Endereços antigos (âncoras da versão anterior) continuam funcionando.
-const ALIASES = { overview: 'visao-geral', ofertas: 'cursos-ofertas', combosAdmin: 'combos', commerce: 'cupons', cursos: 'conteudo-cursos',
-  academic: 'conteudo-cursos', commDesk: 'comunicacao', atendimento: 'suporte', outbox: 'configuracoes', alunos: 'alunos' };
+// Endereços da versão anterior continuam levando à seção certa.
+const ALIASES = { overview: 'visao-geral', ofertas: 'cursos/pagina', 'cursos-ofertas': 'cursos/pagina', combosAdmin: 'cursos/combos', combos: 'cursos/combos',
+  commerce: 'cursos/cupons', cupons: 'cursos/cupons', imagens: 'cursos/imagens', 'conteudo-cursos': 'aulas/situacao', academic: 'aulas/situacao',
+  pedidos: 'vendas/pix', funil: 'vendas/funil', financeiro: 'vendas/financeiro', simulador: 'vendas/simulador', matriculas: 'alunos/matriculas',
+  commDesk: 'atendimento/comunicacao', comunicacao: 'atendimento/comunicacao', suporte: 'atendimento/fila', outbox: 'configuracoes' };
 const DEFAULT = 'visao-geral';
-const routeOf = () => {
-  const raw = decodeURIComponent(location.hash.slice(1));
-  return ROUTES[raw] ? raw : ALIASES[raw] || DEFAULT;
-};
-let active = null, pendingRoute = null;
+// #tela[/seção-ou-item][/item][?filtros]
+function routeOf() {
+  let raw = decodeURIComponent(location.hash.slice(1));
+  const qi = raw.indexOf('?');
+  const query = new URLSearchParams(qi >= 0 ? raw.slice(qi + 1) : '');
+  raw = qi >= 0 ? raw.slice(0, qi) : raw;
+  if (ALIASES[raw]) raw = ALIASES[raw];
+  const [screen, second = '', ...rest] = raw.split('/');
+  if (!SCREENS[screen]) return { screen: DEFAULT, tab: '', item: '', rest: [], query, key: DEFAULT };
+  const tabs = SCREENS[screen].tabs.map(t => t[0]);
+  const tab = tabs.includes(second) ? second : '';
+  const item = tab ? (rest[0] || '') : second;
+  return { screen, tab, item, rest: tab ? rest.slice(1) : rest, query, key: tab ? screen + '/' + tab : screen };
+}
+let active = null, current = null, pendingRoute = null, me = null;
 const panels = () => document.querySelectorAll('.admin-panel');
 const homeActions = new Map();
+const canSee = (res) => !me || res === null || (res === 'full' ? me.full : me.full || !!me.permissions?.[res]?.includes('consultar'));
+const tabAllowed = (screen, tab) => { const t = SCREENS[screen].tabs.find(x => x[0] === tab); return canSee(t?.[2] ?? SCREENS[screen].res); };
+const todayLabel = () => {
+  const t = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+// Cabeçalho da tela: as telas novas ajustam título, selo, migalhas e ações por aqui.
+const shell = {
+  title(text, badge) { $('panelTitle').textContent = text; $('panelBadge').replaceChildren(...(badge ? [badge] : [])); },
+  kicker(text) { $('panelKicker').textContent = text || ''; $('panelKicker').hidden = !text; },
+  lead(text) { $('panelLead').textContent = text || ''; $('panelLead').hidden = !text; },
+  art(kind) { $('screenHead').dataset.art = kind || ''; },
+  actions(...nodes) { restoreActions(); $('panelActions').replaceChildren(...nodes.filter(Boolean)); },
+  crumbs(list) {
+    const items = [['Administração', '#visao-geral', true], ...list];
+    $('crumbs').replaceChildren(...items.map(([label, href, home], i) => {
+      const li = document.createElement('li');
+      if (i === items.length - 1) { li.setAttribute('aria-current', 'page'); li.textContent = label; return li; }
+      const a = Object.assign(document.createElement('a'), { href, textContent: label });
+      if (home) a.prepend(icon('home', 'icon sm'));
+      li.append(a);
+      return li;
+    }));
+  },
+  clean(key) { dirty.delete(key || active); },
+  dirty(key) { dirty.add(key || active); },
+  route: () => current, me: () => me, can: (res, action) => !!me && (me.full || !!me.permissions?.[res]?.includes(action)), api
+};
+globalThis.nexoShell = shell;
+function icon(name, cls = 'icon') {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', cls); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', '/assets/icons/app.svg#' + name);
+  svg.append(use);
+  return svg;
+}
+function restoreActions() { for (const [node, parent] of homeActions) parent.prepend(node); homeActions.clear(); }
 
 function show(route, focus = true) {
-  const target = document.querySelector('.admin-panel[data-panel="' + route + '"]');
-  if (!target) return show(DEFAULT, focus);
-  // Devolve as ações do painel anterior ao próprio painel.
-  for (const [node, parent] of homeActions) parent.prepend(node);
-  homeActions.clear();
+  const cfg = SCREENS[route.screen];
+  const allowed = canSee(cfg.res) && tabAllowed(route.screen, route.tab);
+  const key = allowed ? route.key : 'negado';
+  const target = document.querySelector('.admin-panel[data-panel="' + key + '"]');
+  restoreActions();
   for (const p of panels()) p.hidden = p !== target;
-  for (const a of document.querySelectorAll('.sidebar-nav a')) {
-    if (a.dataset.route === route) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  for (const a of document.querySelectorAll('[data-route]')) {
+    if (a.dataset.route === route.screen) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  const [title, lead] = ROUTES[route];
-  $('panelTitle').textContent = title;
-  $('panelLead').textContent = lead;
-  document.title = title + ' | Administração | NeXo Cursos';
-  const actions = target.querySelector('[data-actions]');
+  const tabLabel = cfg.tabs.find(t => t[0] === route.tab)?.[1];
+  shell.title(cfg.title);
+  shell.kicker(cfg.kicker === 'today' ? todayLabel() : cfg.kicker);
+  shell.lead('');
+  shell.art(cfg.art);
+  shell.crumbs([[cfg.crumb || cfg.title, '#' + route.screen], ...(route.tab ? [[tabLabel, '#' + route.key]] : [])]);
+  document.title = (route.tab ? tabLabel + ' · ' : '') + cfg.title + ' | Administração | NeXo Cursos';
+  // Seções da tela (só as que o perfil pode consultar).
+  const tabs = cfg.tabs.filter(t => tabAllowed(route.screen, t[0]));
+  $('subtabs').hidden = tabs.length < 2;
+  $('subtabs').replaceChildren(...tabs.map(([k, label]) => {
+    const a = Object.assign(document.createElement('a'), { href: '#' + route.screen + (k ? '/' + k : ''), textContent: label });
+    a.dataset.tab = k;
+    if (k === route.tab) a.setAttribute('aria-current', 'page');
+    return a;
+  }));
   $('panelActions').replaceChildren();
+  const actions = allowed && target.querySelector('[data-actions]');
   if (actions) { homeActions.set(actions, actions.parentElement); $('panelActions').append(actions); }
-  active = route;
+  say('');
+  const changed = active !== key;
+  active = key; current = route;
   closeDrawer(false);
-  window.scrollTo(0, 0);
-  if (focus) $('panelTitle').focus({ preventScroll: true });
-  document.dispatchEvent(new CustomEvent('nexo:painel', { detail: { route } }));
+  closePops();
+  if (changed) window.scrollTo(0, 0);
+  if (focus && changed) $('panelTitle').focus({ preventScroll: true });
+  document.dispatchEvent(new CustomEvent('nexo:painel', { detail: { route: key, screen: route.screen, tab: route.tab, item: route.item, query: route.query, rest: route.rest } }));
 }
 
-// Alterações não salvas: sair do painel pede confirmação, sem perder nada em silêncio.
+// Alterações não salvas: sair da seção pede confirmação, sem perder nada em silêncio.
 const dirty = new Set();
 document.addEventListener('input', event => {
   const form = event.target.closest('form');
-  if (!form || form.matches('[data-filter], #ordersFilter, #financeFilters, #simForm')) return;
+  if (!form || form.matches('[data-filter], #ordersFilter, #financeFilters, #simForm, #admDialogForm') || event.target.closest('[data-filter]')) return;
   const panel = form.closest('.admin-panel');
   if (panel) dirty.add(panel.dataset.panel);
 });
 document.addEventListener('submit', event => {
   const panel = event.target.closest?.('.admin-panel');
-  if (panel) dirty.delete(panel.dataset.panel);
+  if (panel && !event.target.matches('[data-keep-dirty]')) dirty.delete(panel.dataset.panel);
 }, true);
 addEventListener('beforeunload', event => { if (dirty.size) { event.preventDefault(); event.returnValue = ''; } });
+let shown = '';
 function navigate() {
   const route = routeOf();
-  if (route === active) return;
-  if (active && dirty.has(active)) {
-    pendingRoute = route;
-    history.replaceState(null, '', '#' + active);
+  const full = location.hash;
+  if (route.key === active && full === shown) return;
+  if (active && route.key !== active && dirty.has(active)) {
+    pendingRoute = full;
+    history.replaceState(null, '', shown || '#' + active);
     $('leaveDialog').showModal();
     return;
   }
+  shown = full;
   show(route);
 }
 $('leaveStay').onclick = () => { pendingRoute = null; $('leaveDialog').close(); };
 $('leaveGo').onclick = () => {
   dirty.delete(active);
   $('leaveDialog').close();
-  if (pendingRoute) { location.hash = pendingRoute; pendingRoute = null; }
+  if (pendingRoute !== null) { location.hash = pendingRoute; pendingRoute = null; }
 };
 addEventListener('hashchange', navigate);
 
-// ---------- Menu lateral: recolher (preferência guardada) e gaveta no celular ----------
+// ---------- Menu lateral: recolher (preferência guardada), gaveta no celular e conta ----------
 const PREF = 'nexo-gestao-menu';
 function collapse(on) {
   document.body.dataset.sidebar = on ? 'collapsed' : 'open';
@@ -118,6 +188,7 @@ let stored = 'open';
 try { stored = localStorage.getItem(PREF) || 'open'; } catch { /* sem armazenamento */ }
 collapse(stored === 'collapsed');
 $('sidebarCollapse').onclick = () => collapse(document.body.dataset.sidebar !== 'collapsed');
+const mobile = () => matchMedia('(max-width: 960px)').matches;
 function openDrawer() {
   document.body.dataset.drawer = 'open';
   $('sidebarBackdrop').hidden = false;
@@ -134,16 +205,135 @@ function closeDrawer(returnFocus = true) {
 $('menuOpen').onclick = openDrawer;
 $('sidebarClose').onclick = () => closeDrawer();
 $('sidebarBackdrop').onclick = () => closeDrawer();
-addEventListener('keydown', event => { if (event.key === 'Escape') closeDrawer(); });
-for (const a of document.querySelectorAll('.sidebar-nav a')) a.addEventListener('click', () => {
-  if (a.dataset.route === active) closeDrawer(false);
+for (const a of document.querySelectorAll('.sidebar [data-route], .sidebar .brand')) a.addEventListener('click', () => { if (mobile()) closeDrawer(false); });
+
+// Menus suspensos (conta e pendências): Esc ou clique fora fecham.
+const POPS = [['accountBtn', 'accountMenu'], ['bellBtn', 'bellMenu']];
+function closePops(except) {
+  for (const [b, m] of POPS) if (b !== except && !$(m).hidden) { $(m).hidden = true; $(b).setAttribute('aria-expanded', 'false'); }
+}
+function togglePop(b, m, onOpen) {
+  const open = $(m).hidden;
+  closePops(b);
+  $(m).hidden = !open;
+  $(b).setAttribute('aria-expanded', String(open));
+  if (open) onOpen?.();
+}
+$('accountBtn').onclick = () => togglePop('accountBtn', 'accountMenu', () => $('accountMenu').querySelector('a, button')?.focus());
+$('bellBtn').onclick = () => togglePop('bellBtn', 'bellMenu', () => void bell(true));
+$('accountSettings').onclick = () => closePops();
+document.addEventListener('click', event => {
+  for (const [b, m] of POPS) if (!$(m).hidden && !$(m).contains(event.target) && !$(b).contains(event.target)) { $(m).hidden = true; $(b).setAttribute('aria-expanded', 'false'); }
+  if (!event.target.closest('#topSearch')) closeSearch();
+});
+addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    const open = POPS.find(([, m]) => !$(m).hidden);
+    if (open) { closePops(); $(open[0]).focus(); return; }
+    if (!$('searchResults').hidden || document.body.dataset.search === 'open') { closeSearch(true); return; }
+    closeDrawer();
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && document.body.dataset.session === 'on') {
+    event.preventDefault();
+    openSearch();
+  }
 });
 
-// ---------- Painéis básicos ----------
+// ---------- Busca do painel (Ctrl K): telas, alunos e cursos ----------
+let searchTimer, searchSeq = 0, searchItems = [], searchIndex = -1;
+function openSearch() {
+  if (mobile()) { document.body.dataset.search = 'open'; $('searchOpen').setAttribute('aria-expanded', 'true'); }
+  $('adminSearch').focus();
+  $('adminSearch').select();
+}
+function closeSearch(focusInput = false) {
+  $('searchResults').hidden = true;
+  $('adminSearch').setAttribute('aria-expanded', 'false');
+  $('adminSearch').removeAttribute('aria-activedescendant');
+  if (document.body.dataset.search === 'open' && !focusInput) { document.body.dataset.search = ''; $('searchOpen').setAttribute('aria-expanded', 'false'); }
+  if (focusInput && document.body.dataset.search === 'open') { document.body.dataset.search = ''; $('searchOpen').setAttribute('aria-expanded', 'false'); $('searchOpen').focus(); }
+}
+$('searchOpen').onclick = openSearch;
+const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+function renderSearch(items, text) {
+  searchItems = items; searchIndex = -1;
+  const box = $('searchResults');
+  box.replaceChildren();
+  if (!items.length) {
+    box.append(Object.assign(document.createElement('p'), { className: 'muted', textContent: text }));
+  }
+  for (const [i, item] of items.entries()) {
+    const a = Object.assign(document.createElement('a'), { href: item.href, id: 'sr-' + i, className: 'search-item' });
+    a.setAttribute('role', 'option');
+    a.append(icon(item.icon || 'arrow-up-right'), Object.assign(document.createElement('span'), { textContent: item.title }),
+      Object.assign(document.createElement('small'), { textContent: item.detail || '' }));
+    a.onclick = () => { closeSearch(); $('adminSearch').value = ''; };
+    box.append(a);
+  }
+  box.hidden = false;
+  $('adminSearch').setAttribute('aria-expanded', 'true');
+  $('searchStatus').textContent = items.length ? items.length + (items.length === 1 ? ' resultado.' : ' resultados.') : text;
+}
+$('adminSearch').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  const q = $('adminSearch').value.trim();
+  if (q.length < 2) { closeSearch(); return; }
+  const screens = Object.entries(SCREENS).filter(([k, s]) => canSee(s.res) && fold(s.title + ' ' + (s.crumb || '') + ' ' + s.tabs.map(t => t[1]).join(' ')).includes(fold(q)))
+    .map(([k, s]) => ({ title: s.title, detail: 'Tela', href: '#' + k, icon: 'grid' }));
+  renderSearch(screens, 'Buscando…');
+  const seq = ++searchSeq;
+  searchTimer = setTimeout(async () => {
+    try {
+      const { items } = await api('admin/search?q=' + encodeURIComponent(q));
+      if (seq !== searchSeq) return;
+      renderSearch([...screens, ...items.map(i => ({ ...i, icon: i.kind === 'aluno' ? 'user' : 'library' }))], 'Nada encontrado para "' + q + '".');
+    } catch { if (seq === searchSeq) renderSearch(screens, 'Busca indisponível agora.'); }
+  }, 250);
+});
+$('adminSearch').addEventListener('keydown', event => {
+  if (!searchItems.length || $('searchResults').hidden) return;
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    searchIndex = (searchIndex + (event.key === 'ArrowDown' ? 1 : -1) + searchItems.length) % searchItems.length;
+    for (const [i, a] of [...$('searchResults').querySelectorAll('.search-item')].entries()) a.setAttribute('aria-selected', String(i === searchIndex));
+    $('adminSearch').setAttribute('aria-activedescendant', 'sr-' + searchIndex);
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    const item = searchItems[Math.max(0, searchIndex)];
+    if (item) { location.hash = item.href.slice(1); closeSearch(); $('adminSearch').value = ''; }
+  }
+});
+
+// ---------- Pendências (sino) e contador do Atendimento ----------
+async function bell(render = false) {
+  try {
+    const { pending } = await api('admin/dashboard?dias=7');
+    const total = pending.reduce((n, p) => n + p.count, 0);
+    $('bellDot').hidden = !total;
+    $('bellBtn').setAttribute('aria-label', total ? 'Pendências: ' + total : 'Pendências: nenhuma');
+    const tickets = pending.find(p => p.key === 'chamados');
+    $('navSupportCount').hidden = !tickets?.count;
+    $('navSupportCount').textContent = tickets?.count || '';
+    if (!render) return;
+    const items = pending.filter(p => p.count);
+    $('bellList').replaceChildren(...(items.length ? items.map(p => {
+      const a = Object.assign(document.createElement('a'), { href: p.href, className: 'pop-item' });
+      a.append(icon(p.icon || 'dot'), Object.assign(document.createElement('span'), { textContent: p.label }), Object.assign(document.createElement('strong'), { textContent: String(p.count) }));
+      a.onclick = () => closePops();
+      return a;
+    }) : [Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nenhuma pendência agora.' })]));
+  } catch (e) { if (render) $('bellList').replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: e.message })); }
+}
+document.addEventListener('nexo:pendencias', () => void bell());
+$('helpBtn').onclick = () => $('helpDialog').showModal();
+$('helpClose').onclick = () => $('helpDialog').close();
+
+// ---------- Painéis do formato anterior ----------
 function locked() {
-  for (const id of ['overview']) globalThis.nexoOverview?.clear();
+  globalThis.nexoOverview?.clear();
   globalThis.nexoMail?.clear();
   globalThis.nexoSupport?.clear();
+  globalThis.nexoTelas?.clear();
   resetAcademic();
   $('management').hidden = true;
   for (const id of ['courseList', 'studentList', 'enrollmentList', 'financeTotals']) $(id).replaceChildren();
@@ -162,39 +352,37 @@ function studentRow(item) {
   const state = item.name ? (item.verified ? 'E-mail confirmado' : 'Aguardando a primeira confirmação de e-mail') : 'Sem senha criada';
   who.append(Object.assign(document.createElement('small'), { textContent: (item.name ? item.name + ' · ' : '') + state + ' · sessões ativas: ' + item.sessions }));
   const revoke = Object.assign(document.createElement('button'), { type: 'button', className: 'ghost small', textContent: 'Encerrar sessões' });
-  revoke.disabled = !item.sessions;
+  revoke.disabled = !item.sessions || !shell.can('alunos', 'editar');
   revoke.onclick = async () => {
     revoke.disabled = true;
     try {
       const d = await api('admin/students/sessions', { userId: item.id });
       $('studentsStatus').textContent = 'Sessões encerradas: ' + d.revoked + '. O aluno precisará entrar de novo.';
-      await refresh();
+      await legacy();
     } catch (err) { $('studentsStatus').textContent = err.message; revoke.disabled = false; }
   };
   li.append(who, revoke);
   return li;
 }
 
-async function refresh() {
-  const me = await api('me');
-  if (me.role !== 'admin') throw Error('Acesso restrito');
-  $('profileName').textContent = me.name || 'Equipe NeXo';
-  $('profileEmail').textContent = maskEmail(me.email);
-  $('profileInitials').textContent = initials(me.name || me.email);
-  globalThis.nexoOverview?.start(me, lost);
-  globalThis.nexoMail?.start(me, lost);
-  globalThis.nexoSupport?.start(me, lost);
+// Dados dos painéis anteriores: cada parte só carrega se o perfil a inclui; uma falha não derruba as outras.
+async function legacy() {
   resetAcademic();
-  for (const [path, id] of [['courses', 'courseList'], ['students', 'studentList'], ['enrollments', 'enrollmentList']]) {
-    const d = await api('admin/' + path);
-    academicOptions(path, d.items);
-    $(id).replaceChildren(...d.items.map(item => {
-      if (path === 'students') return studentRow(item);
-      return Object.assign(document.createElement('li'), {
-        textContent: path === 'enrollments' ? item.title + ' — aluno ' + item.user_id + ' — versão ' + item.version : item.title });
-    }));
+  const parts = [['courses', 'courseList', 'cursos'], ['students', 'studentList', 'alunos'], ['enrollments', 'enrollmentList', 'alunos']];
+  for (const [path, id, res] of parts) {
+    if (!shell.can(res, 'consultar')) { $(id).replaceChildren(); continue; }
+    try {
+      const d = await api('admin/' + path);
+      academicOptions(path, d.items);
+      $(id).replaceChildren(...d.items.map(item => {
+        if (path === 'students') return studentRow(item);
+        return Object.assign(document.createElement('li'), {
+          textContent: path === 'enrollments' ? item.title + ' — aluno ' + item.user_id + ' — versão ' + item.version : item.title });
+      }));
+    } catch (e) { $(id).replaceChildren(Object.assign(document.createElement('li'), { textContent: e.message })); }
   }
   $('financeTotals').replaceChildren();
+  if (!shell.can('vendas', 'consultar')) return;
   try {
     const params = new URLSearchParams();
     for (const [k, v] of new FormData($('financeFilters'))) if (v) params.set(k, v);
@@ -209,6 +397,29 @@ async function refresh() {
     }
     $('financeStatus').textContent = 'Conciliação interna, sem extrato bancário';
   } catch { $('financeStatus').textContent = 'Indicadores financeiros indisponíveis'; }
+}
+
+async function refresh() {
+  const session = await api('me');
+  if (session.role !== 'admin') throw Error('Acesso restrito');
+  try { me = await api('admin/me'); }
+  catch (e) { if (e.status === 403) { me = null; throw Object.assign(Error(e.message), { profile: true }); } throw e; }
+  $('profileName').textContent = me.name || session.name || 'Equipe NeXo';
+  $('profileRole').textContent = me.role || 'Equipe';
+  $('profileEmail').textContent = maskEmail(me.email || session.email);
+  $('profileInitials').textContent = initials(me.name || session.name || session.email);
+  for (const a of document.querySelectorAll('[data-route]')) {
+    const cfg = SCREENS[a.dataset.route];
+    a.closest('li')?.toggleAttribute('hidden', !canSee(cfg.res));
+    if (!a.closest('li')) a.hidden = !canSee(cfg.res);
+  }
+  $('accountSettings').hidden = !me.full;
+  for (const ul of document.querySelectorAll('.nav-list')) ul.hidden = ![...ul.querySelectorAll('li')].some(li => !li.hidden);
+  if (canSee('vendas')) globalThis.nexoOverview?.start(session, lost);
+  if (canSee('atendimento')) { globalThis.nexoMail?.start(session, lost); globalThis.nexoSupport?.start(session, lost); }
+  globalThis.nexoTelas?.start(me);
+  // Dados dos painéis anteriores antes de liberar a tela: a sessão só fica "on" com a carga inicial concluída.
+  await Promise.all([legacy(), bell()]);
   document.body.dataset.session = 'on';
   $('gate').hidden = true;
   $('management').hidden = false;
@@ -216,10 +427,10 @@ async function refresh() {
 
 for (const [id, key] of [['courses', 'title'], ['students', 'email']]) $(id).onsubmit = async e => {
   e.preventDefault();
-  try { await api('admin/' + id, { [key]: e.target.elements[key].value }); e.target.reset(); await refresh(); say('Cadastro salvo.', 'success'); }
+  try { await api('admin/' + id, { [key]: e.target.elements[key].value }); e.target.reset(); await legacy(); say('Cadastro salvo.', 'success'); }
   catch (err) { say(err.message, 'error'); }
 };
-$('financeFilters').onsubmit = e => { e.preventDefault(); refresh().catch(() => locked()); };
+$('financeFilters').onsubmit = e => { e.preventDefault(); void legacy(); };
 $('logout').onclick = () => window.NEXO_SESSION.logout({ to: '/' });
 $('gateLogout').onclick = () => window.NEXO_SESSION.logout({ to: '/' });
 $('logoutAll').onclick = () => window.NEXO_SESSION.logout({ all: true, to: '/' });
@@ -303,12 +514,16 @@ creditForm.onsubmit = async event => {
   finally { button.disabled = false; }
 };
 
-// ---------- Entrada: sem sessão vai para a entrada; aluno não vê nada da Administração ----------
+// ---------- Entrada: sem sessão vai para a entrada; aluno e conta sem perfil não veem nada da Administração ----------
 async function start() {
   const state = await window.NEXO_SESSION.get();
   if (state.role === 'admin') {
-    try { await refresh(); show(routeOf(), false); }
-    catch { locked(); $('gateText').textContent = 'Não foi possível abrir a Administração agora. Recarregue a página.'; }
+    try { await refresh(); shown = location.hash; show(routeOf(), false); }
+    catch (e) {
+      locked();
+      $('gateText').textContent = e.profile ? e.message : 'Não foi possível abrir a Administração agora. Recarregue a página.';
+      if (e.profile) $('gateActions').hidden = false;
+    }
     return;
   }
   if (state.role === 'student') {

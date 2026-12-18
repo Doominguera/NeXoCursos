@@ -1,10 +1,11 @@
-import { test, expect, button, enter, openPanel, studentLogout } from './fixture.mjs';
+import { test, expect, button, enter, openPanel, openScreen, adminLogout, studentLogout } from './fixture.mjs';
 import { readFile } from 'node:fs/promises';
 
 async function admin(page, app) {
   await enter(page, app, 'gestao', app.admin);
   await expect(page.locator('#management')).toBeVisible();
 }
+const section = (page, name) => page.getByRole('navigation', { name: 'Seções da tela' }).getByRole('link', { name: new RegExp('^' + name + '( · \\d+)?$') });
 async function student(page, app, account = app.student) {
   await enter(page, app, 'student?qa=1', account);
   await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
@@ -23,13 +24,14 @@ test('01 • Administrador mantém a sessão na recarga e ao reabrir o navegador
   await openPanel(page, 'Pedidos');
   await page.reload();
   await expect(page.locator('#management')).toBeVisible();
-  await expect(page.locator('#panelTitle')).toHaveText('Pedidos e pagamentos');
+  await expect(page.locator('#panelTitle')).toHaveText('Vendas e pedidos');
+  await expect(section(page, 'Pix e conciliação')).toHaveAttribute('aria-current', 'page');
   expect(await page.evaluate(() => document.cookie.includes('__Host-nexo'))).toBe(false);
   const reopened = await page.context().newPage();
   await reopened.goto(app.origin + '/gestao#alunos');
-  await expect(reopened.locator('#panelTitle')).toHaveText('Alunos');
+  await expect(reopened.locator('#panelTitle')).toHaveText('Alunos e matrículas');
   await reopened.close();
-  await page.locator('#logout').click();
+  await adminLogout(page);
   await expect(page).toHaveURL(app.origin + '/');
   await page.goto(app.origin + '/gestao');
   await expect(page).toHaveURL(/\/entrar\?next=%2Fgestao/);
@@ -67,59 +69,78 @@ test('03 • Cadastro de aluno normaliza e-mail e trata duplicação sem segunda
   expect(app.sql.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='student.create'").get().n).toBe(1);
 });
 
-test('04 • Menu lateral: rota por painel, destaque persistente, voltar e avançar, recolher com preferência e gaveta no celular', async ({ page, app }) => {
+test('04 • Menu lateral: dez telas na ordem da referência, seção e destaque persistentes, voltar e avançar, recolher com preferência e gaveta no celular', async ({ page, app }) => {
   await admin(page, app);
   const nav = page.getByRole('navigation', { name: 'Painéis da Administração' });
+  await expect(nav.getByRole('link')).toHaveText(['Visão geral', 'Alunos', 'Cursos', 'Aulas', 'Trilhas', 'Avaliações', 'Vendas', 'Certificados', /^Atendimento/, 'Equipe e acessos']);
   await expect(nav.getByRole('link', { name: 'Visão geral' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Configurações' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Voltar ao site' })).toHaveAttribute('href', '/');
   await openPanel(page, 'Combos');
-  await expect(page).toHaveURL(/#combos$/);
-  await expect(nav.getByRole('link', { name: 'Combos', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveURL(/#cursos\/combos$/);
+  await expect(nav.getByRole('link', { name: 'Cursos', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
-  await openPanel(page, 'Certificados');
+  await openScreen(page, 'Certificados');
   await page.goBack();
-  await expect(page.locator('#panelTitle')).toHaveText('Combos');
+  await expect(page.locator('#panelTitle')).toHaveText('Catálogo de cursos');
+  await expect(section(page, 'Combos')).toHaveAttribute('aria-current', 'page');
   await page.goForward();
   await expect(page.locator('#panelTitle')).toHaveText('Certificados');
   await page.reload();
   await expect(page.locator('#panelTitle')).toHaveText('Certificados');
-  // Endereço antigo da versão anterior continua levando ao painel certo.
+  // Endereço antigo da versão anterior continua levando à seção certa.
   await page.goto(app.origin + '/gestao#ofertas');
-  await expect(page.locator('#panelTitle')).toHaveText('Cursos e ofertas');
+  await expect(page.locator('#panelTitle')).toHaveText('Catálogo de cursos');
+  await expect(section(page, 'Página e oferta')).toHaveAttribute('aria-current', 'page');
   // Recolher: só ícones, nomes acessíveis preservados e preferência mantida na recarga.
   await page.getByRole('button', { name: 'Recolher menu' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-sidebar', 'collapsed');
-  await expect(nav.getByRole('link', { name: 'Pedidos', exact: true })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Vendas', exact: true })).toBeVisible();
   await page.reload();
   await expect(page.locator('body')).toHaveAttribute('data-sidebar', 'collapsed');
   await page.getByRole('button', { name: 'Expandir menu' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-sidebar', 'open');
-  // Teclado: Tab chega aos itens do menu e Enter abre o painel.
-  await nav.getByRole('link', { name: 'Suporte', exact: true }).focus();
+  // Teclado: Tab chega aos itens do menu e Enter abre a tela.
+  await nav.getByRole('link', { name: /^Atendimento/ }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#panelTitle')).toHaveText('Suporte');
-  // Celular: menu em gaveta, fecha ao escolher.
+  await expect(page.locator('#panelTitle')).toHaveText('Central de atendimento');
+  // Celular: menu em gaveta; fecha com Esc, com toque fora e ao escolher uma tela.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('#sidebar')).not.toBeInViewport();
-  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await menu.click();
   await expect(page.locator('#sidebar')).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sidebar')).not.toBeInViewport();
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await page.locator('#sidebarBackdrop').click({ position: { x: 370, y: 420 } });
+  await expect(page.locator('#sidebar')).not.toBeInViewport();
+  await menu.click();
   await nav.getByRole('link', { name: 'Alunos', exact: true }).click();
-  await expect(page.locator('#panelTitle')).toHaveText('Alunos');
+  await expect(page.locator('#panelTitle')).toHaveText('Alunos e matrículas');
   await expect(page.locator('#sidebar')).not.toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('05 • Alteração não salva pede confirmação antes de trocar de painel', async ({ page, app }) => {
+test('05 • Alteração não salva pede confirmação antes de trocar de tela ou de seção', async ({ page, app }) => {
   await admin(page, app);
   await openPanel(page, 'Alunos');
   await page.getByLabel('E-mail', { exact: true }).fill('rascunho@example.invalid');
-  await page.getByRole('navigation', { name: 'Painéis da Administração' }).getByRole('link', { name: 'Combos', exact: true }).click();
+  const nav = page.getByRole('navigation', { name: 'Painéis da Administração' });
+  await nav.getByRole('link', { name: 'Cursos', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Alterações não salvas' })).toBeVisible();
   await page.getByRole('button', { name: 'Continuar editando' }).click();
-  await expect(page.locator('#panelTitle')).toHaveText('Alunos');
+  await expect(page.locator('#panelTitle')).toHaveText('Alunos e matrículas');
+  await expect(section(page, 'Contas e sessões')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByLabel('E-mail', { exact: true })).toHaveValue('rascunho@example.invalid');
-  await page.getByRole('navigation', { name: 'Painéis da Administração' }).getByRole('link', { name: 'Combos', exact: true }).click();
+  // Outra seção da mesma tela também pede confirmação.
+  await section(page, 'Matrículas e atividades').click();
+  await expect(page.getByRole('dialog', { name: 'Alterações não salvas' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar editando' }).click();
+  await nav.getByRole('link', { name: 'Cursos', exact: true }).click();
   await page.getByRole('button', { name: 'Sair sem salvar' }).click();
-  await expect(page.locator('#panelTitle')).toHaveText('Combos');
+  await expect(page.locator('#panelTitle')).toHaveText('Catálogo de cursos');
 });
 
 test('06 • Saída do aluno invalida a sessão compartilhada em outra aba', async ({ page, app }) => {

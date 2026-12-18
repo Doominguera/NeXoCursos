@@ -21,6 +21,8 @@ import { courseMedia, courseImagesAdmin } from './course-images.mjs';
 import { publicReviews, studentReviews, reviewsAdmin } from './reviews.mjs';
 import { publicCertificate, certificatePdfRoute, studentCertificates, profileRoute, studyRoute, learningAdmin } from './study-routes.mjs';
 import { workspace } from './workspace.mjs';
+import { guard, auditStaff } from './permissions.mjs';
+import { adminRoutes } from './admin.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -70,6 +72,21 @@ export default {
         return json({ role: 'student', name: user.name ?? null, owned: owned.results.map(r => r.version_id), pending: pending.results.map(r => r.version_id) });
       }
       if (!user) return json({ error: 'Sessão inválida' }, 401);
+      // Permissão da equipe conferida no servidor antes de qualquer rota da Administração (inclusive chamadas diretas).
+      const denied = await guard(req, env, user);
+      if (denied) return denied;
+      const response = await route(req, env, user, token, pathname);
+      if (user.role === 'admin') await auditStaff(env, user, req, response.status);
+      return response;
+    } catch (error) {
+      // Registro técnico para diagnóstico (sem dados da requisição); a resposta continua genérica.
+      console.error('Falha na API:', error?.message || String(error));
+      return json({ error: 'Serviço indisponível' }, 503);
+    }
+  }
+};
+
+async function route(req, env, user, token, pathname) {
       if (pathname === '/api/v1/logout' && req.method === 'POST') return await logout(env.DB, token, user);
       if (pathname === '/api/v1/logout/all' && req.method === 'POST') return await logout(env.DB, token, user, true);
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
@@ -80,6 +97,10 @@ export default {
       if (pathname === '/api/v1/study' || pathname.startsWith('/api/v1/study/')) return await studyRoute(req, env, user);
       if (pathname === '/api/v1/workspace' || pathname.startsWith('/api/v1/workspace/') || pathname === '/api/v1/paths' ||
         pathname === '/api/v1/notes' || pathname.startsWith('/api/v1/notes/')) return await workspace(req, env, user);
+      if (pathname.startsWith('/api/v1/admin/')) {
+        const handled = await adminRoutes(req, env, user);
+        if (handled) return handled;
+      }
       if (pathname.startsWith('/api/v1/admin/learning/') || pathname.startsWith('/api/v1/admin/certificates')) {
         const academic = await learningAdmin(req, env, user);
         if (academic) return academic;
@@ -142,10 +163,4 @@ export default {
       if (pathname.startsWith('/api/v1/pix/orders')) return await checkoutOrder(req, env, user);
       const managed = await manage(req, env.DB, user);
       return managed || json({ error: 'Não encontrado' }, 404);
-    } catch (error) {
-      // Registro técnico para diagnóstico (sem dados da requisição); a resposta continua genérica.
-      console.error('Falha na API:', error?.message || String(error));
-      return json({ error: 'Serviço indisponível' }, 503);
-    }
-  }
-};
+}

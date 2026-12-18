@@ -278,6 +278,17 @@
     } catch (e) { $('funnelScope').textContent = 'Funil indisponível: ' + e.message; }
   }
   $('funnelDays').addEventListener('change', funnel);
+  // Atalho da tela Catálogo (#cursos/pagina?curso=slug): abre o editor já no curso escolhido.
+  globalThis.nexoOfertas = {
+    async edit(slug) {
+      if (!items.some(i => i.slug === slug)) await load();
+      const c = items.find(i => i.slug === slug);
+      if (!c) return;
+      fill(c); form.hidden = false;
+      form.scrollIntoView({ block: 'start' });
+      form.elements.title.focus({ preventScroll: true });
+    }
+  };
   new MutationObserver(() => { if (management.hidden) { $('catalogRows').replaceChildren(); form.hidden = true; } else { load(); funnel(); } })
     .observe(management, { attributes: true, attributeFilter: ['hidden'] });
 })();

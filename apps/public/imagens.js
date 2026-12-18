@@ -195,10 +195,16 @@
   $('coverManage')?.addEventListener('click', () => {
     const slug = $('coverSelect').value;
     if (courses.some(c => c.slug === slug)) { $('imagesCourse').value = slug; load(slug); }
-    // Abre o painel Imagens no menu lateral (rota própria) já com o curso escolhido.
-    if (location.hash !== '#imagens') location.hash = '#imagens';
+    // Abre a seção Imagens da tela Cursos já com o curso escolhido.
+    if (!location.hash.startsWith('#cursos/imagens')) location.hash = '#cursos/imagens?curso=' + slug;
     $('imagesCourse').focus();
   });
+  globalThis.nexoImagens = {
+    async pick(slug) {
+      if (!courses.some(c => c.slug === slug)) await start();
+      if (courses.some(c => c.slug === slug) && $('imagesCourse').value !== slug) { $('imagesCourse').value = slug; await load(slug); }
+    }
+  };
   new MutationObserver(() => { if (!management.hidden) start(); }).observe(management, { attributes: true, attributeFilter: ['hidden'] });
   start();
 })();

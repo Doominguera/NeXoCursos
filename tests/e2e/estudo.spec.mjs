@@ -121,7 +121,10 @@ test('Do curso concluído ao certificado: avaliação final, Meus dados, PDF e v
       await expect(page.getByRole('button', { name: 'Aula concluída' })).toBeVisible();
     }
     await page.goto(app.origin + '/student#curso/' + slug + '/' + m.id + '-atividade');
-    for (const box of await page.locator('.study-checklist input').all()) await box.check();
+    // A troca de endereço só por "#" termina antes de a tela mudar em alguns navegadores: espera o checklist completo.
+    const boxes = page.locator('.study-checklist input');
+    await expect(boxes).toHaveCount(m.activity.checklist.length);
+    for (const box of await boxes.all()) await box.check();
     await page.getByRole('button', { name: 'Marcar atividade como concluída' }).click();
     await expect(page.getByRole('button', { name: 'Atividade concluída' })).toBeVisible();
     await page.goto(app.origin + '/student#exercicios/' + slug + '/' + m.id);

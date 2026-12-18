@@ -10,7 +10,7 @@ function consent(app) {
     VALUES (?,1,1,1,1)`).run(app.student.id);
 }
 async function manage(page,app) {
-  await enter(page,app,'gestao',app.admin);
+  await enter(page,app,'gestao#visao-geral/crm',app.admin);
   await expect(panel(page)).toContainText('Dados acumulados de homologação');
 }
 async function download(page,control,name) {

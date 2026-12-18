@@ -21,6 +21,8 @@ CONFIG = Path('wrangler.homologacao.json')
 ADMIN_EMAIL = 'nexocursos@outlook.com'
 PBKDF2_ITERATIONS = 100000
 MIGRATIONS = sorted(p.name for p in Path('database/migrations').glob('*.sql'))
+ACTIVE_ADMINS = ("SELECT 1 FROM team_members m JOIN users u ON u.id=m.user_id "
+                 "WHERE m.role_id='administrador' AND u.role='admin' LIMIT 1")
 
 
 def require(ok, message):
@@ -307,12 +309,30 @@ def password_ok(password, email):
             and re.search(r'\d', password) and not (len(local) >= 4 and local in password.lower()))
 
 
+def grant_staff(db_id, uid):
+    """Conta temporária da esteira na equipe com o perfil Administrador, só enquanto dura a verificação."""
+    query(db_id, "INSERT INTO team_members(user_id,role_id) VALUES (?,'administrador')", uid)
+
+
+def retire_staff(db_id, uid, email):
+    """Desativa a conta temporária (histórico preservado) e só então tira o vínculo com a equipe: uma conta
+    desativada não conta como administrador, então a proteção do último administrador não é afetada."""
+    query(db_id, "UPDATE users SET role='student' WHERE id=? AND email=? AND role='admin'", uid, email)
+    query(db_id, "DELETE FROM team_members WHERE user_id=? AND user_id IN (SELECT id FROM users WHERE role<>'admin')", uid)
+
+
 def provision_admin(db_id):
     """Conta administrativa inicial: e-mail fixo, senha só pelo segredo NEXO_HML_ADMIN_INITIAL_PASSWORD.
     Cria uma única vez e nunca redefine a senha numa publicação. Nada é impresso além da situação."""
     password = os.environ.get('NEXO_HML_ADMIN_INITIAL_PASSWORD', '')
     found = query(db_id, 'SELECT u.id,u.role,c.user_id AS cred FROM users u LEFT JOIN account_credentials c ON c.user_id=u.id WHERE u.email=?', ADMIN_EMAIL)
     if found and found[0]['role'] == 'admin' and found[0]['cred']:
+        # Equipe e acessos: sem nenhum administrador ativo (ex.: base anterior aos perfis), a conta institucional
+        # recebe o perfil Administrador. Havendo administrador, o perfil definido pela equipe é mantido.
+        if not query(db_id, ACTIVE_ADMINS):
+            query(db_id, "INSERT INTO team_members(user_id,role_id) VALUES (?,'administrador') "
+                         "ON CONFLICT(user_id) DO UPDATE SET role_id='administrador', updated_at=unixepoch()", found[0]['id'])
+            print('Perfil Administrador atribuído à conta institucional (nenhum administrador ativo)')
         print('Conta administrativa inicial já provisionada; senha preservada')
         return
     require(not found or found[0]['role'] == 'admin', 'E-mail administrativo em uso por perfil de aluno: intervenção manual necessária')
@@ -328,6 +348,8 @@ def provision_admin(db_id):
         query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin')", uid, ADMIN_EMAIL)
     query(db_id, 'INSERT INTO account_credentials(user_id,display_name,password_hash,salt,iterations,terms_accepted_at) '
                  'VALUES (?,?,?,?,?,unixepoch())', uid, 'Equipe NeXo', pbkdf2(password, salt), salt, PBKDF2_ITERATIONS)
+    query(db_id, "INSERT INTO team_members(user_id,role_id) VALUES (?,'administrador') "
+                 "ON CONFLICT(user_id) DO UPDATE SET role_id='administrador', updated_at=unixepoch()", uid)
     query(db_id, "INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'admin.provision',?)", str(uuid.uuid4()), uid, uid)
     print('Conta administrativa inicial provisionada com a senha do segredo (valor não exibido)')
 
@@ -382,7 +404,8 @@ def verify_access(db_id):
 
 def verify_pages(revision):
     links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/student"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"'],
-             '/student': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"'],
+             '/student': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
+                        'src="/adm-base.js"', 'src="/adm-telas.js"', 'src="/adm-conteudo.js"', 'src="/adm-equipe.js"', 'id="telaVisao"', 'id="telaEquipe"', 'href="/gestao.css"'],
              '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"'],
@@ -437,6 +460,7 @@ def smoke(db_id):
     student_id = None
     try:
         query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin')", admin_id, qa_email)
+        grant_staff(db_id, admin_id)
         admin = session_for(db_id, admin_id)
         require(api('me', cookie=admin)['role'] == 'admin', 'Perfil de QA inesperado')
         print('Admin efêmero com sessão da esteira')
@@ -492,8 +516,9 @@ def smoke(db_id):
             if not uid:
                 continue
             query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', uid)
-        query(db_id, "UPDATE users SET role='student' WHERE id=? AND email=? AND role='admin'", admin_id, qa_email)
+        retire_staff(db_id, admin_id, qa_email)
         require(not query(db_id, "SELECT id FROM users WHERE id=? AND role='admin'", admin_id), 'Perfil de QA ativo')
+        require(not query(db_id, 'SELECT 1 FROM team_members WHERE user_id=?', admin_id), 'Vínculo de QA com a equipe ativo')
         require(not query(db_id, 'SELECT 1 FROM sessions WHERE user_id IN (?,?) AND revoked_at IS NULL',
                           admin_id, student_id or admin_id), 'Sessões ainda ativas')
         print('Sessões de QA encerradas. Administrador temporário desativado. Histórico preservado')
@@ -541,6 +566,7 @@ def verify_communications(db_id):
     try:
         query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin'),(?,?,'student')",
               staff, staff_email, pupil, pupil_email)
+        grant_staff(db_id, staff)
         admin, student = temporary_login(staff), temporary_login(pupil)
         require(api('me', cookie=admin)['id'] == staff and api('me', cookie=student)['id'] == pupil,
                 'Identidades temporárias divergentes')
@@ -604,7 +630,7 @@ def verify_communications(db_id):
             api('logout', body={}, cookie=cookie)
             api('me', 401, cookie=cookie)
     finally:
-        query(db_id, "UPDATE users SET role='student' WHERE id=? AND email=? AND role='admin'", staff, staff_email)
+        retire_staff(db_id, staff, staff_email)
         query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id IN (?,?) AND revoked_at IS NULL',
               staff, pupil)
         require(not query(db_id, """SELECT 1 FROM users u WHERE u.id IN (?,?) AND
@@ -791,6 +817,7 @@ def seed_demo(db_id):
     admin_email = 'seed-' + admin_id + '@example.invalid'
     query(db_id, "INSERT INTO users(id,email,role) VALUES (?,?,'admin')", admin_id, admin_email)
     try:
+        grant_staff(db_id, admin_id)
         admin = session_for(db_id, admin_id, 600)
         rows = query(db_id, 'SELECT v.id FROM course_versions v JOIN courses c ON c.id=v.course_id WHERE c.title=?', DEMO_TITLE)
         if rows:
@@ -849,7 +876,7 @@ def seed_demo(db_id):
     finally:
         query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', admin_id)
         # O administrador temporário do preparo deixa de ser administrador (histórico preservado).
-        query(db_id, "UPDATE users SET role='student' WHERE id=? AND email=? AND role='admin'", admin_id, admin_email)
+        retire_staff(db_id, admin_id, admin_email)
 
 
 def main():

@@ -206,6 +206,21 @@ function courseCard(x) {
   li.append(status, posterTitle(name, category, headingId), meta, bar, actions);
   return li;
 }
+// Matrícula suspensa pela equipe: o curso continua listado, sem acesso ao estudo, com o caminho para o suporte.
+function suspendedCard(x) {
+  const name = x.catalogTitle || x.title, headingId = 'curso-' + x.id, category = x.slug ? catalog.get(x.slug)?.category || '' : '';
+  const li = element('li', ''); li.className = 'course-card poster suspended';
+  Object.assign(li.dataset, { state: 'suspended', slug: x.slug || '', title: name, progress: '0', category });
+  const status = element('p', 'Acesso suspenso'); status.className = 'course-status';
+  const meta = element('div', ''); meta.className = 'meta'; meta.append(element('span', 'Acesso suspenso'));
+  const go = Object.assign(element('a', ''), { href: '#suporte', className: 'go' });
+  go.append(Object.assign(element('span', ''), { className: 'ring-ico' }), 'Falar com o suporte');
+  go.firstChild.append(svgIcon('help'));
+  const actions = element('div', ''); actions.className = 'actions'; actions.append(go);
+  if (category) li.append(Object.assign(element('span', category), { className: 'tag' }));
+  li.append(posterArt(x.slug, name), status, posterTitle(name, category, headingId), meta, actions);
+  return li;
+}
 async function enrollments(epoch) {
   const [{ items }, study] = await Promise.all([api('enrollments'), api('study').catch(() => ({ items: [] })), imagesReady()]);
   if (epoch !== session) return;
@@ -216,7 +231,7 @@ async function enrollments(epoch) {
   const all = [...items, ...extra];
   const seen = new Set();
   const list = all.filter(x => !x.slug || !bySlug[x.slug] || !seen.has(x.slug) && seen.add(x.slug));
-  const cards = list.map(x => x.slug && bySlug[x.slug] ? studyCard(x, bySlug[x.slug]) : courseCard(x));
+  const cards = list.map(x => x.suspended ? suspendedCard(x) : x.slug && bySlug[x.slug] ? studyCard(x, bySlug[x.slug]) : courseCard(x));
   if (!cards.length) {
     const empty = element('li', ''); empty.className = 'empty lib-empty';
     empty.append(element('strong', 'Nenhuma matrícula disponível'));

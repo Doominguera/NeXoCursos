@@ -33,16 +33,42 @@ export async function enter(page, app, path, who) {
   await page.waitForURL(url => url.pathname === '/' + path.split(/[?#]/)[0]);
 }
 export const button = (page, name) => page.getByRole('button', { name, exact: true });
-// Administração: abre um painel pelo menu lateral (no celular, pela gaveta "Menu") e espera o título.
-export async function openPanel(page, label, title) {
+// Administração (10 telas): os painéis da versão anterior viraram seções das telas novas. openPanel aceita os nomes
+// antigos (abre a tela e a seção correspondentes) e os nomes das telas; openScreen abre uma tela e, se pedido, a seção.
+const SECTIONS = {
+  'Visão geral': ['Visão geral', 'CRM e relacionamento'], Suporte: ['Atendimento', 'Fila e prazos'], 'Comunicação': ['Atendimento', 'Comunicação'],
+  Certificados: ['Certificados', 'Emitidos e revogados'], 'Conteúdo e avaliações': ['Aulas', 'Situação dos cursos'], Alunos: ['Alunos', 'Contas e sessões'],
+  'Matrículas': ['Alunos', 'Matrículas e atividades'], Financeiro: ['Vendas', 'Financeiro'], 'Cursos e ofertas': ['Cursos', 'Página e oferta'],
+  Pedidos: ['Vendas', 'Pix e conciliação'], Combos: ['Cursos', 'Combos'], 'Vendas por modalidade': ['Vendas', 'Modalidades'], Imagens: ['Cursos', 'Imagens'],
+  'Avaliações dos alunos': ['Cursos', 'Avaliações dos alunos']
+};
+export async function openScreen(page, screen, section, title) {
   if ((page.viewportSize()?.width ?? 1280) <= 960) {
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await expect(page.locator('body')).toHaveAttribute('data-drawer', 'open');
   }
-  const link = page.getByRole('navigation', { name: 'Painéis da Administração' }).getByRole('link', { name: label, exact: true });
+  // Configurações fica na base do menu lateral, fora da lista das dez telas.
+  const link = screen === 'Configurações' ? page.locator('#settingsLink')
+    : page.getByRole('navigation', { name: 'Painéis da Administração' }).getByRole('link', { name: new RegExp('^' + screen + '( \\d+)?$') });
   await link.click();
   await expect(link).toHaveAttribute('aria-current', 'page');
+  if (section) {
+    const tab = page.getByRole('navigation', { name: 'Seções da tela' }).getByRole('link', { name: new RegExp('^' + section + '( · \\d+)?$') });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-current', 'page');
+  }
   if (title) await expect(page.locator('#panelTitle')).toHaveText(title);
+}
+export async function openPanel(page, label, title) {
+  const [screen, section] = SECTIONS[label] || [label, null];
+  await openScreen(page, screen, section, title);
+}
+// Administração: "Sair" fica no menu da conta, na base do menu lateral (no celular, dentro da gaveta "Menu").
+export async function adminLogout(page) {
+  if ((page.viewportSize()?.width ?? 1280) <= 960) await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.locator('#accountBtn').click();
+  await page.locator('#logout').click();
+  await page.waitForURL(url => url.pathname === '/');
 }
 
 
@@ -56,9 +82,3 @@ export async function studentLogout(page) {
   await page.waitForURL(url => url.pathname === '/');
 }
 
-// Administração: "Sair" fica no rodapé do menu lateral (no celular, dentro da gaveta).
-export async function adminLogout(page) {
-  if ((page.viewportSize()?.width ?? 1280) <= 960) await page.getByRole('button', { name: 'Menu', exact: true }).click();
-  await page.locator('#logout').click();
-  await page.waitForURL(url => url.pathname === '/');
-}

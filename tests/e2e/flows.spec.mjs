@@ -1,4 +1,4 @@
-import { test, expect, button, enter, openPanel, studentLogout } from './fixture.mjs';
+import { test, expect, button, enter, openPanel, adminLogout, studentLogout } from './fixture.mjs';
 import { readFile } from 'node:fs/promises';
 import { curriculum } from '../support/curriculum.mjs';
 
@@ -15,7 +15,7 @@ test('Admin entra, cadastra curso e aluno, sai e perde acesso', async ({ page, a
   await button(page, 'Cadastrar aluno').click();
   await expect(page.locator('#studentList')).toContainText('teste@example.invalid');
   await expect(page.locator('#studentList')).toContainText('Sem senha criada');
-  await page.locator('#logout').click();
+  await adminLogout(page);
   await expect(page).toHaveURL(app.origin + '/');
   expect(await page.evaluate(async () => (await fetch('/api/v1/admin/students')).status)).toBe(401);
   await page.goto(app.origin + '/gestao#alunos');

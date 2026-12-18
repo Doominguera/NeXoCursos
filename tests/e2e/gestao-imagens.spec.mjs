@@ -89,7 +89,8 @@ test.describe('Imagens dos cursos pela gestão', () => {
     await openPanel(page, 'Cursos e ofertas');
     await page.getByRole('button', { name: /^Editar Excel Básico/ }).click();
     await page.getByRole('button', { name: 'Trocar capa e thumbnail' }).click();
-    await expect(page.locator('#panelTitle')).toHaveText('Imagens dos cursos');
+    await expect(page.locator('#panelTitle')).toHaveText('Catálogo de cursos');
+    await expect(page.getByRole('navigation', { name: 'Seções da tela' }).getByRole('link', { name: 'Imagens' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#imagesCourse')).toHaveValue('excel-basico');
   });
 });

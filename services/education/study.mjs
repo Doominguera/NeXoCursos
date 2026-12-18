@@ -32,8 +32,9 @@ export function fullName(value) {
 // O aluno só estuda cursos em que está matriculado: o slug vem do catálogo (curso vendido) ou da trilha
 // registrada para cursos fora do catálogo (curso de verificação da homologação).
 export async function enrolled(db, userId, slug) {
+  // Matrícula suspensa pela Administração (enrollment_holds) não dá acesso ao estudo.
   const row = await db.prepare(`SELECT e.id FROM enrollments e JOIN course_versions v ON v.id=e.version_id
-    WHERE e.user_id=? AND (EXISTS(SELECT 1 FROM catalog_courses k JOIN course_versions w ON w.id=k.version_id WHERE k.slug=? AND w.course_id=v.course_id)
+    WHERE e.user_id=? AND NOT EXISTS(SELECT 1 FROM enrollment_holds h WHERE h.enrollment_id=e.id) AND (EXISTS(SELECT 1 FROM catalog_courses k JOIN course_versions w ON w.id=k.version_id WHERE k.slug=? AND w.course_id=v.course_id)
       OR EXISTS(SELECT 1 FROM learning_tracks t WHERE t.course_id=v.course_id AND t.slug=?)) LIMIT 1`).bind(userId, slug, slug).first();
   return !!row;
 }
@@ -41,7 +42,8 @@ export async function enrolledSlugs(db, userId) {
   const { results } = await db.prepare(`SELECT DISTINCT COALESCE(
       (SELECT k.slug FROM catalog_courses k JOIN course_versions w ON w.id=k.version_id WHERE w.course_id=v.course_id LIMIT 1),
       (SELECT t.slug FROM learning_tracks t WHERE t.course_id=v.course_id)) AS slug
-    FROM enrollments e JOIN course_versions v ON v.id=e.version_id WHERE e.user_id=?`).bind(userId).all();
+    FROM enrollments e JOIN course_versions v ON v.id=e.version_id
+    WHERE e.user_id=? AND NOT EXISTS(SELECT 1 FROM enrollment_holds h WHERE h.enrollment_id=e.id)`).bind(userId).all();
   return results.map(r => r.slug).filter(Boolean);
 }
 
@@ -292,6 +294,41 @@ export async function issue(db, env, origin, userId, slug) {
       const again = await db.prepare('SELECT id, code FROM course_certificates WHERE user_id=? AND slug=? AND revoked_at IS NULL').bind(userId, slug).first();
       if (again) return again;
       // Só uma colisão do código sorteado justifica nova tentativa; qualquer outra falha é devolvida.
+      if (!/UNIQUE constraint failed: course_certificates\.code/i.test(String(error?.message))) throw error;
+    }
+  }
+  throw Error('Código de certificado indisponível');
+}
+
+// Reemissão pela equipe: novo documento (novo código) para a mesma aprovação, com os dados atuais do aluno e do curso.
+// O anterior é revogado com a justificativa na mesma operação; sem os dados completos, nada muda.
+export async function reissueCertificate(db, env, origin, certificateId, actorId, reason) {
+  const old = await db.prepare('SELECT id, user_id AS userId, slug, attempt_id AS attemptId, revoked_at AS revokedAt FROM course_certificates WHERE id=?').bind(certificateId).first();
+  if (!old) return { error: 'not_found' };
+  if (old.revokedAt) return { error: 'revoked' };
+  const course = await courseContent(env, old.slug);
+  if (!course || !complete(course)) return { pending: 'content' };
+  const attempt = await db.prepare('SELECT id, correct, created_at AS at, content_version AS version FROM exam_attempts WHERE id=? AND passed=1').bind(old.attemptId).first();
+  if (!attempt) return { pending: 'exam' };
+  const profile = await profileOf(db, old.userId), name = fullName(profile.name), cpf = cpfDigits(profile.cpf);
+  if (!name || !cpf) return { pending: 'profile' };
+  const { now } = await db.prepare('SELECT unixepoch() AS now').first();
+  const id = crypto.randomUUID(), url = new URL(origin);
+  for (let tries = 0; tries < 5; tries++) {
+    const code = certificateCode();
+    const pdf = await certificatePdf({ id, code, studentName: name, cpf: cpfFormat(cpf), courseTitle: course.title, hours: course.hours,
+      gradeTenths: attempt.correct * 10, completedAt: attempt.at, issuedAt: now, verifyUrl: url.origin + '/certificado?id=' + id, verifyHost: url.host });
+    try {
+      await db.batch([
+        db.prepare('UPDATE course_certificates SET revoked_at=?, revoked_by=?, revoke_reason=? WHERE id=? AND revoked_at IS NULL')
+          .bind(now, actorId, ('Reemissão: ' + reason).slice(0, 256), old.id),
+        db.prepare(`INSERT INTO course_certificates(id,code,user_id,slug,attempt_id,content_version,course_title,student_name,cpf_masked,hours,grade_tenths,completed_at,issued_at,pdf,pdf_sha256,replaces)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(id, code, old.userId, old.slug, attempt.id, attempt.version, course.title, name, cpfMask(cpf), course.hours,
+          attempt.correct * 10, attempt.at, now, pdf, await sha256(pdf), old.id),
+        audit(db, actorId, 'certificate.reissue', id)
+      ]);
+      return { id, code, previous: old.id };
+    } catch (error) {
       if (!/UNIQUE constraint failed: course_certificates\.code/i.test(String(error?.message))) throw error;
     }
   }

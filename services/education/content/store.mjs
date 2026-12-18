@@ -7,7 +7,8 @@ const cache = new Map();
 
 function shape(data, code, revision) {
   const course = { ...data, slug: code?.slug ?? data.slug, testOnly: false };
-  course.version = `${code?.version ?? 'nexo'}+r${revision}`;
+  // Versão numérica (as tentativas e os certificados guardam a versão do conteúdo como inteiro): código × 1000 + revisão.
+  course.version = (Number(code?.version) || 1) * 1000 + revision;
   course.revision = revision;
   course.hours = course.modules.reduce((sum, m) => sum + (Number(m.hours) || 0), 0);
   return course;

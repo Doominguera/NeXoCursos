@@ -3,74 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050b12">
+<meta name="theme-color" content="#0e0e10">
 <meta name="robots" content="noindex,nofollow">
 <title>Administração | NeXo Cursos</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/atendimento.css">
 <link rel="stylesheet" href="/comunicacao.css">
 <link rel="stylesheet" href="/painel.css">
 <link rel="stylesheet" href="/admin.css">
+<link rel="stylesheet" href="/gestao.css">
 </head>
-<body class="admin-app" data-session="checking">
+<body class="admin-app adm" data-session="checking" data-sidebar="open" data-drawer="closed">
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <div class="admin-gate" id="gate" role="status"><p id="gateText">Conferindo seu acesso…</p><p class="gate-actions" id="gateActions" hidden><a class="btn btn-solid" href="/student">Ir para a Área do Aluno</a><button class="btn btn-line" type="button" id="gateLogout">Sair</button></p></div>
 <div class="admin-shell" id="management" hidden>
 <aside class="sidebar" id="sidebar" aria-label="Menu da Administração">
 <div class="sidebar-top">
-<a class="brand" href="/" title="Ir para o site"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x=".5" y=".5" width="33" height="33" rx="8" fill="#0e3354" stroke="#2fd3df" stroke-opacity=".55"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#2fd3df"/><circle cx="24" cy="24" r="3" fill="#ffa04d"/></svg><span class="label">NeXo Cursos<small>Administração</small></span></a>
-<button class="sidebar-collapse" id="sidebarCollapse" type="button" aria-expanded="true" aria-controls="sidebarNav" aria-label="Recolher menu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
-<button class="sidebar-close" id="sidebarClose" type="button" aria-label="Fechar menu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<a class="brand" href="#visao-geral" title="NeXo Cursos: Visão geral"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#ff5e30"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">NeXo Cursos</span></a>
+<button class="sidebar-close" id="sidebarClose" type="button" aria-label="Fechar menu"><svg class="icon"><use href="/assets/icons/app.svg#x"/></svg></button>
 </div>
+<div class="side-head"><span class="side-label label">Administração</span><button class="sidebar-collapse" id="sidebarCollapse" type="button" aria-expanded="true" aria-controls="sidebarNav" aria-label="Recolher menu"><svg class="icon"><use href="/assets/icons/app.svg#sidebar"/></svg></button></div>
 <nav class="sidebar-nav" id="sidebarNav" aria-label="Painéis da Administração">
-<p class="nav-group">Geral</p>
-<a href="#visao-geral" data-route="visao-geral" title="Visão geral"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="label">Visão geral</span></a>
-<p class="nav-group">Cursos</p>
-<a href="#cursos-ofertas" data-route="cursos-ofertas" title="Cursos e ofertas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span class="label">Cursos e ofertas</span></a>
-<a href="#conteudo-cursos" data-route="conteudo-cursos" title="Conteúdo e avaliações"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2Zm0 0A2 2 0 0 0 6 22h14"/><path d="M9 7h7M9 11h5"/></svg><span class="label">Conteúdo e avaliações</span></a>
-<a href="#imagens" data-route="imagens" title="Imagens"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span class="label">Imagens</span></a>
-<p class="nav-group">Vendas</p>
-<a href="#pedidos" data-route="pedidos" title="Pedidos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2Z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span class="label">Pedidos</span></a>
-<a href="#combos" data-route="combos" title="Combos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span class="label">Combos</span></a>
-<a href="#cupons" data-route="cupons" title="Cupons e preços"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4Z"/><path d="M14 5v2M14 11v2M14 17v2"/></svg><span class="label">Cupons e preços</span></a>
-<a href="#vendas" data-route="vendas" title="Vendas por modalidade"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-7M2 20h20"/></svg><span class="label">Vendas por modalidade</span></a>
-<a href="#funil" data-route="funil" title="Funil de inscrição"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z"/></svg><span class="label">Funil de inscrição</span></a>
-<a href="#financeiro" data-route="financeiro" title="Financeiro"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></svg><span class="label">Financeiro</span></a>
-<a href="#simulador" data-route="simulador" title="Simulador"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/></svg><span class="label">Simulador</span></a>
-<p class="nav-group">Alunos</p>
-<a href="#alunos" data-route="alunos" title="Alunos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5.5 5.5 0 0 1 3.5 6"/></svg><span class="label">Alunos</span></a>
-<a href="#matriculas" data-route="matriculas" title="Matrículas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9ZM9 13l2 2 4-4"/></svg><span class="label">Matrículas</span></a>
-<a href="#certificados" data-route="certificados" title="Certificados"><img class="ico cert-ico" src="/assets/icons/certificado.svg" alt="" width="24" height="24"><span class="label">Certificados</span></a>
-<a href="#avaliacoes" data-route="avaliacoes" title="Avaliações"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/></svg><span class="label">Avaliações</span></a>
-<p class="nav-group">Relacionamento</p>
-<a href="#comunicacao" data-route="comunicacao" title="Comunicação"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="label">Comunicação</span></a>
-<a href="#suporte" data-route="suporte" title="Suporte"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4" height="7" rx="1.5"/><rect x="17.5" y="13" width="4" height="7" rx="1.5"/><path d="M20 20a3 3 0 0 1-3 2h-3"/></svg><span class="label">Suporte</span></a>
-<p class="nav-group">Sistema</p>
-<a href="#configuracoes" data-route="configuracoes" title="Configurações"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="label">Configurações</span></a>
+<ul class="nav-list">
+<li><a href="#visao-geral" data-route="visao-geral" title="Visão geral"><svg class="icon"><use href="/assets/icons/app.svg#grid"/></svg><span class="label">Visão geral</span></a></li>
+<li><a href="#alunos" data-route="alunos" title="Alunos"><svg class="icon"><use href="/assets/icons/app.svg#users"/></svg><span class="label">Alunos</span></a></li>
+</ul>
+<ul class="nav-list">
+<li><a href="#cursos" data-route="cursos" title="Cursos"><svg class="icon"><use href="/assets/icons/app.svg#library"/></svg><span class="label">Cursos</span></a></li>
+<li><a href="#aulas" data-route="aulas" title="Aulas"><svg class="icon"><use href="/assets/icons/app.svg#clapper"/></svg><span class="label">Aulas</span></a></li>
+<li><a href="#trilhas" data-route="trilhas" title="Trilhas"><svg class="icon"><use href="/assets/icons/app.svg#route"/></svg><span class="label">Trilhas</span></a></li>
+<li><a href="#avaliacoes" data-route="avaliacoes" title="Avaliações"><svg class="icon"><use href="/assets/icons/app.svg#checklist"/></svg><span class="label">Avaliações</span></a></li>
+</ul>
+<ul class="nav-list">
+<li><a href="#vendas" data-route="vendas" title="Vendas"><svg class="icon"><use href="/assets/icons/app.svg#wallet"/></svg><span class="label">Vendas</span></a></li>
+<li><a href="#certificados" data-route="certificados" title="Certificados"><svg class="icon"><use href="/assets/icons/app.svg#award"/></svg><span class="label">Certificados</span></a></li>
+<li><a href="#atendimento" data-route="atendimento" title="Atendimento"><svg class="icon"><use href="/assets/icons/app.svg#messages"/></svg><span class="label">Atendimento</span><span class="nav-count" id="navSupportCount" hidden></span></a></li>
+<li><a href="#equipe" data-route="equipe" title="Equipe e acessos"><svg class="icon"><use href="/assets/icons/app.svg#shield"/></svg><span class="label">Equipe e acessos</span></a></li>
+</ul>
 </nav>
 <div class="sidebar-foot">
-<div class="profile" title="Conta conectada"><span class="avatar" id="profileInitials" aria-hidden="true">NX</span><span class="label"><strong id="profileName">Equipe NeXo</strong><small id="profileEmail"></small></span></div>
-<button class="exit" id="logout" type="button" title="Sair"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg><span class="label">Sair</span></button>
+<a class="foot-link" href="#configuracoes" data-route="configuracoes" id="settingsLink" title="Configurações"><svg class="icon"><use href="/assets/icons/app.svg#settings"/></svg><span class="label">Configurações</span></a>
+<a class="foot-link" href="/" title="Voltar ao site"><svg class="icon"><use href="/assets/icons/app.svg#arrow-up-right"/></svg><span class="label">Voltar ao site</span></a>
+<div class="account">
+<button class="account-btn" id="accountBtn" type="button" aria-expanded="false" aria-controls="accountMenu"><span class="avatar" id="profileInitials" aria-hidden="true">NX</span><span class="label who"><strong id="profileName">Equipe NeXo</strong><small id="profileRole">Equipe</small></span><svg class="icon sm label"><use href="/assets/icons/app.svg#chevron-down"/></svg></button>
+<div class="account-menu" id="accountMenu" hidden>
+<p class="account-mail" id="profileEmail"></p>
+<a href="#configuracoes" id="accountSettings"><svg class="icon"><use href="/assets/icons/app.svg#settings"/></svg>Configurações</a>
+<button type="button" id="logout"><svg class="icon"><use href="/assets/icons/app.svg#logout"/></svg>Sair</button>
+</div>
+</div>
 </div>
 </aside>
 <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 <div class="admin-main">
 <header class="admin-top">
-<button class="menu-open" id="menuOpen" type="button" aria-controls="sidebar" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
-<div class="panel-title"><h1 id="panelTitle" tabindex="-1">Visão geral</h1><p id="panelLead"></p></div>
+<button class="menu-open" id="menuOpen" type="button" aria-controls="sidebar" aria-expanded="false"><svg class="icon"><use href="/assets/icons/app.svg#menu"/></svg><span>Menu</span></button>
+<nav class="crumbs-nav" aria-label="Você está em"><ol class="crumbs" id="crumbs"><li><a href="#visao-geral"><svg class="icon sm"><use href="/assets/icons/app.svg#home"/></svg>Administração</a></li></ol></nav>
+<div class="top-tools">
+<div class="top-search" id="topSearch" role="search">
+<svg class="icon sm"><use href="/assets/icons/app.svg#search"/></svg>
+<label class="sr-only" for="adminSearch">Buscar no painel</label>
+<input id="adminSearch" type="search" placeholder="Buscar no painel" autocomplete="off" spellcheck="false" aria-controls="searchResults" aria-describedby="searchKeys" role="combobox" aria-expanded="false" aria-autocomplete="list">
+<kbd id="searchKeys" aria-label="Atalho: Ctrl K">Ctrl K</kbd>
+<div class="search-results" id="searchResults" role="listbox" aria-label="Resultados da busca" hidden></div>
+<p class="sr-only" id="searchStatus" role="status"></p>
+</div>
+<button class="icon-btn search-open" id="searchOpen" type="button" aria-controls="topSearch" aria-expanded="false" aria-label="Buscar no painel"><svg class="icon"><use href="/assets/icons/app.svg#search"/></svg></button>
+<div class="pop-wrap">
+<button class="icon-btn" id="bellBtn" type="button" aria-expanded="false" aria-controls="bellMenu" aria-label="Pendências"><svg class="icon"><use href="/assets/icons/app.svg#bell"/></svg><span class="dot" id="bellDot" hidden></span></button>
+<div class="pop" id="bellMenu" hidden><p class="pop-title">Pendências</p><div id="bellList"><p class="muted">Carregando…</p></div></div>
+</div>
+<button class="icon-btn" id="helpBtn" type="button" aria-haspopup="dialog" aria-label="Ajuda"><svg class="icon"><use href="/assets/icons/app.svg#help"/></svg></button>
+</div>
+</header>
+<main id="conteudo" class="admin-content" tabindex="-1">
+<header class="screen-head" id="screenHead">
+<div class="screen-art" id="screenArt" aria-hidden="true"></div>
+<div class="screen-text">
+<p class="kicker" id="panelKicker"></p>
+<div class="screen-title"><h1 id="panelTitle" tabindex="-1">Visão geral</h1><span id="panelBadge"></span></div>
+<p class="screen-lead" id="panelLead"></p>
+</div>
 <div class="panel-actions" id="panelActions"></div>
 </header>
+<nav class="subtabs" id="subtabs" aria-label="Seções da tela" hidden></nav>
 <p id="status" class="admin-status" role="status" aria-live="polite"></p>
-<main id="conteudo" class="admin-content">
-<section class="admin-panel" data-panel="visao-geral" aria-labelledby="panelTitle" hidden>
+<section class="admin-panel denied-panel" data-panel="negado" aria-labelledby="panelTitle" hidden>
+<div class="state-box"><svg class="icon lg"><use href="/assets/icons/app.svg#lock"/></svg><h2>Acesso não liberado</h2><p id="deniedText">O seu perfil não inclui esta área. Peça a um administrador em Equipe e acessos.</p><a class="btn-link" href="#visao-geral">Ir para a Visão geral</a></div>
+</section>
+
+<!-- 01 Visão geral -->
+<section class="admin-panel" data-panel="visao-geral" aria-labelledby="panelTitle" hidden><div class="tela" id="telaVisao"></div></section>
+<section class="admin-panel" data-panel="visao-geral/crm" aria-labelledby="panelTitle" hidden>
 <section id="overview" hidden aria-label="Indicadores e CRM"></section>
 </section>
-<section class="admin-panel" data-panel="cursos-ofertas" aria-labelledby="panelTitle" hidden>
+
+<!-- 02 Alunos e matrículas -->
+<section class="admin-panel" data-panel="alunos" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAlunos"></div></section>
+<section class="admin-panel" data-panel="alunos/contas" aria-labelledby="panelTitle" hidden>
+<section id="alunos" class="panel">
+<h2>Contas e sessões</h2>
+<p class="lead">Cadastre o e-mail de um aluno e acompanhe a situação da conta. A senha é criada pelo próprio aluno em "Criar conta", com o mesmo e-mail, e cada entrada é confirmada por um código enviado a ele. "Encerrar sessões" obriga o aluno a entrar de novo em todos os aparelhos.</p>
+<form id="students"><label>E-mail <input name="email" type="email" required maxlength="254"></label><button>Cadastrar aluno</button></form>
+<p id="studentsStatus" class="lead" role="status"></p>
+<ul id="studentList"></ul>
+</section>
+</section>
+<section class="admin-panel" data-panel="alunos/matriculas" aria-labelledby="panelTitle" hidden>
+<section id="matriculas" class="panel">
+<h2>Matrículas liberadas</h2>
+<ul id="enrollmentList"></ul>
+<details class="sub"><summary>Validar atividade no formato anterior</summary>
+<form id="credit">
+<label>Matrícula do aluno <select name="enrollmentId" required></select></label>
+<label>Atividade pendente <select name="activityId" required></select></label>
+<label>Referência da evidência <input name="evidenceId" required maxlength="256" autocomplete="off"></label>
+<button>Validar atividade</button>
+</form>
+</details>
+</section>
+</section>
+
+<!-- 03 Catálogo de cursos -->
+<section class="admin-panel" data-panel="cursos" aria-labelledby="panelTitle" hidden><div class="tela" id="telaCursos"></div></section>
+<section class="admin-panel" data-panel="cursos/pagina" aria-labelledby="panelTitle" hidden>
 <section id="ofertas" class="panel">
 <div class="panel-head" data-actions><button id="catalogRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Página e oferta</h2>
 <p class="lead">Nome, capa, descrição, programa, preço, promoção, destaque, ordem e abertura das inscrições dos cursos do catálogo. Toda alteração fica em rascunho até a publicação; o histórico registra quem mudou o quê. Nenhum preço é publicado sem aprovação.</p>
 <p id="catalogStatus" class="lead" role="status"></p>
 <div class="table-wrap"><table><caption class="sr-only">Cursos do catálogo comercial</caption><thead><tr><th scope="col">Ordem</th><th scope="col">Curso</th><th scope="col">Área</th><th scope="col">Preço regular</th><th scope="col">Promoção</th><th scope="col">Valor final</th><th scope="col">Inscrições</th><th scope="col">Rascunho</th><th scope="col">Ação</th></tr></thead><tbody id="catalogRows"></tbody></table></div>
@@ -140,37 +202,10 @@
 </form>
 </section>
 </section>
-<section class="admin-panel" data-panel="conteudo-cursos" aria-labelledby="panelTitle" hidden>
-<section id="conteudoCursos" class="panel">
-<div class="panel-head" data-actions><button id="contentRefresh" class="ghost" type="button">Atualizar</button></div>
-<p class="lead">Situação de cada curso: módulos desenvolvidos e em preparação, aulas, atividades, questionários, materiais e avaliação final. A avaliação final e o certificado só ficam disponíveis quando todos os módulos de um curso estão desenvolvidos.</p>
-<p id="contentStatus" class="lead" role="status"></p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Conteúdo dos cursos"><table><caption class="sr-only">Conteúdo dos cursos</caption><thead><tr><th scope="col">Curso</th><th scope="col">Módulos desenvolvidos</th><th scope="col">Aulas desenvolvidas</th><th scope="col">Atividades e questionários</th><th scope="col">Materiais</th><th scope="col">Avaliação final</th><th scope="col">Alunos estudando</th><th scope="col">Certificado</th></tr></thead><tbody id="contentRows"></tbody></table></div>
-<form id="passForm" class="grid-form" novalidate><label>Aproveitamento mínimo da avaliação final (%) <input name="passPercent" type="number" min="50" max="100" step="10" inputmode="numeric" required aria-describedby="passHelp"></label><button type="submit">Salvar aproveitamento mínimo</button></form>
-<p id="passHelp" class="lead">Cada questão vale 10%, por isso o valor vai de 50% a 100%, em múltiplos de 10. O padrão é 70%. A regra vale para as próximas tentativas; as já registradas não mudam.</p>
-<p id="passStatus" class="lead" role="status"></p>
-</section>
-<details id="academic" class="panel">
-<summary>Planos acadêmicos no formato anterior</summary>
-<p class="lead">Rascunhos de cursos e planos em JSON vinculados a uma versão. Os cursos do catálogo usam o conteúdo publicado acima.</p>
-<h3>Novo rascunho de curso</h3>
-<form id="courses"><label>Título <input name="title" required maxlength="254"></label><button>Cadastrar rascunho</button></form>
-<ul id="courseList"></ul>
-<h3>Registrar plano revisado</h3>
-<p>Selecione a versão do curso e o arquivo JSON com atividades, questões e referências dos pareceres. O plano fica vinculado à versão e não poderá ser substituído.</p>
-<form id="plan">
-<label>Versão do curso <select name="versionId" required></select></label>
-<label>Plano de ensino <input type="file" accept=".json,application/json" name="document" required></label>
-<p id="planSummary"></p>
-<label><input type="checkbox" name="reviewed" required> Conferi o conteúdo, os direitos e os pareceres das avaliações.</label>
-<button>Registrar plano</button>
-</form>
-<p id="academicStatus" role="status"></p>
-</details>
-</section>
-<section class="admin-panel" data-panel="imagens" aria-labelledby="panelTitle" hidden>
+<section class="admin-panel" data-panel="cursos/imagens" aria-labelledby="panelTitle" hidden>
 <section id="imagens" class="panel">
 <div class="panel-head" data-actions><button id="imagesRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Imagens dos cursos</h2>
 <p class="lead">A capa aparece nos cartões, na vitrine, no comparador, nos combos e no carrinho; a thumbnail, no cartão de inscrição da página do curso. Envie JPG, PNG ou WebP com pelo menos 1280×720 pixels: a gestão recorta em 16:9, converte e comprime antes de salvar. Ao salvar, o site passa a usar a nova imagem na hora, sem publicação. Toda versão fica guardada e pode voltar a qualquer momento.</p>
 <label class="images-course">Curso <select id="imagesCourse"></select></label>
 <p id="imagesStatus" class="lead" role="status"></p>
@@ -179,29 +214,10 @@
 <div class="table-wrap" tabindex="0" role="region" aria-label="Histórico das imagens"><table><caption class="sr-only">Histórico das imagens do curso</caption><thead><tr><th scope="col">Quando</th><th scope="col">Imagem</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody id="imagesHistory"></tbody></table></div>
 </section>
 </section>
-<section class="admin-panel" data-panel="pedidos" aria-labelledby="panelTitle" hidden>
-<section id="pedidos" class="panel">
-<div class="panel-head" data-actions><button id="ordersRefresh" class="ghost" type="button">Atualizar</button></div>
-<h3>Pagamentos Pix simulados aguardando aprovação</h3>
-<p class="lead" id="simIntro">Somente na homologação. Aprove aqui para testar a matrícula automática; o aluno não tem nenhum botão de confirmação.</p>
-<div class="table-wrap"><table><caption class="sr-only">Pedidos Pix simulados pendentes</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Valor</th><th scope="col">Cupom</th><th scope="col">Vence às</th><th scope="col">Ação</th></tr></thead><tbody id="simRows"></tbody></table></div>
-<h3>Todos os pedidos</h3>
-<p class="lead">Todos os pedidos deste ambiente, com cursos, cupom, situação do Pix e matrículas liberadas. Pedidos vencidos ou cancelados são as inscrições abandonadas.</p>
-<form id="ordersFilter" class="grid-form" novalidate>
-<label>Situação <select name="situacao"><option value="todos">Todas</option><option value="pending">Pix pendente</option><option value="confirmed">Pago</option><option value="cancelled">Vencido ou cancelado (abandono)</option><option value="late">Pagamento após o vencimento</option></select></label>
-<label>Período <select name="dias"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label>
-<a id="ordersCsv" class="btn-link" href="/api/v1/admin/orders.csv?dias=30&amp;situacao=todos" download="nexo-pedidos.csv">Exportar pedidos em CSV (Excel)</a>
-</form>
-<p id="ordersStatus" class="lead" role="status"></p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Pedidos"><table><caption class="sr-only">Pedidos</caption><thead><tr><th scope="col">Criado em</th><th scope="col">Aluno</th><th scope="col">Cursos</th><th scope="col">Valor</th><th scope="col">Cupom</th><th scope="col">Situação</th><th scope="col">Matrículas</th><th scope="col">Ação</th></tr></thead><tbody id="orderRows"></tbody></table></div>
-<h3>Pagamentos recebidos depois do vencimento</h3>
-<p class="lead">O pedido continua cancelado e nenhuma matrícula é liberada sozinha. Registre aqui a decisão (estorno, matrícula ou outra), que fica no histórico com o responsável.</p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Pagamentos tardios"><table><caption class="sr-only">Pagamentos tardios</caption><thead><tr><th scope="col">Detectado em</th><th scope="col">Aluno</th><th scope="col">Cursos</th><th scope="col">Valor</th><th scope="col">Decisão</th></tr></thead><tbody id="lateRows"></tbody></table></div>
-</section>
-</section>
-<section class="admin-panel" data-panel="combos" aria-labelledby="panelTitle" hidden>
+<section class="admin-panel" data-panel="cursos/combos" aria-labelledby="panelTitle" hidden>
 <section id="combosAdmin" class="panel">
-<p class="lead">Preço do combo duplo e do triplo, regra de cupom e combos recomendados. O preço individual fica em cada curso, em "Ofertas e inscrições". O servidor recalcula tudo em cada pedido.</p>
+<h2>Combos</h2>
+<p class="lead">Preço do combo duplo e do triplo, regra de cupom e combos recomendados. O preço individual fica em cada curso, em "Página e oferta". O servidor recalcula tudo em cada pedido.</p>
 <p id="comboStatus" class="lead" role="status"></p>
 <form id="comboTiers" class="grid-form" novalidate>
 <label>Combo Duplo (R$) <input name="price2" inputmode="decimal" autocomplete="off"></label>
@@ -230,8 +246,9 @@
 <ol id="comboHistory" class="history"></ol>
 </section>
 </section>
-<section class="admin-panel" data-panel="cupons" aria-labelledby="panelTitle" hidden>
+<section class="admin-panel" data-panel="cursos/cupons" aria-labelledby="panelTitle" hidden>
 <section id="commerce" class="panel">
+<h2>Cupons e preços por versão</h2>
 <p class="lead">Preços, promoções e cupons valem sem mudar o código. O servidor recalcula tudo em cada pedido.</p>
 <p id="commerceStatus" class="lead" role="status"></p>
 <h3>Ofertas por versão de curso</h3>
@@ -259,9 +276,87 @@
 </form>
 </section>
 </section>
-<section class="admin-panel" data-panel="vendas" aria-labelledby="panelTitle" hidden>
+<section class="admin-panel" data-panel="cursos/opinioes" aria-labelledby="panelTitle" hidden>
+<section id="avaliacoes" class="panel">
+<div class="panel-head" data-actions><button id="reviewsRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Avaliações dos alunos</h2>
+<p class="lead">Só alunos matriculados avaliam, uma vez por curso, autorizando a publicação. Nada aparece no site antes da moderação, e cada decisão vale uma única vez e fica na auditoria. Avaliações legítimas não são recusadas por terem nota baixa. A média e a distribuição do site são calculadas sozinhas a partir das avaliações publicadas, e o site só mostra o resumo a partir de 5 avaliações.</p>
+<label class="images-course">Situação <select id="reviewsFilter"><option value="pending">Aguardando moderação</option><option value="approved">Publicadas</option><option value="rejected">Recusadas</option></select></label>
+<p id="reviewsStatus" class="lead" role="status"></p>
+<div class="table-wrap"><table><caption class="sr-only">Avaliações recebidas</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Nota</th><th scope="col">Comentário</th><th scope="col">Denúncias</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead><tbody id="reviewsRows"></tbody></table></div>
+<div id="samplesBox" hidden>
+<h3>Amostras sintéticas (somente homologação)</h3>
+<p class="lead">Conjuntos fictícios, numa tabela separada das avaliações reais, para testar o carrossel, os resumos e a responsividade. Não aparecem para visitantes, não entram nos dados estruturados e não existem em produção.</p>
+<p id="samplesStatus" class="lead" role="status"></p>
+<p class="editor-actions"><button id="samplesCreate" type="button">Gerar amostras</button><a class="btn-link" href="/avaliacoes?amostra=1" target="_blank" rel="noopener">Pré-visualizar avaliações com amostras</a><a class="btn-link" href="/cursos/excel-basico?amostra=1#avaliacoes" target="_blank" rel="noopener">Pré-visualizar num curso</a></p>
+</div>
+</section>
+</section>
+
+<!-- 04 Editor de aula -->
+<section class="admin-panel" data-panel="aulas" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAulas"></div></section>
+<section class="admin-panel" data-panel="aulas/situacao" aria-labelledby="panelTitle" hidden>
+<section id="conteudoCursos" class="panel">
+<div class="panel-head" data-actions><button id="contentRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Situação dos cursos</h2>
+<p class="lead">Situação de cada curso: módulos desenvolvidos e em preparação, aulas, atividades, questionários, materiais e avaliação final. A avaliação final e o certificado só ficam disponíveis quando todos os módulos de um curso estão desenvolvidos.</p>
+<p id="contentStatus" class="lead" role="status"></p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Conteúdo dos cursos"><table><caption class="sr-only">Conteúdo dos cursos</caption><thead><tr><th scope="col">Curso</th><th scope="col">Módulos desenvolvidos</th><th scope="col">Aulas desenvolvidas</th><th scope="col">Atividades e questionários</th><th scope="col">Materiais</th><th scope="col">Avaliação final</th><th scope="col">Alunos estudando</th><th scope="col">Certificado</th></tr></thead><tbody id="contentRows"></tbody></table></div>
+<form id="passForm" class="grid-form" novalidate><label>Aproveitamento mínimo da avaliação final (%) <input name="passPercent" type="number" min="50" max="100" step="10" inputmode="numeric" required aria-describedby="passHelp"></label><button type="submit">Salvar aproveitamento mínimo</button></form>
+<p id="passHelp" class="lead">Cada questão vale 10%, por isso o valor vai de 50% a 100%, em múltiplos de 10. O padrão é 70%. A regra vale para as próximas tentativas; as já registradas não mudam.</p>
+<p id="passStatus" class="lead" role="status"></p>
+</section>
+<details id="academic" class="panel">
+<summary>Planos acadêmicos no formato anterior</summary>
+<p class="lead">Rascunhos de cursos e planos em JSON vinculados a uma versão. Os cursos do catálogo usam o conteúdo publicado acima.</p>
+<h3>Novo rascunho de curso</h3>
+<form id="courses"><label>Título <input name="title" required maxlength="254"></label><button>Cadastrar rascunho</button></form>
+<ul id="courseList"></ul>
+<h3>Registrar plano revisado</h3>
+<p>Selecione a versão do curso e o arquivo JSON com atividades, questões e referências dos pareceres. O plano fica vinculado à versão e não poderá ser substituído.</p>
+<form id="plan">
+<label>Versão do curso <select name="versionId" required></select></label>
+<label>Plano de ensino <input type="file" accept=".json,application/json" name="document" required></label>
+<p id="planSummary"></p>
+<label><input type="checkbox" name="reviewed" required> Conferi o conteúdo, os direitos e os pareceres das avaliações.</label>
+<button>Registrar plano</button>
+</form>
+<p id="academicStatus" role="status"></p>
+</details>
+</section>
+
+<!-- 05 Trilhas -->
+<section class="admin-panel" data-panel="trilhas" aria-labelledby="panelTitle" hidden><div class="tela" id="telaTrilhas"></div></section>
+
+<!-- 06 Avaliações e exercícios -->
+<section class="admin-panel" data-panel="avaliacoes" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAvaliacoes"></div></section>
+
+<!-- 07 Vendas e pedidos -->
+<section class="admin-panel" data-panel="vendas" aria-labelledby="panelTitle" hidden><div class="tela" id="telaVendas"></div></section>
+<section class="admin-panel" data-panel="vendas/pix" aria-labelledby="panelTitle" hidden>
+<section id="pedidos" class="panel">
+<div class="panel-head" data-actions><button id="ordersRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Pagamentos Pix simulados aguardando aprovação</h2>
+<p class="lead" id="simIntro">Somente na homologação. Aprove aqui para testar a matrícula automática; o aluno não tem nenhum botão de confirmação.</p>
+<div class="table-wrap"><table><caption class="sr-only">Pedidos Pix simulados pendentes</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Valor</th><th scope="col">Cupom</th><th scope="col">Vence às</th><th scope="col">Ação</th></tr></thead><tbody id="simRows"></tbody></table></div>
+<h3>Todos os pedidos</h3>
+<p class="lead">Todos os pedidos deste ambiente, com cursos, cupom, situação do Pix e matrículas liberadas. Pedidos vencidos ou cancelados são as inscrições abandonadas.</p>
+<form id="ordersFilter" class="grid-form" novalidate>
+<label>Situação <select name="situacao"><option value="todos">Todas</option><option value="pending">Pix pendente</option><option value="confirmed">Pago</option><option value="cancelled">Vencido ou cancelado (abandono)</option><option value="late">Pagamento após o vencimento</option></select></label>
+<label>Período <select name="dias"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label>
+<a id="ordersCsv" class="btn-link" href="/api/v1/admin/orders.csv?dias=30&amp;situacao=todos" download="nexo-pedidos.csv">Exportar pedidos em CSV (Excel)</a>
+</form>
+<p id="ordersStatus" class="lead" role="status"></p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Pedidos"><table><caption class="sr-only">Pedidos</caption><thead><tr><th scope="col">Criado em</th><th scope="col">Aluno</th><th scope="col">Cursos</th><th scope="col">Valor</th><th scope="col">Cupom</th><th scope="col">Situação</th><th scope="col">Matrículas</th><th scope="col">Ação</th></tr></thead><tbody id="orderRows"></tbody></table></div>
+<h3>Pagamentos recebidos depois do vencimento</h3>
+<p class="lead">O pedido continua cancelado e nenhuma matrícula é liberada sozinha. Registre aqui a decisão (estorno, matrícula ou outra), que fica no histórico com o responsável.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Pagamentos tardios"><table><caption class="sr-only">Pagamentos tardios</caption><thead><tr><th scope="col">Detectado em</th><th scope="col">Aluno</th><th scope="col">Cursos</th><th scope="col">Valor</th><th scope="col">Decisão</th></tr></thead><tbody id="lateRows"></tbody></table></div>
+</section>
+</section>
+<section class="admin-panel" data-panel="vendas/modalidades" aria-labelledby="panelTitle" hidden>
 <section id="vendas" class="panel"><div id="salesDesk">
 <div class="panel-head" data-actions><label class="period">Período <select id="salesDays"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label></div>
+<h2>Vendas por modalidade</h2>
 <p class="lead">Pedidos confirmados deste ambiente. A receita por curso já considera o rateio do desconto do combo, centavo a centavo.</p>
 <dl class="funnel-totals" id="salesTotals"></dl>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Vendas por modalidade"><table><caption class="sr-only">Vendas por modalidade</caption><thead><tr><th scope="col">Modalidade</th><th scope="col">Pedidos</th><th scope="col">Receita</th><th scope="col">Ticket médio</th></tr></thead><tbody id="salesModality"></tbody></table></div>
@@ -270,19 +365,21 @@
 <a id="salesCsv" href="/api/v1/admin/sales.csv?dias=30" download="nexo-vendas-combos.csv">Exportar vendas em CSV (Excel)</a>
 </div></section>
 </section>
-<section class="admin-panel" data-panel="funil" aria-labelledby="panelTitle" hidden>
+<section class="admin-panel" data-panel="vendas/funil" aria-labelledby="panelTitle" hidden>
 <section id="funil" class="panel">
 <div class="panel-head" data-actions><label class="period">Período <select id="funnelDays"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label></div>
+<h2>Funil de inscrição</h2>
 <p class="lead" id="funnelScope">Contagens agregadas por dia, sem cookies nem identificação de visitantes. Os números deste ambiente ficam separados dos de produção.</p>
 <dl class="funnel-totals" id="funnelTotals"></dl>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Funil por curso"><table><caption class="sr-only">Funil por curso</caption><thead><tr><th scope="col">Curso</th><th scope="col">Visualizações</th><th scope="col">Cliques em inscrever</th><th scope="col">Checkouts</th><th scope="col">Pedidos</th><th scope="col">Cupons</th><th scope="col">Pagos</th><th scope="col">Abandonados</th><th scope="col">Matrículas</th><th scope="col">Conversão</th><th scope="col">Receita</th></tr></thead><tbody id="funnelRows"></tbody></table></div>
 </section>
 </section>
-<section class="admin-panel" data-panel="financeiro" aria-labelledby="panelTitle" hidden>
-<section id="financeiro" class="panel"><form id="financeFilters"><label>Status <select name="status"><option value="">Todos</option><option value="pending">Pendente</option><option value="confirmed">Confirmado</option><option value="cancelled">Cancelado</option></select></label><label>Provedor <input name="provider" maxlength="40" pattern="[A-Za-z0-9_\-]+"></label><button>Aplicar filtros</button></form><p id="financeStatus" role="status"></p><dl id="financeTotals"></dl><a id="financeExport" href="/api/v1/admin/finance.csv" download="nexo-financeiro.csv">Exportar resumo financeiro CSV</a></section>
+<section class="admin-panel" data-panel="vendas/financeiro" aria-labelledby="panelTitle" hidden>
+<section id="financeiro" class="panel"><h2>Conciliação financeira</h2><form id="financeFilters"><label>Status <select name="status"><option value="">Todos</option><option value="pending">Pendente</option><option value="confirmed">Confirmado</option><option value="cancelled">Cancelado</option></select></label><label>Provedor <input name="provider" maxlength="40" pattern="[A-Za-z0-9_\-]+"></label><button>Aplicar filtros</button></form><p id="financeStatus" role="status"></p><dl id="financeTotals"></dl><a id="financeExport" href="/api/v1/admin/finance.csv" download="nexo-financeiro.csv">Exportar resumo financeiro CSV</a></section>
 </section>
-<section class="admin-panel" data-panel="simulador" aria-labelledby="panelTitle" hidden>
+<section class="admin-panel" data-panel="vendas/simulador" aria-labelledby="panelTitle" hidden>
 <section id="simulador" class="panel">
+<h2>Simulador comercial</h2>
 <p class="lead">Teste preços, campanhas, cupons e a mistura de vendas por modalidade antes de publicar. Nada aqui é salvo nem altera ofertas, pedidos ou registros financeiros.</p>
 <form id="simForm" class="grid-form" novalidate>
 <label>Preço individual (R$) <input name="single" inputmode="decimal" value="19,90"></label>
@@ -301,56 +398,35 @@
 <p class="hint">Valores aprovados em 16/12/2026: R$ 19,90 por curso, R$ 34,90 por dois e R$ 44,90 por três. Simulações não representam aprovação de novas condições.</p>
 </section>
 </section>
-<section class="admin-panel" data-panel="alunos" aria-labelledby="panelTitle" hidden>
-<section id="alunos" class="panel">
-<p class="lead">Cadastre o e-mail de um aluno e acompanhe a situação da conta. A senha é criada pelo próprio aluno em "Criar conta", com o mesmo e-mail, e cada entrada é confirmada por um código enviado a ele. "Encerrar sessões" obriga o aluno a entrar de novo em todos os aparelhos.</p>
-<form id="students"><label>E-mail <input name="email" type="email" required maxlength="254"></label><button>Cadastrar aluno</button></form>
-<p id="studentsStatus" class="lead" role="status"></p>
-<ul id="studentList"></ul>
-</section>
-</section>
-<section class="admin-panel" data-panel="matriculas" aria-labelledby="panelTitle" hidden>
-<section id="matriculas" class="panel">
-<ul id="enrollmentList"></ul>
-<details class="sub"><summary>Validar atividade no formato anterior</summary>
-<form id="credit">
-<label>Matrícula do aluno <select name="enrollmentId" required></select></label>
-<label>Atividade pendente <select name="activityId" required></select></label>
-<label>Referência da evidência <input name="evidenceId" required maxlength="256" autocomplete="off"></label>
-<button>Validar atividade</button>
-</form>
-</details>
-</section>
-</section>
-<section class="admin-panel" data-panel="certificados" aria-labelledby="panelTitle" hidden>
+
+<!-- 08 Certificados -->
+<section class="admin-panel" data-panel="certificados" aria-labelledby="panelTitle" hidden><div class="tela" id="telaCertificados"></div></section>
+<section class="admin-panel" data-panel="certificados/emitidos" aria-labelledby="panelTitle" hidden>
 <section id="certificadosAdmin" class="panel">
 <div class="panel-head" data-actions><button id="certRefresh" class="ghost" type="button">Atualizar</button></div>
-<p class="lead">Certificados emitidos automaticamente quando o aluno conclui o curso e é aprovado na avaliação final. A verificação pública mostra o CPF mascarado e nunca entrega o PDF. A revogação exige um motivo e fica registrada.</p>
+<h2>Emitidos e revogados</h2>
+<p class="lead">Certificados emitidos quando o aluno conclui o curso e é aprovado na avaliação final, automaticamente ou pela fila de emissão. A verificação pública mostra o CPF mascarado e nunca entrega o PDF. A revogação e a reemissão exigem justificativa e ficam registradas.</p>
 <p id="certStatus" class="lead" role="status"></p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Certificados emitidos"><table><caption class="sr-only">Certificados emitidos</caption><thead><tr><th scope="col">Emitido em</th><th scope="col">Aluno</th><th scope="col">Curso</th><th scope="col">Nota</th><th scope="col">Código</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead><tbody id="certRows"></tbody></table></div>
 </section>
 </section>
-<section class="admin-panel" data-panel="avaliacoes" aria-labelledby="panelTitle" hidden>
-<section id="avaliacoes" class="panel">
-<div class="panel-head" data-actions><button id="reviewsRefresh" class="ghost" type="button">Atualizar</button></div>
-<p class="lead">Só alunos matriculados avaliam, uma vez por curso, autorizando a publicação. Nada aparece no site antes da moderação, e cada decisão vale uma única vez e fica na auditoria. Avaliações legítimas não são recusadas por terem nota baixa. A média e a distribuição do site são calculadas sozinhas a partir das avaliações publicadas, e o site só mostra o resumo a partir de 5 avaliações.</p>
-<label class="images-course">Situação <select id="reviewsFilter"><option value="pending">Aguardando moderação</option><option value="approved">Publicadas</option><option value="rejected">Recusadas</option></select></label>
-<p id="reviewsStatus" class="lead" role="status"></p>
-<div class="table-wrap"><table><caption class="sr-only">Avaliações recebidas</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Nota</th><th scope="col">Comentário</th><th scope="col">Denúncias</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead><tbody id="reviewsRows"></tbody></table></div>
-<div id="samplesBox" hidden>
-<h3>Amostras sintéticas (somente homologação)</h3>
-<p class="lead">Conjuntos fictícios, numa tabela separada das avaliações reais, para testar o carrossel, os resumos e a responsividade. Não aparecem para visitantes, não entram nos dados estruturados e não existem em produção.</p>
-<p id="samplesStatus" class="lead" role="status"></p>
-<p class="editor-actions"><button id="samplesCreate" type="button">Gerar amostras</button><a class="btn-link" href="/avaliacoes?amostra=1" target="_blank" rel="noopener">Pré-visualizar avaliações com amostras</a><a class="btn-link" href="/cursos/excel-basico?amostra=1#avaliacoes" target="_blank" rel="noopener">Pré-visualizar num curso</a></p>
-</div>
+
+<!-- 09 Central de atendimento -->
+<section class="admin-panel" data-panel="atendimento" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAtendimento"></div></section>
+<section class="admin-panel" data-panel="atendimento/fila" aria-labelledby="panelTitle" hidden>
+<section id="atendimento" class="panel"><h2>Fila e prazos</h2><div id="supportDesk" hidden></div></section>
 </section>
-</section>
-<section class="admin-panel" data-panel="comunicacao" aria-labelledby="panelTitle" hidden>
+<section class="admin-panel" data-panel="atendimento/comunicacao" aria-labelledby="panelTitle" hidden>
 <section id="commDesk" hidden aria-label="Central de comunicação"></section>
 </section>
-<section class="admin-panel" data-panel="suporte" aria-labelledby="panelTitle" hidden>
-<section id="atendimento" class="panel"><div id="supportDesk" hidden></div></section>
-</section>
+
+<!-- 10 Equipe e acessos -->
+<section class="admin-panel" data-panel="equipe" aria-labelledby="panelTitle" hidden><div class="tela" id="telaEquipe"></div></section>
+<section class="admin-panel" data-panel="equipe/perfis" aria-labelledby="panelTitle" hidden><div class="tela" id="telaPerfis"></div></section>
+<section class="admin-panel" data-panel="equipe/convites" aria-labelledby="panelTitle" hidden><div class="tela" id="telaConvites"></div></section>
+<section class="admin-panel" data-panel="equipe/auditoria" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAuditoria"></div></section>
+
+<!-- Configurações -->
 <section class="admin-panel" data-panel="configuracoes" aria-labelledby="panelTitle" hidden>
 <section id="configuracoes" class="panel">
 <h2>Envio de e-mails</h2>
@@ -368,6 +444,13 @@
 </div>
 </div>
 <dialog id="leaveDialog" aria-labelledby="leaveTitle"><h2 id="leaveTitle">Alterações não salvas</h2><p>Há alterações neste painel que ainda não foram salvas. Se sair agora, elas serão perdidas.</p><div class="editor-actions"><button type="button" id="leaveStay">Continuar editando</button><button type="button" class="ghost" id="leaveGo">Sair sem salvar</button></div></dialog>
-<script src="/sessao.js" defer></script><script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/comercial.js" defer></script><script src="/capas-imagens.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script><script src="/imagens.js" defer></script><script src="/avaliacoes-gestao.js" defer></script><script src="/combos-gestao.js" defer></script><script src="/pedidos.js" defer></script><script src="/gestao-academico.js" defer></script>
+<dialog id="helpDialog" aria-labelledby="helpTitle"><h2 id="helpTitle">Ajuda da Administração</h2>
+<dl class="kv help-keys"><dt><kbd>Ctrl</kbd> + <kbd>K</kbd></dt><dd>Buscar alunos, cursos e telas</dd><dt><kbd>Esc</kbd></dt><dd>Fechar menus, busca e janelas</dd><dt><kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Mover a aula, a etapa ou a alternativa em foco nas listas que podem ser reordenadas</dd></dl>
+<p>Cada ação é conferida no servidor de acordo com o seu perfil em Equipe e acessos. Ações que dependem de um serviço ainda não configurado neste ambiente, como o envio de e-mail ou o estorno no provedor, mostram a dependência e não são dadas como concluídas.</p>
+<p>Dúvidas sobre a plataforma: suporteNeXo@outlook.com.</p>
+<div class="editor-actions"><button type="button" id="helpClose">Fechar</button></div></dialog>
+<dialog id="admDialog" class="adm-dialog" aria-labelledby="admDialogTitle"><form method="dialog" id="admDialogForm" novalidate><h2 id="admDialogTitle"></h2><div id="admDialogBody"></div><p class="form-status" id="admDialogStatus" role="status"></p><div class="editor-actions" id="admDialogActions"></div></form></dialog>
+<div class="toast" id="admToast" role="status" aria-live="polite" hidden></div>
+<script src="/sessao.js" defer></script><script src="/comunicacao.js" defer></script><script src="/atendimento.js" defer></script><script src="/painel.js" defer></script><script src="/gestao.js" defer></script><script src="/comercial.js" defer></script><script src="/capas-imagens.js" defer></script><script src="/capas.js" defer></script><script src="/ofertas.js" defer></script><script src="/imagens.js" defer></script><script src="/avaliacoes-gestao.js" defer></script><script src="/combos-gestao.js" defer></script><script src="/pedidos.js" defer></script><script src="/gestao-academico.js" defer></script><script src="/adm-base.js" defer></script><script src="/adm-telas.js" defer></script><script src="/adm-conteudo.js" defer></script><script src="/adm-equipe.js" defer></script>
 </body>
 </html>
