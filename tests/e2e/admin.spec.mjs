@@ -185,7 +185,8 @@ test('Estorno: motivo e confirmação obrigatórios; o pedido segue pago até o 
   expect(app.sql.prepare("SELECT count(*) AS n FROM mail_simulated WHERE to_email='ana@example.invalid' AND subject LIKE 'Comprovante%'").get().n).toBe(1);
   // Visão geral e Vendas somam o mesmo total com o mesmo filtro.
   await page.goto(app.origin + '/gestao#visao-geral');
-  await expect(page.locator('.kpis')).toContainText('R$ 19,90');
+  // Na troca de tela (mesmo documento), os totais de Vendas ainda podem estar no documento por um instante: a conferência é nos indicadores da Visão geral.
+  await expect(page.getByRole('region', { name: 'Indicadores do período' })).toContainText('R$ 19,90');
   await expect(page.locator('.pend-list')).toContainText('Pedidos de estorno');
 });
 
