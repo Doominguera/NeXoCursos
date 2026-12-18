@@ -23,6 +23,11 @@ async function loaded(locator) {
   }
 }
 
+// Sair da página com uma imagem ainda chegando interrompe o carregamento, e o Firefox registra essa imagem como
+// "corrompida ou truncada" no console. Antes de cada navegação, o teste espera a rede ficar em silêncio: o que
+// aparecer no console depois disso é problema da página, não da pressa do teste.
+const quiet = page => page.waitForLoadState('networkidle');
+
 test.describe('Capas e thumbnails dos cursos', () => {
   test('Catálogo: cada cartão mostra a capa do próprio curso, inteira, e a capa leva à página certa', async ({ page, app }) => {
     openCatalog(app);
@@ -55,23 +60,32 @@ test.describe('Capas e thumbnails dos cursos', () => {
     await expect(ia.getByRole('button', { name: 'Remover dos favoritos: IA do Zero na Prática' })).toHaveAttribute('aria-pressed', 'true');
 
     // Clique na capa: mesma aba, página do curso.
+    await quiet(page);
     await ia.locator('a.cover-link').click();
     await expect(page).toHaveURL(app.origin + '/cursos/ia-do-zero-na-pratica');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('IA do Zero na Prática');
+    await quiet(page);
     await page.goBack();
     // Teclado: Enter sobre a capa focada abre o curso.
     const excel = page.locator('#courses article').filter({ hasText: 'Excel Avançado' }).locator('a.cover-link');
     await excel.focus();
     await expect(excel).toBeFocused();
+    await quiet(page);
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(app.origin + '/cursos/excel-avancado');
     // O título continua levando ao curso; não existe mais o botão "Conheça o curso".
+    await quiet(page);
     await page.goto(app.origin + '/cursos');
-    await page.locator('#courses article').filter({ hasText: 'Rota de Transição de Carreira' }).getByRole('link', { name: 'Rota de Transição de Carreira', exact: true }).click();
+    const rota = page.locator('#courses article').filter({ hasText: 'Rota de Transição de Carreira' }).getByRole('link', { name: 'Rota de Transição de Carreira', exact: true });
+    await rota.scrollIntoViewIfNeeded();
+    await quiet(page);
+    await rota.click();
     await expect(page).toHaveURL(app.origin + '/cursos/rota-de-transicao-de-carreira');
+    await quiet(page);
     await page.goto(app.origin + '/cursos');
     await expect(page.getByRole('link', { name: /Conheça o curso/ })).toHaveCount(0);
     await expect(page.getByText('Comparar', { exact: true })).toHaveCount(0);
+    await quiet(page);
     expect(problems).toEqual([]);
   });
 
