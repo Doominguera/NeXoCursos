@@ -159,7 +159,7 @@ test('O site público não traz perfis, retratos, relatos, médias nem rótulos 
     assert.match(html, /Avaliações dos alunos/, page);
     assert.doesNotMatch(html, /Avaliações do curso/, page);
     assert.equal(html.split('data-reviews="').length, 2, page + ' com um único espaço de avaliações');
-    assert.equal(html.split('<script src="/avaliacoes.js"></script>').length, 2, page);
+    assert.equal(html.replace(/\?v=[0-9a-f]{10}"/g, '"').split('<script src="/avaliacoes.js"></script>').length, 2, page);
     // As páginas estáticas não trazem nota nem avaliação nos dados estruturados.
     assert.doesNotMatch(html, /AggregateRating|"@type": ?"Review"|ratingValue/, page);
   }

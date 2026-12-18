@@ -548,6 +548,7 @@ def verify_pages(revision):
                  b'Convite descart', b'com convite', 'validação pedagógica'.encode(), b'Ver cat\xc3\xa1logo completo']
     for route, markers in links.items():
         code, headers, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
+        data = unversioned(data)
         require(code == 200 and all(m.encode() in data for m in markers), 'Página de QA divergente em ' + route)
         if route in WORKER_PAGES:
             # Estas páginas passam pelo _worker.js (apps/public/_routes.json): os cabeçalhos de segurança dos
@@ -597,6 +598,32 @@ def domain_problem(revision):
     return None
 
 
+VERSIONED = re.compile(rb'(?:src|href)="(/[A-Za-z0-9_./-]+\.(?:js|css))\?v=([0-9a-f]{10})"')
+
+
+def unversioned(data):
+    """HTML sem a versão de conteúdo dos estilos e scripts (?v=...), para comparar com os marcadores fixos."""
+    return re.sub(rb'\?v=[0-9a-f]{10}"', b'"', data)
+
+
+def verify_domain_assets():
+    """Estilos e scripts que o domínio entrega para a página de um curso: cada endereço traz a versão do conteúdo
+    (?v=) e o arquivo recebido pelo domínio precisa ter exatamente essa versão. Antes da versão no endereço, o cache
+    da Cloudflare do domínio entregava nexo.css, nexo.js e catalogo-data.js da publicação anterior por horas."""
+    agent = {'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-QA/1.0'}
+    code, _, html = http(PUBLIC_SITE + '/cursos/excel-basico', dict(agent))
+    require(code == 200, 'O domínio não entregou /cursos/excel-basico (HTTP ' + str(code) + ')')
+    refs = sorted(set(VERSIONED.findall(html)))
+    require(len(refs) >= 6, 'A página do curso no domínio não traz a versão nos estilos e scripts')
+    for path, version in refs:
+        url = PUBLIC_SITE + path.decode() + '?v=' + version.decode()
+        code, headers, data = http(url, dict(agent))
+        require(code == 200 and hashlib.sha256(data).hexdigest()[:10] == version.decode(),
+                'O domínio entregou ' + path.decode() + ' diferente da versão publicada (HTTP ' + str(code) + ', cache ' +
+                str(headers.get('CF-Cache-Status')) + ')')
+    return len(refs)
+
+
 def verify_domain(revision):
     """Domínio do site de venda: precisa servir esta mesma publicação e levar a Área do Aluno, a Administração e a
     entrada sem compra ao endereço .pages.dev. A troca de publicação no domínio pode levar alguns segundos, por
@@ -621,8 +648,10 @@ def verify_domain(revision):
     except OSError:
         code, headers = 0, {}
     www = code in (301, 302, 308) and headers.get('Location') == PUBLIC_SITE + '/cursos?x=1'
+    assets = verify_domain_assets()
     print('Domínio do site conferido: mesma publicação; Área do Aluno, Administração e entrada sem compra levadas ao endereço .pages.dev;',
-          'www leva ao endereço principal' if www else 'AVISO: www não levou ao endereço principal (HTTP ' + str(code) + ')')
+          'www leva ao endereço principal' if www else 'AVISO: www não levou ao endereço principal (HTTP ' + str(code) + ')',
+          '; estilos e scripts da página de curso com a versão desta publicação (' + str(assets) + ' arquivos)')
 
 
 def domain_report():
@@ -649,7 +678,7 @@ def verify_reviews(revision):
                 'Página ainda traz a prévia das avaliações de exemplo: ' + route)
     for route in ('/', '/avaliacoes', '/cursos/excel-basico'):
         code, _, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
-        require(b'Avalia\xc3\xa7\xc3\xb5es dos alunos' in data and b'src="/avaliacoes.js"' in data, 'Seção "Avaliações dos alunos" ausente em ' + route)
+        require(b'Avalia\xc3\xa7\xc3\xb5es dos alunos' in data and b'src="/avaliacoes.js"' in unversioned(data), 'Seção "Avaliações dos alunos" ausente em ' + route)
     for path in ('/exemplos.js', '/exemplos.css', '/exemplos/avaliacoes.json'):
         code, _, _ = http(SITE + path + '?qa=' + revision, {'Cache-Control': 'no-cache'})
         require(code == 404, 'Arquivo de exemplo ainda publicado: ' + path)

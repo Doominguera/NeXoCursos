@@ -7,7 +7,9 @@ Uso:
                                                        canonical, sitemap.xml e robots.txt com o sitemap
 As páginas geradas são versionadas em apps/public; não há etapa de build no deploy da homologação.
 """
+import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -1094,4 +1096,28 @@ if PRODUCTION and OUT.resolve() != (ROOT / 'apps' / 'public').resolve():
         (OUT / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(item, OUT / rel)
 
+# Versão de conteúdo nos estilos e scripts locais (?v= dez primeiros dígitos do SHA-256 do arquivo). O domínio do
+# site guarda nexo.css, nexo.js e catalogo-data.js no cache da Cloudflare e do navegador por até 4 horas: sem a
+# versão no endereço, uma página nova chegava com o estilo ou o catálogo da publicação anterior. Vale também para as
+# páginas escritas à mão (Área do Aluno, Administração); rodar o build de novo só troca a versão.
+ASSET_REF = re.compile(r'((?:src|href)="/)([A-Za-z0-9_./-]+\.(?:js|css))(?:\?v=[0-9a-f]{10})?"')
+
+
+def stamp_assets(folder):
+    versions = {}
+
+    def version(rel):
+        if rel not in versions:
+            f = folder / rel
+            versions[rel] = hashlib.sha256(f.read_bytes()).hexdigest()[:10] if f.is_file() else None
+        return versions[rel]
+
+    for html in sorted(folder.rglob('*.html')):
+        text = html.read_text(encoding='utf-8')
+        new = ASSET_REF.sub(lambda m: m.group(1) + m.group(2) + (('?v=' + version(m.group(2))) if version(m.group(2)) else '') + '"', text)
+        if new != text:
+            html.write_text(new, encoding='utf-8')
+
+
+stamp_assets(OUT)
 print('Páginas geradas em', OUT, '(produção)' if PRODUCTION else '(homologação, noindex)')

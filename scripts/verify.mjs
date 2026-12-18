@@ -20,7 +20,7 @@ for (const name of pages) {
   for (const [, source] of html.matchAll(/<script>([\s\S]*?)<\/script>/gi)) new Script(source, { filename:name+'.html' });
   const ids = Array.from(html.matchAll(/\sid="([^"]+)"/g), m => m[1]);
   assert.equal(new Set(ids).size, ids.length);
-  for (const [, script] of html.matchAll(/<script src="\/([^"]+\.js)"/g)) {
+  for (const [, script] of html.matchAll(/<script src="\/([^"?]+\.js)(?:\?v=[0-9a-f]{10})?"/g)) {
     const js = readFileSync('apps/public/' + script, 'utf8');
     for (const [, id] of js.matchAll(/\$\('([^']+)'\)/g)) assert.ok(ids.includes(id), 'ID ausente: ' + id);
   }

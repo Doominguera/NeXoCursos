@@ -54,3 +54,17 @@ com a moderação de sempre.
 A etapa de preparo da homologação (`staging.py seed-demo`) importa os 120 registros (sem duplicar em publicações
 seguintes), liga a prévia e confere na vitrine publicada, curso a curso: aviso de origem, 12 avaliações, os nomes e
 comentários na ordem da origem, a média informada e a foto servida com o mesmo hash do arquivo.
+
+Depois da carga, a etapa "Capturas públicas" (`scripts/capturas-vitrine.mjs`) abre as 10 páginas no computador
+(1366 px) e no celular (390 px) pelo endereço `.pages.dev` da mesma publicação, confere aviso, média, quantidade,
+cartões, foto e rolagem lateral, e deixa as capturas no registro do fluxo (base64 entre `@@CAPTURA-INICIO` e
+`@@CAPTURA-FIM`). O domínio próprio recusa navegador automatizado de datacenter (HTTP 403 da proteção contra robôs);
+isso fica registrado e não é contornado.
+
+## Cache do domínio e versão dos arquivos
+
+O domínio guarda estilos e scripts no cache da Cloudflare e do navegador por até 4 horas. Para que uma publicação nova
+nunca abra com o estilo, o script ou o catálogo da anterior, `scripts/build-public.py` acrescenta a versão do conteúdo
+(`?v=` com os 10 primeiros dígitos do SHA-256) a toda referência local a `.css` e `.js`, inclusive nas páginas da Área
+do Aluno e da Administração. `tests/asset-versions.test.mjs` reprova página com versão desatualizada, e a conferência
+do domínio (`staging.py`) baixa cada arquivo versionado pelo domínio e compara o hash.

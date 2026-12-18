@@ -238,8 +238,13 @@ class GuardTests(unittest.TestCase):
                 if '://www.' in url:
                     return www, {'Location': url.replace('://www.', '://')}, b''
                 route = url[len(staging.PUBLIC_SITE):]
+                if '?v=' in route:
+                    # Estilos e scripts com a versão de conteúdo no endereço: o domínio entrega o arquivo publicado.
+                    return 200, {'CF-Cache-Status': 'MISS'}, staging.Path('apps/public' + route.split('?')[0]).read_bytes()
                 if route.startswith('/nexo.css'):
                     return 200, {}, css
+                if route == '/cursos/excel-basico':
+                    return shop, {}, staging.Path('apps/public/cursos/excel-basico.html').read_bytes()
                 if route in staging.WORKER_PAGES:
                     if state['stale'] > 0:
                         # A publicação anterior ainda responde no domínio: a página abre sem redirecionar.
@@ -255,6 +260,12 @@ class GuardTests(unittest.TestCase):
             sleep.assert_not_called()
         self.assertIn('mesma publicação', out[-1])
         self.assertIn('www leva ao endereço principal', out[-1])
+        self.assertRegex(out[-1], r'estilos e scripts da página de curso com a versão desta publicação \(\d+ arquivos\)')
+        # Cache do domínio entregando o estilo da publicação anterior no endereço versionado: reprova.
+        stale_css = lambda url, headers: (200, {'CF-Cache-Status': 'HIT'}, b'/* anterior */') if '/nexo.css?v=' in url else site()(url, headers)
+        with patch.object(staging, 'http', side_effect=stale_css), patch('builtins.print'), patch.object(staging.time, 'sleep'), \
+                self.assertRaisesRegex(RuntimeError, r'entregou /nexo\.css diferente da versão publicada \(HTTP 200, cache HIT\)'):
+            staging.verify_domain(rev)
         self.assertEqual([c.args[0][len(staging.PUBLIC_SITE):] for c in fetch.call_args_list[1:8]],
                          ['/nexo.css?qa=' + rev, '/student', '/gestao', '/entrar', '/cadastro', '/cursos', '/entrar?next=%2Fcheckout'])
         # A troca de publicação no domínio pode atrasar alguns segundos: a conferência repete antes de reprovar.

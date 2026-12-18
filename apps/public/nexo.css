@@ -998,7 +998,8 @@ body.has-cart .mobile-cta { display: none !important; }
 .iar-nav:hover:not(:disabled), .iar-nav:focus-visible { border-color: var(--teal); color: var(--teal); }
 .iar-nav:disabled { opacity: .35; cursor: default; }
 .iar-track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 32px) / 3); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0;
-  padding: 4px 2px 12px; scrollbar-width: thin; scrollbar-color: rgba(150, 196, 230, .35) transparent; overscroll-behavior-x: contain; }
+  padding: 4px 2px 12px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.iar-track::-webkit-scrollbar { display: none; }
 .iar-track:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; border-radius: var(--r-m); }
 .iar-card { scroll-snap-align: start; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; border: 1px solid var(--line-2); border-radius: var(--r-m); background: rgba(5, 11, 18, .55); }
 .iar-head { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; align-items: center; }
