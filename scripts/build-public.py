@@ -304,7 +304,7 @@ STEPS = [('Descubra novas possibilidades', 'Explore os cursos disponíveis e enc
 def how_block(heading_tag='h2', heading='Como funciona', lead='Da curiosidade ao certificado, em quatro passos.', hid='como-titulo'):
     steps = ''.join(f'<li><h3>{escape(t)}</h3><p>{escape(d)}</p></li>' for t, d in STEPS)
     return f'''<div class="how">
-<figure class="how-photo"><img src="/assets/images/site/como-escolher-960.webp" srcset="/assets/images/site/como-escolher-480.webp 480w, /assets/images/site/como-escolher-960.webp 960w" sizes="(max-width: 860px) 92vw, 480px" width="960" height="1200" alt="Pessoa adulta em uma mesa de estudo, com o rosto iluminado pela tela do notebook, olhando com atenção e curiosidade enquanto escolhe um curso" loading="lazy" decoding="async"></figure>
+<figure class="how-photo"><img src="/assets/images/site/como-funciona-notebook-960.webp" srcset="/assets/images/site/como-funciona-notebook-480.webp 480w, /assets/images/site/como-funciona-notebook-960.webp 960w" sizes="(max-width: 860px) 92vw, 500px" width="960" height="1200" alt="Homem adulto em uma biblioteca, sob luz azulada, olhando com atenção para a tela de um notebook, como quem escolhe um curso" loading="lazy" decoding="async"></figure>
 <div><{heading_tag} id="{hid}">{heading}</{heading_tag}><p class="muted">{lead}</p><ol class="how-steps">{steps}</ol></div>
 </div>'''
 

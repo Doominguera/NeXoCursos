@@ -40,7 +40,7 @@ test('Página inicial: catálogo sem atalho redundante, benefícios, inclusões,
   await expect(page.locator('.hero-price')).toContainText('Pagamento via Pix');
   // 13: imagem nova de "Como funciona", com dimensões declaradas, WebP e texto alternativo da cena; quatro passos.
   const photo = page.locator('#como-funciona .how-photo img');
-  await expect(photo).toHaveAttribute('src', '/assets/images/site/como-escolher-960.webp');
+  await expect(photo).toHaveAttribute('src', '/assets/images/site/como-funciona-notebook-960.webp');
   await expect(photo).toHaveAttribute('width', '960');
   await expect(photo).toHaveAttribute('height', '1200');
   await expect(photo).toHaveAttribute('alt', /notebook.*escolhe um curso/);

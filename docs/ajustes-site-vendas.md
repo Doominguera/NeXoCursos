@@ -18,7 +18,7 @@ As páginas públicas são geradas por `scripts/build-public.py`; o comportament
 | 10 | Indicação de curso | Mesmas perguntas e mesma lógica, no navegador; resultado em cartão com capa, título, descrição, motivo próprio para cada uma das nove combinações, "Conhecer o curso" e "Refazer indicação". | `ajustes-site.spec.mjs` |
 | 11 | Por que aprender com a NeXo | Título e introdução à esquerda, seis benefícios à direita, com ícones de traço, sem caixas nem divisórias. | `ajustes-site.spec.mjs` |
 | 12 | O que cada curso inclui | O cartão de Pix deu lugar a "Estude no seu ritmo". "Acesso vitalício" fica preparado (`--acesso-vitalicio` em `build-public.py`) e só deve ser ligado depois de a política de prazo de acesso ser definida. | `ajustes-site.spec.mjs` |
-| 13 | Imagem de "Como funciona" | Ilustração autoral (pessoa adulta diante do notebook, luz lateral, azul e turquesa), em WebP, com dimensões declaradas e texto alternativo. | `ajustes-site.spec.mjs` |
+| 13 | Imagem de "Como funciona" | Fotografia enviada pelo titular (pessoa adulta em uma biblioteca, olhando com atenção para a tela do notebook), recortada para o rosto e parte do notebook, com tons de azul, detalhes em turquesa e luz lateral; WebP em 960 e 480 px, dimensões declaradas e texto alternativo. A ilustração da primeira versão foi reprovada pelo titular em 18/12/2026 e saiu do site. | `ajustes-site.spec.mjs` |
 | 14 | Fundo das seções | Base azul-escura contínua, sem faixas nem bordas entre seções; contraste suave só em "Avaliações dos alunos" e no encerramento; espaçamento de 84 px no computador e 44 px no celular. | `ajustes-site.spec.mjs` |
 | 15 | Comece a aprender hoje | Duas áreas no computador (mensagem e ações; três capas, uma de cada área) e uma coluna no celular; "Ver os cursos" e "Montar meu combo" com a mesma altura. | `ajustes-site.spec.mjs` |
 | 16 | Texto institucional | O bloco "A NeXo Cursos" saiu da página inicial; slogan e parágrafo estão em "Institucional", no rodapé, uma única vez. | `ajustes-site.spec.mjs`, `tests/public-site.test.mjs` |
@@ -30,8 +30,7 @@ As páginas públicas são geradas por `scripts/build-public.py`; o comportament
   matrículas hoje e a cláusula 9 dos Termos de Uso ("Prazos de acesso") ainda registra a política como não definida.
   Sem essa definição, o site mostra "Estude no seu ritmo". Para ligar "Acesso vitalício": definir a política, atualizar
   a cláusula 9 e as dúvidas e gerar as páginas com `python3 scripts/build-public.py --acesso-vitalicio`.
-- **Imagem de "Como funciona" (item 13).** O ambiente de trabalho não alcança bancos de imagens; a cena é uma
-  ilustração autoral, sem custo e sem licença de terceiros. Se o titular preferir fotografia, basta enviar o arquivo
-  com direito de uso comercial para substituir `apps/public/assets/images/site/como-escolher-*.webp`.
+- **Imagem de "Como funciona" (item 13).** A cena usa uma das fotografias enviadas pelo titular em 17/12/2026, com recorte e
+  tratamento de cor. O direito de uso comercial da fotografia é de responsabilidade de quem a forneceu.
 - **Média das avaliações.** A média e a distribuição aparecem a partir de 5 avaliações publicadas (regra já existente);
   antes disso, a seção mostra os relatos e a contagem real, sem média.

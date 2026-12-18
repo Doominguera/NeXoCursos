@@ -526,14 +526,14 @@ WORKER_PAGES = ('/student', '/gestao', '/entrar', '/cadastro')
 
 def verify_pages(revision):
     links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/student"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"',
-                   'id="cart-link"', 'id="cart-live"', 'data-cert-doc', 'Comece a aprender hoje', 'como-escolher-960.webp'],
+                   'id="cart-link"', 'id="cart-live"', 'data-cert-doc', 'Comece a aprender hoje', 'como-funciona-notebook-960.webp'],
              '/student': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
                         'src="/adm-base.js"', 'src="/adm-telas.js"', 'src="/adm-conteudo.js"', 'src="/adm-equipe.js"', 'id="telaVisao"', 'id="telaEquipe"', 'href="/gestao.css"',
                         'src="/planilha.js"', 'src="/adm-relatorios.js"', 'id="telaRelatorios"', 'data-route="relatorios"'],
              '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"'],
-             '/sobre': ['href="/nexo.css"', 'mailto:suporteNeXo@outlook.com', 'sobre-proposito-1080.webp', 'sobre-missao-1080.webp', 'sobre-visao-1080.webp'], '/como-funciona': ['como-escolher-960.webp'],
+             '/sobre': ['href="/nexo.css"', 'mailto:suporteNeXo@outlook.com', 'sobre-proposito-1080.webp', 'sobre-missao-1080.webp', 'sobre-visao-1080.webp'], '/como-funciona': ['como-funciona-notebook-960.webp'],
              '/avaliacoes': ['data-reviews="page"'], '/duvidas': ['<details>', 'mailto:suporteNeXo@outlook.com'], '/contato': ['mailto:suporteNeXo@outlook.com'],
              '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Direito de arrependimento', 'Lei nº 8.078/1990'],
              '/entrar': ['id="login-form"', 'src="/conta.js"', 'id="code-step"', 'src="/sessao.js"'], '/cadastro': ['id="register-form"', 'id="code-step"'],

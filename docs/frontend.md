@@ -30,7 +30,7 @@ Páginas `/cadastro`, `/entrar`, `/recuperar-senha`, `/redefinir-senha` e `/conf
 
 ## Capas e página de erro
 
-Capas e thumbnails vêm do pacote de artes (`apps/public/assets/images/courses`), com a ilustração vetorial de `capas.js` como contingência. A capa de fundo da abertura está em `apps/public/assets/images/site/hero-*.webp` (768, 1280 e 1920 px, mais um recorte para celular); a ilustração de Como Funciona, em `como-escolher-*.webp` (arte autoral da NeXo; o desenho vetorial de origem fica em `design/ilustracoes/como-escolher.svg`). `404.html` é servida pelo Pages para endereços inexistentes.
+Capas e thumbnails vêm do pacote de artes (`apps/public/assets/images/courses`), com a ilustração vetorial de `capas.js` como contingência. A capa de fundo da abertura está em `apps/public/assets/images/site/hero-*.webp` (768, 1280 e 1920 px, mais um recorte para celular); a fotografia de Como Funciona (enviada pelo titular, recortada e tratada em azul) está em `apps/public/assets/images/site/como-funciona-notebook-*.webp` (480 e 960 px).webp` (arte autoral da NeXo; o desenho vetorial de origem fica em `design/ilustracoes/como-escolher.svg`). `404.html` é servida pelo Pages para endereços inexistentes.
 
 ## Acessibilidade e navegadores
 
