@@ -5,6 +5,19 @@ import { COURSES } from '../../services/education/content/index.mjs';
 import { hash } from '../../services/api/auth.mjs';
 import { derive } from '../../services/api/accounts.mjs';
 
+// Maior quantidade de SELECTs unidos por UNION/EXCEPT/INTERSECT em um mesmo nível de parênteses (textos entre aspas ficam fora).
+export function compoundTerms(query) {
+  const text = String(query).replace(/'(?:[^']|'')*'/g, "''");
+  const levels = [0];
+  let worst = 0;
+  for (const token of text.matchAll(/\(|\)|\b(?:UNION|EXCEPT|INTERSECT)\b/gi)) {
+    if (token[0] === '(') levels.push(0);
+    else if (token[0] === ')') { if (levels.length > 1) levels.pop(); }
+    else { levels[levels.length - 1] += 1; worst = Math.max(worst, levels[levels.length - 1]); }
+  }
+  return worst + 1;
+}
+
 export function database() {
   const sql = new DatabaseSync(':memory:');
   const dir = new URL('../../database/migrations/', import.meta.url);
@@ -13,6 +26,8 @@ export function database() {
   function prepare(query, args = []) {
     // O D1 aceita até 100 valores por consulta; o banco dos testes reproduz o limite para a falha aparecer aqui.
     if (args.length > 100) throw Error('D1: mais de 100 valores em uma consulta (' + args.length + ')');
+    // O D1 também aceita no máximo 5 SELECTs unidos por UNION em um mesmo nível ("too many terms in compound SELECT").
+    if (compoundTerms(query) > 5) throw Error('D1: mais de 5 termos em um SELECT composto');
     const stmt = sql.prepare(query);
     return {
       bind: (...values) => prepare(query, values),

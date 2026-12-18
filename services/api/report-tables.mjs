@@ -110,14 +110,16 @@ export const TABLES = {
     // um intervalo que termina no dia 7 não traz o resto do mês, mesmo agrupado por mês ou semana.
     sql: ctx => {
       const g = { dia: "date(ts - 10800, 'unixepoch')", semana: "date(ts - 10800, 'unixepoch', 'weekday 0', '-6 days')", mes: "strftime('%Y-%m', ts - 10800, 'unixepoch') || '-01'" }[ctx.grain];
-      return `SELECT ${g} AS bucket, ts, k, n, cents, extra, who FROM (
+      // O banco publicado (D1) aceita no máximo cinco SELECTs unidos por UNION no mesmo nível: os seis tipos de evento
+      // ficam em dois grupos de três.
+      return `SELECT ${g} AS bucket, ts, k, n, cents, extra, who FROM (SELECT * FROM (
         SELECT c.created_at AS ts, 'novos' AS k, 1 AS n, 0 AS cents, 0 AS extra, u.id AS who FROM users u JOIN account_credentials c ON c.user_id=u.id WHERE u.role='student'
         UNION ALL SELECT p.reserved_at, 'pedido', 1, 0, 0, o.user_id FROM financial_orders o JOIN pix_checkouts p ON p.order_id=o.id
         UNION ALL SELECT r.confirmed_at, 'pago', ${QTD}, o.amount_cents, COALESCE(k.list_cents, p.price_cents, o.amount_cents) - o.amount_cents, o.user_id
-          ${ORDER_JOINS} WHERE ${PAID}
-        UNION ALL SELECT f.created_at, 'estorno', 1, f.amount_cents, 0, NULL FROM financial_refunds f
+          ${ORDER_JOINS} WHERE ${PAID})
+        UNION ALL SELECT * FROM (SELECT f.created_at AS ts, 'estorno' AS k, 1 AS n, f.amount_cents AS cents, 0 AS extra, NULL AS who FROM financial_refunds f
         UNION ALL SELECT MIN(a.created_at), 'conclusao', 1, 0, 0, a.user_id FROM exam_attempts a WHERE a.passed=1 GROUP BY a.user_id, a.slug
-        UNION ALL SELECT k.issued_at, 'certificado', 1, 0, 0, k.user_id FROM course_certificates k
+        UNION ALL SELECT k.issued_at, 'certificado', 1, 0, 0, k.user_id FROM course_certificates k)
       ) WHERE ts IS NOT NULL AND ts <= ${Number(ctx.asOf) || 0}`;
     },
     group: { by: 'bucket', select: `bucket AS id, bucket AS periodo,

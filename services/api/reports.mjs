@@ -174,8 +174,9 @@ async function prepare(env, def, input, ctx, acc) {
   const withs = [], withArgs = [];
   if (def.needsLessons) {
     const totals = await lessonTotals(env);
-    withs.push(`lesson_totals(slug, total) AS (VALUES ${totals.length ? totals.map(() => '(?,?)').join(',') : "('',0)"})`);
-    withArgs.push(...totals.flat());
+    // Um único valor (JSON) com os pares curso e total de aulas: sem lista de VALUES nem um valor por curso.
+    withs.push(`lesson_totals(slug, total) AS (SELECT json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]') FROM json_each(?) j)`);
+    withArgs.push(JSON.stringify(totals));
   }
   withs.push(`base AS (${def.sql({ ...ctx, grain })})`);
   const rows = def.group

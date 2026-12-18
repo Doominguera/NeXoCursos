@@ -793,10 +793,14 @@ def check_reports(admin, student):
     rows = 0
     for table in central['tables']:
         request = {'table': table, 'date': {'preset': 'tudo'}}
-        preview = api('admin/reports/preview', body=request, cookie=admin)
-        require(isinstance(preview.get('total'), int) and isinstance(preview.get('indicators'), list), 'Prévia de relatório indisponível')
-        batch = api('admin/reports/rows', body={**request, 'asOf': preview['asOf'], 'limit': 5}, cookie=admin)
-        require(isinstance(batch.get('rows'), list) and len(batch['rows']) <= 5, 'Leitura de relatório indisponível')
+        try:
+            preview = api('admin/reports/preview', body=request, cookie=admin)
+            require(isinstance(preview.get('total'), int) and isinstance(preview.get('indicators'), list), 'Prévia de relatório indisponível')
+            batch = api('admin/reports/rows', body={**request, 'asOf': preview['asOf'], 'limit': 5}, cookie=admin)
+            require(isinstance(batch.get('rows'), list) and len(batch['rows']) <= 5, 'Leitura de relatório indisponível')
+        except RuntimeError:
+            print('Tabela da Central de Relatórios com falha no banco publicado:', table)
+            raise
         rows += preview['total']
     print('Central de Relatórios: 14 relatórios e 21 tabelas com prévia e leitura no banco publicado (' + str(rows) +
           ' linhas no total); aluno sem acesso HTTP 403')
