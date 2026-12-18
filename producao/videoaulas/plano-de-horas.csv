@@ -1,0 +1,61 @@
+﻿curso;modulo;titulo_do_modulo;aulas_de_texto;horas_do_modulo;horas_de_video_previstas;videoaulas_previstas;minutos_por_videoaula;videoaulas_prontas
+ia-do-zero-na-pratica;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0
+ia-do-zero-na-pratica;m1;Como a IA generativa funciona;3;12;6,0;30;12;0
+ia-do-zero-na-pratica;m2;Instruções que funcionam;3;16;8,0;40;12;0
+ia-do-zero-na-pratica;m3;IA nas tarefas do dia a dia;3;16;8,0;40;12;0
+ia-do-zero-na-pratica;m4;Conferência e uso responsável;3;16;8,0;40;12;0
+ia-do-zero-na-pratica;m5;Projeto: sua rotina com IA;3;18;9,0;45;12;0
+automacoes-sem-codigo;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0
+automacoes-sem-codigo;m1;Pensar em processos;3;12;6,0;30;12;0
+automacoes-sem-codigo;m2;Gatilhos e ações;3;16;8,0;40;12;0
+automacoes-sem-codigo;m3;Lógica e dados;3;16;8,0;40;12;0
+automacoes-sem-codigo;m4;IA dentro dos fluxos;3;16;8,0;40;12;0
+automacoes-sem-codigo;m5;Projeto: automação em produção;3;18;9,0;45;12;0
+assistente-de-trabalho;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0
+assistente-de-trabalho;m1;Do uso avulso ao assistente;3;12;6,0;30;12;0
+assistente-de-trabalho;m2;Contexto e instruções;3;16;8,0;40;12;0
+assistente-de-trabalho;m3;Documentos de referência;3;16;8,0;40;12;0
+assistente-de-trabalho;m4;Qualidade e confiança;3;16;8,0;40;12;0
+assistente-de-trabalho;m5;Projeto: seu assistente pronto;3;18;9,0;45;12;0
+rota-de-transicao-de-carreira;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0
+rota-de-transicao-de-carreira;m1;Ponto de partida;3;12;6,0;30;12;0
+rota-de-transicao-de-carreira;m2;Pesquisa de mercado;3;16;8,0;40;12;0
+rota-de-transicao-de-carreira;m3;Lacunas e aprendizado;3;16;8,0;40;12;0
+rota-de-transicao-de-carreira;m4;Posicionamento;3;16;8,0;40;12;0
+rota-de-transicao-de-carreira;m5;Projeto: plano de 90 dias;3;18;9,0;45;12;0
+curriculo-linkedin-entrevistas-ia;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0
+curriculo-linkedin-entrevistas-ia;m1;O que os recrutadores procuram;3;12;6,0;30;12;0
+curriculo-linkedin-entrevistas-ia;m2;Currículo com IA, do seu jeito;3;16;8,0;40;12;0
+curriculo-linkedin-entrevistas-ia;m3;Perfil profissional;3;16;8,0;40;12;0
+curriculo-linkedin-entrevistas-ia;m4;Entrevistas;3;16;8,0;40;12;0
+curriculo-linkedin-entrevistas-ia;m5;Projeto: candidatura completa;3;18;9,0;45;12;0
+promocao-e-comunicacao-executiva;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0
+promocao-e-comunicacao-executiva;m1;Como promoções acontecem;3;12;6,0;30;12;0
+promocao-e-comunicacao-executiva;m2;Resultados que contam;3;16;8,0;40;12;0
+promocao-e-comunicacao-executiva;m3;Comunicação executiva;3;16;8,0;40;12;0
+promocao-e-comunicacao-executiva;m4;Relações e influência;3;16;8,0;40;12;0
+promocao-e-comunicacao-executiva;m5;Projeto: conversa de promoção;3;18;9,0;45;12;0
+de-clt-a-prestador-de-servicos;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0
+de-clt-a-prestador-de-servicos;m1;Decisão com números;3;12;6,0;30;12;0
+de-clt-a-prestador-de-servicos;m2;Oferta de serviço;3;16;8,0;40;12;0
+de-clt-a-prestador-de-servicos;m3;Preço e formalização;3;16;8,0;40;12;0
+de-clt-a-prestador-de-servicos;m4;Clientes e rotina;3;16;8,0;40;12;0
+de-clt-a-prestador-de-servicos;m5;Projeto: plano de transição;3;18;9,0;45;12;0
+excel-basico;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0
+excel-basico;m1;Primeiros passos;3;12;6,0;30;12;1
+excel-basico;m2;Tabelas bem feitas;3;16;8,0;40;12;0
+excel-basico;m3;Fórmulas essenciais;3;16;8,0;40;12;0
+excel-basico;m4;Organizar e apresentar;3;16;8,0;40;12;0
+excel-basico;m5;Projeto: controle do dia a dia;3;18;9,0;45;12;0
+excel-intermediario;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0
+excel-intermediario;m1;Dados prontos para análise;3;12;6,0;30;12;0
+excel-intermediario;m2;Funções de busca e lógica;3;16;8,0;40;12;0
+excel-intermediario;m3;Tabelas dinâmicas;3;16;8,0;40;12;0
+excel-intermediario;m4;Gráficos que respondem;3;16;8,0;40;12;0
+excel-intermediario;m5;Projeto: relatório gerencial;3;18;9,0;45;12;0
+excel-avancado;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0
+excel-avancado;m1;Power Query;3;12;6,0;30;12;0
+excel-avancado;m2;Modelagem de dados;3;16;8,0;40;12;0
+excel-avancado;m3;Macros e VBA;3;16;8,0;40;12;0
+excel-avancado;m4;Dashboards executivos;3;16;8,0;40;12;0
+excel-avancado;m5;Projeto: painel de ponta a ponta;3;18;9,0;45;12;0

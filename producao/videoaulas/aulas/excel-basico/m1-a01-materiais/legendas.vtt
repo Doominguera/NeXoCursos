@@ -1,0 +1,566 @@
+WEBVTT
+
+1
+00:00:00.550 --> 00:00:01.536
+NeXo Cursos.
+
+2
+00:00:01.536 --> 00:00:02.604
+Excel Básico.
+
+3
+00:00:02.604 --> 00:00:04.904
+Módulo um: primeiros passos.
+
+4
+00:00:05.444 --> 00:00:08.893
+Aula um: a tela do Excel, onde está cada
+coisa.
+
+5
+00:00:10.313 --> 00:00:13.300
+Nesta aula, você vai aprender três coisas.
+
+6
+00:00:13.840 --> 00:00:17.455
+Primeiro: reconhecer cada parte da tela do
+Excel pelo nome.
+
+7
+00:00:17.995 --> 00:00:22.273
+Segundo: saber em que célula você está e o
+que ela realmente guarda.
+
+8
+00:00:22.813 --> 00:00:27.034
+Terceiro: andar pela planilha com o
+teclado, sem se perder e sem medo de
+
+9
+00:00:27.034 --> 00:00:27.386
+errar.
+
+10
+00:00:27.926 --> 00:00:31.826
+No final, há um exercício rápido para você
+conferir o que aprendeu.
+
+11
+00:00:33.246 --> 00:00:36.332
+Antes de qualquer fórmula, vale conhecer a
+tela.
+
+12
+00:00:36.872 --> 00:00:41.596
+Quem conhece a tela trabalha com menos
+medo: sabe onde está, o que está
+
+13
+00:00:41.596 --> 00:00:43.725
+selecionado e como voltar atrás.
+
+14
+00:00:45.145 --> 00:00:46.881
+Vamos começar pelo arquivo.
+
+15
+00:00:46.881 --> 00:00:49.903
+No Excel, o arquivo se chama pasta de
+trabalho.
+
+16
+00:00:49.903 --> 00:00:52.347
+O nome dele aparece no alto da janela.
+
+17
+00:00:52.887 --> 00:00:57.798
+Uma pasta de trabalho é formada por uma ou
+mais planilhas, que aparecem como guias na
+
+18
+00:00:57.798 --> 00:00:59.127
+parte de baixo da tela.
+
+19
+00:00:59.667 --> 00:01:03.756
+Neste exemplo, temos três planilhas:
+Vendas, Clientes e Resumo.
+
+20
+00:01:03.756 --> 00:01:06.741
+Para trocar de planilha, basta clicar na
+guia.
+
+21
+00:01:08.161 --> 00:01:10.550
+Cada planilha é uma grande grade.
+
+22
+00:01:10.550 --> 00:01:15.545
+As colunas são identificadas por letras:
+A, B, C, e assim por diante.
+
+23
+00:01:16.085 --> 00:01:20.095
+As linhas são identificadas por números:
+um, dois, três.
+
+24
+00:01:20.635 --> 00:01:23.607
+O encontro de uma coluna com uma linha é a
+célula.
+
+25
+00:01:23.607 --> 00:01:28.422
+Cada célula tem um endereço, formado pela
+letra da coluna e pelo número da linha.
+
+26
+00:01:28.962 --> 00:01:33.428
+Esta, por exemplo, é a célula B3: coluna
+B, linha 3.
+
+27
+00:01:33.968 --> 00:01:38.125
+A célula selecionada, com a borda em
+destaque, é a célula ativa.
+
+28
+00:01:38.125 --> 00:01:40.463
+É nela que entra o que você digitar.
+
+29
+00:01:41.003 --> 00:01:46.248
+Quando você seleciona várias células de
+uma vez, forma um intervalo.
+
+30
+00:01:46.248 --> 00:01:50.568
+O intervalo de A1 até C3, por exemplo, se
+escreve A1:C3.
+
+31
+00:01:51.108 --> 00:01:54.205
+Você vai usar intervalos o tempo todo nas
+fórmulas.
+
+32
+00:01:55.625 --> 00:01:58.219
+No alto da tela fica a Faixa de Opções.
+
+33
+00:01:58.219 --> 00:02:00.680
+É ali que estão os comandos do Excel.
+
+34
+00:02:01.220 --> 00:02:06.735
+A faixa é dividida em guias, como Página
+Inicial, Inserir, Fórmulas, Dados e
+
+35
+00:02:06.735 --> 00:02:07.243
+Exibir.
+
+36
+00:02:07.783 --> 00:02:11.450
+Dentro de cada guia, os comandos ficam
+reunidos em grupos.
+
+37
+00:02:11.450 --> 00:02:16.444
+Na Página Inicial, por exemplo, estão os
+grupos de fonte, alinhamento e número.
+
+38
+00:02:16.984 --> 00:02:18.885
+Você não precisa decorar tudo.
+
+39
+00:02:18.885 --> 00:02:22.054
+Basta saber que cada guia reúne um tipo de
+tarefa.
+
+40
+00:02:23.474 --> 00:02:27.886
+Logo abaixo da faixa há dois elementos que
+vão acompanhar você o curso inteiro.
+
+41
+00:02:28.426 --> 00:02:31.098
+À esquerda fica a Caixa de Nome.
+
+42
+00:02:31.098 --> 00:02:34.271
+Ela mostra o endereço da célula ativa.
+
+43
+00:02:34.271 --> 00:02:35.022
+Aqui, B3.
+
+44
+00:02:35.562 --> 00:02:37.682
+Ao lado fica a Barra de Fórmulas.
+
+45
+00:02:37.682 --> 00:02:40.059
+Ela mostra o conteúdo real da célula.
+
+46
+00:02:40.599 --> 00:02:45.427
+E isso faz diferença, porque uma célula
+pode mostrar um resultado e guardar uma
+
+47
+00:02:45.427 --> 00:02:45.916
+fórmula.
+
+48
+00:02:47.336 --> 00:02:49.132
+Veja este exemplo.
+
+49
+00:02:49.132 --> 00:02:52.425
+A célula D5 mostra o valor 1.250.
+
+50
+00:02:52.965 --> 00:02:58.897
+Mas, na Barra de Fórmulas, aparece outra
+coisa: =B5*C5.
+
+51
+00:02:59.437 --> 00:03:05.277
+Ou seja, o valor é calculado: é a
+quantidade, na coluna B, multiplicada pelo
+
+52
+00:03:05.277 --> 00:03:06.737
+preço, na coluna C.
+
+53
+00:03:07.277 --> 00:03:13.260
+Se a quantidade mudar de 50 para 60, o
+total muda sozinho, para 1.500.
+
+54
+00:03:13.800 --> 00:03:17.499
+Por isso, em caso de dúvida, olhe sempre a
+Barra de Fórmulas.
+
+55
+00:03:18.919 --> 00:03:22.178
+Na parte de baixo da tela fica a Barra de
+Status.
+
+56
+00:03:22.178 --> 00:03:27.830
+Quando você seleciona células com números,
+ela mostra, sem nenhuma fórmula, a soma, a
+
+57
+00:03:27.830 --> 00:03:29.094
+média e a contagem.
+
+58
+00:03:29.634 --> 00:03:34.620
+No canto direito, o controle de zoom
+aproxima ou afasta a planilha, sem mudar o
+
+59
+00:03:34.620 --> 00:03:36.071
+tamanho real dos dados.
+
+60
+00:03:37.491 --> 00:03:40.489
+Agora, vamos andar pela planilha usando o
+teclado.
+
+61
+00:03:41.029 --> 00:03:46.105
+As setas movem a seleção uma célula por
+vez: para a direita, para baixo, para a
+
+62
+00:03:46.105 --> 00:03:47.519
+esquerda ou para cima.
+
+63
+00:03:48.059 --> 00:03:52.173
+Para ir mais longe, segure a tecla Ctrl e
+pressione uma seta.
+
+64
+00:03:52.713 --> 00:03:55.864
+A seleção salta direto para o fim do bloco
+de dados.
+
+65
+00:03:55.864 --> 00:03:59.863
+Em uma lista com 2.000 linhas, você chega
+à última em um instante.
+
+66
+00:04:00.403 --> 00:04:03.902
+Ao digitar, duas teclas confirmam o que
+você escreveu.
+
+67
+00:04:03.902 --> 00:04:06.882
+Enter confirma e desce para a célula de
+baixo.
+
+68
+00:04:06.882 --> 00:04:09.862
+Tab confirma e segue para a célula da
+direita.
+
+69
+00:04:10.402 --> 00:04:15.108
+Assim, você preenche uma linha inteira
+usando Tab e, no fim, pressiona Enter para
+
+70
+00:04:15.108 --> 00:04:16.561
+começar a linha seguinte.
+
+71
+00:04:17.981 --> 00:04:19.646
+Navegar é mover a seleção.
+
+72
+00:04:19.646 --> 00:04:24.255
+Mas, muitas vezes, você vai querer
+selecionar várias células de uma vez.
+
+73
+00:04:24.795 --> 00:04:30.171
+Segure a tecla Shift e pressione as setas:
+a seleção cresce a partir da célula ativa.
+
+74
+00:04:30.711 --> 00:04:34.047
+Para selecionar uma coluna inteira, clique
+na letra dela.
+
+75
+00:04:34.047 --> 00:04:36.447
+Para uma linha inteira, clique no número.
+
+76
+00:04:36.987 --> 00:04:42.480
+E, para selecionar todos os dados de uma
+vez, na versão em português do Excel, use
+
+77
+00:04:42.480 --> 00:04:43.083
+Ctrl + T.
+
+78
+00:04:44.503 --> 00:04:45.229
+Perdeu-se?
+
+79
+00:04:45.229 --> 00:04:49.152
+Ctrl + Home leva você de volta ao começo,
+à célula A1.
+
+80
+00:04:49.692 --> 00:04:54.968
+E, para trocar de planilha sem usar o
+mouse, use Ctrl + Page Down, para ir à
+
+81
+00:04:54.968 --> 00:04:57.676
+próxima, e Ctrl + Page Up, para voltar.
+
+82
+00:04:59.096 --> 00:05:03.706
+Há ainda um atalho pouco conhecido: a
+própria Caixa de Nome serve para viajar
+
+83
+00:05:03.706 --> 00:05:04.544
+pela planilha.
+
+84
+00:05:05.084 --> 00:05:10.201
+Clique na Caixa de Nome, digite um
+endereço, como F20, e pressione Enter.
+
+85
+00:05:10.741 --> 00:05:13.702
+Pronto: a célula F20 está selecionada.
+
+86
+00:05:15.122 --> 00:05:19.307
+Por último, o atalho mais importante desta
+aula: Ctrl + Z.
+
+87
+00:05:19.847 --> 00:05:21.498
+Ele desfaz a última ação.
+
+88
+00:05:21.498 --> 00:05:23.281
+Apagou um valor sem querer?
+
+89
+00:05:23.821 --> 00:05:25.879
+Ctrl + Z, e ele volta.
+
+90
+00:05:26.419 --> 00:05:30.517
+Com esse atalho por perto, você pode
+explorar a planilha com tranquilidade.
+
+91
+00:05:31.937 --> 00:05:36.137
+Antes de praticar, três cuidados que
+evitam os erros mais comuns.
+
+92
+00:05:36.677 --> 00:05:39.609
+Um: antes de digitar, confira a Caixa de
+Nome.
+
+93
+00:05:39.609 --> 00:05:44.517
+O que você escrever entra na célula ativa,
+e não onde o mouse está apontando.
+
+94
+00:05:45.057 --> 00:05:47.887
+Dois: rolar a tela não muda a célula
+ativa.
+
+95
+00:05:47.887 --> 00:05:52.889
+Se você rolar e começar a digitar, o Excel
+volta para onde a seleção estava.
+
+96
+00:05:53.429 --> 00:05:56.184
+Três: não confie só no que a célula
+mostra.
+
+97
+00:05:56.184 --> 00:06:01.053
+Para saber se é um número digitado ou uma
+fórmula, olhe a Barra de Fórmulas.
+
+98
+00:06:02.473 --> 00:06:03.639
+Agora é a sua vez.
+
+99
+00:06:03.639 --> 00:06:08.758
+Abra o arquivo de prática desta aula, ou
+uma planilha que você usa no trabalho.
+
+100
+00:06:09.298 --> 00:06:12.573
+Vá até o fim dos dados com Ctrl + seta
+para baixo.
+
+101
+00:06:13.113 --> 00:06:15.634
+Volte para a célula A1 com Ctrl + Home.
+
+102
+00:06:16.174 --> 00:06:18.583
+Troque de planilha com Ctrl + Page Down.
+
+103
+00:06:19.123 --> 00:06:22.754
+E localize uma célula digitando o endereço
+na Caixa de Nome.
+
+104
+00:06:24.174 --> 00:06:26.273
+Para fechar, um exercício rápido.
+
+105
+00:06:26.273 --> 00:06:29.643
+Se quiser, pause o vídeo e responda a três
+perguntas.
+
+106
+00:06:30.183 --> 00:06:34.842
+A: o que acontece ao digitar F20 na Caixa
+de Nome e pressionar Enter?
+
+107
+00:06:35.382 --> 00:06:38.544
+B: o que acontece ao pressionar Ctrl +
+Home?
+
+108
+00:06:39.084 --> 00:06:46.151
+C: uma célula mostra o número 300, mas a
+Barra de Fórmulas mostra =SOMA(A1:A3).
+
+109
+00:06:46.151 --> 00:06:48.030
+O que isso significa?
+
+110
+00:06:50.650 --> 00:06:52.781
+Conferindo as respostas.
+
+111
+00:06:52.781 --> 00:06:55.444
+A: a célula F20 é selecionada.
+
+112
+00:06:55.984 --> 00:06:58.336
+B: a seleção volta para a célula A1.
+
+113
+00:06:58.876 --> 00:07:03.434
+C: o 300 é o resultado da fórmula que soma
+A1, A2 e A3.
+
+114
+00:07:03.434 --> 00:07:06.584
+O conteúdo real da célula é a fórmula.
+
+115
+00:07:08.004 --> 00:07:09.290
+Vamos recapitular.
+
+116
+00:07:09.830 --> 00:07:14.281
+Pasta de trabalho, planilhas, células e
+endereços organizam o arquivo.
+
+117
+00:07:14.821 --> 00:07:19.405
+A Caixa de Nome mostra o endereço, e a
+Barra de Fórmulas mostra o conteúdo real.
+
+118
+00:07:19.945 --> 00:07:25.376
+Ctrl + setas, Ctrl + Home e Ctrl + Z dão
+velocidade e segurança.
+
+119
+00:07:26.796 --> 00:07:30.736
+O arquivo de prática e o resumo desta aula
+estão em Downloads.
+
+120
+00:07:31.276 --> 00:07:35.663
+Na próxima aula, você vai digitar e
+formatar os primeiros dados da sua
+
+121
+00:07:35.663 --> 00:07:36.227
+planilha.
+
+122
+00:07:36.767 --> 00:07:37.283
+Até lá.
+
+123
+00:07:37.283 --> 00:07:40.818
+NeXo Cursos — Conhecimento que transforma
+vidas.

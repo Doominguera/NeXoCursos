@@ -1,0 +1,114 @@
+{
+ "aula": "excel-basico-m1-a01",
+ "aproveitamento_minimo": 70,
+ "questoes": [
+  {
+   "id": "excel-basico-m1-a01-q1",
+   "enunciado": "O que a Caixa de Nome mostra?",
+   "alternativas": [
+    "O nome do arquivo aberto",
+    "O endereço da célula ativa",
+    "O resultado da última fórmula",
+    "O nome da planilha selecionada"
+   ],
+   "correta": 1,
+   "explicacao": "A Caixa de Nome fica à esquerda da Barra de Fórmulas e mostra o endereço da célula ativa, como B3.",
+   "video": {
+    "cena": "barras",
+    "trecho": "Caixa de Nome e Barra de Fórmulas",
+    "inicio": "02:22",
+    "inicio_s": 142.9
+   }
+  },
+  {
+   "id": "excel-basico-m1-a01-q2",
+   "enunciado": "A célula D5 mostra 1.250,00 e a Barra de Fórmulas mostra =B5*C5. Qual é o conteúdo real da célula?",
+   "alternativas": [
+    "O número 1.250,00, digitado",
+    "O texto \"B5*C5\"",
+    "A fórmula =B5*C5; o número é o resultado",
+    "Nenhum: a célula está vazia"
+   ],
+   "correta": 2,
+   "explicacao": "A célula exibe o resultado, mas guarda a fórmula. Se B5 ou C5 mudar, o valor exibido muda junto.",
+   "video": {
+    "cena": "exemplo",
+    "trecho": "Exemplo: resultado × fórmula",
+    "inicio": "02:46",
+    "inicio_s": 166.8
+   }
+  },
+  {
+   "id": "excel-basico-m1-a01-q3",
+   "enunciado": "Em uma lista com 2.000 linhas, o que faz Ctrl + seta para baixo a partir da primeira célula preenchida?",
+   "alternativas": [
+    "Desce uma célula",
+    "Vai para a última linha da planilha inteira",
+    "Salta para a última célula preenchida do bloco de dados",
+    "Abre a próxima planilha"
+   ],
+   "correta": 2,
+   "explicacao": "Ctrl + seta salta até o fim do bloco de dados naquela direção.",
+   "video": {
+    "cena": "setas",
+    "trecho": "Navegar com o teclado",
+    "inicio": "03:36",
+    "inicio_s": 216.9
+   }
+  },
+  {
+   "id": "excel-basico-m1-a01-q4",
+   "enunciado": "Qual atalho leva a seleção de volta para a célula A1?",
+   "alternativas": [
+    "Ctrl + Z",
+    "Ctrl + Home",
+    "Ctrl + Page Down",
+    "Tab"
+   ],
+   "correta": 1,
+   "explicacao": "Ctrl + Home volta para o começo da planilha, a célula A1.",
+   "video": {
+    "cena": "atalhos",
+    "trecho": "Voltar ao começo e trocar de planilha",
+    "inicio": "04:43",
+    "inicio_s": 284.0
+   }
+  },
+  {
+   "id": "excel-basico-m1-a01-q5",
+   "enunciado": "Você rolou a tela com o mouse e começou a digitar. Onde o texto entra?",
+   "alternativas": [
+    "Na primeira célula visível da tela",
+    "Na célula onde o mouse está apontando",
+    "Na célula ativa, mesmo fora da área visível",
+    "Em uma célula nova, criada no fim da planilha"
+   ],
+   "correta": 2,
+   "explicacao": "Rolar a tela não muda a célula ativa. O que você digita entra na célula ativa, e o Excel volta a mostrá-la.",
+   "video": {
+    "cena": "cuidados",
+    "trecho": "Três cuidados que evitam erros",
+    "inicio": "05:31",
+    "inicio_s": 331.4
+   }
+  },
+  {
+   "id": "excel-basico-m1-a01-q6",
+   "enunciado": "Com várias células numéricas selecionadas, onde aparecem a soma, a média e a contagem sem nenhuma fórmula?",
+   "alternativas": [
+    "Na Barra de Status",
+    "Na Caixa de Nome",
+    "Na Faixa de Opções",
+    "Na guia da planilha"
+   ],
+   "correta": 0,
+   "explicacao": "A Barra de Status, na parte de baixo da tela, resume o que está selecionado.",
+   "video": {
+    "cena": "status",
+    "trecho": "Barra de Status e zoom",
+    "inicio": "03:18",
+    "inicio_s": 198.4
+   }
+  }
+ ]
+}

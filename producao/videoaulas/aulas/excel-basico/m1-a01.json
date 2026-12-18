@@ -1,0 +1,742 @@
+{
+ "id": "excel-basico-m1-a01",
+ "curso": "excel-basico",
+ "cursoTitulo": "Excel Básico",
+ "modulo": "m1",
+ "moduloTitulo": "Módulo 1 · Primeiros passos",
+ "origem": "m1-l1",
+ "numero": 1,
+ "titulo": "A tela do Excel: onde está cada coisa",
+ "objetivo": "Reconhecer os elementos da tela do Excel e navegar com segurança entre células e planilhas.",
+ "proxima": "Digitar e formatar os primeiros dados",
+ "cenas": [
+  {
+   "id": "abertura",
+   "tipo": "abertura",
+   "passos": [
+    {
+     "say": "Néxo Cursos. Excel Básico. Módulo um: primeiros passos.",
+     "text": "NeXo Cursos. Excel Básico. Módulo um: primeiros passos."
+    },
+    {
+     "say": "Aula um: a tela do Excel, onde está cada coisa.",
+     "mostra": "titulo"
+    }
+   ]
+  },
+  {
+   "id": "objetivo",
+   "tipo": "lista",
+   "titulo": "O que você vai aprender",
+   "itens": [
+    "Reconhecer cada parte da tela pelo nome",
+    "Saber onde você está e o que a célula guarda",
+    "Navegar com o teclado, sem se perder"
+   ],
+   "passos": [
+    {
+     "say": "Nesta aula, você vai aprender três coisas.",
+     "ate": 0
+    },
+    {
+     "say": "Primeiro: reconhecer cada parte da tela do Excel pelo nome.",
+     "ate": 1
+    },
+    {
+     "say": "Segundo: saber em que célula você está e o que ela realmente guarda.",
+     "ate": 2
+    },
+    {
+     "say": "Terceiro: andar pela planilha com o teclado, sem se perder e sem medo de errar.",
+     "ate": 3
+    },
+    {
+     "say": "No final, há um exercício rápido para você conferir o que aprendeu.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "por-que",
+   "tipo": "frase",
+   "frase": "Quem conhece a tela trabalha com menos medo.",
+   "apoio": "Sabe onde está, o que está selecionado e como voltar atrás.",
+   "passos": [
+    {
+     "say": "Antes de qualquer fórmula, vale conhecer a tela.",
+     "ate": 0
+    },
+    {
+     "say": "Quem conhece a tela trabalha com menos medo: sabe onde está, o que está selecionado e como voltar atrás.",
+     "ate": 1
+    }
+   ]
+  },
+  {
+   "id": "pasta",
+   "tipo": "planilha",
+   "secao": "Arquivo e planilhas",
+   "passos": [
+    {
+     "say": "Vamos começar pelo arquivo. No Excel, o arquivo se chama pasta de trabalho. O nome dele aparece no alto da janela.",
+     "hl": "titulo",
+     "nota": [
+      "Pasta de trabalho",
+      "É o arquivo do Excel. O nome aparece no alto da janela."
+     ]
+    },
+    {
+     "say": "Uma pasta de trabalho é formada por uma ou mais planilhas, que aparecem como guias na parte de baixo da tela.",
+     "hl": "guias",
+     "nota": [
+      "Planilhas",
+      "Ficam nas guias da parte de baixo da tela."
+     ]
+    },
+    {
+     "say": "Neste exemplo, temos três planilhas: Vendas, Clientes e Resumo. Para trocar de planilha, basta clicar na guia.",
+     "hl": "guias",
+     "guia": "Clientes",
+     "nota": [
+      "Trocar de planilha",
+      "Um clique na guia mostra a outra planilha."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grade",
+   "tipo": "planilha",
+   "secao": "Colunas, linhas e células",
+   "passos": [
+    {
+     "say": "Cada planilha é uma grande grade. As colunas são identificadas por letras: A, B, C, e assim por diante.",
+     "hl": "colunas",
+     "nota": [
+      "Colunas",
+      "Identificadas por letras: A, B, C…"
+     ]
+    },
+    {
+     "say": "As linhas são identificadas por números: um, dois, três.",
+     "hl": "linhas",
+     "nota": [
+      "Linhas",
+      "Identificadas por números: 1, 2, 3…"
+     ]
+    },
+    {
+     "say": "O encontro de uma coluna com uma linha é a célula. Cada célula tem um endereço, formado pela letra da coluna e pelo número da linha.",
+     "hl": "cel:B3",
+     "nota": [
+      "Célula",
+      "Encontro de uma coluna com uma linha."
+     ]
+    },
+    {
+     "say": "Esta, por exemplo, é a célula B3: coluna B, linha três.",
+     "text": "Esta, por exemplo, é a célula B3: coluna B, linha 3.",
+     "hl": "cel:B3",
+     "ativa": "B3",
+     "nota": [
+      "Endereço B3",
+      "Coluna B + linha 3."
+     ]
+    },
+    {
+     "say": "A célula selecionada, com a borda em destaque, é a célula ativa. É nela que entra o que você digitar.",
+     "ativa": "B3",
+     "nota": [
+      "Célula ativa",
+      "Recebe o que você digitar."
+     ]
+    },
+    {
+     "say": "Quando você seleciona várias células de uma vez, forma um intervalo. O intervalo de A1 até C3, por exemplo, se escreve A1, dois pontos, C3.",
+     "text": "Quando você seleciona várias células de uma vez, forma um intervalo. O intervalo de A1 até C3, por exemplo, se escreve A1:C3.",
+     "hl": "int:A1:C3",
+     "ativa": "A1",
+     "nota": [
+      "Intervalo A1:C3",
+      "Várias células selecionadas de uma vez."
+     ]
+    },
+    {
+     "say": "Você vai usar intervalos o tempo todo nas fórmulas.",
+     "hl": "int:A1:C3",
+     "ativa": "A1",
+     "nota": [
+      "Intervalo A1:C3",
+      "Aparece o tempo todo nas fórmulas."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "faixa",
+   "tipo": "planilha",
+   "secao": "Faixa de Opções",
+   "passos": [
+    {
+     "say": "No alto da tela fica a Faixa de Opções. É ali que estão os comandos do Excel.",
+     "hl": "faixa",
+     "ativa": "B3",
+     "nota": [
+      "Faixa de Opções",
+      "Reúne os comandos do Excel."
+     ]
+    },
+    {
+     "say": "A faixa é dividida em guias, como Página Inicial, Inserir, Fórmulas, Dados e Exibir.",
+     "hl": "abas",
+     "ativa": "B3",
+     "nota": [
+      "Guias da faixa",
+      "Página Inicial, Inserir, Fórmulas, Dados, Exibir."
+     ]
+    },
+    {
+     "say": "Dentro de cada guia, os comandos ficam reunidos em grupos. Na Página Inicial, por exemplo, estão os grupos de fonte, alinhamento e número.",
+     "hl": "grupos",
+     "ativa": "B3",
+     "nota": [
+      "Grupos",
+      "Fonte, Alinhamento, Número…"
+     ]
+    },
+    {
+     "say": "Você não precisa decorar tudo. Basta saber que cada guia reúne um tipo de tarefa.",
+     "hl": "abas",
+     "ativa": "B3",
+     "nota": [
+      "Sem decorar",
+      "Cada guia reúne um tipo de tarefa."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "barras",
+   "tipo": "planilha",
+   "secao": "Caixa de Nome e Barra de Fórmulas",
+   "passos": [
+    {
+     "say": "Logo abaixo da faixa há dois elementos que vão acompanhar você o curso inteiro.",
+     "ativa": "B3"
+    },
+    {
+     "say": "À esquerda fica a Caixa de Nome. Ela mostra o endereço da célula ativa. Aqui, B3.",
+     "hl": "nome",
+     "ativa": "B3",
+     "nota": [
+      "Caixa de Nome",
+      "Mostra o endereço da célula ativa."
+     ]
+    },
+    {
+     "say": "Ao lado fica a Barra de Fórmulas. Ela mostra o conteúdo real da célula.",
+     "hl": "fx",
+     "ativa": "B3",
+     "nota": [
+      "Barra de Fórmulas",
+      "Mostra o conteúdo real da célula."
+     ]
+    },
+    {
+     "say": "E isso faz diferença, porque uma célula pode mostrar um resultado e guardar uma fórmula.",
+     "hl": "fx",
+     "ativa": "B3",
+     "nota": [
+      "Atenção",
+      "A célula pode mostrar um resultado e guardar uma fórmula."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "exemplo",
+   "tipo": "planilha",
+   "secao": "Exemplo: resultado × fórmula",
+   "passos": [
+    {
+     "say": "Veja este exemplo. A célula D5 mostra o valor mil duzentos e cinquenta.",
+     "text": "Veja este exemplo. A célula D5 mostra o valor 1.250.",
+     "hl": "cel:D5",
+     "ativa": "D5",
+     "nota": [
+      "Célula D5",
+      "Mostra 1.250,00."
+     ]
+    },
+    {
+     "say": "Mas, na Barra de Fórmulas, aparece outra coisa: igual, B5, vezes C5.",
+     "text": "Mas, na Barra de Fórmulas, aparece outra coisa: =B5*C5.",
+     "hl": "fx",
+     "ativa": "D5",
+     "nota": [
+      "Barra de Fórmulas",
+      "=B5*C5"
+     ]
+    },
+    {
+     "say": "Ou seja, o valor é calculado: é a quantidade, na coluna B, multiplicada pelo preço, na coluna C.",
+     "hl": "int:B5:C5",
+     "ativa": "D5",
+     "nota": [
+      "Valor calculado",
+      "Quantidade × preço."
+     ]
+    },
+    {
+     "say": "Se a quantidade mudar de cinquenta para sessenta, o total muda sozinho, para mil e quinhentos.",
+     "text": "Se a quantidade mudar de 50 para 60, o total muda sozinho, para 1.500.",
+     "hl": "cel:D5",
+     "ativa": "D5",
+     "muda": {
+      "B5": "60",
+      "D5": "1.500,00"
+     },
+     "nota": [
+      "Mudou a quantidade",
+      "O total acompanha: 1.500,00."
+     ]
+    },
+    {
+     "say": "Por isso, em caso de dúvida, olhe sempre a Barra de Fórmulas.",
+     "hl": "fx",
+     "ativa": "D5",
+     "muda": {
+      "B5": "60",
+      "D5": "1.500,00"
+     },
+     "nota": [
+      "Na dúvida",
+      "Olhe a Barra de Fórmulas."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "status",
+   "tipo": "planilha",
+   "secao": "Barra de Status e zoom",
+   "passos": [
+    {
+     "say": "Na parte de baixo da tela fica a Barra de Status. Quando você seleciona células com números, ela mostra, sem nenhuma fórmula, a soma, a média e a contagem.",
+     "hl": "status",
+     "ativa": "D2",
+     "sel": "D2:D9",
+     "nota": [
+      "Barra de Status",
+      "Soma, média e contagem do que está selecionado."
+     ]
+    },
+    {
+     "say": "No canto direito, o controle de zoom aproxima ou afasta a planilha, sem mudar o tamanho real dos dados.",
+     "hl": "zoom",
+     "ativa": "D2",
+     "sel": "D2:D9",
+     "nota": [
+      "Zoom",
+      "Aproxima ou afasta, sem alterar os dados."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "setas",
+   "tipo": "planilha",
+   "secao": "Navegar com o teclado",
+   "passos": [
+    {
+     "say": "Agora, vamos andar pela planilha usando o teclado.",
+     "ativa": "B3"
+    },
+    {
+     "say": "As setas movem a seleção uma célula por vez: para a direita, para baixo, para a esquerda ou para cima.",
+     "ativa": "C4",
+     "teclas": "→  ↓  ←  ↑",
+     "nota": [
+      "Setas",
+      "Uma célula por vez."
+     ]
+    },
+    {
+     "say": "Para ir mais longe, segure a tecla Control e pressione uma seta.",
+     "text": "Para ir mais longe, segure a tecla Ctrl e pressione uma seta.",
+     "ativa": "A2",
+     "teclas": "Ctrl + ↓",
+     "nota": [
+      "Ctrl + seta",
+      "Salta até o fim do bloco de dados."
+     ]
+    },
+    {
+     "say": "A seleção salta direto para o fim do bloco de dados. Em uma lista com duas mil linhas, você chega à última em um instante.",
+     "text": "A seleção salta direto para o fim do bloco de dados. Em uma lista com 2.000 linhas, você chega à última em um instante.",
+     "ativa": "A9",
+     "teclas": "Ctrl + ↓",
+     "nota": [
+      "Fim dos dados",
+      "Com 2.000 linhas, o salto é o mesmo."
+     ]
+    },
+    {
+     "say": "Ao digitar, duas teclas confirmam o que você escreveu. Enter confirma e desce para a célula de baixo. Tab confirma e segue para a célula da direita.",
+     "text": "Ao digitar, duas teclas confirmam o que você escreveu. Enter confirma e desce para a célula de baixo. Tab confirma e segue para a célula da direita.",
+     "ativa": "B10",
+     "teclas": "Enter  ·  Tab",
+     "nota": [
+      "Confirmar",
+      "Enter desce. Tab vai para a direita."
+     ]
+    },
+    {
+     "say": "Assim, você preenche uma linha inteira usando Tab e, no fim, pressiona Enter para começar a linha seguinte.",
+     "text": "Assim, você preenche uma linha inteira usando Tab e, no fim, pressiona Enter para começar a linha seguinte.",
+     "ativa": "C10",
+     "teclas": "Enter  ·  Tab",
+     "nota": [
+      "Preencher uma linha",
+      "Tab entre as células, Enter no fim."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "selecionar",
+   "tipo": "planilha",
+   "secao": "Selecionar várias células",
+   "passos": [
+    {
+     "say": "Navegar é mover a seleção. Mas, muitas vezes, você vai querer selecionar várias células de uma vez.",
+     "ativa": "B2",
+     "nota": [
+      "Selecionar",
+      "Várias células de uma vez."
+     ]
+    },
+    {
+     "say": "Segure a tecla Shift e pressione as setas: a seleção cresce a partir da célula ativa.",
+     "ativa": "B2",
+     "sel": "B2:C4",
+     "hl": "int:B2:C4",
+     "teclas": "Shift + →",
+     "nota": [
+      "Shift + setas",
+      "A seleção cresce a partir da célula ativa."
+     ]
+    },
+    {
+     "say": "Para selecionar uma coluna inteira, clique na letra dela. Para uma linha inteira, clique no número.",
+     "ativa": "D1",
+     "sel": "D1:D10",
+     "hl": "col:D",
+     "nota": [
+      "Coluna ou linha inteira",
+      "Clique na letra da coluna ou no número da linha."
+     ]
+    },
+    {
+     "say": "E, para selecionar todos os dados de uma vez, na versão em português do Excel, use Control mais T.",
+     "text": "E, para selecionar todos os dados de uma vez, na versão em português do Excel, use Ctrl + T.",
+     "ativa": "A1",
+     "sel": "A1:F9",
+     "hl": "int:A1:F9",
+     "teclas": "Ctrl + T",
+     "nota": [
+      "Ctrl + T",
+      "Seleciona todos os dados (Excel em português)."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "atalhos",
+   "tipo": "planilha",
+   "secao": "Voltar ao começo e trocar de planilha",
+   "passos": [
+    {
+     "say": "Perdeu-se? Control mais Rôume leva você de volta ao começo, à célula A1.",
+     "text": "Perdeu-se? Ctrl + Home leva você de volta ao começo, à célula A1.",
+     "ativa": "A1",
+     "teclas": "Ctrl + Home",
+     "nota": [
+      "Ctrl + Home",
+      "Volta para a célula A1."
+     ]
+    },
+    {
+     "say": "E, para trocar de planilha sem usar o mouse, use Control mais Pêidji Dáun, para ir à próxima, e Control mais Pêidji Âp, para voltar.",
+     "text": "E, para trocar de planilha sem usar o mouse, use Ctrl + Page Down, para ir à próxima, e Ctrl + Page Up, para voltar.",
+     "ativa": "A1",
+     "guia": "Clientes",
+     "hl": "guias",
+     "teclas": "Ctrl + Page Down",
+     "nota": [
+      "Trocar de planilha",
+      "Ctrl + Page Down avança. Ctrl + Page Up volta."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "caixa",
+   "tipo": "planilha",
+   "secao": "Ir direto a uma célula",
+   "passos": [
+    {
+     "say": "Há ainda um atalho pouco conhecido: a própria Caixa de Nome serve para viajar pela planilha.",
+     "hl": "nome",
+     "ativa": "A1",
+     "nota": [
+      "Caixa de Nome",
+      "Também leva você a qualquer célula."
+     ]
+    },
+    {
+     "say": "Clique na Caixa de Nome, digite um endereço, como F20, e pressione Enter.",
+     "hl": "nome",
+     "ativa": "A1",
+     "digita": "F20",
+     "teclas": "Enter",
+     "nota": [
+      "Digite o endereço",
+      "F20 e, depois, Enter."
+     ]
+    },
+    {
+     "say": "Pronto: a célula F20 está selecionada.",
+     "hl": "cel:F20",
+     "ativa": "F20",
+     "linha": 14,
+     "nota": [
+      "Célula F20",
+      "Selecionada sem rolar a tela."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "desfazer",
+   "tipo": "planilha",
+   "secao": "Desfazer",
+   "passos": [
+    {
+     "say": "Por último, o atalho mais importante desta aula: Control mais Z.",
+     "text": "Por último, o atalho mais importante desta aula: Ctrl + Z.",
+     "ativa": "C5",
+     "teclas": "Ctrl + Z",
+     "nota": [
+      "Ctrl + Z",
+      "Desfaz a última ação."
+     ]
+    },
+    {
+     "say": "Ele desfaz a última ação. Apagou um valor sem querer?",
+     "ativa": "C5",
+     "muda": {
+      "C5": "",
+      "D5": "0,00"
+     },
+     "teclas": "Delete",
+     "nota": [
+      "Apagou sem querer",
+      "O preço sumiu e o total zerou."
+     ]
+    },
+    {
+     "say": "Control mais Z, e ele volta.",
+     "text": "Ctrl + Z, e ele volta.",
+     "ativa": "C5",
+     "teclas": "Ctrl + Z",
+     "nota": [
+      "Desfeito",
+      "O valor voltou."
+     ]
+    },
+    {
+     "say": "Com esse atalho por perto, você pode explorar a planilha com tranquilidade.",
+     "ativa": "C5",
+     "teclas": "Ctrl + Z",
+     "nota": [
+      "Explore",
+      "Errou? Ctrl + Z."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cuidados",
+   "tipo": "lista",
+   "titulo": "Três cuidados que evitam erros",
+   "itens": [
+    "Antes de digitar, confira a Caixa de Nome",
+    "Rolar a tela não muda a célula ativa",
+    "Número digitado ou fórmula? Olhe a Barra de Fórmulas"
+   ],
+   "passos": [
+    {
+     "say": "Antes de praticar, três cuidados que evitam os erros mais comuns.",
+     "ate": 0
+    },
+    {
+     "say": "Um: antes de digitar, confira a Caixa de Nome. O que você escrever entra na célula ativa, e não onde o mouse está apontando.",
+     "ate": 1
+    },
+    {
+     "say": "Dois: rolar a tela não muda a célula ativa. Se você rolar e começar a digitar, o Excel volta para onde a seleção estava.",
+     "ate": 2
+    },
+    {
+     "say": "Três: não confie só no que a célula mostra. Para saber se é um número digitado ou uma fórmula, olhe a Barra de Fórmulas.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "pratica",
+   "tipo": "lista",
+   "titulo": "Agora é com você",
+   "itens": [
+    "Ctrl + ↓ : ir ao fim dos dados",
+    "Ctrl + Home : voltar para A1",
+    "Ctrl + Page Down : trocar de planilha",
+    "Caixa de Nome : ir direto a uma célula"
+   ],
+   "passos": [
+    {
+     "say": "Agora é a sua vez. Abra o arquivo de prática desta aula, ou uma planilha que você usa no trabalho.",
+     "ate": 0
+    },
+    {
+     "say": "Vá até o fim dos dados com Control mais seta para baixo.",
+     "text": "Vá até o fim dos dados com Ctrl + seta para baixo.",
+     "ate": 1
+    },
+    {
+     "say": "Volte para a célula A1 com Control mais Rôume.",
+     "text": "Volte para a célula A1 com Ctrl + Home.",
+     "ate": 2
+    },
+    {
+     "say": "Troque de planilha com Control mais Pêidji Dáun.",
+     "text": "Troque de planilha com Ctrl + Page Down.",
+     "ate": 3
+    },
+    {
+     "say": "E localize uma célula digitando o endereço na Caixa de Nome.",
+     "ate": 4
+    }
+   ]
+  },
+  {
+   "id": "exercicio",
+   "tipo": "perguntas",
+   "titulo": "Exercício rápido",
+   "perguntas": [
+    [
+     "Digitar F20 na Caixa de Nome e pressionar Enter",
+     "A célula F20 é selecionada."
+    ],
+    [
+     "Pressionar Ctrl + Home",
+     "A seleção volta para a célula A1."
+    ],
+    [
+     "A célula mostra 300 e a Barra de Fórmulas mostra =SOMA(A1:A3)",
+     "300 é o resultado. O conteúdo real é a fórmula."
+    ]
+   ],
+   "passos": [
+    {
+     "say": "Para fechar, um exercício rápido. Se quiser, pause o vídeo e responda a três perguntas.",
+     "perg": 0,
+     "resp": 0
+    },
+    {
+     "say": "A: o que acontece ao digitar F20 na Caixa de Nome e pressionar Enter?",
+     "perg": 1,
+     "resp": 0
+    },
+    {
+     "say": "B: o que acontece ao pressionar Control mais Rôume?",
+     "text": "B: o que acontece ao pressionar Ctrl + Home?",
+     "perg": 2,
+     "resp": 0
+    },
+    {
+     "say": "C: uma célula mostra o número trezentos, mas a Barra de Fórmulas mostra igual, soma, de A1 até A3. O que isso significa?",
+     "text": "C: uma célula mostra o número 300, mas a Barra de Fórmulas mostra =SOMA(A1:A3). O que isso significa?",
+     "perg": 3,
+     "resp": 0,
+     "pausa": 2.5
+    },
+    {
+     "say": "Conferindo as respostas. A: a célula F20 é selecionada.",
+     "perg": 3,
+     "resp": 1
+    },
+    {
+     "say": "B: a seleção volta para a célula A1.",
+     "perg": 3,
+     "resp": 2
+    },
+    {
+     "say": "C: o trezentos é o resultado da fórmula que soma A1, A2 e A3. O conteúdo real da célula é a fórmula.",
+     "text": "C: o 300 é o resultado da fórmula que soma A1, A2 e A3. O conteúdo real da célula é a fórmula.",
+     "perg": 3,
+     "resp": 3
+    }
+   ]
+  },
+  {
+   "id": "resumo",
+   "tipo": "lista",
+   "titulo": "Resumo da aula",
+   "itens": [
+    "Pasta de trabalho, planilhas, células e endereços organizam o arquivo",
+    "Caixa de Nome: o endereço. Barra de Fórmulas: o conteúdo real",
+    "Ctrl + setas, Ctrl + Home e Ctrl + Z dão velocidade e segurança"
+   ],
+   "passos": [
+    {
+     "say": "Vamos recapitular.",
+     "ate": 0
+    },
+    {
+     "say": "Pasta de trabalho, planilhas, células e endereços organizam o arquivo.",
+     "ate": 1
+    },
+    {
+     "say": "A Caixa de Nome mostra o endereço, e a Barra de Fórmulas mostra o conteúdo real.",
+     "ate": 2
+    },
+    {
+     "say": "Control mais setas, Control mais Rôume e Control mais Z dão velocidade e segurança.",
+     "text": "Ctrl + setas, Ctrl + Home e Ctrl + Z dão velocidade e segurança.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "encerramento",
+   "tipo": "encerramento",
+   "passos": [
+    {
+     "say": "O arquivo de prática e o resumo desta aula estão em Downloads.",
+     "ate": 0
+    },
+    {
+     "say": "Na próxima aula, você vai digitar e formatar os primeiros dados da sua planilha.",
+     "ate": 1
+    },
+    {
+     "say": "Até lá. Néxo Cursos: conhecimento que transforma vidas.",
+     "text": "Até lá. NeXo Cursos — Conhecimento que transforma vidas.",
+     "ate": 2
+    }
+   ]
+  }
+ ]
+}

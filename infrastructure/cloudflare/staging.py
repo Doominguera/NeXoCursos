@@ -734,20 +734,7 @@ def smoke(db_id):
         filters = '?status=confirmed&provider=pix_test'
         require('totals' in api('admin/finance' + filters, cookie=admin), 'Indicador indisponível')
         api('admin/finance.csv' + filters, cookie=admin)
-        # Central de Relatórios: catálogo completo e cada tabela respondendo no banco publicado (prévia e primeiro lote).
-        # Só leitura: nenhuma dessas chamadas grava registro, envia mensagem ou altera pedido.
-        api('admin/reports', 403, cookie=pupil)
-        api('admin/reports/preview', 403, {'table': 'pedidos'}, pupil)
-        central = api('admin/reports', cookie=admin)
-        require(len(central['reports']) == 14 and len(central['tables']) == 21 and len(central['templates']) == 12,
-                'Central de Relatórios incompleta')
-        for table in central['tables']:
-            request = {'table': table, 'date': {'preset': 'tudo'}}
-            preview = api('admin/reports/preview', body=request, cookie=admin)
-            require(isinstance(preview.get('total'), int) and isinstance(preview.get('indicators'), list), 'Prévia de relatório indisponível')
-            batch = api('admin/reports/rows', body={**request, 'asOf': preview['asOf'], 'limit': 5}, cookie=admin)
-            require(isinstance(batch.get('rows'), list) and len(batch['rows']) <= 5, 'Leitura de relatório indisponível')
-        print('Central de Relatórios: 14 relatórios e 21 tabelas com prévia e leitura no banco publicado; aluno sem acesso')
+        check_reports(admin, pupil)
         for cookie in (pupil, admin):
             api('logout', body={}, cookie=cookie)
             api('me', 401, cookie=cookie)
@@ -795,6 +782,26 @@ def verify_upgrade(db_id):
     print('Consulta pública de UUID ausente HTTP 404, lista e PDF sem sessão HTTP 401. Sem chaves ou emissões')
 
 
+def check_reports(admin, student):
+    """Central de Relatórios no banco publicado: catálogo completo e cada tabela respondendo (prévia e primeiro lote).
+    Só leitura: nenhuma dessas chamadas grava registro, envia mensagem ou altera pedido."""
+    api('admin/reports', 403, cookie=student)
+    api('admin/reports/preview', 403, {'table': 'pedidos'}, student)
+    central = api('admin/reports', cookie=admin)
+    require(len(central['reports']) == 14 and len(central['tables']) == 21 and len(central['templates']) == 12,
+            'Central de Relatórios incompleta')
+    rows = 0
+    for table in central['tables']:
+        request = {'table': table, 'date': {'preset': 'tudo'}}
+        preview = api('admin/reports/preview', body=request, cookie=admin)
+        require(isinstance(preview.get('total'), int) and isinstance(preview.get('indicators'), list), 'Prévia de relatório indisponível')
+        batch = api('admin/reports/rows', body={**request, 'asOf': preview['asOf'], 'limit': 5}, cookie=admin)
+        require(isinstance(batch.get('rows'), list) and len(batch['rows']) <= 5, 'Leitura de relatório indisponível')
+        rows += preview['total']
+    print('Central de Relatórios: 14 relatórios e 21 tabelas com prévia e leitura no banco publicado (' + str(rows) +
+          ' linhas no total); aluno sem acesso HTTP 403')
+
+
 def verify_communications(db_id):
     """Checagem restrita a duas identidades efêmeras de QA, sem campanha, Pix ou publicação de curso."""
     staff, pupil = str(uuid.uuid4()), str(uuid.uuid4())
@@ -831,6 +838,7 @@ def verify_communications(db_id):
         api('admin/overview.csv', cookie=admin)
         require('items' in api('admin/communications/recover', cookie=admin), 'Fila de simulações ausente')
         print('Indicadores, CSV, CRM e consulta de expirações HTTP 200. Aluno sem acesso administrativo HTTP 403')
+        check_reports(admin, student)
         opened = api('support', 201, {'requestId': str(uuid.uuid4()), 'subject': 'QA da central', 'category': 'access',
                                     'message': 'Conferência de aviso fictício.'}, student)
         path = 'support/' + str(uuid.UUID(opened['id']))
