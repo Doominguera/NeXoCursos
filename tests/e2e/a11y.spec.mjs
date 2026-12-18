@@ -4,8 +4,12 @@ import { openCatalog } from './catalogo.mjs';
 
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 async function audit(page, label) {
-  // Espera transições e animações de entrada terminarem: o contraste é medido no estado final.
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => null))));
+  // O contraste é medido no estado final: as transições e animações de entrada são levadas ao fim de uma vez (o fundo
+  // da página inicial se move por 18 segundos, e esperar por ele deixava o teste a poucos segundos do limite).
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => {
+    try { a.finish(); } catch { return null; } // animação sem fim (indicador pulsante): segue como está
+    return a.finished.catch(() => null);
+  })));
   const { violations } = await new AxeBuilder({ page }).withTags(tags).analyze();
   const serious = violations.filter(v => ['serious', 'critical'].includes(v.impact))
     .map(v => `${label}: ${v.id} (${v.impact}) em ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`);
