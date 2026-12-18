@@ -877,7 +877,8 @@ page('certificado', 'Verificar certificado | NeXo Cursos', 'Confira a autenticid
 <dl class="verify-data">
 <div><dt>Nome</dt><dd id="r-name"></dd></div>
 <div><dt>CPF</dt><dd id="r-cpf"></dd></div>
-<div class="wide"><dt>Curso</dt><dd id="r-course"></dd></div>
+<div class="wide"><dt id="r-course-label">Curso</dt><dd id="r-course"></dd></div>
+<div class="wide" id="r-trail-row" hidden><dt>Cursos concluídos na trilha</dt><dd><ul class="verify-trail" id="r-trail"></ul></dd></div>
 <div><dt>Carga horária</dt><dd id="r-hours"></dd></div>
 <div><dt>Conclusão</dt><dd id="r-date"></dd></div>
 <div><dt>Código</dt><dd id="r-code"></dd></div>

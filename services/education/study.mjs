@@ -1,6 +1,7 @@
 // Percurso do aluno nos cursos com conteúdo versionado: aulas, posição de retomada, atividades,
 // questionários, avaliação final (corrigida no servidor) e emissão automática do certificado.
 import { dispatch } from '../api/mail-center.mjs';
+import { issueTrails, verifyTrail, myTrailCertificates } from './trail-certificates.mjs';
 import { complete } from './content/index.mjs';
 import { courseContent } from './content/store.mjs';
 import { certificatePdf } from './certificate-document.mjs';
@@ -294,6 +295,8 @@ export async function issue(db, env, origin, userId, slug) {
           .bind(crypto.randomUUID(), userId, id, 'certificado:' + id)
       ]);
       try { await dispatch(env, { limit: 1, userId }); } catch { /* a rotina agendada envia depois */ }
+      // Com o último curso de uma trilha concluído, o certificado da trilha sai junto (uma única vez).
+      try { await issueTrails(db, env, origin, userId); } catch { /* emitido na próxima consulta aos certificados */ }
       return { id, code };
     } catch (error) {
       const again = await db.prepare('SELECT id, code FROM course_certificates WHERE user_id=? AND slug=? AND revoked_at IS NULL').bind(userId, slug).first();
@@ -360,7 +363,7 @@ const date = s => new Date(s * 1000).toISOString().slice(0, 10);
 export async function verifyCertificate(db, { id, code }) {
   const row = id ? await db.prepare('SELECT * FROM course_certificates WHERE id=?').bind(id).first()
     : await db.prepare('SELECT * FROM course_certificates WHERE code=?').bind(code).first();
-  if (!row) return null;
+  if (!row) return verifyTrail(db, { id, code });
   return { status: row.revoked_at ? 'revoked' : 'valid', kind: 'conclusao', id: row.id, code: row.code, name: row.student_name, cpf: row.cpf_masked,
     course: row.course_title, hours: row.hours, completedAt: date(row.completed_at), issuer: 'NeXo Cursos',
     ...(row.revoked_at ? { revokedAt: date(row.revoked_at) } : {}) };
@@ -368,8 +371,10 @@ export async function verifyCertificate(db, { id, code }) {
 export async function myCertificates(db, userId) {
   const { results } = await db.prepare(`SELECT id, code, slug, course_title AS title, hours, grade_tenths AS gradeTenths, completed_at AS completedAt,
     issued_at AS issuedAt, revoked_at AS revokedAt FROM course_certificates WHERE user_id=? ORDER BY issued_at DESC LIMIT 100`).bind(userId).all();
-  return results;
+  // Certificados de trilha aparecem primeiro, marcados como trilha.
+  return [...(await myTrailCertificates(db, userId)).map(t => ({ ...t, kind: 'trilha' })), ...results];
 }
 export async function certificateFile(db, userId, id) {
-  return db.prepare('SELECT pdf, pdf_sha256 AS sha, code, revoked_at AS revokedAt FROM course_certificates WHERE id=? AND user_id=?').bind(id, userId).first();
+  return await db.prepare('SELECT pdf, pdf_sha256 AS sha, code, revoked_at AS revokedAt FROM course_certificates WHERE id=? AND user_id=?').bind(id, userId).first()
+    ?? await db.prepare('SELECT pdf, pdf_sha256 AS sha, code, revoked_at AS revokedAt FROM trail_certificates WHERE id=? AND user_id=?').bind(id, userId).first();
 }

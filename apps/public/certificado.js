@@ -25,12 +25,18 @@ function show(record) {
   $('result-badge').textContent = valid ? 'Certificado válido' : 'Certificado revogado';
   $('r-name').textContent = record.name;
   $('r-cpf').textContent = record.cpf;
+  const trail = record.kind === 'trilha';
+  $('result-title').textContent = trail ? 'Certificado de conclusão de trilha' : 'Certificado de conclusão';
+  $('r-course-label').textContent = trail ? 'Trilha' : 'Curso';
   $('r-course').textContent = record.course;
+  $('r-trail-row').hidden = !trail;
+  $('r-trail').replaceChildren(...(trail ? record.trail : []).map(title => Object.assign(document.createElement('li'), { textContent: title })));
   $('r-hours').textContent = record.hours + ' horas';
   $('r-date').textContent = longDate(record.completedAt);
   $('r-code').textContent = record.code;
   $('r-issuer').textContent = record.issuer;
-  $('r-note').textContent = valid ? 'Emitido pela NeXo Cursos para quem concluiu o curso e foi aprovado na avaliação final.'
+  $('r-note').textContent = valid ? (trail ? 'Emitido pela NeXo Cursos para quem concluiu todos os cursos da trilha, cada um com certificado de conclusão válido. A carga horária soma as horas desses certificados, contando cada curso uma vez.'
+    : 'Emitido pela NeXo Cursos para quem concluiu o curso e foi aprovado na avaliação final.')
     : 'Este certificado foi revogado pela NeXo Cursos' + (record.revokedAt ? ' em ' + longDate(record.revokedAt) : '') + ' e não tem mais validade.';
   statusMessage(valid ? 'Registro encontrado: certificado válido.' : 'Registro encontrado: certificado revogado.', valid ? 'success' : 'error');
   $('code').value = record.code;
@@ -44,7 +50,7 @@ async function lookup(path) {
     if (response.status === 400) return statusMessage('Código inválido. Ele tem o formato NX-0000-0000.', 'error');
     if (!response.ok) throw Error();
     const record = await response.json();
-    if (record.kind === 'conclusao') return show(record);
+    if (record.kind === 'conclusao' || record.kind === 'trilha') return show(record);
     legacy(record);
   } catch { statusMessage('Consulta indisponível no momento. Tente de novo.', 'error'); }
 }

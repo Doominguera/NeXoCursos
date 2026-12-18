@@ -43,6 +43,21 @@ const NAVY = '#0e3354', INK = '#1d3447', SOFT = '#4a6072', TEAL = '#0f6b78', GOL
   GOLD_3 = '#f3de8a', PAPER = '#fcfbf7', CYAN = '#2fd3df', EMBER = '#e0892f';
 
 // Quebra equilibrada em até duas linhas, no maior corpo que couber.
+// Quebra gulosa em várias linhas (lista de cursos da trilha): diminui a letra até caber no número de linhas.
+export function wrapLines(text, font, maxWidth, size, maxLines) {
+  const words = String(text).trim().split(/\s+/);
+  for (let s = size; s >= 7.5; s -= 0.5) {
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const next = cur ? cur + ' ' + w : w;
+      if (textWidth(next, font, s) <= maxWidth) cur = next; else { if (cur) lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    if (lines.length <= maxLines) return { size: s, lines };
+  }
+  return { size: 7.5, lines: [String(text).trim()] };
+}
 export function fitLines(text, font, maxWidth, maxSize, minSize, maxLines = 2) {
   const words = String(text).trim().split(/\s+/);
   for (let size = maxSize; size >= minSize; size -= 0.5) {
@@ -180,7 +195,8 @@ export function drawCertificate(data) {
   const rule = Math.min(maxWidth, widest + 48);
   c.line(cx - rule / 2, y, cx + rule / 2, y, GOLD_2, 0.8);
   y -= 24;
-  c.text('CPF ' + data.cpf + ', concluiu com aproveitamento o curso', 'times', 14.5, cx, y, INK, { align: 'center' });
+  const trail = Array.isArray(data.trail) && data.trail.length > 0;
+  c.text('CPF ' + data.cpf + (trail ? ', concluiu integralmente a trilha' : ', concluiu com aproveitamento o curso'), 'times', 14.5, cx, y, INK, { align: 'center' });
   const course = fitLines(data.courseTitle, 'timesBoldItalic', maxWidth, 22, 15);
   y -= 8 + course.size;
   for (const [i, line] of course.lines.entries()) {
@@ -188,9 +204,18 @@ export function drawCertificate(data) {
     c.text(line, 'timesBoldItalic', course.size, cx, y, TEAL, { align: 'center' });
   }
   y -= 26;
-  c.text('com carga horária de ' + data.hours + ' horas e nota ' + formatGrade(data.gradeTenths) + ' na avaliação final,', 'times', 14.5, cx, y, INK, { align: 'center' });
-  y -= 19;
-  c.text('cumprindo os requisitos de conclusão do curso.', 'times', 14.5, cx, y, INK, { align: 'center' });
+  if (trail) {
+    // Certificado de trilha: carga horária validada (soma dos cursos, cada um uma vez) e a lista dos cursos.
+    c.text('com carga horária validada de ' + data.hours + ' horas, somando os ' + data.trail.length + ' cursos concluídos:', 'times', 14.5, cx, y, INK, { align: 'center' });
+    const list = wrapLines(data.trail.join('  ·  '), 'times', maxWidth, 10.5, 4);
+    for (const line of list.lines) { y -= list.size * 1.5; c.text(line, 'times', list.size, cx, y, SOFT, { align: 'center' }); }
+    y -= 19;
+    c.text('cumprindo os requisitos de conclusão de todos os cursos da trilha.', 'times', 14.5, cx, y, INK, { align: 'center' });
+  } else {
+    c.text('com carga horária de ' + data.hours + ' horas e nota ' + formatGrade(data.gradeTenths) + ' na avaliação final,', 'times', 14.5, cx, y, INK, { align: 'center' });
+    y -= 19;
+    c.text('cumprindo os requisitos de conclusão do curso.', 'times', 14.5, cx, y, INK, { align: 'center' });
+  }
 
   // Rodapé: datas e assinatura institucional (sem assinaturas pessoais), selo de conclusão e QR Code.
   const base = 70;
@@ -265,7 +290,7 @@ export async function certificatePdf(data) {
     ...fontObjects,
     `<< /Type /ExtGState /CA 0.055 /ca 0.055 >>`,
     `<< /Type /Annot /Subtype /Link /Rect [${link.map(n).join(' ')}] /Border [0 0 0] /A << /S /URI /URI (${uri}) >> >>`,
-    `<< /Title ${utf16('Certificado de conclusão — ' + data.courseTitle)} /Author ${utf16('NeXo Cursos')} /Subject ${utf16('Certificado ' + data.code)} /Creator ${utf16('NeXo Cursos')} /Producer ${utf16('NeXo Cursos')} /CreationDate (${pdfDate(data.issuedAt)}) >>`
+    `<< /Title ${utf16((Array.isArray(data.trail) && data.trail.length ? 'Certificado de trilha — ' : 'Certificado de conclusão — ') + data.courseTitle)} /Author ${utf16('NeXo Cursos')} /Subject ${utf16('Certificado ' + data.code)} /Creator ${utf16('NeXo Cursos')} /Producer ${utf16('NeXo Cursos')} /CreationDate (${pdfDate(data.issuedAt)}) >>`
   ];
   const parts = [new Uint8Array([...enc.encode('%PDF-1.7\n%'), 0xe2, 0xe3, 0xcf, 0xd3, 0x0a])];
   const offsets = [];

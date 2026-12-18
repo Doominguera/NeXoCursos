@@ -282,6 +282,9 @@ async function pathsRoute(env, user) {
   const doneBy = new Map();
   for (const r of doneRows.results) (doneBy.get(r.slug) ?? doneBy.set(r.slug, new Set()).get(r.slug)).add(r.lessonId);
   const positions = await db.prepare('SELECT slug, lesson_id AS lessonId FROM learning_position WHERE user_id=?').bind(user.id).all();
+  // Certificado de trilha já emitido (prioridade 17): o PDF sai pela mesma rota dos certificados de curso.
+  const trailCerts = new Map((await db.prepare('SELECT id, code, trail_slug AS slug, hours FROM trail_certificates WHERE user_id=? AND revoked_at IS NULL')
+    .bind(user.id).all()).results.map(c => [c.slug, { id: c.id, code: c.code, hours: c.hours }]));
   const items = [];
   for (const row of results) {
     const data = JSON.parse(row.data);
@@ -305,12 +308,13 @@ async function pathsRoute(env, user) {
       previousDone = finished;
     }
     if (!steps.length) continue;
+    const enrolledSteps = steps.filter(s => s.enrolled).length;
     items.push({ slug: row.slug, title: data.title, summary: data.summary, level: data.level ?? '', cover: data.cover ?? 'trilha',
       sequential: !!data.sequential, certificate: !!data.certificate, hours: steps.reduce((s, x) => s + x.hours, 0), steps,
-      relevant: steps.some(s => s.enrolled) });
+      trailCertificate: trailCerts.get(row.slug) ?? null, relevant: enrolledSteps > 0, share: enrolledSteps / steps.length });
   }
-  // Primeiro as trilhas com cursos do aluno.
-  items.sort((a, b) => Number(b.relevant) - Number(a.relevant));
+  // Primeiro as trilhas com cursos do aluno; entre elas, a que ele tem mais completa em matrículas.
+  items.sort((a, b) => Number(b.relevant) - Number(a.relevant) || b.share - a.share);
   return json({ items });
 }
 

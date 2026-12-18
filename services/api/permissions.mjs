@@ -66,6 +66,8 @@ const RULES = [
   ['GET', r('certificates(?:\\/.*)?'), 'certificados', 'consultar'],
   ['POST', r('certificates\\/issue'), 'certificados', 'criar'],
   ['POST', r('certificates\\/[0-9a-f-]{36}\\/(?:revoke|reissue)'), 'certificados', 'editar'],
+  ['GET', r('trail-certificates'), 'certificados', 'consultar'],
+  ['POST', r('trail-certificates\\/[0-9a-f-]{36}\\/(?:revogar|reemitir)'), 'certificados', 'editar'],
   // Vendas, pedidos, Pix e estornos
   ['GET', r('(?:orders(?:\\.csv)?|sales(?:\\.csv)?|funnel|finance(?:\\.csv)?|overview(?:\\.csv)?|pix\\/.*|refunds)(?:\\/.*)?'), 'vendas', 'consultar'],
   ['POST', r('orders\\/[0-9a-f-]{36}\\/refund'), 'vendas', 'criar'],

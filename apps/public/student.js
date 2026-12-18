@@ -452,7 +452,7 @@ function certificatePreview(item) {
   brand.innerHTML = '<svg viewBox="0 0 34 34"><rect width="34" height="34" rx="8" fill="#ff5e30"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   brand.append('NeXo Cursos');
   const seal = Object.assign(document.createElement('img'), { src: '/assets/icons/certificado.svg', alt: '', width: 74, height: 74, className: 'cp-seal' });
-  box.append(brand, Object.assign(element('p', 'Certificado de conclusão'), { className: 'cp-kind' }), Object.assign(element('p', item.title), { className: 'cp-title' }),
+  box.append(brand, Object.assign(element('p', item.kind === 'trilha' ? 'Certificado de trilha' : 'Certificado de conclusão'), { className: 'cp-kind' }), Object.assign(element('p', item.title), { className: 'cp-title' }),
     Object.assign(element('p', (item.hours ? item.hours + ' horas · ' : '') + 'NeXo Cursos'), { className: 'cp-meta' }), seal);
   return box;
 }
@@ -464,12 +464,15 @@ async function certificates(epoch) {
       'Nenhum certificado emitido ainda. Conclua um curso e seja aprovado na avaliação final para receber o seu.';
     globalThis.nexoCertificates = items;
     $('myCertificates').replaceChildren(...items.map(item => {
-      if (item.kind === 'conclusao') {
-        const li = element('li', ''); li.className = 'cert-item' + (item.revokedAt ? ' revoked' : '');
+      if (item.kind === 'conclusao' || item.kind === 'trilha') {
+        const trail = item.kind === 'trilha';
+        const li = element('li', ''); li.className = 'cert-item' + (trail ? ' trail' : '') + (item.revokedAt ? ' revoked' : '');
         const info = element('div', ''); info.className = 'cert-info';
         const text = element('div', '');
-        text.append(element('strong', item.title), element('small', 'Concluído em ' + new Date(item.issuedAt * 1000).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }) +
-          ' · Código ' + item.code + ' · ' + item.hours + ' horas · nota ' + (item.gradeTenths / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1 })));
+        const when = new Date(item.issuedAt * 1000).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+        text.append(element('strong', (trail ? 'Trilha ' : '') + item.title), element('small', trail
+          ? 'Trilha concluída em ' + when + ' · Código ' + item.code + ' · ' + item.hours + ' horas somadas dos cursos'
+          : 'Concluído em ' + when + ' · Código ' + item.code + ' · ' + item.hours + ' horas · nota ' + (item.gradeTenths / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1 })));
         info.append(text);
         if (item.revokedAt) { info.append(Object.assign(element('span', 'Revogado'), { className: 'badge danger' })); li.append(certificatePreview(item), info); return li; }
         li.append(certificatePreview(item), info, certificateActions(item));

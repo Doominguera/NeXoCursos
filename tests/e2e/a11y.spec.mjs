@@ -91,7 +91,7 @@ test('Acessibilidade da Área do Aluno: as nove telas, sala de aula, exercícios
   app.sql.prepare("UPDATE catalog_courses SET version_id=? WHERE slug='excel-basico'").run(version);
   app.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(randomUUID(), app.student.id, version);
   await enter(page, app, 'aluno', app.student);
-  for (const [hash, title] of [['inicio', /^Olá/], ['cursos', 'Cursos'], ['favoritos', 'Favoritos'], ['trilhas', 'Excel Completo'], ['agenda', 'Minha semana'],
+  for (const [hash, title] of [['inicio', /^Olá/], ['cursos', 'Cursos'], ['favoritos', 'Favoritos'], ['trilhas', 'Excel Corporativo Completo'], ['agenda', 'Minha semana'],
     ['anotacoes', 'Anotações'], ['anotacoes/excel-basico/m1-l1', 'Interface e navegação'], ['exercicios', 'Exercícios'], ['certificados', 'Minhas conquistas']]) {
     await page.goto(app.origin + '/aluno#' + hash);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();

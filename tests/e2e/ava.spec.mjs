@@ -26,7 +26,7 @@ test('Menu lateral nas nove telas: destino ativo, títulos, recolher lembrado e 
   await enter(page, app, 'aluno', who);
   await expect(page.locator('#greeting')).toHaveText('Olá, Gabriel!');
   await expect(side(page).getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
-  const views = [['Cursos', 'cursos', 'Cursos'], ['Trilhas', 'trilhas', 'Excel Completo'], ['Agenda', 'agenda', 'Minha semana'], ['Anotações', 'anotacoes', 'Anotações'],
+  const views = [['Cursos', 'cursos', 'Cursos'], ['Trilhas', 'trilhas', 'Excel Corporativo Completo'], ['Agenda', 'agenda', 'Minha semana'], ['Anotações', 'anotacoes', 'Anotações'],
     ['Exercícios', 'exercicios', 'Exercícios'], ['Certificados', 'certificados', 'Minhas conquistas'], ['Favoritos', 'favoritos', 'Favoritos'], ['Início', 'inicio', 'Olá, Gabriel!']];
   for (const [label, hash, title] of views) {
     // "Cursos" traz o número de matrículas no nome acessível ("Cursos 1").
@@ -262,7 +262,7 @@ test('Trilha: etapas, "Começar a trilha" abre a próxima aula permitida e curso
   enroll(app, who.id, 'excel-basico');
   await enter(page, app, 'aluno', who);
   await page.goto(app.origin + '/aluno#trilhas');
-  await expect(page.getByRole('heading', { level: 1, name: 'Excel Completo' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Excel Corporativo Completo' })).toBeVisible();
   await expect(page.locator('.journey-head')).toContainText('0 de 3 cursos');
   const cards = page.locator('.step-card');
   await expect(cards).toHaveCount(3);
@@ -291,7 +291,7 @@ test('Estados: primeiro acesso sem matrícula, carregamento com falha de rede e 
   await expect(page.locator('#pathsView .notice.err')).toContainText('Não foi possível carregar as trilhas');
   await page.unroute('**/api/v1/paths');
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Excel Completo' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Excel Corporativo Completo' })).toBeVisible();
   // Busca do topo: aulas dos cursos do aluno.
   enroll(app, who.id, 'excel-basico');
   await page.goto(app.origin + '/aluno#inicio');

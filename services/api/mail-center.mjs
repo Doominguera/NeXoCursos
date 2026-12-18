@@ -118,7 +118,8 @@ async function variables(env, m) {
     return { vars: { nome, pedido: o.reference, valor: money(o.amount_cents), cursos: items.map(i => i.title).join(', '), link } };
   }
   if (m.template === 'certificado') {
-    const c = await db.prepare('SELECT code, course_title FROM course_certificates WHERE id=? AND user_id=? AND revoked_at IS NULL').bind(m.ref, m.user_id).first();
+    const c = await db.prepare('SELECT code, course_title FROM course_certificates WHERE id=? AND user_id=? AND revoked_at IS NULL').bind(m.ref, m.user_id).first()
+      ?? await db.prepare("SELECT code, 'trilha ' || trail_title AS course_title FROM trail_certificates WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(m.ref, m.user_id).first();
     if (!c) return { skip: 'certificado indisponível' };
     return { vars: { nome, curso: c.course_title, codigo_certificado: c.code, link: site(env) + '/certificado?codigo=' + encodeURIComponent(c.code) } };
   }

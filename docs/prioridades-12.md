@@ -15,7 +15,7 @@ Atualizado a cada entrega. Situações separadas: **desenvolvido** (código pron
 | 13 | Biblioteca de materiais | não iniciado | — | — | — | — | — |
 | 14 | Pontos, níveis e conquistas | não iniciado | — | — | — | — | — |
 | 15 | Plano de estudos | agenda e metas semanais já existem | — | — | — | — | — |
-| 17 | Certificados de trilhas | trilha "Excel Completo" existe (sem certificado próprio) | — | — | — | — | — |
+| 17 | Certificados de trilhas | sim: quatro trilhas (IA e Automação 3 cursos; Desenvolvimento de Carreira 4; Excel Corporativo Completo 3; Formação Profissional NeXo 10), emissão única, código, QR Code, consulta pública com CPF mascarado, reemissão e revogação com justificativa | sim (trail-certificates.test: emissão, curso faltando, curso revogado, horas somadas uma vez, reversão; trilhas-certificados.spec: Área do Aluno, consulta pública e Administração) | ver última publicação | não se aplica (sem serviço externo) | Área do Aluno › Trilhas e Certificados; `/certificado`; Administração › Certificados › Certificados de trilha; `services/education/trail-certificates.mjs` | — |
 | 20 | Painel comercial | indicadores de vendas existentes | — | — | — | — | Web Analytics bloqueado pela política de segurança |
 
 ## Migrações desta etapa
@@ -24,6 +24,7 @@ Atualizado a cada entrega. Situações separadas: **desenvolvido** (código pron
 | --- | --- | --- |
 | 0034_mail_center | modelos, versões, campanhas, fila e registro de e-mails, descadastro | `database/rollback/0034_mail_center.down.sql` (testada em `mail-center.test.mjs`) |
 | 0035_coupon_edit | validade e limites do cupom editáveis com histórico | `database/rollback/0035_coupon_edit.down.sql` |
+| 0036_trail_certificates | certificados de trilha; três trilhas novas; "Excel Completo" passa a "Excel Corporativo Completo" | `database/rollback/0036_trail_certificates.down.sql`: guarda os certificados emitidos em `trail_certificates_0036`, arquiva as trilhas citadas (testada em `trail-certificates.test.mjs`, inclusive reaplicar e recuperar) |
 
 Antes de aplicar uma migração na produção: exportar o banco (`wrangler d1 export`) ou anotar o marcador de
 restauração do D1 (Time Travel, `wrangler d1 time-travel info`). Para desfazer: aplicar o arquivo `.down.sql`

@@ -94,6 +94,45 @@
   }
   $('certRefresh')?.addEventListener('click', certificates);
 
+  // Certificados de trilha (prioridade 17): lista, revogação e reemissão com justificativa.
+  async function trailCertificates() {
+    status('trailCertStatus', 'Carregando…');
+    try {
+      const { items } = await api('admin/trail-certificates');
+      if (!items.length) { empty($('trailCertRows'), 7, 'Nenhum certificado de trilha emitido até agora.'); status('trailCertStatus', ''); return; }
+      const canEdit = globalThis.nexoShell?.can('certificados', 'editar');
+      $('trailCertRows').replaceChildren(...items.map(c => {
+        const tr = document.createElement('tr');
+        const state = document.createElement('td');
+        state.append(c.revokedAt ? badge('Revogado', 'off') : badge('Válido', 'ok'));
+        if (c.revokedAt && c.reason) state.append(Object.assign(document.createElement('small'), { className: 'cell-note', textContent: c.reason }));
+        const action = document.createElement('td');
+        action.append(Object.assign(document.createElement('a'), { href: '/certificado?codigo=' + encodeURIComponent(c.code), textContent: 'Ver verificação', target: '_blank', rel: 'noopener' }));
+        if (!c.revokedAt && canEdit) {
+          for (const [verb, label, text, done] of [
+            ['revogar', 'Revogar', 'O certificado da trilha deixa de valer e a consulta pública passa a mostrá-lo como revogado. Os certificados dos cursos continuam válidos.', r => 'Certificado ' + c.code + ' revogado.'],
+            ['reemitir', 'Reemitir', 'Um novo certificado da trilha, com novo código, é emitido com os dados atuais; o atual é revogado com esta justificativa. Se algum curso não tiver mais certificado válido, nada é emitido.',
+              r => 'Certificado reemitido: ' + r.code + '. O anterior (' + c.code + ') foi revogado.']]) {
+            const button = Object.assign(document.createElement('button'), { type: 'button', className: 'ghost small', textContent: label });
+            button.setAttribute('aria-label', label + ' ' + c.code);
+            button.onclick = () => globalThis.nexoAdm?.reason({ title: label + ' o certificado de trilha ' + c.code + '?', label: 'Justificativa', confirm: label, danger: verb === 'revogar', text,
+              onConfirm: async reason => {
+                const r = await api('admin/trail-certificates/' + c.id + '/' + verb, { reason });
+                // Recarrega a lista antes do aviso, para o aviso não ser trocado pela contagem.
+                await trailCertificates();
+                status('trailCertStatus', done(r), 'success');
+              } });
+            action.append(button);
+          }
+        }
+        tr.append(cell(when(c.issuedAt)), cell(c.name + ' · ' + c.email, 'wrap'), cell(c.trail, 'title'), cell(c.hours + ' h', 'num'), cell(c.code, 'mono'), state, action);
+        return tr;
+      }));
+      status('trailCertStatus', items.length + (items.length === 1 ? ' certificado de trilha.' : ' certificados de trilha.'));
+    } catch (error) { status('trailCertStatus', error.message, 'error'); }
+  }
+  $('trailCertRefresh')?.addEventListener('click', trailCertificates);
+
   const KIND = { code: 'Código de acesso', reset: 'Nova senha', notice: 'Aviso de conta' };
   const STATE = { sent: ['Enviado', 'ok'], failed: ['Falhou', 'warn'], unavailable: ['Sem serviço de envio', 'warn'] };
   async function settings() {
@@ -118,6 +157,6 @@
     } catch (error) { $('mailInfo').replaceChildren(Object.assign(document.createElement('dd'), { textContent: error.message })); }
   }
 
-  const LOADERS = { 'aulas/situacao': content, 'certificados/emitidos': certificates, configuracoes: settings };
+  const LOADERS = { 'aulas/situacao': content, 'certificados/emitidos': certificates, 'certificados/trilhas': trailCertificates, configuracoes: settings };
   document.addEventListener('nexo:painel', event => LOADERS[event.detail.route]?.());
 })();

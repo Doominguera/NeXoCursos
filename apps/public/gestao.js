@@ -32,7 +32,7 @@ const SCREENS = {
   avaliacoes: { title: 'Avaliações e exercícios', kicker: 'Avaliações', res: 'avaliacoes', crumb: 'Avaliações', art: 'exercicio', tabs: [['', 'Exercícios e avaliação final']] },
   vendas: { title: 'Vendas e pedidos', kicker: 'Financeiro', res: 'vendas', crumb: 'Vendas',
     tabs: [['', 'Pedidos'], ['pix', 'Pix e conciliação'], ['modalidades', 'Modalidades'], ['funil', 'Funil'], ['financeiro', 'Financeiro'], ['simulador', 'Simulador']] },
-  certificados: { title: 'Certificados', kicker: 'Emissão e validação', res: 'certificados', art: 'conquistas', tabs: [['', 'Fila de emissão'], ['emitidos', 'Emitidos e revogados']] },
+  certificados: { title: 'Certificados', kicker: 'Emissão e validação', res: 'certificados', art: 'conquistas', tabs: [['', 'Fila de emissão'], ['emitidos', 'Emitidos e revogados'], ['trilhas', 'Certificados de trilha']] },
   atendimento: { title: 'Central de atendimento', kicker: 'Suporte ao aluno', res: 'atendimento', crumb: 'Atendimento',
     tabs: [['', 'Chamados'], ['fila', 'Fila e prazos'], ['comunicacao', 'Comunicação'], ['emails', 'Modelos de e-mail'], ['recados', 'Recados e ofertas']] },
   // Central de Relatórios: aberta a quem tem perfil; cada relatório confere a permissão no servidor.

@@ -3,6 +3,7 @@
 import { readBody } from './json-body.mjs';
 import { COURSES, contentFor, complete, problems } from '../education/content/index.mjs';
 import { courseContent } from '../education/content/store.mjs';
+import { issueTrails, trailProgress } from '../education/trail-certificates.mjs';
 import { overview, myCourses, markLesson, markActivity, answerQuiz, examQuestions, submitExam, issuePending, profileOf, cpfDigits, cpfMask, fullName, passPercent, verifyCertificate, myCertificates, certificateFile, EXAM, savePosition, checkQuestion } from '../education/study.mjs';
 
 const reply = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -53,7 +54,9 @@ export async function certificatePdfRoute(req, env, user) {
     'Content-Disposition': (inline ? 'inline' : 'attachment') + '; filename="certificado-nexo-' + row.code + '.pdf"' } });
 }
 
-export async function studentCertificates(env, user) {
+export async function studentCertificates(env, user, req) {
+  // Quem concluiu todos os cursos de uma trilha antes desta versão recebe o certificado da trilha na consulta.
+  if (req) { try { await issueTrails(env.DB, env, origin(req), user.id); } catch { /* a lista continua disponível */ } }
   return myCertificates(env.DB, user.id);
 }
 

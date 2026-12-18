@@ -21,6 +21,7 @@ import { courseMedia, courseImagesAdmin } from './course-images.mjs';
 import { publicReviews, studentReviews, reviewsAdmin } from './reviews.mjs';
 import { publicPreview, previewAdmin } from './reviews-preview.mjs';
 import { mailAdmin, unsubscribe, dispatch } from './mail-center.mjs';
+import { revokeTrail, reissueTrail } from '../education/trail-certificates.mjs';
 import { publicCertificate, certificatePdfRoute, studentCertificates, profileRoute, studyRoute, learningAdmin } from './study-routes.mjs';
 import { workspace } from './workspace.mjs';
 import { guard, auditStaff } from './permissions.mjs';
@@ -128,6 +129,7 @@ async function route(req, env, user, token, pathname) {
       if (pathname === '/api/v1/admin/sales' || pathname === '/api/v1/admin/sales.csv') return await salesAdmin(req, env, user);
       if (pathname === '/api/v1/admin/reviews/previa' || pathname.startsWith('/api/v1/admin/reviews/previa/')) return await previewAdmin(req, env, user);
       if (pathname === '/api/v1/admin/mail' || pathname.startsWith('/api/v1/admin/mail/')) return await mailAdmin(req, env, user);
+      if (pathname === '/api/v1/admin/trail-certificates' || pathname.startsWith('/api/v1/admin/trail-certificates/')) return await trailAdmin(req, env, user);
       if (pathname === '/api/v1/admin/reviews' || pathname.startsWith('/api/v1/admin/reviews/')) return await reviewsAdmin(req, env, user);
       if (pathname === '/api/v1/reviews' || /^\/api\/v1\/reviews\/[0-9a-f-]{36}\/denuncia$/.test(pathname)) return await studentReviews(req, env, user);
       if (pathname === '/api/v1/admin/course-images' || pathname === '/api/v1/admin/course-images/activate')
@@ -149,7 +151,7 @@ async function route(req, env, user, token, pathname) {
       if (pathname === '/api/v1/certificates' && req.method === 'GET' && user.role === 'student') {
         // Certificados de conclusão (modelo atual) e, se houver, os do modelo anterior, no mesmo histórico.
         const legacy = await (await certificateRoute(req, env.DB, user)).json();
-        return json({ items: [...(await studentCertificates(env, user)).map(c => ({ ...c, kind: 'conclusao', revoked_at: c.revokedAt ?? null })),
+        return json({ items: [...(await studentCertificates(env, user, req)).map(c => ({ ...c, kind: c.kind || 'conclusao', revoked_at: c.revokedAt ?? null })),
           ...(legacy.items ?? []).map(c => ({ ...c, kind: 'anterior' }))] });
       }
       if (pathname.startsWith('/api/v1/certificates/')) {
@@ -181,4 +183,23 @@ async function route(req, env, user, token, pathname) {
       if (pathname.startsWith('/api/v1/pix/orders')) return await checkoutOrder(req, env, user);
       const managed = await manage(req, env.DB, user);
       return managed || json({ error: 'Não encontrado' }, 404);
+}
+
+// Certificados de trilha na Administração (prioridade 17): lista, revogação com motivo e reemissão.
+async function trailAdmin(req, env, user) {
+  const db = env.DB, path = new URL(req.url).pathname;
+  if (req.method === 'GET' && path === '/api/v1/admin/trail-certificates') {
+    const { results } = await db.prepare(`SELECT t.id, t.code, t.trail_title AS trail, t.student_name AS name, u.email, t.hours, t.issued_at AS issuedAt,
+      t.revoked_at AS revokedAt, t.revoke_reason AS reason, t.replaces FROM trail_certificates t JOIN users u ON u.id=t.user_id ORDER BY t.issued_at DESC LIMIT 200`).all();
+    return json({ items: results });
+  }
+  const m = path.match(/^\/api\/v1\/admin\/trail-certificates\/([0-9a-f-]{36})\/(revogar|reemitir)$/);
+  if (req.method === 'POST' && m) {
+    let body = null;
+    try { body = await req.json(); } catch { body = null; }
+    const reason = typeof body?.reason === 'string' ? body.reason : '';
+    const r = m[2] === 'revogar' ? await revokeTrail(db, user.id, m[1], reason) : await reissueTrail(db, env, new URL(req.url).origin, user.id, m[1], reason);
+    return r.error ? json({ error: r.error }, 409) : json(r);
+  }
+  return json({ error: 'Não encontrado' }, 404);
 }

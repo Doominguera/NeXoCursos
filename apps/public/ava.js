@@ -711,7 +711,9 @@
         el('span', {}, icon('clock', 'icon sm'), path.hours + ' horas'), path.level ? el('span', {}, icon('chart', 'icon sm'), path.level) : null),
       el('div', { class: 'hero-actions' },
         resume?.next ? el('a', { class: 'btn btn-light', href: lessonHref(resume.slug, resume.next.lessonId) }, icon('play', 'icon sm fill'), doneCount || resume.lessonsDone ? 'Retomar a trilha' : 'Começar a trilha')
-          : doneCount === steps.length ? el('a', { class: 'btn btn-light', href: '#certificados' }, icon('award', 'icon sm'), 'Ver conquistas') : null,
+          : doneCount === steps.length ? (path.trailCertificate
+            ? el('a', { class: 'btn btn-light', href: '/api/v1/certificates/' + path.trailCertificate.id + '/pdf?ver=1', target: '_blank', rel: 'noopener' }, icon('award', 'icon sm'), 'Ver certificado da trilha')
+            : el('a', { class: 'btn btn-light', href: '#certificados' }, icon('award', 'icon sm'), 'Ver conquistas')) : null,
         el('a', { class: 'btn btn-dark', href: '#jornada' }, icon('list', 'icon sm'), 'Ver programa')));
     hero.querySelector('a[href="#jornada"]').addEventListener('click', event => {
       event.preventDefault();
@@ -721,9 +723,11 @@
     });
     const switcher = items.length > 1 ? el('div', { class: 'chips path-switch', role: 'group', 'aria-label': 'Trilhas publicadas' },
       items.map(p => el('a', { class: 'chip', href: '#trilhas/' + p.slug, 'aria-current': p.slug === path.slug ? 'true' : null, text: p.title }))) : null;
-    const stepper = el('ol', { class: 'stepper', 'aria-hidden': 'true' }, steps.map((s, i) => el('li', { 'data-state': state(s, i) },
+    // Trilhas longas (a formação completa tem dez cursos): sem a barra de etapas; cada cartão mostra a própria etapa.
+    const many = steps.length > 4;
+    const stepper = many ? null : el('ol', { class: 'stepper', 'aria-hidden': 'true' }, steps.map((s, i) => el('li', { 'data-state': state(s, i) },
       el('span', { class: 'num' }, s.done ? icon('check', 'icon sm') : pad(i + 1)), el('span', { text: stateLabel[state(s, i)] }))));
-    stepper.style.setProperty('--steps', String(steps.length));
+    stepper?.style.setProperty('--steps', String(steps.length));
     const cards = el('ol', { class: 'step-cards' }, steps.map((s, i) => {
       const st = state(s, i);
       let action, line;
@@ -745,10 +749,11 @@
       }
       return el('li', { class: 'step-card', 'data-state': st },
         el('div', { class: 'banner' }, media(s.slug, 'poster', { sizes: '(max-width: 900px) 92vw, 30vw' }), el('span', { class: 'hours' }, icon('clock', 'icon sm'), s.hours + ' h')),
-        el('h3', { text: shortTitle(s.title) }), el('p', { class: 'sr-only', text: 'Etapa ' + (i + 1) + ': ' + stateLabel[st] }),
+        el('h3', { text: shortTitle(s.title) }), el('p', { class: many ? 'step-tag' : 'sr-only', 'data-state': st, text: 'Etapa ' + (i + 1) + ': ' + stateLabel[st] }),
         el('div', { class: 'step-line' }, line), action);
     }));
     cards.style.setProperty('--steps', String(steps.length));
+    if (many) cards.dataset.many = 'true';
     const nodes = [hero, switcher,
       el('div', { class: 'journey-head' }, el('h2', { id: 'jornada', text: 'Sua jornada' }), el('small', { text: 'Progresso da trilha · ' + doneCount + ' de ' + steps.length + (steps.length === 1 ? ' curso' : ' cursos') })),
       stepper, cards];
@@ -758,6 +763,19 @@
       el('ul', { class: 'upcoming' }, resume.upcoming.map(u => el('li', {}, el('a', { href: lessonHref(resume.slug, u.lessonId) },
         el('span', { class: 'lesson-thumb' }, media(resume.slug, 'cover', { sizes: '112px' }), el('span', { class: 'play-ring', 'aria-hidden': 'true' }, icon('play', 'icon sm fill'))),
         el('span', {}, el('small', { text: u.module + (u.minutes ? ' · ' + u.minutes + ' min' : '') }), el('strong', { text: u.title })))))));
+    }
+    // Certificado da trilha (prioridade 17): emitido uma vez quando todos os cursos têm certificado válido.
+    if (path.certificate) {
+      const tc = path.trailCertificate, missing = steps.length - doneCount;
+      nodes.push(el('section', { class: 'trail-cert', 'data-state': tc ? 'issued' : 'pending', 'aria-labelledby': 'trailCertTitle' },
+        el('img', { src: '/assets/icons/certificado.svg', alt: '', width: 44, height: 44 }),
+        el('div', {}, el('h2', { id: 'trailCertTitle', text: tc ? 'Certificado da trilha emitido' : 'Certificado da trilha' }),
+          el('p', { text: tc ? tc.hours + ' horas somadas dos ' + steps.length + ' cursos · Código ' + tc.code
+            : 'Conclua os ' + steps.length + ' cursos, com certificado em cada um, para receber também o certificado da trilha. '
+              + (missing === steps.length ? 'Nenhum concluído ainda.' : missing === 1 ? 'Falta 1 curso.' : 'Faltam ' + missing + ' cursos.') })),
+        tc ? el('div', { class: 'trail-cert-actions' },
+          el('a', { class: 'btn btn-primary', href: '/api/v1/certificates/' + tc.id + '/pdf?ver=1', target: '_blank', rel: 'noopener' }, icon('award', 'icon sm'), 'Ver certificado'),
+          el('a', { class: 'btn btn-ghost', href: '/certificado?codigo=' + tc.code, target: '_blank', rel: 'noopener', text: 'Página de verificação' })) : null));
     }
     if (path.sequential) nodes.push(el('p', { class: 'cert-foot' }, icon('info', 'icon sm'), el('span', { text: 'A trilha segue em ordem: cada curso libera a etapa seguinte quando é concluído. Cursos já comprados continuam disponíveis na biblioteca a qualquer momento.' })));
     box.replaceChildren(...nodes.filter(Boolean));
@@ -1570,11 +1588,13 @@
     if (!S.on) return;
     const certs = globalThis.nexoCertificates ?? [];
     const valid = certs.filter(c => c.kind === 'conclusao' && !c.revokedAt);
+    const trails = certs.filter(c => c.kind === 'trilha' && !c.revokedAt);
     const latest = valid[0];
     const items = studyItems();
     const inProgress = items.filter(c => !c.certificate && c.exam !== 'approved' && (c.started || c.percent > 0));
     if (globalThis.nexoCertificates) {
-      $('certificateStatus').textContent = latest ? 'Seu certificado de ' + shortTitle(latest.title) + ' já está disponível.'
+      $('certificateStatus').textContent = trails.length ? 'Seu certificado da trilha ' + trails[0].title + ' já está disponível.'
+        : latest ? 'Seu certificado de ' + shortTitle(latest.title) + ' já está disponível.'
         : inProgress.length ? 'Conclua um curso e seja aprovado na avaliação final para receber o seu primeiro certificado.'
           : 'Nenhum certificado emitido ainda. Comece um curso para dar o primeiro passo.';
     }
