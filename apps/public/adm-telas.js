@@ -193,7 +193,7 @@
         const [label, kind] = STATUS[p.status];
         const tr = h('tr', { tabindex: '0', dataset: { id: p.id }, 'aria-selected': String(p.id === people.selected) },
           h('td', {}, h('div', { class: 'who' }, A.avatar(p.name), h('span', {}, h('strong', {}, p.name), h('small', {}, p.email)))),
-          h('td', { class: 'num' }, num(p.enrollments)), h('td', { class: 'opt' }, p.lastAccess ? when(p.lastAccess) : 'Aguardando'),
+          h('td', { class: 'num opt' }, num(p.enrollments)), h('td', { class: 'opt' }, p.lastAccess ? when(p.lastAccess) : 'Aguardando'),
           h('td', {}, badge(label, kind)), h('td', { class: 'row-go' }, ic('chevron-right', 'icon sm')));
         const pick = () => go('alunos/' + p.id + (people.situacao !== 'todos' ? '?situacao=' + people.situacao : ''));
         tr.onclick = pick;
@@ -202,7 +202,7 @@
       });
       const first = (d.page - 1) * 8 + 1;
       A.fill(tableBox, h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('caption', { class: 'sr-only' }, 'Alunos. Selecione uma linha para abrir o cadastro.'),
-        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Aluno'), h('th', { scope: 'col', class: 'num' }, 'Matrículas'), h('th', { scope: 'col', class: 'opt' }, 'Último acesso'),
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Aluno'), h('th', { scope: 'col', class: 'num opt' }, 'Matrículas'), h('th', { scope: 'col', class: 'opt' }, 'Último acesso'),
           h('th', { scope: 'col' }, 'Cadastro'), h('th', { scope: 'col' }, h('span', { class: 'sr-only' }, 'Abrir')))),
         h('tbody', {}, rows))),
         d.items.length ? null : A.stateBox('empty', people.q ? 'Nenhum aluno encontrado para "' + people.q + '".' : 'Nenhum aluno nesta situação.'),
