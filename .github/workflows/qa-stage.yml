@@ -9,17 +9,17 @@ permissions:
 concurrency: nexo-pages-preview
 jobs:
   preview:
-    if: github.repository == 'Doominguera/NeXoCursos' && github.event.before == '556852bca24936e1266b14d90396e39764e086d2' && github.run_attempt == 1
+    if: github.repository == 'Doominguera/NeXoCursos' && github.event.before == 'adb17bf66157962146d5c1ab7ef43b2e0dd1e8c2' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 16
     env:
-      QA_REVISION: 556852bca24936e1266b14d90396e39764e086d2
+      QA_REVISION: adb17bf66157962146d5c1ab7ef43b2e0dd1e8c2
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 556852bca24936e1266b14d90396e39764e086d2
+          ref: adb17bf66157962146d5c1ab7ef43b2e0dd1e8c2
       - name: Conferir o SHA e o sucesso da CI antes da atualização
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,6 +73,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 -B infrastructure/cloudflare/staging.py seed-demo
       - name: Capturas públicas da prévia de avaliações (10 cursos, computador e celular)
+        env:
+          CAPTURA_DOMINIO: https://nexocursos.net.br
         run: |
           ./node_modules/.bin/playwright install --with-deps chromium
-          node scripts/capturas-vitrine.mjs https://nexocursos.net.br
+          node scripts/capturas-vitrine.mjs https://homologacao.nexo-cursos-homologacao.pages.dev
