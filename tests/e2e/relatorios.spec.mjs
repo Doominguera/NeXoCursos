@@ -18,6 +18,12 @@ const central = async (page, app, who = app.admin) => {
   await enter(page, app, 'gestao', who);
   await expect(page.locator('body')).toHaveAttribute('data-session', 'on');
   await openScreen(page, 'Relatórios e exportações', null, 'Relatórios e exportações');
+  // O catálogo vem do servidor: no CI carregado a primeira leitura pode passar de 5 s. Espera-se o catálogo
+  // ou um aviso da tela; se vier um aviso, o teste falha mostrando o texto dele.
+  const done = page.locator('#telaRelatorios').locator('[data-report], .state-box').first();
+  await expect(done).toBeVisible({ timeout: 20000 });
+  const warn = page.locator('#telaRelatorios .state-box');
+  expect(await warn.count(), await warn.allTextContents().then(t => t.join(' | '))).toBe(0);
   await expect(page.locator('[data-report]').first()).toBeVisible();
 };
 const fresh = page => expect(page.locator('.rel-preview:not(.stale)[aria-busy="false"]')).toBeVisible();

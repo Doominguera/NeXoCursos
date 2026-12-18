@@ -46,8 +46,11 @@ test('Prévia ligada: aviso no cabeçalho, média e quantidade, 12 cartões comp
   }
   const photo = cards.first().locator('img.iar-photo');
   await expect(photo).toHaveAttribute('alt', 'Foto de ' + course.avaliacoes[0].nome);
-  const look = await photo.evaluate(img => ({ ok: img.complete && img.naturalWidth >= 200, radius: getComputedStyle(img).borderRadius, w: img.getBoundingClientRect().width, h: img.getBoundingClientRect().height }));
-  expect(look.ok).toBe(true);
+  // A foto é carregada sob demanda (loading="lazy"): leva-se o cartão à tela e espera-se o arquivo
+  // de verdade (240 px de origem), como acontece com quem rola a página.
+  await photo.scrollIntoViewIfNeeded();
+  await expect.poll(() => photo.evaluate(img => img.complete && img.naturalWidth), { timeout: 10000 }).toBeGreaterThanOrEqual(200);
+  const look = await photo.evaluate(img => ({ radius: getComputedStyle(img).borderRadius, w: img.getBoundingClientRect().width, h: img.getBoundingClientRect().height }));
   expect(look.radius).toBe('50%');
   expect(Math.abs(look.w - look.h)).toBeLessThan(0.5);
   // Estrelas douradas.
@@ -128,7 +131,9 @@ test('Gestão: 120 avaliações, quantidade e média por curso, filtros por curs
   await page.locator('#iaCurso').selectOption('excel-basico');
   await expect(page.locator('#iaGrid .ia-card')).toHaveCount(1);
   await expect(page.locator('#iaGrid .ia-card')).toContainText('Gerson Fonseca');
-  expect(await page.locator('#iaGrid .ia-card img').first().evaluate(img => img.complete && img.naturalWidth >= 200)).toBe(true);
+  const adminPhoto = page.locator('#iaGrid .ia-card img').first();
+  await adminPhoto.scrollIntoViewIfNeeded();
+  await expect.poll(() => adminPhoto.evaluate(img => img.complete && img.naturalWidth), { timeout: 10000 }).toBeGreaterThanOrEqual(200);
   await page.getByRole('button', { name: 'Ligar a prévia' }).click();
   await expect(page.locator('#iaState')).toContainText('Prévia ligada');
   const pub = await page.request.get(app.origin + '/api/v1/reviews/previa?curso=excel-basico');
