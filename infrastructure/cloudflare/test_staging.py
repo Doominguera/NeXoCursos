@@ -97,8 +97,10 @@ class GuardTests(unittest.TestCase):
                         GITHUB_REF='refs/heads/dev/qa-invites-revocation'), \
                 patch('builtins.print'), patch.object(staging, 'cloud', side_effect=calls), \
                 patch.object(staging, 'cost_gate'), patch.object(staging, 'database_size_ok'), \
+                patch.object(staging, 'private_worker') as private, \
                 patch.object(staging, 'query', return_value=history):
             staging.check_resources('a' * 40)
+            private.assert_called_once_with()
 
     def test_isolation(self):
         self.check()
@@ -106,6 +108,32 @@ class GuardTests(unittest.TestCase):
             self.check(production=True)
         with self.assertRaisesRegex(RuntimeError, 'Binding D1'):
             self.check(wrong_database=True)
+
+    def test_private_worker_blocks_zone_routes_and_custom_domains(self):
+        zones = (200, True, [{'id': 'z1', 'name': 'nexocursos.net.br'}])
+        out = []
+        show = lambda *a: out.append(' '.join(map(str, a)))
+        # Zona sem rotas e sem domínio de Worker: segue, informando o que foi conferido.
+        with patch.object(staging, 'probe', side_effect=[zones, (200, True, []), (200, True, [])]), patch('builtins.print', side_effect=show):
+            staging.private_worker()
+        self.assertIn('conferido: rotas de nexocursos.net.br, domínios próprios de Workers', out[-1])
+        # Rota de outro Worker não interessa; rota para o Worker da API reprova e diz qual é.
+        other = (200, True, [{'pattern': 'exemplo.net/*', 'script': 'outro-worker'}])
+        with patch.object(staging, 'probe', side_effect=[zones, other, (200, True, [])]), patch('builtins.print'):
+            staging.private_worker()
+        exposed = (200, True, [{'pattern': 'nexocursos.net.br/*', 'script': staging.WORKER}])
+        with patch.object(staging, 'probe', side_effect=[zones, exposed, (200, True, [])]), patch('builtins.print'):
+            with self.assertRaisesRegex(RuntimeError, r'exposto por rota de zona \(nexocursos\.net\.br/\*\)'):
+                staging.private_worker()
+        domain = (200, True, [{'hostname': 'api.nexocursos.net.br', 'service': staging.WORKER}])
+        with patch.object(staging, 'probe', side_effect=[zones, (200, True, []), domain]), patch('builtins.print'):
+            with self.assertRaisesRegex(RuntimeError, 'exposto por domínio próprio'):
+                staging.private_worker()
+        # Credencial sem leitura de zonas, rotas ou domínios: não bloqueia, mas deixa registrado que não conferiu.
+        out.clear()
+        with patch.object(staging, 'probe', side_effect=[(403, False, None), (403, False, None)]), patch('builtins.print', side_effect=show):
+            staging.private_worker()
+        self.assertIn('rotas não legíveis', out[-1])
 
     def test_history(self):
         with self.assertRaisesRegex(RuntimeError, 'Histórico D1'):

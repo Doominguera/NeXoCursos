@@ -140,6 +140,10 @@ def cost_report():
     status, ok, zones = probe('/zones?per_page=50', root=True)
     lines.append(f'Zonas: HTTP {status}, ' + ((', '.join(sorted(f"{z.get('name')} ({z.get('status')})" for z in zones)) or 'nenhuma visível para esta credencial')
                                                if ok and isinstance(zones, list) else 'não legíveis'))
+    for zone in (zones if ok and isinstance(zones, list) else []):
+        status2, ok2, routes = probe('/zones/' + str(zone.get('id')) + '/workers/routes', root=True)
+        lines.append(f'Rotas de Workers em {zone.get("name")}: HTTP {status2}, ' +
+                     (', '.join(f"{r.get('pattern')} → {r.get('script')}" for r in routes) or 'nenhuma' if ok2 and isinstance(routes, list) else 'não legíveis'))
     status, ok, limits = probe('/email/sending/limits')
     lines.append(f'Email Sending: HTTP {status}, ' + ('destinatários ' + str(limits.get('recipient_mode')) if ok and isinstance(limits, dict) else 'não legível'))
     lines.append('Destinatários verificados legíveis: ' + str(len(verified_destinations())))
@@ -270,6 +274,7 @@ def check_resources(revision):
                 for b in bindings), 'Configuração adicional do Worker requer preservação')
     sub = cloud(path + '/subdomain')
     require(sub.get('enabled') is False and sub.get('previews_enabled') is False, 'Worker público')
+    private_worker()
     pages = cloud('/pages/projects/' + PROJECT)
     require(pages['production_branch'] == 'production-reserved', 'Branch de produção divergente')
     configs = pages['deployment_configs']
@@ -282,6 +287,26 @@ def check_resources(revision):
     require(applied and applied == MIGRATIONS[:len(applied)], 'Histórico D1 incompatível')
     print('Pages de preview, Worker privado e D1 dedicado conferidos. Migrações registradas:', len(applied))
     return db_id, applied
+
+
+def private_worker():
+    """O Worker da API é privado: só o Pages fala com ele, pelo vínculo de serviço. Uma rota de zona ou um domínio
+    próprio apontando para ele exporia a API sem as proteções do Pages (métodos e origem) e, no domínio do site,
+    responderia no lugar das páginas. Encontrado, a publicação para até a rota ser retirada."""
+    checked = []
+    status, ok, zones = probe('/zones?per_page=50', root=True)
+    for zone in (zones if ok and isinstance(zones, list) else []):
+        status, ok, routes = probe('/zones/' + str(zone.get('id')) + '/workers/routes', root=True)
+        if ok and isinstance(routes, list):
+            checked.append('rotas de ' + str(zone.get('name')))
+            exposed = [str(r.get('pattern')) for r in routes if r.get('script') == WORKER]
+            require(not exposed, 'Worker privado exposto por rota de zona (' + ', '.join(exposed) + '): retire a rota em Workers → Domínios e rotas')
+    status, ok, domains = probe('/workers/domains')
+    if ok and isinstance(domains, list):
+        checked.append('domínios próprios de Workers')
+        exposed = [str(d.get('hostname')) for d in domains if d.get('service') == WORKER]
+        require(not exposed, 'Worker privado exposto por domínio próprio (' + ', '.join(exposed) + '): retire o domínio do Worker')
+    print('Worker privado sem rota nem domínio próprio' + (' (conferido: ' + ', '.join(checked) + ')' if checked else ' visíveis para esta credencial (rotas não legíveis)'))
 
 
 def sending_domain():
