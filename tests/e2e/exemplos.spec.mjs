@@ -48,7 +48,8 @@ test('Lista de exemplos: aviso, médias, filtros combinados, busca, limpar e "Ca
   await expect(card.locator('.ex-text')).toHaveText(first.comentario);
   await expect(card.getByRole('link', { name: first.curso })).toHaveAttribute('href', '/cursos/' + first.curso_slug);
   await expect(card.locator('.ex-photo img')).toHaveAttribute('width', '204');
-  expect(await card.locator('.ex-photo img').evaluate(i => i.decode().then(() => [i.naturalWidth, i.naturalHeight]))).toEqual([204, 204]);
+  await card.scrollIntoViewIfNeeded();
+  await expect.poll(() => card.locator('.ex-photo img').evaluate(i => i.complete ? [i.naturalWidth, i.naturalHeight] : null)).toEqual([204, 204]);
   // Filtro por curso: a média do curso vem de todas as notas dele e não muda com a nota, a busca ou a página.
   const excel = data.cursos.find(c => c.slug === 'excel-basico');
   await section(page).getByLabel('Curso', { exact: true }).selectOption('excel-basico');
@@ -163,6 +164,8 @@ test('Os 120 retratos respondem, e um retrato que falha dá lugar às iniciais',
   await page.route('**/exemplos/' + broken.foto, route => route.fulfill({ status: 404, body: '' }));
   await page.goto(app.origin + '/avaliacoes');
   const card = page.locator(`.ex-card[data-id="${broken.id}"]`);
+  // O retrato só é pedido quando o cartão se aproxima da tela (carregamento sob demanda).
+  await card.scrollIntoViewIfNeeded();
   await expect(card.locator('.ex-photo.no-photo .ex-initials')).toHaveText(broken.nome.split(' ')[0][0] + broken.nome.split(' ').at(-1)[0]);
   await expect(card.locator('.ex-photo img')).toHaveCount(0);
   expect(await card.locator('.ex-photo').evaluate(e => [e.offsetWidth, e.offsetHeight])).toEqual([56, 56]);
@@ -188,7 +191,7 @@ for (const [width, columns] of [[360, 1], [768, 2], [1440, 3]]) {
       await expect(more).toHaveText('Mostrar menos');
       await expect(more).toHaveAttribute('aria-expanded', 'true');
       expect(await text.evaluate(e => e.clientHeight)).toBeGreaterThan(closed);
-      expect(await text.evaluate(e => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+      await expect(text).not.toHaveClass(/clamp/);
       await page.keyboard.press('Enter');
       await expect(more).toHaveText('Ler mais');
       expect(await text.textContent()).toBe(full);

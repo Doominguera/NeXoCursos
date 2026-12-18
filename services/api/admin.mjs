@@ -159,8 +159,11 @@ async function peopleList(env, url) {
       EXISTS(SELECT 1 FROM enrollments e JOIN enrollment_holds h ON h.enrollment_id=e.id WHERE e.user_id=u.id) AS held,
       EXISTS(SELECT 1 FROM (${PENDING_ACCESS}) p WHERE p.userId=u.id) AS pendingAccess
     FROM users u LEFT JOIN account_credentials c ON c.user_id=u.id WHERE u.role='student'
-      ${q ? "AND (lower(u.email) LIKE ?1 ESCAPE '\\' OR lower(COALESCE(c.display_name,'')) LIKE ?1 ESCAPE '\\' OR upper(replace(u.id,'-','')) LIKE ?2)" : ''}`;
-  const args = q ? [like, '%' + q.replace(/^nx-?/i, '').toUpperCase().replace(/[^0-9A-F]/g, '') + '%'] : [];
+      ${q ? "AND (lower(u.email) LIKE ?1 ESCAPE '\\' OR lower(COALESCE(c.display_name,'')) LIKE ?1 ESCAPE '\\' OR (?2 <> '' AND upper(replace(u.id,'-','')) LIKE ?2))" : ''}`;
+  // Matrícula (NX- e os seis primeiros caracteres do identificador): só entra na busca quando o texto tem esse formato.
+  // Um nome como "ana" não pode trazer alunos só porque o identificador deles contém as mesmas letras.
+  const digits = q.replace(/^nx-?/, '');
+  const args = q ? [like, /^[0-9a-f]{1,6}$/.test(digits) && (digits.length >= 3 || q.startsWith('nx')) ? digits.toUpperCase() + '%' : ''] : [];
   const state = `CASE WHEN held THEN 'suspenso' WHEN verified IS NULL OR pendingAccess THEN 'pendente' ELSE 'ativo' END`;
   const counts = await db.prepare(`SELECT COUNT(*) AS todos, SUM(${state}='ativo') AS ativos, SUM(${state}='pendente') AS pendentes, SUM(${state}='suspenso') AS suspensos FROM (${base})`).bind(...args).first();
   const filter = status === 'todos' ? '' : ` WHERE ${state}='${status.slice(0, -1)}'`;

@@ -69,7 +69,12 @@
     for (const more of root.querySelectorAll('.ex-more')) {
       if (more.getAttribute('aria-expanded') === 'true') continue;
       const text = more.previousElementSibling;
-      more.hidden = text.scrollHeight <= text.clientHeight + 1;
+      // Altura com e sem o limite de linhas: funciona também onde o texto recolhido não informa a altura total.
+      const closed = text.clientHeight;
+      text.classList.remove('clamp');
+      const open = text.clientHeight;
+      text.classList.add('clamp');
+      more.hidden = open <= closed + 1;
     }
   };
   const grid = (items, withCourse) => el('div', { class: 'ex-grid' }, ...items.map(r => card(r, withCourse)));

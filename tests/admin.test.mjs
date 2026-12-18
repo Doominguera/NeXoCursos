@@ -370,6 +370,15 @@ test('Alunos: nome do certificado editável com auditoria, ordenação, exporta�
   const csv = await s.call(support, 'admin/people.csv?q=ana');
   assert.match(csv.data, /^Nome;E-mail;Matrícula;Cursos;Último acesso;Cadastro;Situação\r\nAna Prado Martins;ana@example\.invalid;NX-/);
   assert.ok(!csv.data.includes('bruno@'));
+  // A busca por nome não traz quem só tem as mesmas letras no identificador; a matrícula é buscada pelo próprio formato.
+  s.sql.prepare("INSERT INTO users VALUES ('aa0aa1aa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','zeca@example.invalid','student')").run();
+  const names = async q => (await s.call(admin, 'admin/people?q=' + encodeURIComponent(q))).data.items.map(p => p.email).sort();
+  assert.deepEqual(await names('ana'), ['ana@example.invalid']);
+  assert.deepEqual(await names('NX-AA0AA1'), ['zeca@example.invalid']);
+  assert.deepEqual(await names('aa0a'), ['zeca@example.invalid']);
+  assert.deepEqual(await names('nx-' + ana.id.slice(0, 6)), ['ana@example.invalid']);
+  assert.deepEqual(await names('z'), ['zeca@example.invalid'], 'texto curto busca só em nome e e-mail');
+  assert.deepEqual(await names('0a'), [], 'dois caracteres não bastam para a matrícula');
   // Busca com acentos e símbolos longos: o padrão é encurtado até 50 bytes (limite do LIKE no D1), sem erro.
   for (const path of ['admin/people?q=', 'admin/orders/list?q=', 'admin/support/tickets?q=', 'admin/search?q='])
     assert.equal((await s.call(admin, path + encodeURIComponent('ção%_\\'.repeat(12)))).status, 200, path);
