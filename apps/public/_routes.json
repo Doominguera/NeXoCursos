@@ -1,7 +1,11 @@
 {
   "version": 1,
   "include": [
-    "/api/*"
+    "/api/*",
+    "/student",
+    "/gestao",
+    "/entrar",
+    "/cadastro"
   ],
   "exclude": []
 }

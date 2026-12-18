@@ -39,6 +39,32 @@ test('Venda e matrícula continuam no domínio do site, inclusive a entrada para
  assert.equal((await worker.fetch(new Request(site+'/api/v1/account/login',{method:'POST',headers:{Origin:site}}),page)).status,204);
  assert.equal((await worker.fetch(new Request(site+'/api/v1/account/login',{method:'POST',headers:{Origin:app}}),page)).status,403);
 });
+// No Pages, o _worker.js só recebe os caminhos listados em _routes.json; os demais são servidos direto como
+// arquivo. Este teste percorre o mesmo roteamento: sem a rota incluída, o redirecionamento não acontece.
+const routes=JSON.parse(readFileSync(new URL('../apps/public/_routes.json',import.meta.url),'utf8'));
+const pattern=rule=>new RegExp('^'+rule.split('*').map(part=>part.replace(/[.+?^${}()|[\]\\]/g,'\\$&')).join('.*')+'$');
+const reaches=path=>routes.include.some(r=>pattern(r).test(path))&&!routes.exclude.some(r=>pattern(r).test(path));
+const visit=async address=>{
+ const url=new URL(address);
+ return reaches(url.pathname)?go(address):'200 página '+url.pathname;
+};
+test('O roteamento do Pages entrega ao _worker.js as páginas que mudam de endereço no domínio do site',async()=>{
+ assert.equal(routes.version,1);
+ assert.ok(routes.include.length+routes.exclude.length<=100,'limite de regras do Pages');
+ assert.equal(await visit(site+'/student'),app+'/student');
+ assert.equal(await visit(site+'/gestao'),app+'/gestao');
+ assert.equal(await visit(site+'/entrar'),app+'/entrar');
+ assert.equal(await visit(site+'/cadastro'),app+'/cadastro');
+ assert.equal(await visit(site+'/entrar?next=%2Fstudent%23cursos'),app+'/entrar?next=%2Fstudent%23cursos');
+ // A entrada para comprar e as páginas de venda continuam no domínio do site.
+ for(const path of ['/entrar?next=%2Fcheckout%3Fitens%3Dexcel-basico','/cadastro?next=%2Fcarrinho','/','/cursos','/cursos/excel-basico','/checkout','/carrinho','/avaliacoes'])
+  assert.equal(await visit(site+path),'200 página '+new URL(site+path).pathname);
+ // No endereço .pages.dev as mesmas páginas são servidas, sem redirecionar.
+ for(const path of ['/student','/gestao','/entrar','/cadastro'])assert.equal(await visit(app+path),'200 página '+path);
+ // A API continua passando pelo _worker.js; arquivos estáticos não passam por ele.
+ assert.ok(reaches('/api/v1/health'));
+ for(const path of ['/nexo.css','/student.js','/assets/images/hero-1920.webp','/exemplos/avaliacoes.json','/cursos','/'])assert.ok(!reaches(path),path);
+});
 test('O endereço com www leva ao domínio principal e o endereço .pages.dev não é redirecionado',async()=>{
  assert.equal(await go('https://www.nexocursos.net.br/cursos?x=1'),site+'/cursos?x=1');
  assert.equal(await go('https://www.nexocursos.net.br/student'),app+'/student');

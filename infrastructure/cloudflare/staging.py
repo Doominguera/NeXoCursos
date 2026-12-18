@@ -491,6 +491,10 @@ def verify_access(db_id):
         query(db_id, 'UPDATE login_challenges SET used_at=unixepoch() WHERE user_id=? AND used_at IS NULL', uid)
 
 
+# Páginas que o Pages entrega ao _worker.js para decidir o endereço (domínio do site ou .pages.dev).
+WORKER_PAGES = ('/student', '/gestao', '/entrar', '/cadastro')
+
+
 def verify_pages(revision):
     links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/student"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"'],
              '/student': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
@@ -510,8 +514,14 @@ def verify_pages(revision):
     forbidden = [b'href="/gestao"', b'href="/admin"', b'Ambiente de homologa', b'curso livre', b'Cursos livres', b'Painel demonstrativo',
                  b'Convite descart', b'com convite']
     for route, markers in links.items():
-        code, _, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
+        code, headers, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
         require(code == 200 and all(m.encode() in data for m in markers), 'Página de QA divergente em ' + route)
+        if route in WORKER_PAGES:
+            # Estas páginas passam pelo _worker.js (apps/public/_routes.json): os cabeçalhos de segurança dos
+            # arquivos estáticos precisam continuar presentes.
+            require(headers.get('X-Frame-Options') == 'DENY' and headers.get('X-Content-Type-Options') == 'nosniff' and
+                    (route in ('/student', '/gestao') or "frame-ancestors 'none'" in (headers.get('Content-Security-Policy') or '')),
+                    'Página servida sem os cabeçalhos de segurança em ' + route)
         if route not in ('/gestao', '/student', '/confirmar-email', '/acesso-homologacao'):
             require(not any(f in data for f in forbidden), 'Página pública com atalho administrativo ou texto de teste em ' + route)
     code, _, _ = http(SITE + '/admin?qa=' + revision, {'Cache-Control': 'no-cache'})
@@ -536,10 +546,22 @@ def verify_domain(revision):
         print('Aviso: o domínio do site não respondeu agora (HTTP ' + str(code) + '); nada foi conferido nele')
         return
     require(live == revision, 'O domínio do site está servindo outra versão')
-    for route in ('/student', '/gestao'):
-        code, headers, _ = http(PUBLIC_SITE + route, {'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-QA/1.0'})
+    agent = {'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-QA/1.0'}
+    for route in WORKER_PAGES:
+        code, headers, _ = http(PUBLIC_SITE + route, dict(agent))
         require(code == 302 and headers.get('Location') == SITE + route, 'O domínio do site não levou ' + route + ' ao endereço .pages.dev')
-    print('Domínio do site conferido: mesma versão, com /student e /gestao levados ao endereço .pages.dev')
+    # A entrada para comprar e as páginas de venda ficam no domínio do site.
+    for route in ('/cursos', '/entrar?next=%2Fcheckout'):
+        code, _, _ = http(PUBLIC_SITE + route, dict(agent))
+        require(code == 200, 'O domínio do site não abriu ' + route.split('?')[0])
+    # O endereço com www é levado ao principal por uma regra de redirecionamento da zona (fora do repositório).
+    try:
+        code, headers, _ = http(PUBLIC_SITE.replace('://', '://www.') + '/cursos?x=1', dict(agent))
+    except OSError:
+        code, headers = 0, {}
+    www = code in (301, 302, 308) and headers.get('Location') == PUBLIC_SITE + '/cursos?x=1'
+    print('Domínio do site conferido: mesma versão; Área do Aluno, Administração e entrada sem compra levadas ao endereço .pages.dev;',
+          'www leva ao endereço principal' if www else 'AVISO: www não levou ao endereço principal (HTTP ' + str(code) + ')')
 
 
 def verify_examples(revision):
