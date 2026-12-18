@@ -1,5 +1,6 @@
 // Percurso do aluno nos cursos com conteúdo versionado: aulas, posição de retomada, atividades,
 // questionários, avaliação final (corrigida no servidor) e emissão automática do certificado.
+import { dispatch } from '../api/mail-center.mjs';
 import { complete } from './content/index.mjs';
 import { courseContent } from './content/store.mjs';
 import { certificatePdf } from './certificate-document.mjs';
@@ -287,8 +288,12 @@ export async function issue(db, env, origin, userId, slug) {
         db.prepare(`INSERT INTO course_certificates(id,code,user_id,slug,attempt_id,content_version,course_title,student_name,cpf_masked,hours,grade_tenths,completed_at,issued_at,pdf,pdf_sha256)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(id, code, userId, slug, attempt.id, attempt.version, course.title, name, cpfMask(cpf), course.hours,
           attempt.correct * 10, attempt.at, now, pdf, await sha256(pdf)),
-        audit(db, userId, 'certificate.issue', id)
+        audit(db, userId, 'certificate.issue', id),
+        // Aviso de emissão na fila de e-mails (enviado pela central; uma mensagem por certificado).
+        db.prepare(`INSERT INTO mail_messages(id,template,user_id,ref,dedupe) VALUES (?,'certificado',?,?,?) ON CONFLICT(dedupe) DO NOTHING`)
+          .bind(crypto.randomUUID(), userId, id, 'certificado:' + id)
       ]);
+      try { await dispatch(env, { limit: 1, userId }); } catch { /* a rotina agendada envia depois */ }
       return { id, code };
     } catch (error) {
       const again = await db.prepare('SELECT id, code FROM course_certificates WHERE user_id=? AND slug=? AND revoked_at IS NULL').bind(userId, slug).first();
@@ -325,8 +330,11 @@ export async function reissueCertificate(db, env, origin, certificateId, actorId
         db.prepare(`INSERT INTO course_certificates(id,code,user_id,slug,attempt_id,content_version,course_title,student_name,cpf_masked,hours,grade_tenths,completed_at,issued_at,pdf,pdf_sha256,replaces)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(id, code, old.userId, old.slug, attempt.id, attempt.version, course.title, name, cpfMask(cpf), course.hours,
           attempt.correct * 10, attempt.at, now, pdf, await sha256(pdf), old.id),
-        audit(db, actorId, 'certificate.reissue', id)
+        audit(db, actorId, 'certificate.reissue', id),
+        db.prepare(`INSERT INTO mail_messages(id,template,user_id,ref,dedupe) VALUES (?,'certificado',?,?,?) ON CONFLICT(dedupe) DO NOTHING`)
+          .bind(crypto.randomUUID(), old.userId, id, 'certificado:' + id)
       ]);
+      try { await dispatch(env, { limit: 1, userId: old.userId }); } catch { /* a rotina agendada envia depois */ }
       return { id, code, previous: old.id };
     } catch (error) {
       if (!/UNIQUE constraint failed: course_certificates\.code/i.test(String(error?.message))) throw error;

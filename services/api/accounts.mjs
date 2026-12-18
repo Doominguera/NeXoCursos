@@ -5,6 +5,7 @@ import { hash } from './auth.mjs';
 import { readBody } from './json-body.mjs';
 import { sendMail, deliver, mailReady, mask } from './mail.mjs';
 import { openSession, revokeAll, wrongArea } from './sessions.mjs';
+import { compose, logSent } from './mail-center.mjs';
 
 const ITERATIONS = 100000; // maior valor relatado como aceito pelo Workers (não documentado oficialmente); OWASP recomenda 600 mil. Ver docs/senhas-e-cpu.md
 const RESET_SECONDS = 1800, WINDOW = 900;
@@ -101,6 +102,16 @@ function codeMessage(origin, name, code) {
     '\n\nEquipe NeXo Cursos';
 }
 
+// Código de acesso ou de cadastro pelo modelo editável da Administração (texto fixo de segurança no rodapé); sem o
+// modelo, vale o texto original. O registro guarda só o modelo, o destino mascarado e o resultado, nunca o código.
+async function sendCode(env, key, to, user, code, origin) {
+  const msg = await compose(env, key, { nome: user.name || 'aluno(a)', codigo: code, site: origin })
+    ?? { subject: 'Seu código de acesso à NeXo Cursos', text: codeMessage(origin, user.name, code) };
+  const sent = await deliver(env, { to, subject: msg.subject, text: msg.text, kind: 'code' });
+  await logSent(env, key, user.id, to, sent.result);
+  return sent;
+}
+
 // Abre a etapa "Confirme seu e-mail". Sem conta (user nulo), cria um desafio neutro que nunca é aceito.
 // Devolve { response } quando a etapa abriu ou { failed: motivo } quando o código não pôde ser enviado.
 async function startChallenge(env, origin, user, email, purpose) {
@@ -112,7 +123,7 @@ async function startChallenge(env, origin, user, email, purpose) {
     mask(email), purpose, CODE.seconds));
   await env.DB.batch(statements);
   if (code) {
-    const sent = await deliver(env, { to: email, subject: 'Seu código de acesso à NeXo Cursos', text: codeMessage(origin, user.name, code), kind: 'code' });
+    const sent = await sendCode(env, purpose === 'login' ? 'codigo' : 'cadastro', email, user, code, origin);
     if (!sent.ok) {
       await env.DB.prepare('UPDATE login_challenges SET used_at=unixepoch() WHERE id_hash=?').bind(idHash).run();
       return { failed: sent.reason };
@@ -251,8 +262,7 @@ async function resendCode(req, env) {
   if (!updated) return reply({ error: 'Aguarde alguns segundos para pedir outro código.', resendIn: CODE.resendAfter }, 429);
   // O código anterior deixou de valer no mesmo comando que gravou o novo.
   if (code) {
-    const sent = await deliver(env, { to: row.email, subject: 'Seu código de acesso à NeXo Cursos',
-      text: codeMessage(new URL(req.url).origin, row.name, code), kind: 'code' });
+    const sent = await sendCode(env, 'codigo', row.email, { id: row.user_id, name: row.name }, code, new URL(req.url).origin);
     if (!sent.ok) return unavailable(env, sent.reason);
   }
   return reply({ status: 'code', destination: updated.destination, resendIn: CODE.resendAfter, expiresIn: CODE.seconds }, 202);
@@ -299,9 +309,12 @@ async function forgot(req, env) {
   const origin = new URL(req.url).origin;
   if (account?.has_password) {
     const token = await issueReset(env, account.id);
-    await sendMail(env, { to: email, subject: 'Redefina sua senha na NeXo Cursos', kind: 'reset',
-      text: 'Recebemos um pedido para redefinir a senha.\n\nCrie uma nova senha:\n' + origin + '/redefinir-senha#' + token +
-        '\n\nO link vale por 30 minutos e só pode ser usado uma vez. Se não foi você, ignore esta mensagem; sua senha continua a mesma.' });
+    const name = (await env.DB.prepare('SELECT display_name AS n FROM account_credentials WHERE user_id=?').bind(account.id).first())?.n;
+    const msg = await compose(env, 'senha', { nome: name || 'aluno(a)', link: origin + '/redefinir-senha#' + token, site: origin }) ?? {
+      subject: 'Redefina sua senha na NeXo Cursos', text: 'Recebemos um pedido para redefinir a senha.\n\nCrie uma nova senha:\n' + origin + '/redefinir-senha#' + token +
+        '\n\nO link vale por 30 minutos e só pode ser usado uma vez. Se não foi você, ignore esta mensagem; sua senha continua a mesma.' };
+    const sent = await deliver(env, { to: email, subject: msg.subject, kind: 'reset', text: msg.text });
+    await logSent(env, 'senha', account.id, email, sent.result);
   } else if (account?.role === 'student') {
     await sendMail(env, { to: email, subject: 'Crie sua senha na NeXo Cursos', kind: 'notice',
       text: 'Recebemos um pedido de nova senha para este e-mail, que ainda não tem senha cadastrada.\n\nPara criar sua senha, use ' +

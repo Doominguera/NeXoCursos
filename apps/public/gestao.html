@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
 <link rel="stylesheet" href="/painel.css?v=c1919d1fdb">
 <link rel="stylesheet" href="/admin.css?v=6b76092199">
-<link rel="stylesheet" href="/gestao.css?v=20be9eb27f">
+<link rel="stylesheet" href="/gestao.css?v=cce5f10f43">
 </head>
 <body class="admin-app adm" data-session="checking" data-sidebar="open" data-drawer="closed">
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
@@ -430,6 +430,49 @@
 <section class="admin-panel" data-panel="atendimento/fila" aria-labelledby="panelTitle" hidden>
 <section id="atendimento" class="panel"><h2>Fila e prazos</h2><div id="supportDesk" hidden></div></section>
 </section>
+<section class="admin-panel" data-panel="atendimento/emails" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="mailTemplates" aria-labelledby="mt-title"><div class="panel-head"><h2 id="mt-title">Modelos de e-mail</h2><button class="btn small" type="button" id="mtRefresh">Atualizar</button></div>
+<p class="lead">Os oito e-mails da NeXo. Edite assunto e texto, use as variáveis, confira a prévia e envie um teste antes de salvar. O texto de segurança dos avisos de acesso fica fixo no rodapé.</p>
+<p class="lead" id="mtProvider" role="status"></p>
+<div class="mt-layout"><ul class="mt-list" id="mtList" aria-label="Modelos"></ul>
+<form class="mt-editor" id="mtEditor" hidden novalidate><h3 id="mtName"></h3><p class="muted small" id="mtGroup"></p>
+<div class="field"><label for="mtSubject">Assunto</label><input id="mtSubject" maxlength="160" required></div>
+<div class="field"><label for="mtBody">Texto</label><textarea id="mtBody" rows="10" maxlength="6000" required></textarea></div>
+<div class="mt-vars" id="mtVars" role="group" aria-label="Inserir variável"></div>
+<div class="field"><span class="label">Rodapé fixo (não editável)</span><pre class="mt-footer" id="mtFooter"></pre></div>
+<div class="mt-actions"><button class="btn" type="button" id="mtPreview">Pré-visualizar</button>
+<label class="mt-to"><span>Enviar teste para</span><select id="mtTo"></select></label><button class="btn" type="button" id="mtTest">Enviar teste</button>
+<button class="btn btn-primary" type="submit">Salvar modelo</button></div>
+<p id="mtStatus" role="status"></p>
+<div class="mt-preview" id="mtPreviewBox" hidden><h4>Prévia com dados de exemplo</h4><p><strong>Assunto:</strong> <span id="mtPrevSubject"></span></p><pre id="mtPrevText"></pre></div>
+<details class="mt-history"><summary>Versões salvas</summary><ol id="mtHistory"></ol></details></form></div>
+</section></section>
+<section class="admin-panel" data-panel="atendimento/recados" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="mailCampaigns" aria-labelledby="mc-title"><div class="panel-head"><h2 id="mc-title">Recados e ofertas</h2><button class="btn small" type="button" id="mcRefresh">Atualizar</button></div>
+<p class="lead">Recados da equipe e ofertas por aluno, curso, turma ou para todos. A quantidade de destinatários aparece antes da confirmação. Ofertas só chegam a quem aceitou recebê-las; todas as campanhas levam o link de descadastro.</p>
+<form class="mc-form" id="mcForm" novalidate>
+<fieldset class="mc-kind"><legend>Tipo</legend><label><input type="radio" name="mcKind" value="recado" checked> Recado da equipe</label><label><input type="radio" name="mcKind" value="oferta"> Oferta ou promoção</label></fieldset>
+<div class="mc-grid"><div class="field"><label for="mcAudience">Público</label><select id="mcAudience"><option value="curso">Alunos de um curso</option><option value="turma">Uma turma (curso e mês da compra)</option><option value="aluno">Um aluno</option><option value="todos">Todos os alunos</option></select></div>
+<div class="field" id="mcTargetCourse"><label for="mcCourse">Curso</label><select id="mcCourse"></select></div>
+<div class="field" id="mcTargetTurma" hidden><label for="mcTurma">Turma</label><select id="mcTurma"></select></div>
+<div class="field" id="mcTargetAluno" hidden><label for="mcEmail">E-mail do aluno</label><input id="mcEmail" type="email" maxlength="254" autocomplete="off"></div></div>
+<div class="field"><label for="mcSubject">Assunto</label><input id="mcSubject" maxlength="160" required></div>
+<div class="field"><label for="mcBody">Mensagem</label><textarea id="mcBody" rows="8" maxlength="6000" required></textarea></div>
+<p class="muted small">Variáveis: {{nome}}, {{curso}}, {{site}} e, nas ofertas, {{link}} (página do curso).</p>
+<div class="mt-actions"><button class="btn" type="button" id="mcCount">Contar destinatários</button><button class="btn" type="button" id="mcPreview">Pré-visualizar</button>
+<label class="mt-to"><span>Enviar teste para</span><select id="mcTo"></select></label><button class="btn" type="button" id="mcTest">Enviar teste</button>
+<button class="btn btn-primary" type="submit">Revisar e enviar</button></div>
+<p id="mcStatus" role="status"></p>
+<div class="mt-preview" id="mcPreviewBox" hidden><h4>Prévia com dados de exemplo</h4><p><strong>Assunto:</strong> <span id="mcPrevSubject"></span></p><pre id="mcPrevText"></pre></div>
+</form>
+<dialog class="mc-confirm" id="mcConfirm" aria-labelledby="mcConfirmTitle"><form method="dialog"><h3 id="mcConfirmTitle">Confirmar envio</h3><p id="mcConfirmText"></p>
+<div class="mt-actions"><button class="btn" value="cancel">Voltar</button><button class="btn btn-primary" value="ok" id="mcConfirmOk">Enviar agora</button></div></form></dialog>
+<h3 class="mc-sub">Campanhas</h3><div class="table-wrap"><table class="data"><thead><tr><th scope="col">Campanha</th><th scope="col">Público</th><th scope="col">Situação</th><th scope="col">Aceitos</th><th scope="col">Pendentes</th><th scope="col">Fora</th><th scope="col">Falhas</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="mcRows"></tbody></table></div>
+<h3 class="mc-sub">Registro de envios</h3><p class="muted small">Sem conteúdo das mensagens: só modelo, destino mascarado e resultado. "Aceito" é aceito pelo provedor, não leitura confirmada.</p>
+<div class="mc-filters"><label>Situação <select id="mlStatus"><option value="">Todas</option><option value="aceito">Aceito</option><option value="pendente">Pendente</option><option value="falhou">Falhou</option><option value="ignorado">Fora do público</option><option value="indisponivel">Sem provedor</option></select></label>
+<label>Modelo <select id="mlTemplate"><option value="">Todos</option></select></label></div>
+<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Quando</th><th scope="col">Modelo</th><th scope="col">Destino</th><th scope="col">Situação</th><th scope="col">Tentativas</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="mlRows"></tbody></table></div>
+</section></section>
 <section class="admin-panel" data-panel="atendimento/comunicacao" aria-labelledby="panelTitle" hidden>
 <section id="commDesk" hidden aria-label="Central de comunicação"></section>
 </section>
@@ -466,6 +509,6 @@
 <div class="editor-actions"><button type="button" id="helpClose">Fechar</button></div></dialog>
 <dialog id="admDialog" class="adm-dialog" aria-labelledby="admDialogTitle"><form method="dialog" id="admDialogForm" novalidate><h2 id="admDialogTitle"></h2><div id="admDialogBody"></div><p class="form-status" id="admDialogStatus" role="status"></p><div class="editor-actions" id="admDialogActions"></div></form></dialog>
 <div class="toast" id="admToast" role="status" aria-live="polite" hidden></div>
-<script src="/sessao.js?v=763fe8c190" defer></script><script src="/comunicacao.js?v=49bf8a54ec" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=87f9be43ea" defer></script><script src="/comercial.js?v=105409c8a0" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=74dfd15976" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
+<script src="/sessao.js?v=763fe8c190" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=75db6c63aa" defer></script><script src="/comercial.js?v=105409c8a0" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/emails-gestao.js?v=bd47b1f15f" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=74dfd15976" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
 </body>
 </html>

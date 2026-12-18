@@ -73,6 +73,8 @@ const RULES = [
   // Atendimento e comunicação
   ['GET', r('(?:support|crm|queue|communications)(?:\\/.*)?'), 'atendimento', 'consultar'],
   ['POST', r('(?:support|queue|communications)(?:\\/.*)?'), 'atendimento', 'editar'],
+  ['GET', r('mail(?:\\/.*)?'), 'atendimento', 'consultar'],
+  ['POST', r('mail(?:\\/.*)?'), 'atendimento', 'editar'],
   // Equipe e acessos
   ['GET', r('(?:team|audit|settings)(?:\\/.*)?'), 'equipe', 'consultar'],
   ['POST', r('team\\/invites(?:\\/[0-9a-f-]{36}\\/cancel)?'), 'equipe', 'criar'],

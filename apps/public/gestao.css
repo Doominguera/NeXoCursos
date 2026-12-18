@@ -761,3 +761,34 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .ia-card .ia-id { white-space: nowrap; }
 .adm .ia-stars { color: #f6b93b; letter-spacing: 1px; white-space: nowrap; }
 @media (max-width: 560px) { .adm .ia-card header { grid-template-columns: 56px minmax(0, 1fr); } .adm .ia-card img { width: 56px; height: 56px; } .adm .ia-stars { grid-column: 2; } }
+
+/* Central de e-mails (Atendimento › Modelos de e-mail e Recados e ofertas). */
+.adm .mt-layout { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.adm .mt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm .mt-item { width: 100%; display: grid; gap: 4px; text-align: left; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: transparent; color: inherit; cursor: pointer; }
+.adm .mt-item[aria-pressed="true"] { border-color: var(--accent); background: rgba(255, 94, 48, .08); }
+.adm .mt-item .tag { justify-self: start; font-size: .75rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-2); }
+.adm .mt-editor { display: grid; gap: 14px; min-width: 0; }
+.adm .mt-editor textarea, .adm .mc-form textarea { width: 100%; min-height: 180px; font: inherit; line-height: 1.5; }
+.adm .mt-vars { display: flex; flex-wrap: wrap; gap: 6px; }
+.adm .mt-footer, .adm .mt-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: 12px 14px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px dashed var(--line-2); font: inherit; font-size: .92rem; }
+.adm .mt-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.adm .mt-to { display: grid; gap: 4px; font-size: .86rem; }
+.adm .mt-preview { display: grid; gap: 8px; }
+.adm #mtStatus[data-kind="error"], .adm #mcStatus[data-kind="error"] { color: var(--danger, #ff7a7a); }
+.adm #mtStatus[data-kind="ok"], .adm #mcStatus[data-kind="ok"] { color: var(--ok, #39d98a); }
+.adm .mc-form { display: grid; gap: 14px; }
+.adm .mc-kind { display: flex; flex-wrap: wrap; gap: 16px; border: 0; padding: 0; margin: 0; }
+.adm .mc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.adm .mc-sub { margin: 26px 0 10px; }
+.adm .mc-filters { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; }
+.adm .mc-confirm { max-width: min(520px, calc(100vw - 32px)); border: 1px solid var(--line-2); border-radius: 14px; background: var(--panel, #19191c); color: inherit; padding: 20px; }
+.adm .mc-confirm::backdrop { background: rgba(0, 0, 0, .6); }
+@media (max-width: 860px) { .adm .mt-layout { grid-template-columns: minmax(0, 1fr); } }
+.adm #mailTemplates .mt-list { padding: 0; grid-template-columns: minmax(0, 1fr); }
+.adm .mt-item { min-width: 0; }
+.adm .mt-item > * { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.adm .mt-actions > *, .adm .mt-to select { min-width: 0; max-width: 100%; }
+.adm #mailCampaigns, .adm #mailTemplates { min-width: 0; max-width: 100%; }
+.adm #mailCampaigns .table-wrap { max-width: 100%; position: relative; }
+.adm #mailCampaigns .mc-form, .adm #mailCampaigns .mc-grid > * { min-width: 0; }

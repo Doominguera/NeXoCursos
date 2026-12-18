@@ -791,6 +791,23 @@ page('contato', 'Contato | NeXo Cursos', f'Fale com a NeXo Cursos pelo e-mail {E
 </ul></div></section>
 ''')
 
+# ---------- Descadastro de e-mails (prioridade 02) ----------
+# O link de cada recado ou oferta traz um token depois do #, que não chega ao servidor nem a registros de acesso.
+# Avisos necessários à conta (códigos, senha, pagamento, liberação e certificado) continuam chegando.
+page('descadastro', 'Descadastro de e-mails | NeXo Cursos', 'Escolha quais e-mails da NeXo Cursos você não quer mais receber.', '',
+     f'''<div class="page-head"><div class="wrap"><p class="crumbs"><a href="/">Início</a> / Descadastro</p><h1>Descadastro de e-mails</h1><p>Escolha o que você não quer mais receber. Os avisos sobre a sua conta, pagamentos, cursos liberados e certificados continuam chegando.</p></div></div>
+<section class="section"><div class="wrap narrow">
+<div class="unsub" id="unsub" data-state="loading">
+<p id="unsubIntro">Use o link que veio no e-mail da NeXo Cursos.</p>
+<div class="unsub-actions" id="unsubActions" hidden>
+<button class="btn btn-solid" type="button" data-tipo="ofertas">Não quero receber ofertas</button>
+<button class="btn btn-line" type="button" data-tipo="recados">Não quero receber recados da equipe</button>
+<button class="btn btn-line" type="button" data-tipo="tudo">Não quero receber nenhum dos dois</button>
+</div>
+<p id="unsubStatus" role="status"></p>
+</div></div></section>
+''', scripts=('descadastro.js',))
+
 # ---------- Aviso de Privacidade ----------
 page('privacidade', 'Aviso de Privacidade | NeXo Cursos', 'Como a NeXo Cursos trata dados pessoais, em conformidade com a LGPD.', '',
      f'''<div class="page-head"><div class="wrap"><p class="crumbs"><a href="/">Início</a> / Aviso de Privacidade</p><h1>Aviso de Privacidade</h1><p>Como tratamos os seus dados pessoais, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</p></div></div>
@@ -1053,7 +1070,7 @@ if PRODUCTION:
     (OUT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
                                      ''.join(f'<url><loc>{SITE}{u}</loc></url>\n' for u in urls) + '</urlset>\n', encoding='utf-8')
     (OUT / 'robots.txt').write_text('User-agent: *\nAllow: /\nDisallow: /gestao\nDisallow: /aluno\nDisallow: /student\nDisallow: /api/\nDisallow: /checkout\n'
-                                    'Disallow: /carrinho\nDisallow: /entrar\nDisallow: /cadastro\n'
+                                    'Disallow: /carrinho\nDisallow: /entrar\nDisallow: /cadastro\nDisallow: /descadastro\n'
                                     f'Sitemap: {SITE}/sitemap.xml\n', encoding='utf-8')
 else:
     (OUT / 'robots.txt').write_text('# Homologação: nenhuma página deve ser indexada. A produção gera este arquivo com\n'
@@ -1062,7 +1079,7 @@ else:
 
 CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; "
        "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
-NO_REFERRER = {'/entrar', '/cadastro', '/recuperar-senha', '/redefinir-senha', '/certificado'}
+NO_REFERRER = {'/entrar', '/cadastro', '/recuperar-senha', '/redefinir-senha', '/certificado', '/descadastro'}
 rules = ['/*', '  X-Content-Type-Options: nosniff', '  Referrer-Policy: strict-origin-when-cross-origin',
          '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()', '  X-Frame-Options: DENY']
 if not PRODUCTION:

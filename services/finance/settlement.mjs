@@ -11,6 +11,9 @@ export async function settleVerifiedPayment(db,event){
  // Combos: uma matrícula por curso do pedido, na mesma transação do recibo e da confirmação.
  const items=[2,3].map(position=>db.prepare("INSERT INTO enrollments(id,user_id,version_id) SELECT ?,o.user_id,i.version_id FROM financial_orders o JOIN order_items i ON i.order_id=o.id AND i.position=? WHERE o.id=? AND o.status='confirmed' AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.user_id=o.user_id AND e.version_id=i.version_id)").bind(crypto.randomUUID(),position,order.id));
  const audit=db.prepare("INSERT INTO audit_events(id,action,entity_id) VALUES (?,'payment.confirm',?)").bind(crypto.randomUUID(),order.id);
- await db.batch([receipt,update,enrollment,...items,audit]);
+ // Confirmação de pagamento e liberação do curso entram na fila de e-mails na mesma transação, uma vez por pedido:
+ // notificações repetidas ou atrasadas do provedor não criam outra mensagem.
+ const mail=['pagamento','liberacao'].map(t=>db.prepare("INSERT INTO mail_messages(id,template,user_id,ref,dedupe) SELECT ?,?,user_id,id,? FROM financial_orders WHERE id=? AND status='confirmed' ON CONFLICT(dedupe) DO NOTHING").bind(crypto.randomUUID(),t,t+':'+order.id,order.id));
+ await db.batch([receipt,update,enrollment,...items,audit,...mail]);
  return true;
 }

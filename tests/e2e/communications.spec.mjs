@@ -2,7 +2,7 @@ import { test, expect, button, enter, openPanel, studentLogout } from './fixture
 
 const desk = page => page.locator('#commDesk');
 const click = (page, label) => button(desk(page),label).click();
-const opt = page => desk(page).getByLabel('Participar da simulação de e-mails sobre cursos');
+const opt = page => desk(page).getByLabel('Receber ofertas e novidades por e-mail');
 
 // Na Área do Aluno, a caixa de mensagens fica na tela Mensagens (sino do topo e menu Minha conta).
 async function pupils(page, app) {
@@ -39,13 +39,13 @@ test('Preferências do aluno persistem após recarga e uma aba antiga evita sobr
   await click(old,'Minhas preferências');
   await expect(opt(old)).not.toBeChecked();
   await optIn(page);
-  await desk(old).getByLabel('Avisos de matrícula').uncheck();
+  await desk(old).getByLabel('Avisos e recados sobre meus cursos').uncheck();
   await click(old,'Salvar preferências');
   await expect(desk(old).getByRole('status')).toContainText('A situação mudou');
   await page.reload();
   await click(page,'Minhas preferências');
   await expect(opt(page)).toBeChecked();
-  await expect(desk(page).getByLabel('Avisos de matrícula')).toBeChecked();
+  await expect(desk(page).getByLabel('Avisos e recados sobre meus cursos')).toBeChecked();
   await old.close();
 });
 

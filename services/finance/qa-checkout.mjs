@@ -1,6 +1,14 @@
 import { readBody } from '../api/json-body.mjs';
 import { cartQuote, reserveCart, itemsOf } from './combos.mjs';
 import { providerFor, offers, reserve, reconcile, ownedOrder, notifiedOrder, orderById, priceQuote } from './pix.mjs';
+import { dispatch } from '../api/mail-center.mjs';
+
+// Pagamento confirmado: envia na hora os avisos que a confirmação colocou na fila (pagamento e liberação); o que
+// falhar fica para a rotina agendada. Nenhum erro de e-mail desfaz a matrícula.
+async function confirmed(env, result, userId) {
+  if (result?.status === 'confirmed' && userId) { try { await dispatch(env, { limit: 2, userId }); } catch { /* fila segue pendente */ } }
+  return result;
+}
 
 const reply = (body, status = 200) => Response.json(body, {
   status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
@@ -86,7 +94,7 @@ export async function checkoutOrder(req, env, user) {
         typeof body.quote !== 'string' || !/^[a-f0-9]{64}$/.test(body.quote)) return invalid();
     const result = await reserveCart(env.DB, provider, user.id, body);
     if (result.error) return reply({ error: result.error, changed: !!result.changed }, result.status);
-    return reply(await reconcile(env.DB, provider, result.order, { issue: true }));
+    return reply(await confirmed(env, await reconcile(env.DB, provider, result.order, { issue: true }), user.id));
   }
   if (url.pathname === '/api/v1/pix/orders') {
     const keys = Object.keys(body).sort().join();
@@ -97,14 +105,14 @@ export async function checkoutOrder(req, env, user) {
         typeof body.quote !== 'string' || !/^[a-f0-9]{64}$/.test(body.quote)) return invalid();
     const order = await reserve(env.DB, provider, user.id, body);
     if (!order) return reply({ error: 'Oferta indisponível. Atualize a página.' }, 409);
-    return reply(await reconcile(env.DB, provider, order, { issue: true }));
+    return reply(await confirmed(env, await reconcile(env.DB, provider, order, { issue: true }), user.id));
   }
   const [, id] = url.pathname.match(/^\/api\/v1\/pix\/orders\/([^/]+)\/sync$/) ?? [];
   if (!id || !uuid.test(id)) return missing();
   if (Object.keys(body).length) return invalid();
   const order = await ownedOrder(env.DB, provider, user, id);
   if (!order) return missing();
-  return reply(await reconcile(env.DB, provider, order, { issue: true }));
+  return reply(await confirmed(env, await reconcile(env.DB, provider, order, { issue: true }), user.id));
 }
 
 // Aprovação de Pix simulado: só a gestão, só na homologação com provedor simulado. O aluno não tem
@@ -157,7 +165,7 @@ export async function simulatedApprovals(req, env, user) {
   if (!order) return missing();
   if (order.status !== 'pending' || order.issuedMs === null) return reply({ error: 'Pedido sem cobrança pendente.' }, 409);
   await provider.pay(order.reference);
-  const result = await reconcile(env.DB, provider, order);
+  const result = await confirmed(env, await reconcile(env.DB, provider, order), order.userId ?? order.user_id);
   if (result.status !== 'confirmed') return reply({ error: 'O código Pix venceu antes da aprovação.' }, 409);
   await env.DB.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'pix.simulated_payment',?)")
     .bind(crypto.randomUUID(), user.id, order.id).run();
@@ -178,7 +186,7 @@ export async function pixWebhook(req, env) {
       pix.some(p => typeof p?.txid !== 'string' || !/^[a-f0-9]{32}$/.test(p.txid))) return invalid();
   for (const ref of new Set(pix.map(p => p.txid))) {
     const order = await notifiedOrder(env.DB, provider, ref);
-    if (order) await reconcile(env.DB, provider, order, { late: true });
+    if (order) await confirmed(env, await reconcile(env.DB, provider, order, { late: true }), order.userId ?? order.user_id);
   }
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 }

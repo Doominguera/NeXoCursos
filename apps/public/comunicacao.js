@@ -126,7 +126,7 @@ globalThis.nexoMail = (() => {
       const form = node('form');
       const fields = {};
       for (const [key, title] of [['support','Atualizações dos meus chamados'],
-        ['learning','Avisos de matrícula'],['simulatedEmail','Participar da simulação de e-mails sobre cursos']]) {
+        ['learning','Avisos e recados sobre meus cursos'],['simulatedEmail','Receber ofertas e novidades por e-mail']]) {
         const label = node('label','','commToggle'), box = fields[key] = node('input');
         box.type = 'checkbox';
         box.checked = !!data[key];

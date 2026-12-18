@@ -284,7 +284,7 @@ def check_resources(revision):
     # REVIEWS_PREVIEW é uma variável aposentada (prévia de avaliações de exemplo, retirada do site): a publicação anterior
     # a deixou no Worker e esta a remove, porque a configuração nova não a declara. Qualquer outro nome fora da lista
     # continua barrando a atualização.
-    require(all(b.get('name') in ('DB', 'QA_REVISION', 'NEXO_ENV', 'PIX_MODE', 'MAIL_MODE', 'MAIL_FROM', 'EMAIL', 'NEXO_ADMIN_EMAIL', 'REVIEWS_PREVIEW')
+    require(all(b.get('name') in ('DB', 'QA_REVISION', 'NEXO_ENV', 'PIX_MODE', 'MAIL_MODE', 'MAIL_FROM', 'EMAIL', 'NEXO_ADMIN_EMAIL', 'REVIEWS_PREVIEW', 'SITE_URL')
                 for b in bindings), 'Configuração adicional do Worker requer preservação')
     sub = cloud(path + '/subdomain')
     require(sub.get('enabled') is False and sub.get('previews_enabled') is False, 'Worker público')
@@ -367,7 +367,9 @@ def configure(db_id, revision):
         'name': WORKER, 'main': 'services/api/worker.mjs', 'compatibility_date': '2026-12-01',
         'workers_dev': False, 'preview_urls': False, 'observability': {'enabled': False},
         'vars': {'QA_REVISION': revision, 'NEXO_ENV': 'homologacao', 'PIX_MODE': 'simulated', 'MAIL_MODE': 'simulated',
-                 'NEXO_ADMIN_EMAIL': ADMIN_EMAIL},
+                 'NEXO_ADMIN_EMAIL': ADMIN_EMAIL, 'SITE_URL': SITE},
+        # Rotina agendada (gratuita): fila de e-mails e acompanhamentos da central de comunicação a cada 15 minutos.
+        'triggers': {'crons': ['*/15 * * * *']},
         'd1_databases': [{'binding': 'DB', 'database_name': DATABASE, 'database_id': db_id,
                           'migrations_dir': 'database/migrations'}]
     }
@@ -626,7 +628,8 @@ def verify_pages(revision):
              '/aluno': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
                         'src="/adm-base.js"', 'src="/adm-telas.js"', 'src="/adm-conteudo.js"', 'src="/adm-equipe.js"', 'id="telaVisao"', 'id="telaEquipe"', 'href="/gestao.css"',
                         'src="/planilha.js"', 'src="/adm-relatorios.js"', 'id="telaRelatorios"', 'data-route="relatorios"',
-                        'src="/avaliacoes-ia-gestao.js"', 'data-panel="cursos/previa"'],
+                        'src="/avaliacoes-ia-gestao.js"', 'data-panel="cursos/previa"', 'src="/emails-gestao.js"', 'data-panel="atendimento/emails"',
+                        'data-panel="atendimento/recados"'],
              '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"', 'data-ia-reviews', 'src="/avaliacoes-ia.js"'],
@@ -636,6 +639,7 @@ def verify_pages(revision):
              '/entrar': ['id="login-form"', 'src="/conta.js"', 'id="code-step"', 'src="/sessao.js"'], '/cadastro': ['id="register-form"', 'id="code-step"'],
              '/confirmar-email': ['url=/entrar'], '/acesso-homologacao': ['url=/entrar'],
              '/checkout': ['id="step-id"', 'src="/checkout.js"', 'id="co-watch"', 'id="sum-items"'],
+             '/descadastro': ['id="unsub"', 'src="/descadastro.js"', 'data-tipo="ofertas"'],
              '/combos': ['id="mod-3"', 'Melhor custo-benefício', 'src="/combos.js"', 'src="/carrinho.js"'],
              '/carrinho': ['id="cart-summary"', 'src="/combos.js"']}
     # Páginas públicas: nenhum atalho administrativo e nenhuma menção ao ambiente de teste.

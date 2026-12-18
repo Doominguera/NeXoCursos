@@ -20,6 +20,7 @@ import { ordersAdmin } from './orders-admin.mjs';
 import { courseMedia, courseImagesAdmin } from './course-images.mjs';
 import { publicReviews, studentReviews, reviewsAdmin } from './reviews.mjs';
 import { publicPreview, previewAdmin } from './reviews-preview.mjs';
+import { mailAdmin, unsubscribe, dispatch } from './mail-center.mjs';
 import { publicCertificate, certificatePdfRoute, studentCertificates, profileRoute, studyRoute, learningAdmin } from './study-routes.mjs';
 import { workspace } from './workspace.mjs';
 import { guard, auditStaff } from './permissions.mjs';
@@ -32,8 +33,12 @@ const json = (data, status = 200) => Response.json(data, { status, headers: {
 } });
 
 export default {
+  // Rotina agendada: acompanhamentos da central de comunicação e fila de e-mails (pagamento, liberação,
+  // certificado e campanhas que ficaram pendentes).
   async scheduled(_event, env) {
-    return processDue(env);
+    const due = await processDue(env);
+    try { await dispatch(env, { limit: 20 }); } catch { /* a fila continua pendente para a próxima rodada */ }
+    return due;
   },
   async fetch(req, env) {
     try {
@@ -60,6 +65,7 @@ export default {
       if (pathname === '/api/v1/reviews/previa' || pathname.startsWith('/api/v1/reviews/previa/')) return await publicPreview(req, env);
       if (pathname === '/api/v1/combos') return await publicCombos(req, env);
       if (pathname === '/api/v1/pix/webhook/pix') return await pixWebhook(req, env);
+      if (pathname === '/api/v1/mail/descadastro') return await unsubscribe(req, env);
       const token = req.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43,128})$/)?.[1] ||
         req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-nexo=([a-f0-9]{64})(?:;|$)/)?.[1];
       if (pathname === '/api/v1/session' && req.method === 'GET' && !token) return json({ role: null });
@@ -120,6 +126,7 @@ async function route(req, env, user, token, pathname) {
       if (pathname.startsWith('/api/v1/admin/combos')) return await combosAdmin(req, env, user);
       if (pathname === '/api/v1/admin/sales' || pathname === '/api/v1/admin/sales.csv') return await salesAdmin(req, env, user);
       if (pathname === '/api/v1/admin/reviews/previa' || pathname.startsWith('/api/v1/admin/reviews/previa/')) return await previewAdmin(req, env, user);
+      if (pathname === '/api/v1/admin/mail' || pathname.startsWith('/api/v1/admin/mail/')) return await mailAdmin(req, env, user);
       if (pathname === '/api/v1/admin/reviews' || pathname.startsWith('/api/v1/admin/reviews/')) return await reviewsAdmin(req, env, user);
       if (pathname === '/api/v1/reviews' || /^\/api\/v1\/reviews\/[0-9a-f-]{36}\/denuncia$/.test(pathname)) return await studentReviews(req, env, user);
       if (pathname === '/api/v1/admin/course-images' || pathname === '/api/v1/admin/course-images/activate')

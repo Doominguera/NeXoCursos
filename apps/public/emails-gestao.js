@@ -1,0 +1,190 @@
+// Administração › Atendimento › Modelos de e-mail e Recados e ofertas (prioridade 02). Edita os oito modelos com
+// variáveis, prévia e teste para destinatário autorizado; cria recados e ofertas por aluno, curso, turma ou todos,
+// mostrando a quantidade antes de confirmar; acompanha campanhas e o registro de envios (sem conteúdo das mensagens).
+(() => {
+  const $ = id => document.getElementById(id);
+  const tplPanel = document.querySelector('.admin-panel[data-panel="atendimento/emails"]');
+  const camPanel = document.querySelector('.admin-panel[data-panel="atendimento/recados"]');
+  if (!tplPanel || !camPanel) return;
+  const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined && text !== null) n.textContent = text; if (cls) n.className = cls; return n; };
+  const say = (id, text, kind) => { $(id).textContent = text; $(id).dataset.kind = kind || ''; };
+  const when = ts => new Date(ts * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const PROVIDER = { cloudflare: 'Cloudflare Email Sending', resend: 'Resend', outbox: 'caixa simulada dos testes', none: 'nenhum provedor configurado' };
+  const STATUS = { aceito: 'Aceito pelo provedor', pendente: 'Pendente', falhou: 'Falhou', ignorado: 'Fora do público', indisponivel: 'Sem provedor' };
+  const CAMPAIGN = { rascunho: 'Rascunho', enviando: 'Enviando', concluida: 'Concluída', cancelada: 'Cancelada' };
+  async function api(path, body) {
+    const r = await fetch('/api/v1/admin/mail/' + path, { credentials: 'same-origin', cache: 'no-store',
+      ...(body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(Error(out.error || 'Operação indisponível'), { status: r.status, data: out });
+    return out;
+  }
+  const fillSelect = (sel, items, empty) => sel.replaceChildren(...(empty ? [Object.assign(el('option', empty), { value: '' })] : []),
+    ...items.map(([value, label]) => Object.assign(el('option', label), { value })));
+
+  // ---------- Modelos ----------
+  let tpl = null, current = null;
+  async function loadTemplates(keep) {
+    try { tpl = await api('templates'); } catch (e) { say('mtStatus', e.message, 'error'); return; }
+    say('mtProvider', 'Envio por: ' + (PROVIDER[tpl.provider] || tpl.provider) + '. Destinatários de teste autorizados: ' + (tpl.testTo.join(', ') || 'nenhum') + '.');
+    $('mtList').replaceChildren(...tpl.templates.map(t => {
+      const b = el('button', null, 'mt-item'); b.type = 'button'; b.dataset.key = t.key;
+      b.append(el('strong', t.name), el('span', t.group === 'conta' ? 'Aviso da conta' : 'Campanha', 'tag'), el('span', t.subject, 'muted small'));
+      b.setAttribute('aria-pressed', String(current === t.key));
+      b.onclick = () => open(t.key);
+      const li = el('li'); li.append(b); return li;
+    }));
+    const opts = await api('opcoes').catch(() => null);
+    const to = (opts?.testTo || []).map(e => [e, e]);
+    fillSelect($('mtTo'), to); fillSelect($('mcTo'), to);
+    if (opts) {
+      fillSelect($('mcCourse'), opts.courses.map(c => [c.slug, c.title]));
+      fillSelect($('mcTurma'), opts.turmas.map(t => [t.slug + '|' + t.month, t.title + ' · ' + t.month.split('-').reverse().join('/') + ' (' + t.n + ')']), opts.turmas.length ? null : 'Nenhuma turma com compra confirmada');
+    }
+    if (keep && current) open(current);
+  }
+  function open(key) {
+    current = key;
+    const t = tpl.templates.find(x => x.key === key);
+    for (const b of $('mtList').querySelectorAll('.mt-item')) b.setAttribute('aria-pressed', String(b.dataset.key === key));
+    $('mtEditor').hidden = false;
+    $('mtName').textContent = t.name;
+    $('mtGroup').textContent = (t.group === 'conta' ? 'Aviso necessário à conta: chega mesmo sem aceite de ofertas.' : 'Campanha: respeita as preferências e leva o link de descadastro.') +
+      (t.required.length ? ' Obrigatório no texto: ' + t.required.map(v => '{{' + v + '}}').join(', ') + '.' : '') + ' Versão ' + t.version + '.';
+    $('mtSubject').value = t.subject; $('mtBody').value = t.body;
+    $('mtFooter').textContent = t.footer.trim();
+    $('mtVars').replaceChildren(...t.vars.map(v => {
+      const b = el('button', '{{' + v + '}}', 'chip'); b.type = 'button';
+      b.onclick = () => { const a = $('mtBody'), s = a.selectionStart ?? a.value.length; a.setRangeText('{{' + v + '}}', s, a.selectionEnd ?? s, 'end'); a.focus(); };
+      return b;
+    }));
+    $('mtHistory').replaceChildren(...t.history.map(h => {
+      const li = el('li', 'Versão ' + h.version + ' · ' + when(h.changedAt) + ' ');
+      if (h.version !== t.version) {
+        const b = el('button', 'Restaurar', 'link-btn'); b.type = 'button';
+        b.onclick = async () => { try { await api('templates/' + key + '/restaurar', { from: h.version }); await loadTemplates(true); say('mtStatus', 'Versão ' + h.version + ' restaurada como nova versão.', 'ok'); } catch (e) { say('mtStatus', e.message, 'error'); } };
+        li.append(b);
+      }
+      return li;
+    }));
+    $('mtPreviewBox').hidden = true; say('mtStatus', '');
+  }
+  const draft = () => ({ key: current, subject: $('mtSubject').value, body: $('mtBody').value });
+  $('mtPreview').onclick = async () => {
+    try { const p = await api('previa', draft()); $('mtPrevSubject').textContent = p.subject; $('mtPrevText').textContent = p.text; $('mtPreviewBox').hidden = false; say('mtStatus', ''); }
+    catch (e) { say('mtStatus', e.message, 'error'); }
+  };
+  $('mtTest').onclick = async () => {
+    if (!$('mtTo').value) { say('mtStatus', 'Nenhum destinatário de teste autorizado.', 'error'); return; }
+    try { const r = await api('teste', { ...draft(), to: $('mtTo').value }); say('mtStatus', 'Teste aceito pelo provedor para ' + r.destination + '. Confira a caixa de entrada.', 'ok'); }
+    catch (e) { say('mtStatus', e.data?.restricted ? 'O provedor recusou: este destinatário não está na lista verificada do plano atual.' : e.message, 'error'); }
+  };
+  $('mtEditor').onsubmit = async ev => {
+    ev.preventDefault();
+    const t = tpl.templates.find(x => x.key === current);
+    try { const r = await api('templates/' + current, { ...draft(), version: t.version }); await loadTemplates(true); say('mtStatus', 'Modelo salvo (versão ' + r.version + ').', 'ok'); }
+    catch (e) { say('mtStatus', e.message, 'error'); }
+  };
+  $('mtRefresh').onclick = () => loadTemplates(true);
+
+  // ---------- Recados e ofertas ----------
+  const kind = () => camPanel.querySelector('input[name="mcKind"]:checked').value;
+  const target = () => ({ curso: $('mcCourse').value, turma: $('mcTurma').value, aluno: $('mcEmail').value.trim(), todos: null })[$('mcAudience').value];
+  function audienceUi() {
+    const a = $('mcAudience').value;
+    $('mcTargetCourse').hidden = a !== 'curso'; $('mcTargetTurma').hidden = a !== 'turma'; $('mcTargetAluno').hidden = a !== 'aluno';
+  }
+  $('mcAudience').onchange = audienceUi;
+  function prefill() {
+    const t = tpl?.templates.find(x => x.key === kind());
+    if (t && !$('mcSubject').dataset.touched) $('mcSubject').value = t.subject;
+    if (t && !$('mcBody').dataset.touched) $('mcBody').value = t.body;
+  }
+  for (const r of camPanel.querySelectorAll('input[name="mcKind"]')) r.onchange = prefill;
+  $('mcSubject').oninput = () => { $('mcSubject').dataset.touched = '1'; };
+  $('mcBody').oninput = () => { $('mcBody').dataset.touched = '1'; };
+  const reasons = ex => Object.entries(ex || {}).map(([k, n]) => n + ' ' + k).join(', ');
+  async function count() {
+    const q = new URLSearchParams({ tipo: kind(), publico: $('mcAudience').value, ...(target() ? { alvo: target() } : {}) });
+    const r = await api('publico?' + q);
+    return r;
+  }
+  $('mcCount').onclick = async () => {
+    try { const r = await count(); say('mcStatus', r.total + ' destinatário(s).' + (reasons(r.excluded) ? ' Fora do envio: ' + reasons(r.excluded) + '.' : ''), 'ok'); }
+    catch (e) { say('mcStatus', e.message, 'error'); }
+  };
+  const campaignDraft = () => ({ key: kind(), subject: $('mcSubject').value, body: $('mcBody').value, curso: $('mcAudience').value === 'curso' ? $('mcCourse').value : ($('mcTurma').value || '').split('|')[0] });
+  $('mcPreview').onclick = async () => {
+    try { const p = await api('previa', campaignDraft()); $('mcPrevSubject').textContent = p.subject; $('mcPrevText').textContent = p.text; $('mcPreviewBox').hidden = false; }
+    catch (e) { say('mcStatus', e.message, 'error'); }
+  };
+  $('mcTest').onclick = async () => {
+    try { const r = await api('teste', { ...campaignDraft(), to: $('mcTo').value }); say('mcStatus', 'Teste aceito pelo provedor para ' + r.destination + '.', 'ok'); }
+    catch (e) { say('mcStatus', e.message, 'error'); }
+  };
+  let pending = null;
+  $('mcForm').onsubmit = async ev => {
+    ev.preventDefault();
+    try {
+      const c = await api('campanhas', { kind: kind(), subject: $('mcSubject').value, body: $('mcBody').value, audience: $('mcAudience').value, target: target() });
+      pending = c;
+      $('mcConfirmText').textContent = (kind() === 'oferta' ? 'Oferta' : 'Recado') + ' para ' + c.total + ' pessoa(s).' +
+        (reasons(c.excluded) ? ' Ficam de fora: ' + reasons(c.excluded) + '.' : '') + ' O envio não pode ser desfeito depois de aceito pelo provedor.';
+      $('mcConfirmOk').disabled = c.total === 0;
+      $('mcConfirm').showModal();
+    } catch (e) { say('mcStatus', e.message, 'error'); }
+  };
+  $('mcConfirm').addEventListener('close', async () => {
+    if ($('mcConfirm').returnValue !== 'ok' || !pending) { if (pending) say('mcStatus', 'Rascunho guardado, nada foi enviado.'); pending = null; await loadCampaigns(); return; }
+    const c = pending; pending = null;
+    try { await run(c.id, 'enviar', { confirm: c.total }); }
+    catch (e) { say('mcStatus', e.message, 'error'); }
+    await loadCampaigns();
+  });
+  async function run(id, what, body = {}) {
+    let r = await api('campanhas/' + id + '/' + what, body);
+    say('mcStatus', r.status === 'concluida' ? 'Campanha concluída.' : 'Enviando: ' + r.pending + ' pendente(s). Use "Continuar envio" para seguir.', 'ok');
+    return r;
+  }
+  async function loadCampaigns() {
+    const [c, l] = await Promise.all([api('campanhas').catch(() => ({ campaigns: [] })), api('registro?' + new URLSearchParams({ ...($('mlStatus').value ? { situacao: $('mlStatus').value } : {}), ...($('mlTemplate').value ? { modelo: $('mlTemplate').value } : {}) })).catch(() => ({ messages: [] }))]);
+    $('mcRows').replaceChildren(...c.campaigns.map(x => {
+      const tr = el('tr');
+      const td = (t, cls) => { const d = el('td', t, cls); tr.append(d); return d; };
+      td((x.kind === 'oferta' ? 'Oferta: ' : 'Recado: ') + x.subject);
+      td({ aluno: 'Um aluno', curso: 'Curso ' + (x.target || ''), turma: 'Turma ' + (x.target || '').replace('|', ' · '), todos: 'Todos' }[x.audience]);
+      td(CAMPAIGN[x.status] || x.status); td(String(x.aceito ?? 0), 'num'); td(String(x.pendente ?? 0), 'num'); td(String(x.ignorado ?? 0), 'num'); td(String(x.falhou ?? 0), 'num');
+      const act = td('');
+      if (x.status === 'enviando') { const b = el('button', 'Continuar envio', 'btn small'); b.type = 'button'; b.onclick = async () => { try { await run(x.id, 'continuar'); } catch (e) { say('mcStatus', e.message, 'error'); } loadCampaigns(); }; act.append(b); }
+      if (x.status === 'rascunho' || x.status === 'enviando') { const b = el('button', 'Cancelar', 'link-btn'); b.type = 'button'; b.onclick = async () => { try { await api('campanhas/' + x.id + '/cancelar', {}); } catch (e) { say('mcStatus', e.message, 'error'); } loadCampaigns(); }; act.append(b); }
+      return tr;
+    }));
+    if (!c.campaigns.length) { const tr = el('tr'), td = el('td', 'Nenhuma campanha ainda.'); td.colSpan = 8; tr.append(td); $('mcRows').replaceChildren(tr); }
+    $('mlRows').replaceChildren(...l.messages.map(m => {
+      const tr = el('tr');
+      for (const t of [when(m.createdAt), (tpl?.templates.find(x => x.key === m.template)?.name || m.template) + (m.test ? ' (teste)' : ''), m.destination || '—', (STATUS[m.status] || m.status) + (m.reason ? ' · ' + m.reason : ''), String(m.attempts)]) tr.append(el('td', t));
+      const act = el('td');
+      if (['falhou', 'indisponivel'].includes(m.status) && !m.test && !['cadastro', 'codigo', 'senha'].includes(m.template)) {
+        const b = el('button', 'Reenviar', 'link-btn'); b.type = 'button';
+        b.onclick = async () => { try { await api('registro/' + m.id + '/reenviar', {}); } catch (e) { say('mcStatus', e.message, 'error'); } loadCampaigns(); };
+        act.append(b);
+      }
+      tr.append(act); return tr;
+    }));
+    if (!l.messages.length) { const tr = el('tr'); const td = el('td', 'Nenhum envio registrado com estes filtros.'); td.colSpan = 6; tr.append(td); $('mlRows').replaceChildren(tr); }
+  }
+  $('mlStatus').onchange = loadCampaigns; $('mlTemplate').onchange = loadCampaigns;
+  $('mcRefresh').onclick = loadCampaigns;
+  let readyTpl = false, readyCam = false;
+  async function showTemplates() { if (readyTpl) return; readyTpl = true; await loadTemplates(); if (tpl) open(tpl.templates[0].key); }
+  async function showCampaigns() {
+    if (readyCam) return; readyCam = true;
+    if (!tpl) await loadTemplates();
+    fillSelect($('mlTemplate'), (tpl?.templates || []).map(t => [t.key, t.name]), 'Todos');
+    audienceUi(); prefill(); await loadCampaigns();
+  }
+  new MutationObserver(() => { if (!tplPanel.hidden) showTemplates(); }).observe(tplPanel, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(() => { if (!camPanel.hidden) showCampaigns(); }).observe(camPanel, { attributes: true, attributeFilter: ['hidden'] });
+  if (!tplPanel.hidden) showTemplates();
+  if (!camPanel.hidden) showCampaigns();
+})();

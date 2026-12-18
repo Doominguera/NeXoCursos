@@ -278,6 +278,8 @@ test('Trilha da área em cartões: IA, Carreira e Excel, com etapa atual, próxi
 });
 
 test('Indicação de curso: as nove combinações mostram capa, título, descrição, motivo e link do mesmo curso', async ({ page, app }) => {
+  // Nove percursos completos em sequência: no CI carregado o Firefox passa dos 30 s padrão.
+  test.setTimeout(90000);
   openCatalog(app);
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto(app.origin + '/');
