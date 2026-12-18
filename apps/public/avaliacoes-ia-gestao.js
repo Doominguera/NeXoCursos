@@ -25,7 +25,9 @@
     who.append(el('strong', r.name), el('span', r.age + ' anos · ' + r.city + ' / ' + r.uf, 'muted'));
     const stars = el('span', starsText(r.rating), 'ia-stars'); stars.setAttribute('role', 'img'); stars.setAttribute('aria-label', r.rating + ' de 5 estrelas');
     const head = el('header'); head.append(img, who, stars);
-    art.append(head, el('p', r.comment), el('p', r.course + ' · posição ' + r.position + ' · ' + r.source, 'muted small'));
+    const where = el('p', r.course + ' · posição ' + r.position + ' · ', 'muted small');
+    where.append(el('span', r.source, 'ia-id'));
+    art.append(head, el('p', r.comment), where);
     return art;
   }
   function paint() {

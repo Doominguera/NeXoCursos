@@ -758,5 +758,6 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .ia-card strong { display: block; overflow-wrap: anywhere; }
 .adm .ia-card span.muted { display: block; font-size: .86rem; }
 .adm .ia-card p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.adm .ia-card .ia-id { white-space: nowrap; }
 .adm .ia-stars { color: #f6b93b; letter-spacing: 1px; white-space: nowrap; }
 @media (max-width: 560px) { .adm .ia-card header { grid-template-columns: 56px minmax(0, 1fr); } .adm .ia-card img { width: 56px; height: 56px; } .adm .ia-stars { grid-column: 2; } }
