@@ -143,6 +143,8 @@ def cost_report():
     status, ok, limits = probe('/email/sending/limits')
     lines.append(f'Email Sending: HTTP {status}, ' + ('destinatários ' + str(limits.get('recipient_mode')) if ok and isinstance(limits, dict) else 'não legível'))
     lines.append('Destinatários verificados legíveis: ' + str(len(verified_destinations())))
+    if PUBLIC_SITE:
+        lines += domain_report()
     return lines
 
 
@@ -531,37 +533,79 @@ def verify_pages(revision):
     verify_domain(revision)
 
 
-def verify_domain(revision):
-    """Domínio do site de venda: precisa servir esta mesma versão e levar a Área do Aluno e a Administração ao
-    endereço .pages.dev. Indisponibilidade do domínio é só avisada (DNS e certificado ficam fora desta publicação);
-    resposta divergente reprova."""
-    if not PUBLIC_SITE:
-        return
+def domain_problem(revision):
+    """None quando o domínio do site serve esta versão e separa os endereços como esperado; senão, a divergência
+    observada (com o que o domínio respondeu). Começa com "Aviso" quando o domínio nem respondeu."""
+    agent = {'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-QA/1.0'}
     try:
-        code, _, raw = http(PUBLIC_SITE + '/api/v1/health', {'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-QA/1.0'})
+        code, _, raw = http(PUBLIC_SITE + '/api/v1/health', dict(agent))
         live = json.loads(raw).get('revision') if code == 200 else None
     except (OSError, ValueError):
         code, live = 0, None
     if code != 200:
-        print('Aviso: o domínio do site não respondeu agora (HTTP ' + str(code) + '); nada foi conferido nele')
+        return 'Aviso: o domínio do site não respondeu agora (HTTP ' + str(code) + '); nada foi conferido nele'
+    try:
+        if live != revision:
+            return 'O domínio do site está servindo outra versão'
+        # A API responde pela versão do Worker; o arquivo estático mostra qual publicação do Pages o domínio serve.
+        code, _, data = http(PUBLIC_SITE + '/nexo.css?qa=' + revision, dict(agent))
+        if code != 200 or data != Path('apps/public/nexo.css').read_bytes():
+            return 'O domínio do site ainda serve os arquivos de outra publicação (HTTP ' + str(code) + ')'
+        for route in WORKER_PAGES:
+            code, headers, _ = http(PUBLIC_SITE + route, dict(agent))
+            if code != 302 or headers.get('Location') != SITE + route:
+                return 'O domínio do site não levou ' + route + ' ao endereço .pages.dev (HTTP ' + str(code) + \
+                       (', destino ' + str(headers.get('Location')) if headers.get('Location') else '') + ')'
+        # A entrada para comprar e as páginas de venda ficam no domínio do site.
+        for route in ('/cursos', '/entrar?next=%2Fcheckout'):
+            code, _, _ = http(PUBLIC_SITE + route, dict(agent))
+            if code != 200:
+                return 'O domínio do site não abriu ' + route.split('?')[0] + ' (HTTP ' + str(code) + ')'
+    except OSError:
+        return 'Aviso: o domínio do site parou de responder durante a conferência'
+    return None
+
+
+def verify_domain(revision):
+    """Domínio do site de venda: precisa servir esta mesma publicação e levar a Área do Aluno, a Administração e a
+    entrada sem compra ao endereço .pages.dev. A troca de publicação no domínio pode levar alguns segundos, por
+    isso a conferência é repetida. Domínio fora do ar só gera aviso (DNS e certificado ficam fora desta
+    publicação); resposta divergente reprova."""
+    if not PUBLIC_SITE:
         return
-    require(live == revision, 'O domínio do site está servindo outra versão')
-    agent = {'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-QA/1.0'}
-    for route in WORKER_PAGES:
-        code, headers, _ = http(PUBLIC_SITE + route, dict(agent))
-        require(code == 302 and headers.get('Location') == SITE + route, 'O domínio do site não levou ' + route + ' ao endereço .pages.dev')
-    # A entrada para comprar e as páginas de venda ficam no domínio do site.
-    for route in ('/cursos', '/entrar?next=%2Fcheckout'):
-        code, _, _ = http(PUBLIC_SITE + route, dict(agent))
-        require(code == 200, 'O domínio do site não abriu ' + route.split('?')[0])
+    for attempt in range(18):
+        problem = domain_problem(revision)
+        if not problem:
+            break
+        if problem.startswith('Aviso'):
+            print(problem)
+            return
+        if attempt < 17:
+            time.sleep(5)
+    else:
+        raise RuntimeError(problem)
     # O endereço com www é levado ao principal por uma regra de redirecionamento da zona (fora do repositório).
     try:
-        code, headers, _ = http(PUBLIC_SITE.replace('://', '://www.') + '/cursos?x=1', dict(agent))
+        code, headers, _ = http(PUBLIC_SITE.replace('://', '://www.') + '/cursos?x=1', {'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-QA/1.0'})
     except OSError:
         code, headers = 0, {}
     www = code in (301, 302, 308) and headers.get('Location') == PUBLIC_SITE + '/cursos?x=1'
-    print('Domínio do site conferido: mesma versão; Área do Aluno, Administração e entrada sem compra levadas ao endereço .pages.dev;',
+    print('Domínio do site conferido: mesma publicação; Área do Aluno, Administração e entrada sem compra levadas ao endereço .pages.dev;',
           'www leva ao endereço principal' if www else 'AVISO: www não levou ao endereço principal (HTTP ' + str(code) + ')')
+
+
+def domain_report():
+    """Somente leitura: o que o domínio do site responde nas páginas que mudam de endereço (para diagnóstico)."""
+    lines = []
+    for url in [PUBLIC_SITE + r for r in WORKER_PAGES + ('/cursos', '/nexo.css')] + [PUBLIC_SITE.replace('://', '://www.') + '/cursos']:
+        try:
+            code, headers, data = http(url, {'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-QA/1.0'})
+            same = ', arquivo ' + ('igual ao' if data == Path('apps/public/nexo.css').read_bytes() else 'diferente do') + ' repositório' if url.endswith('.css') else ''
+            lines.append('Domínio ' + url.split('://')[1] + ': HTTP ' + str(code) + (', destino ' + str(headers.get('Location')) if headers.get('Location') else '') +
+                         same + ', cache ' + str(headers.get('CF-Cache-Status') or 'sem indicação'))
+        except OSError as problem:
+            lines.append('Domínio ' + url.split('://')[1] + ': sem resposta (' + type(problem).__name__ + ')')
+    return lines
 
 
 def verify_examples(revision):

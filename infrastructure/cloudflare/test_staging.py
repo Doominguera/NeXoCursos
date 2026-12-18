@@ -199,42 +199,70 @@ class GuardTests(unittest.TestCase):
 
     def test_site_domain_must_serve_this_version_and_send_logged_areas_to_pages_dev(self):
         rev = 'd' * 40
+        css = staging.Path('apps/public/nexo.css').read_bytes()
 
-        def site(version=rev, student=None, code=200, www=301, shop=200):
+        def site(version=rev, student=None, code=200, www=301, shop=200, stale=0):
+            state = {'stale': stale}
+
             def answer(url, headers):
                 if url.endswith('/api/v1/health'):
                     return code, {}, staging.json.dumps({'revision': version}).encode()
                 if '://www.' in url:
                     return www, {'Location': url.replace('://www.', '://')}, b''
                 route = url[len(staging.PUBLIC_SITE):]
+                if route.startswith('/nexo.css'):
+                    return 200, {}, css
                 if route in staging.WORKER_PAGES:
+                    if state['stale'] > 0:
+                        # A publicação anterior ainda responde no domínio: a página abre sem redirecionar.
+                        state['stale'] -= 1
+                        return 200, {}, b'pagina'
                     return 302, {'Location': student if route == '/student' and student else staging.SITE + route}, b''
                 return shop, {}, b'pagina'
             return answer
         out = []
-        with patch.object(staging, 'http', side_effect=site()) as fetch, patch('builtins.print', side_effect=lambda *a: out.append(' '.join(map(str, a)))):
+        show = lambda *a: out.append(' '.join(map(str, a)))
+        with patch.object(staging, 'http', side_effect=site()) as fetch, patch('builtins.print', side_effect=show), patch.object(staging.time, 'sleep') as sleep:
             staging.verify_domain(rev)
-        self.assertIn('mesma versão', out[-1])
+            sleep.assert_not_called()
+        self.assertIn('mesma publicação', out[-1])
         self.assertIn('www leva ao endereço principal', out[-1])
-        self.assertEqual([c.args[0][len(staging.PUBLIC_SITE):] for c in fetch.call_args_list[1:7]],
-                         ['/student', '/gestao', '/entrar', '/cadastro', '/cursos', '/entrar?next=%2Fcheckout'])
-        # A entrada para comprar precisa abrir no próprio domínio; o www fora do ar só gera aviso.
-        with patch.object(staging, 'http', side_effect=site(shop=302)), self.assertRaisesRegex(RuntimeError, 'não abriu'):
+        self.assertEqual([c.args[0][len(staging.PUBLIC_SITE):] for c in fetch.call_args_list[1:8]],
+                         ['/nexo.css?qa=' + rev, '/student', '/gestao', '/entrar', '/cadastro', '/cursos', '/entrar?next=%2Fcheckout'])
+        # A troca de publicação no domínio pode atrasar alguns segundos: a conferência repete antes de reprovar.
+        with patch.object(staging, 'http', side_effect=site(stale=2)), patch('builtins.print', side_effect=show), patch.object(staging.time, 'sleep') as sleep:
             staging.verify_domain(rev)
+            self.assertEqual(sleep.call_count, 2)
+        with patch.object(staging, 'http', side_effect=site(stale=10 ** 6)), patch.object(staging.time, 'sleep') as sleep, \
+                self.assertRaisesRegex(RuntimeError, r'não levou /student ao endereço \.pages\.dev \(HTTP 200\)'):
+            staging.verify_domain(rev)
+        self.assertEqual(sleep.call_count, 17)
+        for broken, message in ((site(version='e' * 40), 'outra versão'), (site(student=staging.PUBLIC_SITE + '/student'), 'destino ' + staging.PUBLIC_SITE + '/student'),
+                                (site(shop=302), 'não abriu /cursos')):
+            with patch.object(staging, 'http', side_effect=broken), patch.object(staging.time, 'sleep'), self.assertRaisesRegex(RuntimeError, message):
+                staging.verify_domain(rev)
+        with patch.object(staging, 'http', side_effect=lambda url, headers: (200, {}, b'outro') if 'nexo.css' in url else site()(url, headers)), \
+                patch.object(staging.time, 'sleep'), self.assertRaisesRegex(RuntimeError, 'arquivos de outra publicação'):
+            staging.verify_domain(rev)
+        # www fora da regra só gera aviso; domínio fora do ar ou barrado também (DNS e certificado ficam fora desta publicação).
         out.clear()
-        with patch.object(staging, 'http', side_effect=site(www=200)), patch('builtins.print', side_effect=lambda *a: out.append(' '.join(map(str, a)))):
+        with patch.object(staging, 'http', side_effect=site(www=200)), patch('builtins.print', side_effect=show):
             staging.verify_domain(rev)
         self.assertIn('AVISO: www', out[-1])
-        with patch.object(staging, 'http', side_effect=site(version='e' * 40)), self.assertRaisesRegex(RuntimeError, 'outra versão'):
-            staging.verify_domain(rev)
-        with patch.object(staging, 'http', side_effect=site(student=staging.PUBLIC_SITE + '/student')), self.assertRaisesRegex(RuntimeError, '/student'):
-            staging.verify_domain(rev)
-        # Domínio fora do ar ou barrado: só avisa, porque DNS e certificado não fazem parte desta publicação.
         for broken in (site(code=403), OSError('sem resolução')):
             out.clear()
-            with patch.object(staging, 'http', side_effect=broken), patch('builtins.print', side_effect=lambda *a: out.append(' '.join(map(str, a)))):
+            with patch.object(staging, 'http', side_effect=broken), patch('builtins.print', side_effect=show), patch.object(staging.time, 'sleep') as sleep:
                 staging.verify_domain(rev)
+                sleep.assert_not_called()
             self.assertTrue(out[-1].startswith('Aviso:'))
+        # Relatório somente leitura: uma linha por endereço, sem falhar quando o domínio não responde.
+        with patch.object(staging, 'http', side_effect=site()):
+            report = staging.domain_report()
+        self.assertEqual(len(report), 7)
+        self.assertIn('HTTP 302, destino ' + staging.SITE + '/student', report[0])
+        self.assertIn('arquivo igual ao repositório', report[5])
+        with patch.object(staging, 'http', side_effect=OSError('x')):
+            self.assertTrue(all('sem resposta' in line for line in staging.domain_report()))
 
     def test_mail_domain_is_checked_when_readable_and_kept_when_not(self):
         zone = {'id': 'z1', 'name': staging.MAIL_DOMAIN, 'status': 'active'}
