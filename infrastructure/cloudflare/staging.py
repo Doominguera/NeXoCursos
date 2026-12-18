@@ -99,6 +99,13 @@ def cost_report():
     status, ok, scripts = probe('/workers/scripts')
     lines.append(f'Workers: HTTP {status}, ' + (f'{len(scripts)} script(s), modelos de uso {sorted({str(x.get("usage_model")) for x in scripts})}'
                                                  if ok and isinstance(scripts, list) else 'não legível'))
+    if ok and isinstance(scripts, list):
+        on = 0
+        for script in scripts:
+            _, ok2, settings = probe('/workers/scripts/' + str(script.get('id')) + '/settings')
+            obs = (settings or {}).get('observability') or {} if ok2 and isinstance(settings, dict) else None
+            on += 1 if obs is None or obs.get('enabled') is True or any((obs.get(k) or {}).get('enabled') is True for k in ('logs', 'traces')) else 0
+        lines.append(f'Registros dos Workers (plano Observability): {on} script(s) com registros ligados ou não legíveis')
     today = dt.datetime.now(dt.timezone.utc).date()
     gql = {'query': 'query($a:String!,$s:Date!,$e:Date!){viewer{accounts(filter:{accountTag:$a}){'
                     'workersInvocationsAdaptive(limit:100,filter:{date_geq:$s,date_leq:$e}){sum{requests errors} dimensions{date}}'
@@ -131,15 +138,28 @@ def query(database, sql, *params):
 # o excedente é bloqueado, não cobrado; o bloqueio aqui protege a publicação de falhar no meio.
 FREE_LIMITS = {'workers_requests': 100_000, 'd1_rows_read': 5_000_000, 'd1_rows_written': 100_000, 'd1_database_mb': 500}
 FREE_PLANS = ('workers_free', 'workers-free')
+ZONE_FREE_PLANS = ('free',)
+# Plano pago contratado e autorizado pelo titular em 18/12/2026: Observability (50 GB de ingestão e 10 GB-mês de
+# armazenamento incluídos por ciclo; o excedente é cobrado). A regra do titular: não ultrapassar o incluído e não
+# gerar cobrança adicional. Qualquer outro plano pago continua bloqueando a publicação.
+AUTHORIZED_PLANS = ('observability_paid',)
 
 
-def free_plan(subscriptions, history, now):
-    """Custo zero comprovado pela API oficial, lido a cada publicação: nenhuma assinatura além do plano gratuito
-    e nenhuma cobrança nos últimos 45 dias. Dado ilegível, ambíguo ou desconhecido bloqueia."""
+def plans_ok(subscriptions, history, now):
+    """Trava financeira lida a cada publicação: só planos gratuitos e o plano pago autorizado pelo titular, e nenhuma
+    cobrança nos últimos 45 dias além do valor fixo desse plano. Dado ilegível, ambíguo ou desconhecido bloqueia."""
     if not isinstance(subscriptions, list) or not isinstance(history, list):
         return False
+    fixed = 0.0
     for item in subscriptions:
-        if str((item.get('rate_plan') or {}).get('id', '')).lower() not in FREE_PLANS:
+        plan = str((item.get('rate_plan') or {}).get('id', '')).lower()
+        try:
+            price = float(item.get('price') or 0)
+        except (TypeError, ValueError):
+            return False
+        if plan in AUTHORIZED_PLANS:
+            fixed += max(price, 0.0)
+        elif plan not in FREE_PLANS + ZONE_FREE_PLANS or price > 0:
             return False
     since = now - dt.timedelta(days=45)
     for item in history:
@@ -148,9 +168,24 @@ def free_plan(subscriptions, history, now):
             when = dt.datetime.fromisoformat(str(item.get('occurred_at')).replace('Z', '+00:00'))
         except (TypeError, ValueError):
             return False
-        if amount > 0 and (when.tzinfo is None or when >= since):
+        if amount > 0 and (when.tzinfo is None or when >= since) and amount > fixed + 0.005:
             return False
     return True
+
+
+def observability_idle():
+    """O plano Observability cobra o que passar do incluído. Com os registros (logs e traces) desligados em todos
+    os Workers da conta, a ingestão é zero por construção. Devolve a quantidade de scripts conferidos."""
+    status, ok, scripts = probe('/workers/scripts')
+    require(status == 200 and ok and isinstance(scripts, list), 'Workers não legíveis: consumo do plano Observability não comprovado')
+    for script in scripts:
+        status, ok, settings = probe('/workers/scripts/' + str(script.get('id')) + '/settings')
+        require(status == 200 and ok and isinstance(settings, dict), 'Configuração do Worker não legível: consumo do plano Observability não comprovado')
+        obs = settings.get('observability') or {}
+        active = obs.get('enabled') is True or any((obs.get(k) or {}).get('enabled') is True for k in ('logs', 'traces'))
+        require(not active and not settings.get('logpush'),
+                'Registros (logs ou traces) ligados em um Worker: publicação bloqueada até a conferência do consumo do plano Observability')
+    return len(scripts)
 
 
 def usage_today(now):
@@ -177,7 +212,8 @@ def cost_gate(now):
     status, ok, history = probe('/billing/history?per_page=50&order=occurred_at&direction=desc')
     require(status == 200 and ok, 'Histórico de cobrança não legível: custo zero não comprovado, publicação bloqueada')
     require(not (isinstance(history, list) and len(history) >= 50), 'Histórico de cobrança extenso demais para conferência automática')
-    require(free_plan(subscriptions, history, now), 'Assinatura paga ou cobrança recente na conta: publicação bloqueada')
+    require(plans_ok(subscriptions, history, now), 'Assinatura paga não autorizada ou cobrança além do plano autorizado: publicação bloqueada')
+    scripts = observability_idle()
     usage = usage_today(now)
     if usage is None:
         print('Consumo do dia não legível pela API de análises; no plano gratuito o excedente é bloqueado, não cobrado')
@@ -185,7 +221,8 @@ def cost_gate(now):
         for key, used in usage.items():
             require(used < 0.9 * FREE_LIMITS[key], f'Consumo de {key} acima de 90% do limite gratuito: publicação adiada')
         print('Consumo do dia dentro do plano gratuito:', ', '.join(f'{k} {v}/{FREE_LIMITS[k]}' for k, v in usage.items()))
-    print('Custo zero comprovado pela API: nenhuma assinatura paga e nenhuma cobrança nos últimos 45 dias')
+    print('Trava financeira conferida pela API: só planos gratuitos e o plano autorizado pelo titular (Observability), nenhuma',
+          'cobrança além do valor fixo do plano nos últimos 45 dias e registros desligados em', scripts, 'Worker(s): ingestão zero')
 
 
 def database_size_ok(db_id):
@@ -256,7 +293,7 @@ def configure(db_id, revision):
     domain = sending_domain()
     config = {
         'name': WORKER, 'main': 'services/api/worker.mjs', 'compatibility_date': '2026-12-01',
-        'workers_dev': False, 'preview_urls': False,
+        'workers_dev': False, 'preview_urls': False, 'observability': {'enabled': False},
         'vars': {'QA_REVISION': revision, 'NEXO_ENV': 'homologacao', 'PIX_MODE': 'simulated', 'MAIL_MODE': 'simulated',
                  'NEXO_ADMIN_EMAIL': ADMIN_EMAIL},
         'd1_databases': [{'binding': 'DB', 'database_name': DATABASE, 'database_id': db_id,

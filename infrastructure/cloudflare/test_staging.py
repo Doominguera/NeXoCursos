@@ -10,34 +10,75 @@ class GuardTests(unittest.TestCase):
     def test_cost_proof(self):
         now = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc)
         free = {'rate_plan': {'id': 'workers_free'}}
-        self.assertTrue(staging.free_plan([], [], now))
-        self.assertTrue(staging.free_plan([free], [], now))
-        self.assertFalse(staging.free_plan([free, {'rate_plan': {'id': 'workers_paid'}}], [], now))
-        self.assertFalse(staging.free_plan([{}], [], now))
-        self.assertFalse(staging.free_plan(None, [], now))
-        self.assertFalse(staging.free_plan([], None, now))
+        self.assertTrue(staging.plans_ok([], [], now))
+        self.assertTrue(staging.plans_ok([free], [], now))
+        self.assertFalse(staging.plans_ok([free, {'rate_plan': {'id': 'workers_paid'}}], [], now))
+        self.assertFalse(staging.plans_ok([{}], [], now))
+        self.assertFalse(staging.plans_ok(None, [], now))
+        self.assertFalse(staging.plans_ok([], None, now))
         recent = {'amount': 5, 'occurred_at': '2026-12-01T10:00:00Z'}
         old = {'amount': 5, 'occurred_at': '2026-09-01T10:00:00Z'}
-        self.assertFalse(staging.free_plan([], [recent], now))
-        self.assertTrue(staging.free_plan([], [old, {'amount': 0, 'occurred_at': '2026-12-17T00:00:00Z'}], now))
-        self.assertFalse(staging.free_plan([], [{'amount': 5, 'occurred_at': 'ontem'}], now))
+        self.assertFalse(staging.plans_ok([], [recent], now))
+        self.assertTrue(staging.plans_ok([], [old, {'amount': 0, 'occurred_at': '2026-12-17T00:00:00Z'}], now))
+        self.assertFalse(staging.plans_ok([], [{'amount': 5, 'occurred_at': 'ontem'}], now))
+
+    def test_only_the_plan_authorized_by_the_owner_is_accepted(self):
+        now = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc)
+        zone = {'rate_plan': {'id': 'free'}, 'price': 0}
+        plan = {'rate_plan': {'id': 'observability_paid'}, 'price': 5}
+        recent = lambda amount: {'amount': amount, 'occurred_at': '2026-12-10T10:00:00Z'}
+        # Plano gratuito do domínio e o plano Observability autorizado em 18/12/2026.
+        self.assertTrue(staging.plans_ok([zone, plan], [], now))
+        self.assertTrue(staging.plans_ok([zone, {'rate_plan': {'id': 'observability_paid'}}], [], now))
+        # Só o valor fixo do plano pode aparecer no histórico: excedente ou outra cobrança bloqueia.
+        self.assertTrue(staging.plans_ok([zone, plan], [recent(5)], now))
+        self.assertFalse(staging.plans_ok([zone, plan], [recent(5.26)], now))
+        self.assertFalse(staging.plans_ok([zone, {'rate_plan': {'id': 'observability_paid'}}], [recent(0.25)], now))
+        self.assertFalse(staging.plans_ok([zone], [recent(5)], now))
+        # Plano gratuito com preço, plano pago de domínio, plano desconhecido ou preço ilegível continuam bloqueando.
+        self.assertFalse(staging.plans_ok([{'rate_plan': {'id': 'free'}, 'price': 20}], [], now))
+        self.assertFalse(staging.plans_ok([zone, {'rate_plan': {'id': 'pro'}, 'price': 25}], [], now))
+        self.assertFalse(staging.plans_ok([plan, {'rate_plan': {'id': 'workers_paid'}, 'price': 5}], [], now))
+        self.assertFalse(staging.plans_ok([{'rate_plan': {'id': 'observability_paid'}, 'price': 'cinco'}], [], now))
+
+    def test_observability_plan_requires_worker_logs_off(self):
+        scripts = (200, True, [{'id': 'api'}])
+        def run(settings):
+            with patch.object(staging, 'probe', side_effect=[scripts, settings]):
+                return staging.observability_idle()
+        self.assertEqual(run((200, True, {'logpush': False})), 1)
+        self.assertEqual(run((200, True, {'observability': {'enabled': False}, 'logpush': False})), 1)
+        for active in ({'observability': {'enabled': True}}, {'observability': {'enabled': False, 'logs': {'enabled': True}}},
+                       {'observability': {'traces': {'enabled': True}}}, {'logpush': True}):
+            with self.assertRaisesRegex(RuntimeError, 'Registros'):
+                run((200, True, active))
+        with self.assertRaisesRegex(RuntimeError, 'não legível'):
+            run((403, False, None))
+        with patch.object(staging, 'probe', return_value=(403, False, None)):
+            with self.assertRaisesRegex(RuntimeError, 'Workers não legíveis'):
+                staging.observability_idle()
 
     def test_cost_gate_blocks_when_unreadable_or_near_limits(self):
         now = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc)
+        idle = [(200, True, [{'id': 'api'}]), (200, True, {'logpush': False})]
         def run(answers, usage=None):
             with patch.object(staging, 'probe', side_effect=answers), patch.object(staging, 'usage_today', return_value=usage), \
                     patch('builtins.print'):
                 staging.cost_gate(now)
-        run([(200, True, []), (200, True, [])], {'workers_requests': 654, 'd1_rows_read': 17195, 'd1_rows_written': 1316})
-        run([(200, True, []), (200, True, [])], None)
+        run([(200, True, []), (200, True, []), *idle], {'workers_requests': 654, 'd1_rows_read': 17195, 'd1_rows_written': 1316})
+        run([(200, True, []), (200, True, []), *idle], None)
+        run([(200, True, [{'rate_plan': {'id': 'free'}}, {'rate_plan': {'id': 'observability_paid'}}]), (200, True, []), *idle], None)
         with self.assertRaisesRegex(RuntimeError, 'Assinaturas não legíveis'):
             run([(403, False, None), (200, True, [])])
         with self.assertRaisesRegex(RuntimeError, 'Histórico de cobrança não legível'):
             run([(200, True, []), (404, False, None)])
         with self.assertRaisesRegex(RuntimeError, 'Assinatura paga'):
             run([(200, True, [{'rate_plan': {'id': 'workers_paid'}}]), (200, True, [])])
+        with self.assertRaisesRegex(RuntimeError, 'Registros'):
+            run([(200, True, [{'rate_plan': {'id': 'observability_paid'}}]), (200, True, []),
+                 (200, True, [{'id': 'api'}]), (200, True, {'observability': {'enabled': True}})])
         with self.assertRaisesRegex(RuntimeError, 'acima de 90%'):
-            run([(200, True, []), (200, True, [])], {'workers_requests': 95000, 'd1_rows_read': 0, 'd1_rows_written': 0})
+            run([(200, True, []), (200, True, []), *idle], {'workers_requests': 95000, 'd1_rows_read': 0, 'd1_rows_written': 0})
         with patch.object(staging, 'probe', return_value=(200, True, {'file_size': 480 * 1048576})), patch('builtins.print'):
             with self.assertRaisesRegex(RuntimeError, 'D1 acima'):
                 staging.database_size_ok('x')

@@ -260,14 +260,12 @@ async function hold(env, user, enrollmentId, on, body) {
   return json({ ok: true, held: on });
 }
 // Reenvio das instruções de acesso: só com o envio de e-mail configurado; sem ele, a tela mostra a dependência.
-async function resend(env, user, personId) {
+async function resend(env, user, personId, origin) {
   const person = await env.DB.prepare("SELECT u.email, c.display_name AS name FROM users u LEFT JOIN account_credentials c ON c.user_id=u.id WHERE u.id=? AND u.role='student'").bind(personId).first();
   if (!person) return json({ error: 'Aluno não encontrado' }, 404);
   if (!mailReady(env)) return json({ error: 'Envio de e-mail não configurado neste ambiente: nenhuma mensagem foi enviada.', dependency: 'email' }, 503);
-  const origin = env.NEXO_ENV === 'production' ? 'https://nexocursos.com.br' : '';
   const sent = await sendMail(env, { to: person.email, subject: 'Seu acesso à NeXo Cursos', kind: 'notice',
-    text: 'Olá' + (person.name ? ', ' + person.name.split(' ')[0] : '') + '!\n\nSeus cursos estão na Área do Aluno da NeXo Cursos.\n\nPara entrar, acesse ' + (origin || 'o site da NeXo Cursos') +
-      '/entrar com este e-mail e a sua senha. Enviaremos um código de confirmação a cada entrada.\n\nSe esqueceu a senha, use "Esqueci minha senha" na mesma página.' });
+    text: 'Olá' + (person.name ? ', ' + person.name.split(' ')[0] : '') + '!\n\nSeus cursos estão na Área do Aluno da NeXo Cursos.\n\nPara entrar, acesse ' + origin + '/entrar com este e-mail e a sua senha. Enviaremos um código de confirmação a cada entrada.\n\nSe esqueceu a senha, use "Esqueci minha senha" na mesma página.' });
   await audit(env.DB, user.id, sent ? 'access.resend' : 'access.resend_failed', personId).run();
   return sent ? json({ ok: true }) : json({ error: 'O provedor de e-mail não confirmou o envio. Tente de novo mais tarde.', dependency: 'email' }, 502);
 }
@@ -634,7 +632,7 @@ export async function adminRoutes(req, env, user) {
     ['POST', /^people\/([0-9a-f-]{36})$/, (m, b) => rename(env, user, m[1], b)],
     ['GET', /^people\/([0-9a-f-]{36})$/, m => personDetail(env, m[1])],
     ['POST', /^people\/([0-9a-f-]{36})\/(?:enrollments|grant)$/, (m, b) => grant(env, user, m[1], b)],
-    ['POST', /^people\/([0-9a-f-]{36})\/resend$/, m => resend(env, user, m[1])],
+    ['POST', /^people\/([0-9a-f-]{36})\/resend$/, m => resend(env, user, m[1], url.origin)],
     ['POST', /^enrollments\/([0-9a-f-]{36})\/(hold|release)$/, (m, b) => hold(env, user, m[1], m[2] === 'hold', b)],
     ['GET', /^orders\/list(?:\.csv)?$/, () => orders(env, url)],
     ['GET', /^orders\/([0-9a-f-]{36})$/, m => orderDetail(env, m[1])],

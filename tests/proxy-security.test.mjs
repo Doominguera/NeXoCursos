@@ -18,3 +18,30 @@ for(const method of ['DELETE','PUT','PATCH'])test(method+' é bloqueado em qualq
  for(const path of ['/api/v1/admin/courses','/api/v1/admin/invites'])
   assert.equal((await worker.fetch(new Request(origin+path,{method,headers:{Origin:origin}}),{NEXO_API:{fetch(){throw Error('Não deve encaminhar')}}})).status,405);
 });
+
+// Domínio próprio para o site (venda e matrícula); Área do Aluno e Administração no endereço .pages.dev.
+const site='https://nexocursos.net.br',app='https://homologacao.nexo-cursos-homologacao.pages.dev';
+const page={ASSETS:{async fetch(r){return new Response('página '+new URL(r.url).pathname)}},NEXO_API:{async fetch(){return new Response(null,{status:204})}}};
+const go=async(address,init)=>{const r=await worker.fetch(new Request(address,init),page);return r.status===302?r.headers.get('Location'):r.status+' '+await r.text();};
+test('No domínio do site, a Área do Aluno e a Administração abrem no endereço .pages.dev',async()=>{
+ assert.equal(await go(site+'/student'),app+'/student');
+ assert.equal(await go(site+'/gestao?x=1'),app+'/gestao?x=1');
+ assert.equal(await go(site+'/student.html'),app+'/student.html');
+ assert.equal(await go(site+'/entrar'),app+'/entrar');
+ assert.equal(await go(site+'/entrar?next=%2Fstudent%23cursos'),app+'/entrar?next=%2Fstudent%23cursos');
+ assert.equal(await go(site+'/entrar?next=%2Fgestao%23vendas'),app+'/entrar?next=%2Fgestao%23vendas');
+ assert.equal(await go(site+'/cadastro'),app+'/cadastro');
+});
+test('Venda e matrícula continuam no domínio do site, inclusive a entrada para comprar',async()=>{
+ for(const path of ['/','/cursos','/cursos/excel-basico','/avaliacoes','/carrinho','/checkout?itens=excel-basico','/entrar?next=%2Fcheckout%3Fitens%3Dexcel-basico','/cadastro?next=%2Fcarrinho','/studentes','/gestao-de-tempo'])
+  assert.equal(await go(site+path),'200 página '+new URL(site+path).pathname);
+ assert.equal(await go(site+'/api/v1/catalog'),'204 ');
+ assert.equal((await worker.fetch(new Request(site+'/api/v1/account/login',{method:'POST',headers:{Origin:site}}),page)).status,204);
+ assert.equal((await worker.fetch(new Request(site+'/api/v1/account/login',{method:'POST',headers:{Origin:app}}),page)).status,403);
+});
+test('O endereço com www leva ao domínio principal e o endereço .pages.dev não é redirecionado',async()=>{
+ assert.equal(await go('https://www.nexocursos.net.br/cursos?x=1'),site+'/cursos?x=1');
+ assert.equal(await go('https://www.nexocursos.net.br/student'),app+'/student');
+ for(const path of ['/','/student','/gestao','/entrar','/cursos'])assert.equal(await go(app+path),'200 página '+path);
+ assert.equal(await go('https://qa.example.invalid/student'),'200 página /student');
+});

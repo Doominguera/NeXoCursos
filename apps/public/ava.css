@@ -131,7 +131,7 @@ body[data-lib="favoritos"] .lib-split { grid-template-columns: minmax(0, 1.3fr) 
 .mini-player .row-progress { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: .78rem; font-weight: 700; color: var(--soft); }
 .mini-player .mini-text { min-width: 0; }
 .mini-player .thumb { display: block; }
-@media (max-width: 1023px) { body[data-lib="favoritos"] .lib-split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1199px) { body[data-lib="favoritos"] .lib-split { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) {
   .posters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .poster .poster-title { font-size: 1.55rem; }
@@ -145,6 +145,14 @@ body[data-lib="favoritos"] .lib-split { grid-template-columns: minmax(0, 1.3fr) 
   .lesson-thumb { width: 96px; }
 }
 @media (max-width: 420px) { .posters { grid-template-columns: minmax(0, 1fr); } }
+/* Aulas favoritas em coluna estreita (lateral do computador ou celular): miniatura menor e coração ao lado do texto. */
+.fav-lessons { container-type: inline-size; }
+@container (max-width: 400px) {
+  .lesson-rows li { grid-template-columns: 84px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+  .lesson-rows li > :last-child { grid-column: auto; }
+  .lesson-thumb { width: 84px; }
+  .lesson-rows strong { font-size: .88rem; }
+}
 
 /* ---------- Sala de aula ---------- */
 .class-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
