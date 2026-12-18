@@ -169,15 +169,18 @@ test('Monte seu combo e combos recomendados: alinhamento, caixa de seleção, li
     await expect(cards.first()).toHaveClass(/selected/);
     await expect(cards.first().getByRole('button', { name: 'Combo escolhido' })).toHaveAttribute('aria-pressed', 'true');
     const after = await cards.first().boundingBox();
-    expect([after.width, after.height], path).toEqual([size.width, size.height]);
+    // Mesmo tamanho (a comparação tolera só o ruído de ponto flutuante da medida, bem abaixo de um centésimo de pixel).
+    expect(Math.abs(after.width - size.width), path).toBeLessThan(0.01);
+    expect(Math.abs(after.height - size.height), path).toBeLessThan(0.01);
     await page.evaluate(() => window.NEXO_CART.clear());
     // No celular, o resumo vem depois da lista e a barra do montador não cobre o último curso.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(app.origin + path);
     await page.locator(scope + ' .mod-card[data-mod="2"]').click();
     await page.locator(scope + ' .pick-list li').first().getByRole('checkbox').check();
-    const list = await page.locator(scope + ' .pick-list').boundingBox(), sum = await page.locator(scope + ' [data-builder-sum]').boundingBox();
-    expect(sum.y, path).toBeGreaterThanOrEqual(list.y + list.height);
+    // As duas caixas são lidas no mesmo instante (a página pode estar rolando).
+    const order = await page.locator(scope).evaluate(node => ({ listBottom: node.querySelector('.pick-list').getBoundingClientRect().bottom, sumTop: node.querySelector('[data-builder-sum]').getBoundingClientRect().top }));
+    expect(order.sumTop, path).toBeGreaterThanOrEqual(order.listBottom);
     expect(await page.locator(scope + ' [data-builder-sum]').evaluate(n => getComputedStyle(n).position), path).toBe('static');
     await page.locator(scope + ' .pick-list li').last().scrollIntoViewIfNeeded();
     await page.evaluate(() => scrollBy(0, 200));
@@ -319,8 +322,8 @@ test('Indicação de curso: as nove combinações mostram capa, título, descri�
   await expect(card.locator('.guide-card-desc')).toHaveText('Aprenda a cruzar informações com PROCX, resumir dados em tabelas dinâmicas e apresentar resultados em gráficos.');
   await expect(card.locator('.guide-card-why p')).toHaveText('Como você já usa planilhas no dia a dia, o próximo passo é transformar listas de dados em relatórios que ajudem a tomar decisões.');
   // Capa ao lado do texto em tela ampla; "Refazer indicação" limpa o resultado e as respostas.
-  const cover = await card.locator('.guide-card-cover').boundingBox(), body = await card.locator('.guide-card-body').boundingBox();
-  expect(cover.x + cover.width).toBeLessThanOrEqual(body.x);
+  const side = await card.evaluate(node => ({ coverRight: node.querySelector('.guide-card-cover').getBoundingClientRect().right, bodyLeft: node.querySelector('.guide-card-body').getBoundingClientRect().left }));
+  expect(side.coverRight).toBeLessThanOrEqual(side.bodyLeft);
   await card.getByRole('button', { name: 'Refazer indicação' }).click();
   await expect(page.locator('#guide-result')).toBeHidden();
   await expect(page.locator('#guide-result .guide-card')).toHaveCount(0);
