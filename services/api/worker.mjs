@@ -2,7 +2,7 @@ import { operations } from './operations.mjs';
 import { communications, processDue } from './communications.mjs';
 import { support } from './support.mjs';
 import { certificateRoute } from '../education/certificates.mjs';
-import { qaCheckout, checkoutOrder, simulatedApprovals, pixWebhook, publicOffers, checkoutQuote } from '../finance/qa-checkout.mjs';
+import { qaCheckout, checkoutOrder, simulatedApprovals, pixWebhook, publicOffers, checkoutQuote, reconcilePending } from '../finance/qa-checkout.mjs';
 import { logout, hash as digest } from './auth.mjs';
 import { currentUser, wrongArea } from './sessions.mjs';
 import { favorites } from './favorites.mjs';
@@ -37,6 +37,7 @@ export default {
   // certificado e campanhas que ficaram pendentes).
   async scheduled(_event, env) {
     const due = await processDue(env);
+    try { await reconcilePending(env, 5); } catch { /* a próxima rodada tenta de novo */ }
     try { await dispatch(env, { limit: 20 }); } catch { /* a fila continua pendente para a próxima rodada */ }
     return due;
   },

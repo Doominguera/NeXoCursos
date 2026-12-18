@@ -48,7 +48,19 @@
           try { await api('coupons/' + c.code + '/' + (c.enabled ? 'disable' : 'enable'), {}); say('commerceStatus', 'Cupom ' + c.code + (c.enabled ? ' desativado.' : ' ativado.'), 'success'); await load(); }
           catch (e) { say('commerceStatus', e.message, 'error'); b.disabled = false; }
         };
-        cell.append(b); tr.append(cell); return tr;
+        const ed = el('button', 'Editar', 'ghost small'); ed.type = 'button';
+        ed.onclick = async () => {
+          const until = prompt('Nova data final do cupom ' + c.code + ' (AAAA-MM-DD):', new Date(c.endsAt * 1000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }));
+          if (until === null) return;
+          const total = prompt('Limite total de usos (deixe vazio para sem limite):', c.maxUses ?? '');
+          if (total === null) return;
+          const per = prompt('Limite por aluno (1 a 100):', String(c.maxPerUser ?? 1));
+          if (per === null) return;
+          const ends = Math.floor(new Date(until + 'T23:59:59-03:00').getTime() / 1000);
+          try { await api('coupons/' + c.code + '/edit', { endsAt: ends, maxUses: total.trim() ? Number(total) : null, maxPerUser: Number(per) }); say('commerceStatus', 'Cupom ' + c.code + ' atualizado.', 'success'); await load(); }
+          catch (e) { say('commerceStatus', e.message, 'error'); }
+        };
+        cell.append(b, ' ', ed); tr.append(cell); return tr;
       }) : [(() => { const tr = el('tr'); const td = el('td', 'Nenhum cupom criado.', 'empty-cell'); td.colSpan = 7; tr.append(td); return tr; })()]));
     } catch (e) { say('commerceStatus', 'Gestão comercial indisponível: ' + e.message, 'error'); }
   }

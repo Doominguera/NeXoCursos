@@ -243,3 +243,15 @@ export async function reconcile(db, provider, order, { issue = false, late = fal
 export const ownedOrder = (db, provider, user, id) => find(db, provider, 'o.id=? AND o.user_id=?', id, user.id);
 export const notifiedOrder = (db, provider, ref) => find(db, provider, 'o.reference=?', ref);
 export const orderById = (db, provider, id) => find(db, provider, 'o.id=?', id);
+
+// Rotina agendada (prioridade 03): pedidos com Pix emitido e ainda pendentes são consultados no provedor, do mais
+// antigo para o mais novo. Cobre o pagamento sem notificação (webhook perdido ou atrasado) e o vencimento: o resultado
+// passa pelo mesmo reconcile da notificação e da consulta do aluno, sem duplicar matrícula, recibo ou e-mail.
+export async function pendingToCheck(db, provider, limit = 5) {
+  if (!provider) return [];
+  const rows = (await db.prepare(`SELECT o.id FROM financial_orders o JOIN pix_checkouts p ON p.order_id=o.id
+    WHERE o.provider=? AND o.status='pending' AND p.issued_ms IS NOT NULL ORDER BY p.issued_ms LIMIT ?`).bind(provider.name, limit).all()).results;
+  const out = [];
+  for (const { id } of rows) { const o = await find(db, provider, 'o.id=?', id); if (o) out.push(o); }
+  return out;
+}

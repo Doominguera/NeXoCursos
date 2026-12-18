@@ -87,6 +87,28 @@ export async function commerceAdmin(req, env, user) {
     return reply({ code }, 201);
   }
 
+  // Edição (prioridade 03): validade e limites. Tipo, valor e curso não mudam depois de criado, para que os pedidos já
+  // feitos continuem com o desconto que tiveram; o limite total não pode ficar abaixo do que já foi usado ou reservado.
+  const edit = path.match(/^\/api\/v1\/admin\/coupons\/([A-Za-z0-9]{3,24})\/edit$/);
+  if (edit) {
+    if (req.method !== 'POST') return reply({ error: 'Método não permitido' }, 405);
+    const code = normalizeCode(edit[1]);
+    const d = await body(req);
+    const c = await db.prepare(`SELECT c.starts_at AS startsAt, (SELECT count(*) FROM coupon_redemptions r JOIN financial_orders o ON o.id=r.order_id
+      WHERE r.code=c.code AND o.status IN ('confirmed','pending')) AS taken FROM coupons c WHERE c.code=?`).bind(code).first();
+    if (!c) return reply({ error: 'Cupom não encontrado.' }, 404);
+    if (!d || !int(d.endsAt) || d.endsAt <= c.startsAt || d.endsAt <= Math.floor(Date.now() / 1000))
+      return reply({ error: 'A nova data final precisa ser futura e depois do início.', field: 'endsAt' }, 400);
+    if (d.maxUses !== null && (!int(d.maxUses) || d.maxUses < Math.max(1, c.taken)))
+      return reply({ error: 'O limite total não pode ficar abaixo dos ' + c.taken + ' uso(s) já confirmados ou reservados.', field: 'maxUses' }, 400);
+    if (!int(d.maxPerUser) || d.maxPerUser < 1 || d.maxPerUser > 100) return reply({ error: 'Limite por aluno entre 1 e 100.', field: 'maxPerUser' }, 400);
+    await db.batch([
+      db.prepare('UPDATE coupons SET ends_at=?, max_uses=?, max_per_user=? WHERE code=?').bind(d.endsAt, d.maxUses, d.maxPerUser, code),
+      db.prepare("INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,'coupon.edit',?)").bind(crypto.randomUUID(), user.id, code)
+    ]);
+    return reply({ status: 'ok' });
+  }
+
   const toggle = path.match(/^\/api\/v1\/admin\/coupons\/([A-Za-z0-9]{3,24})\/(enable|disable)$/);
   if (toggle) {
     if (req.method !== 'POST') return reply({ error: 'Método não permitido' }, 405);

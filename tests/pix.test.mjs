@@ -260,3 +260,34 @@ test('A expiração conciliada e o próximo Pix no mesmo segundo chegam ao paine
   const result = await dashboard();
   assert.deepEqual([result.checkouts,result.expired,result.paid,result.recovered,result.enrollments],[2,1,1,1,1]);
 });
+
+// Prioridade 03: pagamento sem notificação. A rotina agendada consulta os Pix pendentes no provedor e confirma a
+// matrícula, o recibo e os avisos uma única vez; um Pix vencido sem pagamento é encerrado sem liberar acesso.
+test('Rotina agendada confirma pagamento sem notificação e encerra Pix vencido, sem duplicar nada', async t => {
+  const { env, pix, current, count, sql } = await setup(t);
+  const { ref, data } = await current();
+  pix.paid(ref);
+  // Nenhuma notificação chega; o aluno também não consulta. A rotina agendada resolve.
+  await worker.scheduled({}, env);
+  assert.equal(sql.prepare('SELECT status FROM financial_orders WHERE id=?').get(data.orderId).status, 'confirmed');
+  assert.equal(count('enrollments'), 1);
+  assert.equal(count('financial_receipts'), 1);
+  assert.deepEqual(sql.prepare("SELECT template FROM mail_messages WHERE ref=? ORDER BY template").all(data.orderId).map(r => r.template), ['liberacao', 'pagamento']);
+  // Outra rodada (ou a notificação atrasada) não repete matrícula, recibo nem e-mail.
+  await worker.scheduled({}, env);
+  assert.equal(count('enrollments'), 1);
+  assert.equal(count('financial_receipts'), 1);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM mail_messages WHERE ref=?').get(data.orderId).n, 2);
+});
+
+test('Rotina agendada encerra Pix vencido sem pagamento e não libera acesso', async t => {
+  const { env, pix, current, count, sql } = await setup(t);
+  const { data } = await current();
+  // Relógio 16 minutos à frente: o Pix (15 minutos) venceu sem pagamento.
+  const real = Date.now;
+  Date.now = () => real() + 16 * 60 * 1000;
+  try { await worker.scheduled({}, env); } finally { Date.now = real; }
+  assert.equal(sql.prepare('SELECT status FROM financial_orders WHERE id=?').get(data.orderId).status, 'cancelled');
+  assert.equal(count('enrollments'), 0);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM mail_messages').get().n, 0);
+});

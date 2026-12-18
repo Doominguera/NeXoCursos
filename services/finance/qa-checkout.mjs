@@ -1,6 +1,6 @@
 import { readBody } from '../api/json-body.mjs';
 import { cartQuote, reserveCart, itemsOf } from './combos.mjs';
-import { providerFor, offers, reserve, reconcile, ownedOrder, notifiedOrder, orderById, priceQuote } from './pix.mjs';
+import { providerFor, offers, reserve, reconcile, ownedOrder, notifiedOrder, orderById, priceQuote, pendingToCheck } from './pix.mjs';
 import { dispatch } from '../api/mail-center.mjs';
 
 // Pagamento confirmado: envia na hora os avisos que a confirmação colocou na fila (pagamento e liberação); o que
@@ -189,4 +189,19 @@ export async function pixWebhook(req, env) {
     if (order) await confirmed(env, await reconcile(env.DB, provider, order, { late: true }), order.userId ?? order.user_id);
   }
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+}
+
+// Conciliação agendada dos Pix pendentes (pagamento sem notificação e vencimentos). Cada pedido é tratado à parte:
+// uma falha na consulta de um não impede os outros.
+export async function reconcilePending(env, limit = 5) {
+  const provider = providerFor(env), done = { checked: 0, confirmed: 0, cancelled: 0, failed: 0 };
+  for (const order of await pendingToCheck(env.DB, provider, limit)) {
+    try {
+      const r = await confirmed(env, await reconcile(env.DB, provider, order), order.user_id);
+      done.checked++;
+      if (r?.status === 'confirmed') done.confirmed++;
+      if (r?.status === 'cancelled') done.cancelled++;
+    } catch { done.failed++; }
+  }
+  return done;
 }

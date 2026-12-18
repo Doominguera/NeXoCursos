@@ -173,3 +173,25 @@ test('Reversão da migração 0034: as tabelas novas saem e os dados anteriores 
   s.sql.exec(readFileSync('database/migrations/0034_mail_center.sql', 'utf8'));
   assert.equal(s.sql.prepare('SELECT count(*) AS n FROM mail_templates').get().n, 8);
 });
+
+test('Cupom: edição de validade e limites preserva tipo, valor e histórico, e não aceita limite abaixo do já usado', async () => {
+  const s = await setup();
+  const now = Math.floor(Date.now() / 1000);
+  const created = await s.call('/api/v1/admin/coupons', { code: 'VERAO', kind: 'percent', value: 10, startsAt: now - 60, endsAt: now + 3600, maxUses: 5, maxPerUser: 1 });
+  assert.equal(created.status, 201);
+  const v = course(s, 'excel-basico');
+  s.sql.prepare("INSERT INTO financial_orders(id,user_id,version_id,provider,reference,amount_cents,status) VALUES ('p1',?,?,'pix_test','R1',1791,'pending')").run(s.student.id, v);
+  s.sql.prepare("INSERT INTO coupon_redemptions(code,order_id,user_id,discount_cents) VALUES ('VERAO','p1',?,199)").run(s.student.id);
+  assert.equal((await s.call('/api/v1/admin/coupons/VERAO/edit', { endsAt: now + 86400, maxUses: 0, maxPerUser: 1 })).status, 400);
+  assert.equal((await s.call('/api/v1/admin/coupons/VERAO/edit', { endsAt: now - 10, maxUses: 3, maxPerUser: 1 })).status, 400);
+  const ok = await s.call('/api/v1/admin/coupons/VERAO/edit', { endsAt: now + 86400, maxUses: 3, maxPerUser: 2 });
+  assert.equal(ok.status, 200);
+  const row = s.sql.prepare('SELECT kind, value, ends_at, max_uses, max_per_user FROM coupons WHERE code=?').get('VERAO');
+  assert.deepEqual({ ...row }, { kind: 'percent', value: 10, ends_at: now + 86400, max_uses: 3, max_per_user: 2 });
+  assert.equal(s.sql.prepare("SELECT count(*) AS n FROM audit_events WHERE action='coupon.edit'").get().n, 1);
+  assert.deepEqual(s.sql.prepare('SELECT old_max_uses, new_max_uses, old_max_per_user, new_max_per_user FROM coupon_changes').all().map(r => ({ ...r })),
+    [{ old_max_uses: 5, new_max_uses: 3, old_max_per_user: 1, new_max_per_user: 2 }]);
+  assert.throws(() => s.sql.prepare("UPDATE coupons SET value=50 WHERE code='VERAO'").run(), /immutable coupon/);
+  assert.equal(s.sql.prepare('SELECT count(*) AS n FROM coupon_redemptions').get().n, 1);
+  assert.equal((await s.call('/api/v1/admin/coupons/VERAO/edit', { endsAt: now + 86400, maxUses: 3, maxPerUser: 2 }, s.student.cookie)).status, 403);
+});
