@@ -52,8 +52,9 @@ test.describe('Gestão de Ofertas e Inscrições', () => {
     await expect(card.locator('.save-badge')).toHaveText('Economize R$ 170,00');
     await expect(card).not.toContainText('%');
     await card.getByRole('button', { name: /^Comprar/ }).click();
+    await page.locator('#cart-link').click();
     await expect(page).toHaveURL(app.origin + '/carrinho');
-    await page.locator('#cart-summary').getByRole('link', { name: 'Concluir inscrição' }).click();
+    await page.locator('#cart-summary').getByRole('link', { name: 'Finalizar compra' }).click();
     await expect(page).toHaveURL(/\/checkout\?itens=excel-basico$/);
     await expect(page.locator('#sum-cover .cover')).toBeVisible();
     await expect(page.locator('#sum-course')).toHaveText(/^Excel Básico/);
@@ -125,19 +126,32 @@ test.describe('Catálogo comercial', () => {
     await expect(page.locator('#course-modules-total')).toHaveText('6 módulos · 80 horas · avaliação final com aproveitamento mínimo de 70%');
     await expect(page.locator('#duvidas details')).toHaveCount(8);
     await expect(page.locator('#duvidas')).toContainText('suporteNeXo@outlook.com');
+    // Trilha da área em cartões ordenados: etapa atual, próximo passo e o benefício de cada curso.
     await expect(page.locator('#trail li')).toHaveCount(3);
-    await expect(page.locator('#trail [aria-current="step"]')).toHaveText('Excel Intermediário');
+    await expect(page.locator('#trail [aria-current="step"] h3')).toHaveText('Excel Intermediário — Análise de Dados e Produtividade Corporativa');
+    await expect(page.locator('#trail [aria-current="step"]')).toContainText('Você está aqui');
+    await expect(page.locator('#trail li').nth(2)).toContainText('Próximo passo');
+    await expect(page.locator('#trail li').nth(0).getByRole('link', { name: /^Conhecer curso/ })).toHaveAttribute('href', '/cursos/excel-basico');
     await expect(page.locator('#course-price')).toContainText('R$ 19,90');
-    await expect(page.locator('#course-pedagogy')).toBeVisible();
-    await expect(page.locator('.cert-sample')).toContainText('Modelo ilustrativo');
+    // O aviso de validação pedagógica saiu das páginas públicas, junto com o espaço reservado a ele.
+    await expect(page.locator('#course-pedagogy, .pedagogy-note, .pedagogy-all, .pedagogy')).toHaveCount(0);
+    await expect(page.getByText(/validação pedagógica/i)).toHaveCount(0);
+    // Prévia do certificado no desenho do documento emitido, com a marca "Exemplo", o curso e a carga horária da página.
+    const cert = page.locator('#certificado svg[data-cert-doc]');
+    await expect(cert.locator('.cert-mark')).toHaveText('Exemplo');
+    await expect(cert).toContainText('CERTIFICADO DE CONCLUSÃO');
+    await expect(cert).toContainText('com carga horária de 80 horas');
+    await expect(cert.locator('[data-cert-course]')).toHaveText('Excel Intermediário — Análise de Dados e');
+    await expect(cert.locator('[data-cert-course2]')).toHaveText('Produtividade Corporativa');
+    await expect(cert).toContainText('NX-0000-0000');
     // Preço-base (homologação, ainda não validado): De R$ 219,90 / Por R$ 19,90 / Economize R$ 200,00, sem percentual.
     await expect(page.locator('#course-price .was s')).toHaveText('R$ 219,90');
     await expect(page.locator('#course-price .now strong')).toHaveText('R$ 19,90');
     await expect(page.locator('#course-price .save-badge')).toHaveText('Economize R$ 200,00');
     await expect(page.locator('#course-price')).not.toContainText('%');
     await expect(page.locator('#invest-lines')).toContainText('Economize R$ 200,00');
-    // Sem avaliações reais suficientes, a seção mostra a apresentação institucional.
-    await expect(page.locator('#avaliacoes .reviews-empty')).toContainText('Este curso ainda não tem avaliações publicadas');
+    // Sem avaliações publicadas, a seção mostra só a mensagem curta.
+    await expect(page.locator('#avaliacoes .rv-empty')).toHaveText('Este curso ainda não recebeu avaliações publicadas.');
     await shot(page, 'curso-landing');
   });
 });

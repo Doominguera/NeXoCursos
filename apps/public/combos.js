@@ -36,13 +36,19 @@
   function builders() { return document.querySelectorAll('[data-builder]'); }
   let area = '';
 
+  // O que falta para prosseguir, sempre em palavras: escolher a modalidade, completar ou reduzir a seleção.
   function status(n, mode) {
     if (!mode) return ['Escolha uma modalidade para começar.', ''];
     if (n > mode) return ['Você escolheu ' + plural(n) + ', mas o ' + NAME[mode] + ' inclui ' + plural(mode) + '. Desmarque ' + plural(n - mode) + ' para continuar.', 'warn'];
     if (n === mode) return [mode === 1 ? 'Curso escolhido. Confira o resumo e continue para a compra.' : 'Seu combo está completo!', 'ok'];
-    return ['Você selecionou ' + n + ' de ' + plural(mode) + '.', ''];
+    return ['Você selecionou ' + n + ' de ' + plural(mode) + '. ' + (n ? 'Escolha mais ' + plural(mode - n) : 'Marque ' + plural(mode)) + ' para continuar.', ''];
   }
+  const missing = (n, mode) => !mode ? 'Escolha uma modalidade para continuar.' : n < mode ? 'Falta escolher ' + plural(mode - n) + ' para continuar.'
+    : n > mode ? 'Desmarque ' + plural(n - mode) + ' para continuar.' : '';
 
+  // Cada linha é um curso: a caixa de seleção (visível, com área de toque de 44 × 44), a capa e o texto ficam no
+  // mesmo rótulo, então marcar ou desmarcar funciona pelo rótulo e pela linha inteira. "Ver curso" fica fora do
+  // rótulo e abre os detalhes sem mexer na seleção.
   function options(root, mode) {
     const n = cart.get().items.length;
     const list = courses().filter(c => c.comboEligible !== false && (!area || c.category === area));
@@ -60,15 +66,29 @@
       const note = state === 'owned' ? 'Você já tem este curso' : state === 'pending' ? 'Em um Pix pendente' : state === 'closed' ? 'Inscrições em breve'
         : full ? 'Limite da modalidade atingido' : '';
       const before = was(c);
-      return el('li', { class: inCart ? 'picked' : '' },
-        el('span', { class: 'thumb', 'aria-hidden': 'true' }, cover(c.cover || c.slug)),
-        el('label', { for: id, class: 'pick-label' }, box,
+      const row = el('li', { class: (inCart ? 'picked' : '') + (blocked || full ? ' off' : '') },
+        el('label', { for: id, class: 'pick-label' },
+          el('span', { class: 'pick-check' }, box, el('span', { class: 'pick-box', 'aria-hidden': 'true' })),
+          el('span', { class: 'thumb', 'aria-hidden': 'true' }, cover(c.cover || c.slug)),
           el('span', { class: 'pick-text' }, el('span', { class: 'cat', text: c.category }), el('strong', { text: c.title }),
             el('span', { class: 'muted', id: id + '-info' }, (c.hours || 80) + ' horas · ' + c.level + ' · ',
               before ? el('s', { text: brl(before) }) : null, before ? ' ' : null, el('b', { text: brl(c.finalCents ?? 1990) }),
               note ? ' · ' + note : null))),
         el('a', { class: 'pick-more', href: window.NEXO_COURSE_URL(c.slug), 'aria-label': 'Ver curso: ' + c.title, text: 'Ver curso' }));
+      // Clique na borda da linha (fora do rótulo e do link) também marca ou desmarca.
+      row.addEventListener('click', event => { if (event.target === row && !box.disabled) box.click(); });
+      return row;
     }));
+  }
+
+  // Quando a modalidade escolhida comporta menos cursos do que os já marcados, as escolhas aparecem aqui para
+  // revisão, mesmo que o filtro por área as esconda da lista. Nada é retirado sem a ação do visitante.
+  function review(n, mode) {
+    if (!mode || n <= mode) return null;
+    return el('div', { class: 'builder-review', role: 'group', 'aria-label': 'Escolhas para revisar' },
+      el('p', {}, el('strong', { text: 'Revise as suas escolhas.' }), ' O ' + NAME[mode] + ' inclui ' + plural(mode) + ' e você marcou ' + n + '. Retire ' + plural(n - mode) + ':'),
+      el('ul', {}, ...cart.get().items.map(i => el('li', {}, el('span', { text: i.title }),
+        el('button', { type: 'button', class: 'btn btn-line btn-sm', 'data-remove': i.slug, 'aria-label': 'Retirar ' + i.title, text: 'Retirar' })))));
   }
 
   function summary(mode) {
@@ -92,7 +112,8 @@
       p.save ? el('p', { class: 'cart-save', text: 'Economia do combo: ' + brl(p.save) + ' em relação à compra avulsa · ' + brl(Math.round(p.perCourse)) + ' por curso' }) : null,
       target && items.length < mode ? el('p', { class: 'hint', text: 'Com ' + plural(mode) + ', o total fica em ' + brl(target.priceCents) + '.' }) : null,
       el('p', { class: 'hint', text: 'O valor de cada curso já tem o desconto individual. O desconto do combo é calculado sobre esses valores.' }),
-      go);
+      go,
+      ready ? null : el('p', { class: 'sum-missing', text: missing(items.length, mode) }));
   }
 
   function drawBuilder(root) {
@@ -115,10 +136,13 @@
       b.addEventListener('click', () => { area = a; draw(); root.querySelector('.area-tabs [aria-pressed="true"]')?.focus(); });
       return b;
     }));
-    root.querySelector('[data-builder-list]')?.replaceChildren(chips, options(root, mode));
+    root.querySelector('[data-builder-list]')?.replaceChildren(...[review(n, mode), chips, options(root, mode)].filter(Boolean));
     const sum = root.querySelector('[data-builder-sum]');
     sum?.replaceChildren(summary(mode));
-    for (const b of sum?.querySelectorAll('[data-remove]') || []) b.addEventListener('click', () => cart.remove(b.dataset.remove));
+    for (const b of root.querySelectorAll('[data-builder-list] [data-remove], [data-builder-sum] [data-remove]')) b.addEventListener('click', () => {
+      cart.remove(b.dataset.remove);
+      root.querySelector('[data-builder-status]')?.focus({ preventScroll: true });
+    });
   }
 
   for (const root of builders()) {
@@ -143,7 +167,7 @@
       const t = cart.tiers().find(x => x.size === items.length && x.enabled);
       const total = t ? Math.min(sum, t.priceCents) : sum;
       const blocked = items.filter(c => ['owned', 'pending'].includes(cart.statusOf(c.slug)));
-      const b = el('button', { type: 'button', class: 'btn btn-solid', 'data-preset': p.slug, text: 'Escolher este combo' });
+      const b = el('button', { type: 'button', class: 'btn btn-solid', 'data-preset': p.slug, 'aria-pressed': 'false', text: 'Escolher este combo' });
       b.addEventListener('click', () => {
         const added = cart.set(p.courses, p.slug);
         cart.setMode(Math.max(1, added));
@@ -157,11 +181,23 @@
         el('h3', { text: p.title }),
         el('p', { class: 'muted', text: p.summary }),
         el('ul', { class: 'preset-list' }, ...items.map(c => el('li', {}, el('a', { href: window.NEXO_COURSE_URL(c.slug), text: c.title })))),
-        el('p', { class: 'preset-price' }, el('strong', { text: brl(total) }),
-          el('span', { text: items.reduce((h, c) => h + (c.hours || 80), 0) + ' horas' + (sum > total ? ' · economia do combo de ' + brl(sum - total) : '') })),
         blocked.length ? el('p', { class: 'warn', text: 'Você já tem ou está pagando: ' + blocked.map(c => c.title.split(' — ')[0]).join(', ') + '. O combo entra sem esse curso.' }) : null,
-        b);
+        el('div', { class: 'preset-foot' },
+          el('p', { class: 'preset-price' }, el('strong', { text: brl(total) }), el('span', { class: 'preset-hours', text: items.reduce((h, c) => h + (c.hours || 80), 0) + ' horas' })),
+          el('p', { class: 'preset-save', text: sum > total ? 'Economia do combo de ' + brl(sum - total) : 'Valor dos cursos somados' }),
+          b));
     }));
+    markPresets();
+  }
+  function markPresets() {
+    const chosen = cart.get().preset;
+    for (const b of document.querySelectorAll('[data-preset]')) {
+      const on = b.dataset.preset === chosen;
+      b.closest('.preset')?.classList.toggle('selected', on);
+      b.setAttribute('aria-pressed', String(on));
+      const label = on ? 'Combo escolhido' : 'Escolher este combo';
+      if (b.textContent !== label) b.textContent = label;
+    }
   }
 
   // ---------- Página do carrinho: cursos para completar o combo ----------
@@ -183,6 +219,7 @@
 
   const draw = () => {
     for (const root of builders()) drawBuilder(root);
+    markPresets();
     suggest();
     cart.summary(byId('cart-summary'), { heading: 'Cursos escolhidos' });
   };

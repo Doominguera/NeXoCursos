@@ -59,9 +59,12 @@ test('Cartão leva à página do curso, com área, nível e cursos relacionados'
   await expect(page.locator('h1')).toContainText('Excel Avançado');
   await expect(page.locator('#course-level')).toHaveText('Avançado');
   await expect(page.locator('#course-practice li')).toHaveCount(3);
-  // Primeiro os outros cursos da área, depois cursos do mesmo nível de outras áreas.
-  await expect(page.locator('#related li').nth(0)).toContainText('Excel');
-  await expect(page.locator('#related li').nth(1)).toContainText('Excel');
+  // Os cursos da área já aparecem na trilha; "Você também pode gostar" traz primeiro os de outras áreas.
+  await expect(page.locator('#trail li')).toHaveCount(3);
+  await expect(page.locator('#trail li').last()).toContainText('Você está aqui');
+  await expect(page.locator('#trail')).not.toContainText('Próximo passo');
+  await expect(page.locator('#related li')).toHaveCount(4);
+  for (const item of await page.locator('#related li').all()) await expect(item).not.toContainText('Excel ·');
   await page.locator('#course-cat').click();
   await expect(page.locator('#courses article')).toHaveCount(3);
 });

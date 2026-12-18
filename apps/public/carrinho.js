@@ -1,5 +1,6 @@
-// NeXo Cursos — carrinho de inscrição: até 3 cursos, preço do combo calculado na hora, sugestões
-// discretas para ampliar a compra (nunca adiciona nada sozinho) e barra inferior no celular.
+// NeXo Cursos — carrinho de inscrição: até 3 cursos, preço do combo calculado na hora, contador no
+// cabeçalho e confirmação discreta a cada inclusão. Incluir um curso nunca muda de página, não abre o
+// carrinho nem a finalização e não gera pedido: a compra só começa quando o visitante escolhe "Finalizar compra".
 // Os valores exibidos aqui são uma prévia; o servidor recalcula e confere tudo no checkout.
 (() => {
   const KEY = 'nexo-carrinho';
@@ -24,7 +25,10 @@
     return { items: [] };
   };
   let state = read();
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* armazenamento indisponível */ } };
+  // Devolve se a gravação deu certo: quem inclui um curso precisa saber se o carrinho ficou guardado.
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; } };
+  // Sem armazenamento no navegador (bloqueado ou indisponível), o carrinho funciona só nesta página.
+  const persistent = save();
   const listeners = new Set();
   let catalog = null, session = { role: null, owned: [], pending: [] };
 
@@ -73,27 +77,39 @@
     // Combo recomendado só continua marcado enquanto o carrinho for exatamente ele.
     if (state.preset && (!state.presetItems || state.presetItems.length !== state.items.length ||
         state.presetItems.some(s => !has(s)))) { state.preset = null; state.presetItems = null; }
-    save(); render();
+    const stored = save();
+    render();
     for (const fn of listeners) fn(kind, slug);
+    return stored;
   }
+  // Inclui um curso sem sair da página. Nunca troca nem retira outro curso: no limite, devolve "full" e quem chamou
+  // explica como revisar a seleção. Se algo falhar, o carrinho volta a ser exatamente o de antes.
   function add(course) {
-    const c = typeof course === 'string' ? catalog?.get(course) || catalogList().find(x => x.slug === course) : course;
-    if (!c || has(c.slug)) return { ok: has(c?.slug), reason: 'exists' };
-    if (state.items.length >= MAX) return { ok: false, reason: 'full' };
-    const s = statusOf(c.slug);
-    if (s === 'owned' || s === 'pending' || s === 'closed') return { ok: false, reason: s };
-    state.items.push(snapshot(c));
-    track('cart_add', c.slug);
-    change('add', c.slug);
-    note();
-    return { ok: true };
+    const before = { items: [...state.items], preset: state.preset, presetItems: state.presetItems };
+    try {
+      const c = typeof course === 'string' ? catalog?.get(course) || catalogList().find(x => x.slug === course) : course;
+      if (!c) return { ok: false, reason: 'error' };
+      if (has(c.slug)) return { ok: true, reason: 'exists' };
+      if (state.items.length >= MAX) return { ok: false, reason: 'full' };
+      const s = statusOf(c.slug);
+      if (s === 'owned' || s === 'pending' || s === 'closed') return { ok: false, reason: s };
+      state.items = [...state.items, snapshot(c)];
+      if (!change('add', c.slug) && persistent) throw new Error('storage');
+      track('cart_add', c.slug);
+      return { ok: true, reason: 'added' };
+    } catch {
+      Object.assign(state, before);
+      save(); render();
+      for (const fn of listeners) fn('restore');
+      return { ok: false, reason: 'error' };
+    }
   }
   function remove(slug) {
     if (!has(slug)) return;
     state.items = state.items.filter(i => i.slug !== slug);
     track('cart_remove', slug);
     change('remove', slug);
-    if (state.items.length) note(); else hideNote();
+    hideNote();
   }
   function set(slugs, preset) {
     const list = slugs.map(s => catalog?.get(s) || catalogList().find(x => x.slug === s)).filter(Boolean)
@@ -102,7 +118,6 @@
     state.preset = preset && list.length === slugs.length ? preset : null;
     state.presetItems = state.preset ? list.map(c => c.slug) : null;
     change('set');
-    note();
     return list.length;
   }
   function clear() { state.items = []; state.preset = null; state.presetItems = null; change('clear'); hideNote(); }
@@ -146,44 +161,87 @@
     modalities();
     const p = price();
     document.body.classList.toggle('has-cart', p.n > 0);
-    const link = byId('cart-link');
-    if (link) { link.hidden = !p.n; byId('cart-count').textContent = String(p.n); link.setAttribute('aria-label', 'Carrinho: ' + count(p.n) + ', ' + brl(p.total)); }
+    // Carrinho do cabeçalho: sempre visível, com o contador atualizado (sem número quando está vazio).
+    const link = byId('cart-link'), badge = byId('cart-count');
+    if (link && badge) {
+      badge.textContent = String(p.n);
+      badge.hidden = !p.n;
+      link.setAttribute('aria-label', p.n ? 'Carrinho: ' + count(p.n) + ', ' + brl(p.total) : 'Carrinho vazio');
+    }
+    // Barra inferior (celular): acompanha só o "Monte seu combo", enquanto a lista de cursos do montador está na
+    // tela. Fora dali, o acesso ao carrinho é o do cabeçalho; incluir um curso nunca abre painel algum.
     const bar = byId('cart-bar');
     if (bar) {
-      const here = location.pathname;
-      bar.hidden = !p.n || here === '/checkout' || here === '/carrinho';
-      // Nas páginas com o "Monte seu combo", a barra segue a mesma regra do montador: com a modalidade escolhida
-      // e a seleção incompleta, ela mostra o andamento e leva ao resumo, sem atalho para a compra.
       const m = mode(), builder = document.querySelector('[data-builder]');
+      const show = Boolean(p.n && builder && builderSeen);
+      bar.hidden = !show;
+      document.body.classList.toggle('bar-on', show);
       const pending = Boolean(builder && m && p.n !== m);
       const go = byId('cart-bar-go');
       byId('cart-bar-text').textContent = (pending ? p.n + ' de ' + count(m) : count(p.n)) + ' · ' + brl(p.total);
       byId('cart-bar-save').textContent = pending ? (p.n < m ? 'Falta ' + count(m - p.n) : 'Desmarque ' + count(p.n - m)) + ' para continuar'
         : p.save ? 'Economia de ' + brl(p.save) : p.hours + ' horas';
-      go.textContent = pending ? 'Ver resumo' : 'Concluir inscrição';
+      go.textContent = pending ? 'Ver resumo' : 'Finalizar compra';
       go.href = pending ? '#' + (builder.closest('section[id]')?.id || '') : checkoutUrl();
       go.dataset.pending = pending ? '1' : '';
     }
   }
-  let noteTimer;
+  let builderSeen = false;
+  if ('IntersectionObserver' in window) {
+    const lists = document.querySelectorAll('[data-builder-list]');
+    if (lists.length) {
+      const seen = new Set();
+      const io = new IntersectionObserver(entries => {
+        for (const e of entries) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+        if (builderSeen !== seen.size > 0) { builderSeen = seen.size > 0; render(); }
+      });
+      for (const l of lists) io.observe(l);
+    }
+  }
+
+  // Confirmação discreta: uma linha de texto e a ação opcional "Ver carrinho". Não muda de página, não tira o foco
+  // de onde o visitante está e não bloqueia a tela. O texto também vai para uma região de status só de leitura,
+  // sempre presente na página, para ser anunciado pelos leitores de tela.
+  const NOTES = {
+    added: () => 'Curso adicionado ao carrinho.',
+    exists: () => 'Este curso já está no carrinho.',
+    full: () => 'O carrinho já tem ' + count(MAX) + ', o limite por pedido. Para incluir este, abra o carrinho e remova um curso.',
+    owned: () => 'Você já tem este curso. Ele está na Área do Aluno.',
+    pending: () => 'Este curso está em um Pix pendente. Conclua ou aguarde o vencimento do pedido.',
+    closed: () => 'As inscrições deste curso ainda não estão abertas.',
+    error: () => 'Não foi possível adicionar o curso. O carrinho continua como estava; tente de novo.'
+  };
+  let noteTimer, liveTimer;
   function hideNote() { const n = byId('cart-note'); if (n) n.hidden = true; clearTimeout(noteTimer); }
-  function note() {
+  function notify(kind) {
+    const text = (NOTES[kind] || NOTES.error)();
+    const p = price();
+    const live = byId('cart-live');
+    if (live) {
+      // Esvaziar e escrever de novo faz o mesmo aviso ser anunciado em inclusões seguidas.
+      live.textContent = '';
+      clearTimeout(liveTimer);
+      liveTimer = setTimeout(() => { live.textContent = text + (kind === 'added' ? ' ' + count(p.n) + ' no carrinho.' : ''); }, 60);
+    }
     const box = byId('cart-note');
-    // Nas páginas com o resumo completo (combos e carrinho), a sugestão já aparece no próprio resumo.
-    if (!box || ['/checkout', '/combos', '/carrinho'].includes(location.pathname) || document.querySelector('[data-builder]')) return;
-    const p = price(), u = upsell();
-    const onCombos = location.pathname === '/combos';
-    box.replaceChildren(...[
-      el('p', { class: 'cart-note-title' }, el('strong', { text: u ? u.title : count(p.n) + ' no carrinho' })),
-      el('p', { text: u ? u.text : 'Total de ' + brl(p.total) + '.' }),
-      el('div', { class: 'cart-note-actions' },
-        p.n < MAX && !onCombos ? el('a', { class: 'btn btn-line', href: '/combos', text: p.n === 1 ? 'Montar meu combo' : 'Escolher o terceiro curso' }) : null,
-        el('a', { class: 'btn btn-solid', href: checkoutUrl(), text: 'Concluir inscrição' }),
-        el('button', { type: 'button', class: 'linklike', 'data-close': true, text: 'Agora não' }))].filter(Boolean));
+    if (!box) return;
+    const good = kind === 'added' || kind === 'exists';
+    const mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    mark.setAttribute('viewBox', '0 0 24 24'); mark.setAttribute('aria-hidden', 'true'); mark.setAttribute('focusable', 'false');
+    mark.setAttribute('class', 'cart-note-mark');
+    mark.innerHTML = good ? '<path d="m5 12 5 5 9-10"/>' : '<path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="9"/>';
+    const close = el('button', { type: 'button', class: 'cart-note-close', 'aria-label': 'Fechar aviso' });
+    close.textContent = '×';
+    close.addEventListener('click', hideNote);
+    box.dataset.kind = good ? 'ok' : 'warn';
+    box.replaceChildren(mark,
+      el('div', { class: 'cart-note-body' }, el('p', { class: 'cart-note-text', text }),
+        p.n ? el('p', { class: 'cart-note-meta', text: count(p.n) + ' · ' + brl(p.total) }) : null),
+      location.pathname === '/carrinho' ? null : el('a', { class: 'cart-note-go', href: '/carrinho', text: 'Ver carrinho' }),
+      close);
     box.hidden = false;
-    box.querySelector('[data-close]').addEventListener('click', hideNote);
     clearTimeout(noteTimer);
-    noteTimer = setTimeout(() => { if (!box.matches(':hover, :focus-within')) hideNote(); }, 12000);
+    noteTimer = setTimeout(() => { if (!box.matches(':hover, :focus-within')) hideNote(); else noteTimer = setTimeout(hideNote, 4000); }, kind === 'added' ? 6000 : 9000);
   }
 
   // Resumo completo (página do carrinho e lateral do "Monte seu combo").
@@ -197,8 +255,10 @@
     if (!root) return;
     const p = price(), u = upsell();
     if (!p.n) {
-      root.replaceChildren(...[el('h2', { text: heading }), el('p', { class: 'muted', text: 'Seu carrinho está vazio. Escolha de 1 a 3 cursos; a partir de 2, o combo baixa o valor de cada um.' }),
-        location.pathname === '/combos' ? null : el('a', { class: 'btn btn-solid', href: '/combos', text: 'Montar meu combo' })].filter(Boolean));
+      root.replaceChildren(el('h2', { text: heading }),
+        el('p', { class: 'muted', text: 'Seu carrinho está vazio. Escolha de 1 a ' + MAX + ' cursos; a partir de 2, o combo baixa o valor de cada um.' }),
+        el('div', { class: 'cart-actions' }, el('a', { class: 'btn btn-solid', href: '/cursos', text: 'Explorar os cursos' }),
+          el('a', { class: 'btn btn-line', href: '/combos', text: 'Montar meu combo' })));
       return;
     }
     // Duas economias diferentes, sem somar uma na outra: o desconto de cada curso já está no valor individual,
@@ -222,7 +282,9 @@
       el('p', { class: 'cart-total' }, el('span', { text: 'Total à vista no Pix' }), el('strong', { text: brl(p.total) })),
       p.save ? el('p', { class: 'cart-save', text: 'Economia do combo: ' + brl(p.save) + ' em relação à compra avulsa · ' + brl(Math.round(p.perCourse)) + ' por curso' }) : null,
       u ? el('div', { class: 'cart-upsell', role: 'status' }, el('strong', { text: u.title }), el('span', { text: ' ' + u.text })) : null,
-      el('a', { class: 'btn btn-solid wide', href: checkoutUrl(), text: 'Concluir inscrição' }),
+      p.n >= MAX ? el('p', { class: 'cart-limit', text: 'Este pedido está no limite de ' + count(MAX) + '. Para trocar um curso, remova um item da lista e escolha outro.' }) : null,
+      el('div', { class: 'cart-actions' }, el('a', { class: 'btn btn-solid', href: checkoutUrl(), 'data-checkout': true, text: 'Finalizar compra' }),
+        el('a', { class: 'btn btn-line', href: '/cursos', text: 'Continuar explorando' })),
       p.n > 1 && !state.couponStack ? el('p', { class: 'hint', text: 'O desconto do combo já está aplicado; cupons valem para compras de um curso.' }) : null,
       el('p', { class: 'hint', text: 'Pagamento único via Pix. Certificado digital incluído em cada curso.' })].filter(Boolean));
     for (const b of root.querySelectorAll('[data-remove]')) b.addEventListener('click', () => {
@@ -246,7 +308,7 @@
     return { catalog, presets: combos?.presets || [], session };
   });
 
-  window.NEXO_CART = { MAX, get: () => state, add, remove, set, clear, has, price, upsell, statusOf, checkoutUrl, summary, ready, brl, pct,
+  window.NEXO_CART = { MAX, get: () => state, add, remove, set, clear, has, price, upsell, statusOf, checkoutUrl, summary, ready, brl, pct, notify,
     tiers, mode, setMode, on: fn => listeners.add(fn), catalog: () => catalog };
   render();
   // "Ver resumo" na barra inferior: leva ao resumo do montador desta página (a compra continua por lá).

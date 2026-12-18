@@ -42,10 +42,11 @@ test.describe('Monte seu combo', () => {
     const go = builder.getByRole('link', { name: 'Continuar para a compra' });
     await expect(status).toHaveText('Escolha uma modalidade para começar.');
     await page.locator('#mod-2').click();
-    await expect(status).toHaveText('Você selecionou 0 de 2 cursos.');
+    await expect(status).toHaveText('Você selecionou 0 de 2 cursos. Marque 2 cursos para continuar.');
+    await expect(builder.locator('.sum-missing')).toHaveText('Falta escolher 2 cursos para continuar.');
     await expect(go).toHaveAttribute('aria-disabled', 'true');
     await course(builder, 'Excel Básico').check();
-    await expect(status).toHaveText('Você selecionou 1 de 2 cursos.');
+    await expect(status).toHaveText('Você selecionou 1 de 2 cursos. Escolha mais 1 curso para continuar.');
     await expect(builder.locator('.builder-sum')).toContainText('Com 2 cursos, o total fica em R$ 34,90.');
     await course(builder, 'IA do Zero na Prática').check();
     await expect(status).toHaveText('Seu combo está completo!');
@@ -61,7 +62,7 @@ test.describe('Monte seu combo', () => {
     await expect(course(builder, 'Rota de Transição de Carreira')).toBeDisabled();
     // Trocar para o Triplo mantém os dois cursos escolhidos.
     await page.locator('#mod-3').click();
-    await expect(status).toHaveText('Você selecionou 2 de 3 cursos.');
+    await expect(status).toHaveText('Você selecionou 2 de 3 cursos. Escolha mais 1 curso para continuar.');
     await expect(go).toHaveAttribute('aria-disabled', 'true');
     await course(builder, 'Rota de Transição de Carreira').check();
     await expect(status).toHaveText('Seu combo está completo!');
@@ -71,6 +72,15 @@ test.describe('Monte seu combo', () => {
     await expect(status).toContainText('Você escolheu 3 cursos, mas o Individual inclui 1 curso. Desmarque 2 cursos para continuar.');
     await expect(builder.locator('.pick-list li.picked')).toHaveCount(3);
     await expect(go).toHaveAttribute('aria-disabled', 'true');
+    // As escolhas a rever aparecem pelo nome, mesmo com o filtro de área escondendo parte da lista.
+    const review = builder.locator('.builder-review');
+    await expect(review).toContainText('Revise as suas escolhas.');
+    await expect(review.locator('li')).toHaveCount(3);
+    await builder.getByRole('button', { name: 'Excel', exact: true }).click();
+    await expect(builder.locator('.pick-list li')).toHaveCount(3);
+    await expect(review.locator('li')).toHaveText([/Excel Básico/, /IA do Zero na Prática/, /Rota de Transição de Carreira/]);
+    await expect(builder.locator('.sum-missing')).toHaveText('Desmarque 2 cursos para continuar.');
+    await builder.getByRole('button', { name: 'Todas', exact: true }).click();
     await course(builder, 'IA do Zero na Prática').uncheck();
     await course(builder, 'Rota de Transição de Carreira').uncheck();
     await expect(status).toContainText('Curso escolhido');
@@ -117,7 +127,7 @@ test.describe('Monte seu combo', () => {
     await expect(bar).toBeVisible();
     await expect(page.locator('#cart-bar-text')).toHaveText('1 de 2 cursos · R$ 19,90');
     await expect(page.locator('#cart-bar-save')).toHaveText('Falta 1 curso para continuar');
-    await expect(bar.getByRole('link', { name: 'Concluir inscrição' })).toHaveCount(0);
+    await expect(bar.getByRole('link', { name: 'Finalizar compra' })).toHaveCount(0);
     await bar.getByRole('link', { name: 'Ver resumo' }).click();
     await expect(page).toHaveURL(app.origin + '/');
     await expect(builder.locator('[data-builder-sum]')).toBeFocused();
@@ -130,11 +140,18 @@ test.describe('Monte seu combo', () => {
     await expect(page.locator('#cart-bar-text')).toHaveText('2 de 3 cursos · R$ 34,90');
     await expect(page.locator('#cart-bar-save')).toHaveText('Falta 1 curso para continuar');
     await page.locator('#home-mod-2').click();
-    await bar.getByRole('link', { name: 'Concluir inscrição' }).click();
+    await builder.locator('.pick-list').scrollIntoViewIfNeeded();
+    await bar.getByRole('link', { name: 'Finalizar compra' }).click();
     await expect(page).toHaveURL(/\/checkout\?itens=excel-basico,ia-do-zero-na-pratica$/);
-    // Fora das páginas com o montador, a barra é a do carrinho, como antes.
+    // Fora do montador não há barra: o acesso ao carrinho é o do cabeçalho, com o contador.
     await page.goto(app.origin + '/sobre');
-    await expect(page.locator('#cart-bar-text')).toHaveText('2 cursos · R$ 34,90');
+    await expect(page.locator('#cart-bar')).toBeHidden();
+    await expect(page.locator('#cart-count')).toHaveText('2');
+    await expect(page.locator('#cart-link')).toHaveAttribute('aria-label', /^Carrinho: 2 cursos, R\$\s34,90$/);
+    // Na página inicial, a barra só acompanha a lista de cursos do montador: no topo da página ela não aparece.
+    await page.goto(app.origin + '/');
+    await expect(page.locator('#cart-count')).toHaveText('2');
+    await expect(page.locator('#cart-bar')).toBeHidden();
   });
 
   test('Combo recomendado pode ser trocado; compra gera um Pix e três matrículas', async ({ page, app }) => {
@@ -195,28 +212,79 @@ test.describe('Monte seu combo', () => {
     await expect(page.locator('#co-coupon')).toBeVisible();
   });
 
-  test('Visitante: "Comprar" leva ao carrinho sem duplicar, barra inferior no celular e volta ao checkout depois de entrar', async ({ page, app }) => {
+  test('Visitante: "Comprar" inclui no carrinho sem sair da página nem duplicar; a compra só começa em "Finalizar compra"', async ({ page, app }) => {
     openCatalog(app);
     await page.setViewportSize({ width: 390, height: 844 });
+    const requests = [];
+    page.on('request', r => { if (r.method() === 'POST' && /\/api\/v1\/(pix|qa)\//.test(r.url())) requests.push(r.url()); });
     await page.goto(app.origin + '/cursos');
-    await page.getByRole('button', { name: 'Comprar: IA do Zero na Prática' }).click();
-    await expect(page).toHaveURL(app.origin + '/carrinho');
-    await expect(page.locator('#cart-summary .cart-items li')).toHaveCount(1);
-    await page.goto(app.origin + '/cursos');
-    await page.getByRole('button', { name: 'Comprar: IA do Zero na Prática' }).click();
-    await expect(page.locator('#cart-summary .cart-items li')).toHaveCount(1, { timeout: 5000 });
-    await page.goto(app.origin + '/sobre');
-    await expect(page.locator('#cart-bar')).toBeVisible();
-    await expect(page.locator('#cart-bar-text')).toHaveText('1 curso · R$ 19,90');
+    const buy = page.getByRole('button', { name: 'Comprar: IA do Zero na Prática' });
+    await buy.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => scrollY);
+    await buy.click();
+    // Mesma página, mesma rolagem e foco no próprio botão; nenhum painel bloqueia a tela.
+    await expect(page).toHaveURL(app.origin + '/cursos');
+    expect(Math.abs(await page.evaluate(() => scrollY) - before)).toBeLessThanOrEqual(2);
+    const inCart = page.getByRole('button', { name: 'No carrinho: IA do Zero na Prática' });
+    await expect(inCart).toBeFocused();
+    await expect(inCart.locator('svg')).toBeVisible();
+    await expect(page.locator('#cart-note')).toContainText('Curso adicionado ao carrinho.');
+    await expect(page.locator('#cart-note').getByRole('link', { name: 'Ver carrinho' })).toHaveAttribute('href', '/carrinho');
+    await expect(page.locator('#cart-live')).toHaveText('Curso adicionado ao carrinho. 1 curso no carrinho.');
+    await expect(page.locator('#cart-bar')).toBeHidden();
+    await expect(page.locator('[role="dialog"], dialog[open]')).toHaveCount(0);
+    await expect(page.locator('#cart-count')).toHaveText('1');
+    // Repetir o clique (inclusive rápido) não duplica; o aviso informa que o curso já está no carrinho.
+    await inCart.dblclick();
+    await expect(page.locator('#cart-count')).toHaveText('1');
+    await page.waitForTimeout(1600);
+    await inCart.click();
+    await expect(page.locator('#cart-note')).toContainText('Este curso já está no carrinho.');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nexo-carrinho')).items.length)).toBe(1);
+    // Página do curso: os botões de "Inscrição", "Investimento" e a barra fixa do celular mudam juntos.
     await page.goto(app.origin + '/cursos/automacoes-sem-codigo');
-    await page.locator('#course-cta').getByRole('button', { name: /^Comprar/ }).click();
-    await expect(page).toHaveURL(app.origin + '/carrinho');
-    await page.goto(app.origin + '/sobre');
-    await expect(page.locator('#cart-bar-text')).toHaveText('2 cursos · R$ 34,90');
-    await expect(page.locator('#cart-bar-save')).toHaveText('Economia de R$ 4,90');
+    await page.locator('#invest-cta').getByRole('button', { name: /^Comprar/ }).click();
+    await expect(page).toHaveURL(app.origin + '/cursos/automacoes-sem-codigo');
+    for (const id of ['course-cta', 'invest-cta', 'mobile-cta-action']) await expect(page.locator('#' + id + ' [data-buy]')).toHaveText('No carrinho');
+    await expect(page.locator('#cart-count')).toHaveText('2');
+    await expect(page.locator('#cart-link')).toHaveAttribute('aria-label', /^Carrinho: 2 cursos, R\$\s34,90$/);
+    // Recarregar preserva a seleção e o estado dos botões.
+    await page.reload();
+    await expect(page.locator('#cart-count')).toHaveText('2');
+    await expect(page.locator('#course-cta [data-buy]')).toHaveText('No carrinho');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await shot(page, 'celular-barra-carrinho');
-    await page.locator('#cart-bar').getByRole('link', { name: 'Concluir inscrição' }).click();
+    await shot(page, 'celular-curso-no-carrinho');
+    // Limite de três cursos: o quarto não entra, nada é trocado e o aviso explica como revisar.
+    await page.goto(app.origin + '/cursos');
+    await page.getByRole('button', { name: 'Comprar: Excel Básico' }).click();
+    await expect(page.locator('#cart-count')).toHaveText('3');
+    await page.getByRole('button', { name: 'Comprar: Rota de Transição de Carreira' }).click();
+    await expect(page.locator('#cart-note')).toContainText('O carrinho já tem 3 cursos, o limite por pedido. Para incluir este, abra o carrinho e remova um curso.');
+    await expect(page.locator('#cart-count')).toHaveText('3');
+    await expect(page.getByRole('button', { name: 'Comprar: Rota de Transição de Carreira' })).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nexo-carrinho')).items.map(i => i.slug))).toEqual(['ia-do-zero-na-pratica', 'automacoes-sem-codigo', 'excel-basico']);
+    // Carrinho: cursos, desconto do combo, total, "Remover", "Continuar explorando" e "Finalizar compra".
+    await page.locator('#cart-link').click();
+    await expect(page).toHaveURL(app.origin + '/carrinho');
+    const summary = page.locator('#cart-summary');
+    await expect(summary.locator('.cart-items li')).toHaveCount(3);
+    await expect(summary).toContainText('Desconto do Combo Triplo');
+    await expect(summary.locator('.cart-total strong')).toHaveText('R$ 44,90');
+    await expect(summary.locator('.cart-limit')).toContainText('limite de 3 cursos');
+    await expect(summary.getByRole('link', { name: 'Continuar explorando' })).toHaveAttribute('href', '/cursos');
+    await summary.getByRole('button', { name: 'Remover Excel Básico — Domínio da Rotina sem Medo de Errar' }).click();
+    await expect(summary.locator('.cart-items li')).toHaveCount(2);
+    await expect(summary.locator('.cart-total strong')).toHaveText('R$ 34,90');
+    await expect(page.locator('#cart-count')).toHaveText('2');
+    await shot(page, 'celular-carrinho');
+    // Ao remover, "Comprar" volta em todas as ocorrências do curso.
+    await page.goto(app.origin + '/cursos');
+    await expect(page.getByRole('button', { name: 'Comprar: Excel Básico — Domínio da Rotina sem Medo de Errar' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'No carrinho: IA do Zero na Prática' })).toBeVisible();
+    // Nada foi pedido nem cobrado até aqui: só a ação explícita leva ao pagamento, com os mesmos itens e total.
+    expect(requests).toEqual([]);
+    await page.locator('#cart-link').click();
+    await page.locator('#cart-summary').getByRole('link', { name: 'Finalizar compra' }).click();
     await expect(page).toHaveURL(/\/checkout\?itens=ia-do-zero-na-pratica,automacoes-sem-codigo$/);
     await expect(page.getByRole('heading', { name: 'Identifique-se para continuar' })).toBeVisible();
     await expect(page.locator('#sum-total')).toHaveText('R$ 34,90');
@@ -224,7 +292,47 @@ test.describe('Monte seu combo', () => {
     await page.goto(app.origin + '/carrinho');
     await expect(page.locator('#cart-summary .cart-items li')).toHaveCount(2);
     await expect(page.locator('#cart-suggest li').first()).toBeVisible();
-    await shot(page, 'celular-carrinho');
+  });
+
+  test('"Comprar" preserva filtros, posição das fileiras e funciona só com o teclado; falha ao guardar mantém o carrinho anterior', async ({ page, app }) => {
+    openCatalog(app);
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await page.goto(app.origin + '/cursos');
+    await page.locator('#category').selectOption('Excel');
+    await page.locator('#search').fill('excel');
+    await expect(page.locator('#courses article')).toHaveCount(3);
+    const first = page.getByRole('button', { name: /^Comprar: Excel Básico/ });
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: /^No carrinho: Excel Básico/ })).toBeFocused();
+    await expect(page.locator('#category')).toHaveValue('Excel');
+    await expect(page.locator('#search')).toHaveValue('excel');
+    await expect(page.locator('#courses article')).toHaveCount(3);
+    await expect(page.locator('#cart-count')).toHaveText('1');
+    // Fileiras da página inicial: a posição de rolagem horizontal da fileira não muda ao comprar.
+    await page.goto(app.origin + '/');
+    const track = page.locator('#vitrine .row-track').nth(1);
+    await track.evaluate(node => { node.scrollLeft = 320; });
+    const buy = track.locator('[data-buy]').nth(2);
+    await buy.scrollIntoViewIfNeeded();
+    const top = await page.evaluate(() => scrollY);
+    const left = await track.evaluate(node => node.scrollLeft);
+    await buy.click();
+    expect(await track.evaluate(node => node.scrollLeft)).toBe(left);
+    expect(Math.abs(await page.evaluate(() => scrollY) - top)).toBeLessThanOrEqual(2);
+    await expect(page).toHaveURL(app.origin + '/');
+    await expect(page.locator('#cart-count')).toHaveText('2');
+    // Falha ao guardar o carrinho: nada muda, o aviso explica e uma nova tentativa funciona.
+    await page.goto(app.origin + '/cursos');
+    await page.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('sem espaço'); }; });
+    await page.getByRole('button', { name: 'Comprar: IA do Zero na Prática' }).click();
+    await expect(page.locator('#cart-note')).toContainText('Não foi possível adicionar o curso. O carrinho continua como estava; tente de novo.');
+    await expect(page.locator('#cart-count')).toHaveText('2');
+    await expect(page.getByRole('button', { name: 'Comprar: IA do Zero na Prática' })).toBeVisible();
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
+    await page.getByRole('button', { name: 'Comprar: IA do Zero na Prática' }).click();
+    await expect(page.locator('#cart-count')).toHaveText('3');
+    await expect(page.getByRole('button', { name: 'No carrinho: IA do Zero na Prática' })).toBeVisible();
   });
 });
 

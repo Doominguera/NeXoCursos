@@ -34,10 +34,16 @@ test('Acessibilidade do montador de combo, do carrinho e do botão Comprar', asy
   await page.locator('#mod-3').click();
   await builder.getByRole('checkbox', { name: /IA do Zero na Prática/ }).check();
   await builder.getByRole('checkbox', { name: /Excel Básico/ }).check();
-  await expect(builder.locator('[data-builder-status]')).toHaveText('Você selecionou 2 de 3 cursos.');
+  await expect(builder.locator('[data-builder-status]')).toHaveText('Você selecionou 2 de 3 cursos. Escolha mais 1 curso para continuar.');
   await audit(page, 'combo montado');
   await page.goto(app.origin + '/cursos');
   await page.getByRole('button', { name: 'Comprar: Rota de Transição de Carreira' }).click();
+  // "Comprar" mantém o visitante no catálogo: aviso discreto, botão "No carrinho" e contador no cabeçalho.
+  await expect(page).toHaveURL(app.origin + '/cursos');
+  await expect(page.locator('#cart-note')).toContainText('Curso adicionado ao carrinho.');
+  await expect(page.getByRole('button', { name: 'No carrinho: Rota de Transição de Carreira' })).toBeVisible();
+  await audit(page, 'catálogo com o aviso de inclusão');
+  await page.getByRole('link', { name: /^Carrinho: 3 cursos/ }).click();
   await expect(page).toHaveURL(app.origin + '/carrinho');
   await expect(page.locator('#cart-summary .cart-items li')).toHaveCount(3);
   await audit(page, 'carrinho com cursos');
@@ -64,9 +70,12 @@ test('Acessibilidade sem falhas graves com sessão do aluno e da gestão', async
     await openPanel(staff, 'Avaliações dos alunos');
     await staff.locator('#samplesCreate').click();
     await expect(staff.locator('#samplesStatus')).toContainText('avaliações sintéticas');
+    // As amostras da gestão ficam na gestão: a vitrine pública mostra só avaliações reais aprovadas.
     await staff.goto(app.origin + '/avaliacoes?amostra=1');
-    await expect(staff.locator('.sample-banner')).toBeVisible();
-    await audit(staff, 'avaliações com amostras');
+    await expect(staff.locator('[data-reviews="page"][data-ready="1"]')).toBeVisible();
+    await expect(staff.locator('.sample-banner, .rv-card')).toHaveCount(0);
+    await expect(staff.locator('[data-reviews="page"] .rv-empty')).toHaveText('Ainda não há avaliações publicadas.');
+    await audit(staff, 'avaliações dos alunos sem publicações');
   } finally { await context.close(); }
 });
 

@@ -6,7 +6,8 @@ import { readBody } from './json-body.mjs';
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const SLUG = /^[a-z0-9-]{3,80}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-// Abaixo disso, o site mostra a apresentação institucional em vez de notas e depoimentos.
+// Mínimo de avaliações para publicar média e distribuição. Abaixo disso, os relatos aprovados já aparecem
+// (com a contagem real), mas sem média: poucas notas não representam o curso.
 export const MIN_PUBLIC = 5;
 const internal = env => ['test', 'homologacao'].includes(env.NEXO_ENV);
 
@@ -29,9 +30,10 @@ export async function publicReviews(req, env) {
   const { results } = await env.DB.prepare(`SELECT r.id, r.slug, c.title AS course, r.rating, r.comment, r.display_name AS name, r.created_at AS createdAt
     FROM course_reviews r JOIN catalog_courses c ON c.slug=r.slug
     WHERE r.status='approved' ${slug ? 'AND r.slug=?' : ''} ORDER BY r.created_at DESC LIMIT 500`).bind(...(slug ? [slug] : [])).all();
-  const summary = summarize(results);
-  return reply({ ...summary, minimum: MIN_PUBLIC, enough: summary.count >= MIN_PUBLIC, verified: true,
-    items: summary.count >= MIN_PUBLIC ? results.filter(r => r.comment).slice(0, 60) : [] });
+  const summary = summarize(results), enough = summary.count >= MIN_PUBLIC;
+  return reply({ count: summary.count, written: summary.written, average: enough ? summary.average : null,
+    distribution: enough ? summary.distribution : [], minimum: MIN_PUBLIC, enough, verified: true,
+    items: results.filter(r => r.comment).slice(0, 200) });
 }
 
 // Aluno: POST /api/v1/reviews { curso, nota, comentario?, nome, autorizo } e POST /api/v1/reviews/:id/denuncia { motivo }
@@ -166,9 +168,3 @@ export function syntheticReviews(slug, category) {
       day: new Date(base - Math.floor(r() * 120) * 864e5).toISOString().slice(0, 10) };
   });
 }
-
-// Prévia das avaliações de exemplo (arquivos estáticos separados, com retratos gerados por IA): só na homologação
-// e só com a configuração explícita REVIEWS_PREVIEW=on. Desligada por padrão; em produção nunca liga.
-// Os exemplos não passam pelo banco nem entram em médias, totais, dados estruturados ou exportações.
-export const examplesPreview = env => env.REVIEWS_PREVIEW === 'on' && (env.NEXO_ENV === 'homologacao' || env.NEXO_ENV === 'test');
-export const examplesFlag = env => Response.json({ enabled: examplesPreview(env) }, { headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });

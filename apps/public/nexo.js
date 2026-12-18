@@ -17,7 +17,8 @@
   const ICONS = {
     heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',
     cert: '<circle cx="12" cy="9" r="6"/><path d="m9 14-1.5 7L12 19l4.5 2L15 14"/>',
-    prev: '<path d="m15 18-6-6 6-6"/>', next: '<path d="m9 18 6-6-6-6"/>', arrow: '<path d="M7 17 17 7M9 7h8v8"/>'
+    prev: '<path d="m15 18-6-6 6-6"/>', next: '<path d="m9 18 6-6-6-6"/>', arrow: '<path d="M7 17 17 7M9 7h8v8"/>',
+    check: '<path d="m5 12 5 5 9-10"/>'
   };
   const icon = name => {
     const t = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -85,36 +86,41 @@
       body: JSON.stringify({ event, slug }) }).catch(() => {});
   };
   window.NEXO_TRACK = track;
-  // "Comprar": coloca o curso no carrinho (sem duplicar) e leva ao carrinho, de onde segue para o pagamento.
-  // Nada é cobrado aqui; o Pix só é gerado no checkout, por ação do comprador.
+  // "Comprar": coloca o curso no carrinho e o visitante continua exatamente onde estava (mesma página, rolagem,
+  // filtros, foco e posição das fileiras). Não abre o carrinho nem a finalização e não gera pedido ou cobrança.
+  // Todos os botões do mesmo curso passam a "No carrinho"; ao remover o curso, voltam a "Comprar".
   const buyState = slug => {
     const status = cart?.statusOf(slug);
-    if (status === 'owned') return ['Você já tem este curso', true];
-    if (status === 'pending') return ['Em um Pix pendente', true];
-    return ['Comprar', false];
+    if (status === 'owned') return ['Você já tem este curso', true, false];
+    if (status === 'pending') return ['Em um Pix pendente', true, false];
+    return cart?.has(slug) ? ['No carrinho', false, true] : ['Comprar', false, false];
   };
   const syncBuy = b => {
-    const [label, blocked] = buyState(b.dataset.buy);
-    b.textContent = label;
+    const [label, blocked, inCart] = buyState(b.dataset.buy);
+    if (b.dataset.state !== label) {
+      b.replaceChildren(...(inCart ? [icon('check'), label] : [label]));
+      b.dataset.state = label;
+    }
+    b.classList.toggle('in-cart', inCart);
     // Nome acessível começa pelo texto visível e completa com o curso (WCAG 2.5.3).
     b.setAttribute('aria-label', label + ': ' + b.dataset.title);
     b.disabled = blocked;
   };
+  const lastAdd = new Map();
   const buyAction = (c, cls = 'btn btn-solid') => {
     if (!(c.open && c.versionId)) return el('span', { class: 'soon', text: 'Em breve' });
-    if (!cart) return el('a', { class: cls, href: '/checkout?itens=' + c.slug, text: 'Comprar' });
+    if (!cart) return el('a', { class: cls, href: '/carrinho', text: 'Comprar' });
     const b = el('button', { type: 'button', class: cls + ' buy', 'data-buy': c.slug, 'data-title': c.title });
     b.addEventListener('click', () => {
-      track('enroll_click', c.slug);
-      if (!cart.has(c.slug)) {
-        const r = cart.add(c);
-        if (!r.ok && r.reason === 'full') {
-          b.textContent = 'Carrinho com 3 cursos'; b.setAttribute('aria-label', 'Carrinho com 3 cursos: remova um para incluir ' + c.title);
-          setTimeout(() => syncBuy(b), 2500);
-          return;
-        }
+      // Cliques rápidos no mesmo curso: o primeiro inclui; os seguintes não duplicam nem repetem o aviso.
+      if (cart.has(c.slug)) {
+        if (Date.now() - (lastAdd.get(c.slug) || 0) > 1500) cart.notify('exists');
+        return;
       }
-      location.assign('/carrinho');
+      track('enroll_click', c.slug);
+      const r = cart.add(c);
+      if (r.ok) lastAdd.set(c.slug, Date.now());
+      cart.notify(r.reason);
     });
     syncBuy(b);
     return b;
@@ -209,17 +215,11 @@
     const full = (c, i) => {
       const node = card(c, { i, full: true, tools: [favButton(c, () => { if (price?.value === 'favoritos') render(); })],
         sizes: '(max-width: 620px) 92vw, (max-width: 1100px) 46vw, 380px' });
-      node.querySelector('.course-body').append(...[
-        c.pedagogy === 'em_validacao' && !allValidating() ? el('p', { class: 'pedagogy', text: 'Programa em validação pedagógica' }) : null,
-        el('div', { class: 'card-actions' }, buyAction(c))].filter(Boolean));
+      node.querySelector('.course-body').append(el('div', { class: 'card-actions' }, buyAction(c)));
       return node;
     };
     const value = c => c.finalCents ?? Infinity;
-    // Se todos os programas estão em validação, um aviso único substitui a repetição em cada cartão.
-    const allValidating = () => list.length > 0 && list.every(c => c.pedagogy === 'em_validacao');
     const render = () => {
-      const note = byId('pedagogy-all');
-      if (note) note.hidden = !allValidating();
       const q = norm(search.value.trim());
       const terms = q ? q.split(/\s+/) : [];
       const has = text => terms.every(term => norm(text).includes(term));
@@ -284,32 +284,112 @@
     const draw = () => {
       const areas = (window.NEXO_CATEGORIES || []).filter(a => list.some(c => c.category === a));
       shelf.replaceChildren(...areas.map((a, n) => row(a, list.filter(c => c.category === a), n)));
-      byId('vitrine-pedagogy').hidden = !list.every(c => c.pedagogy === 'em_validacao');
     };
     draw();
     const live = items => { if (items?.length) { list = [...items].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); draw(); } };
     if (cart) cart.ready.then(r => live(r.catalog ? [...r.catalog.values()] : null)); else fetchCatalog('catalog').then(d => live(d?.items));
   }
 
-  // Indicação de ponto de partida: regra determinística sobre o catálogo, sem coleta de dados
+  // Indicação de ponto de partida: regra determinística sobre o catálogo, processada neste navegador (nada é salvo
+  // nem enviado). O resultado mostra a capa, o título, a descrição e o motivo da indicação, ligado às duas respostas.
+  const GUIDE_WHY = {
+    'Inteligência artificial': {
+      'Iniciante': 'Como você está começando, o primeiro passo é entender o que a IA faz bem, onde ela erra e como conferir as respostas antes de usá-las.',
+      'Intermediário': 'Como você já usa IA no dia a dia, o próximo passo é ligar ferramentas para tirar da rotina as tarefas que se repetem toda semana.',
+      'Avançado': 'Para ir além do uso avulso, o caminho é colocar a IA dentro de fluxos que rodam sozinhos, com gatilhos, ações e conferência.' },
+    'Carreira': {
+      'Iniciante': 'Como você está começando essa mudança, vale primeiro definir o ponto de partida e montar um plano de 90 dias com etapas possíveis.',
+      'Intermediário': 'Como você já atua na área, o próximo passo é tornar seus resultados visíveis e preparar a conversa que leva à promoção.',
+      'Avançado': 'Para ir além do que você já faz, o foco passa a ser a comunicação executiva e uma conversa de promoção bem preparada.' },
+    'Excel': {
+      'Iniciante': 'Como você está começando, o melhor caminho é dominar o primeiro arquivo, as tabelas e as fórmulas essenciais, sem medo de errar.',
+      'Intermediário': 'Como você já usa planilhas no dia a dia, o próximo passo é transformar listas de dados em relatórios que ajudem a tomar decisões.',
+      'Avançado': 'Para ir além do que você já faz, o próximo passo é automatizar rotinas com Power Query e macros e montar painéis para decidir com dados.' } };
+  const GUIDE_DESC = {
+    'ia-do-zero-na-pratica': 'Aprenda o que a IA generativa faz bem, onde ela erra e como usá-la com segurança nas tarefas do dia a dia.',
+    'automacoes-sem-codigo': 'Aprenda a ligar planilhas, formulários, e-mail e IA para eliminar tarefas repetitivas sem escrever código.',
+    'rota-de-transicao-de-carreira': 'Aprenda a planejar uma mudança de área com etapas, prazos e decisões que cabem na sua realidade.',
+    'promocao-e-comunicacao-executiva': 'Aprenda a tornar seus resultados visíveis e a preparar as conversas que levam a uma promoção.',
+    'excel-basico': 'Aprenda do primeiro arquivo às fórmulas essenciais, com planilhas organizadas e fáceis de conferir.',
+    'excel-intermediario': 'Aprenda a cruzar informações com PROCX, resumir dados em tabelas dinâmicas e apresentar resultados em gráficos.',
+    'excel-avancado': 'Aprenda a automatizar rotinas e a construir modelos e painéis confiáveis para a tomada de decisão.' };
   const guide = byId('guide');
   if (guide) {
     const order = ['Iniciante', 'Intermediário', 'Avançado'];
+    const result = byId('guide-result');
+    const recommend = (area, level) => {
+      const wanted = order.indexOf(level);
+      return seed.filter(c => c.category === area)
+        .sort((a, b) => Math.abs(order.indexOf(a.level) - wanted) - Math.abs(order.indexOf(b.level) - wanted) || order.indexOf(a.level) - order.indexOf(b.level))[0];
+    };
+    window.NEXO_GUIDE = { recommend, why: (area, level) => GUIDE_WHY[area]?.[level] || '' };
     guide.addEventListener('submit', event => {
       event.preventDefault();
       const data = new FormData(guide);
-      const area = data.get('goal'), wanted = order.indexOf(data.get('level'));
-      const options = seed.filter(c => c.category === area)
-        .sort((a, b) => Math.abs(order.indexOf(a.level) - wanted) - Math.abs(order.indexOf(b.level) - wanted) || order.indexOf(a.level) - order.indexOf(b.level));
-      const pick = options[0];
-      byId('guide-result').replaceChildren(
-        el('p', { class: 'cat', text: 'Indicação para você' }),
-        el('h3', {}, el('a', { href: courseUrl(pick.slug), text: pick.title })),
-        el('p', { text: pick.summary }),
-        el('p', { class: 'small', text: options.length > 1 ? 'Também na área: ' + options.slice(1).map(c => c.title).join('; ') + '.' : '' }));
+      const area = data.get('goal'), level = data.get('level');
+      const pick = recommend(area, level);
+      if (!pick) return;
+      const again = el('button', { type: 'button', class: 'btn btn-line', text: 'Refazer indicação' });
+      again.addEventListener('click', () => {
+        guide.reset();
+        result.replaceChildren();
+        result.hidden = true;
+        guide.querySelector('input[name="goal"]')?.focus();
+      });
+      // Capa, título, textos e link saem do mesmo curso indicado.
+      const title = el('h3', { id: 'guide-result-title', tabindex: '-1' }, el('a', { href: courseUrl(pick.slug), text: pick.title }));
+      result.replaceChildren(el('article', { class: 'guide-card', 'data-slug': pick.slug, 'aria-labelledby': 'guide-result-title' },
+        el('div', { class: 'guide-card-cover' }, coverLink(pick, { sizes: '(max-width: 760px) 92vw, 420px' })),
+        el('div', { class: 'guide-card-body' },
+          el('p', { class: 'guide-card-kicker', text: 'Curso indicado para você · ' + areaName(pick.category) + ' · ' + pick.level }),
+          title,
+          el('p', { class: 'guide-card-desc', text: GUIDE_DESC[pick.slug] || pick.summary }),
+          el('div', { class: 'guide-card-why' }, el('strong', { text: 'Por que este curso' }), el('p', { text: GUIDE_WHY[area]?.[level] || '' })),
+          el('div', { class: 'guide-card-actions' }, el('a', { class: 'btn btn-solid', href: courseUrl(pick.slug), text: 'Conhecer o curso' }), again))));
+      result.hidden = false;
+      // O começo do resultado fica à vista (no celular ele aparece abaixo das perguntas).
+      const top = result.getBoundingClientRect().top;
+      if (top < 80 || top > innerHeight * 0.55) result.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
   }
 
+  // O que se ganha em cada etapa da trilha (conferido com a ementa de cada curso).
+  const TRAIL_STEP = {
+    'ia-do-zero-na-pratica': 'Aprenda a fazer pedidos claros à IA e a conferir as respostas antes de usá-las no trabalho.',
+    'automacoes-sem-codigo': 'Agora que você já sabe orientar a IA, conecte ferramentas para reduzir tarefas repetitivas.',
+    'assistente-de-trabalho': 'Reúna as instruções que você usa com frequência em um assistente voltado à sua rotina.',
+    'rota-de-transicao-de-carreira': 'Defina para onde quer ir e monte um plano de 90 dias com etapas que cabem na sua realidade.',
+    'curriculo-linkedin-entrevistas-ia': 'Com a direção definida, prepare currículo, perfil e respostas de entrevista para a vaga que você quer.',
+    'promocao-e-comunicacao-executiva': 'Já na função, torne seus resultados visíveis e prepare a conversa que leva a uma promoção.',
+    'de-clt-a-prestador-de-servicos': 'Se o próximo passo for atuar por conta própria, avalie a mudança com números, oferta, preço e contrato.',
+    'excel-basico': 'Comece pelo primeiro arquivo e chegue às fórmulas essenciais, com planilhas organizadas e fáceis de conferir.',
+    'excel-intermediario': 'Com a base pronta, cruze informações com PROCX e resuma dados em tabelas dinâmicas e gráficos.',
+    'excel-avancado': 'Automatize rotinas com Power Query e macros e monte painéis para apoiar decisões.' };
+  // Prévia do certificado: mostra o nome e a carga horária do curso em exibição. O título longo é dividido em até
+  // duas linhas, como no documento emitido. Os demais dados são fictícios e levam a marca "Exemplo".
+  const certLines = (title, max = 44) => {
+    const words = String(title).split(/\s+/), lines = [''];
+    for (const w of words) {
+      const cur = lines[lines.length - 1];
+      if (cur && (cur + ' ' + w).length > max && lines.length < 2) lines.push(w); else lines[lines.length - 1] = cur ? cur + ' ' + w : w;
+    }
+    return lines;
+  };
+  const certPreview = c => {
+    for (const doc of document.querySelectorAll('[data-cert-doc]')) {
+      const lines = certLines(c.title);
+      const a = doc.querySelector('[data-cert-course]'), b = doc.querySelector('[data-cert-course2]');
+      if (a) a.textContent = lines[0];
+      if (b) b.textContent = lines[1] || '';
+      doc.classList.toggle('two-lines', lines.length > 1);
+      const size = Math.max(...lines.map(l => l.length)) > 40 ? 19 : 22;
+      for (const n of [a, b]) n?.setAttribute('font-size', String(size));
+      const h = doc.querySelector('[data-cert-hours]');
+      if (h) h.textContent = 'com carga horária de ' + c.hours + ' horas e nota 9,0 na avaliação final,';
+      doc.setAttribute('aria-label', 'Exemplo de certificado de conclusão da NeXo Cursos, com a marca Exemplo em diagonal: nome do aluno, CPF, curso ' +
+        c.title + ', carga horária de ' + c.hours + ' horas, nota, datas, selo de conclusão e código de autenticidade sem validade.');
+    }
+  };
   // Página do curso: /cursos/<slug> (página própria) ou /curso?c=<slug> (pré-visualização da gestão e links antigos)
   const root = byId('course-root');
   if (root) {
@@ -322,7 +402,7 @@
       byId('course-title').textContent = 'Curso não encontrado';
       byId('course-summary').textContent = 'O endereço pode estar incompleto. Confira os cursos disponíveis no catálogo.';
       root.replaceChildren(el('div', { class: 'wrap' }, el('a', { class: 'btn btn-solid', href: '/cursos', text: 'Ver os cursos' })));
-      for (const id of ['course-hero-extra', 'mobile-cta', 'course-aside', 'course-pedagogy', 'course-kicker']) byId(id)?.remove();
+      for (const id of ['course-hero-extra', 'mobile-cta', 'course-aside', 'course-kicker']) byId(id)?.remove();
       document.querySelector('.course-tabs')?.remove();
       return;
     }
@@ -360,8 +440,6 @@
       byId('mobile-price').replaceChildren(priceBlock(c, { hint: false }));
       for (const id of ['course-cta', 'invest-cta', 'mobile-cta-action']) byId(id).replaceChildren(buyAction(c));
       for (const id of ['course-cta', 'invest-cta']) if (c.open && c.comboEligible) byId(id).append(el('a', { class: 'btn btn-line', href: '/combos?com=' + c.slug, text: 'Montar combo com este curso' }));
-      const ped = byId('course-pedagogy');
-      if (ped) ped.hidden = c.pedagogy !== 'em_validacao';
       const ref = !c.savingsCents && c.referenceCents && c.finalCents !== null && c.referenceCents > c.finalCents;
       byId('invest-lines').replaceChildren(...(c.finalCents === null
         ? [el('dt', { text: 'Valor' }), el('dd', { text: 'Em definição pela NeXo' })]
@@ -373,18 +451,39 @@
              ...(c.savingsCents ? [el('dt', { text: 'Desconto' + (c.promoEnds ? ' até ' + new Date(c.promoEnds * 1000).toLocaleDateString('pt-BR') : '') }), el('dd', { class: 'save', text: 'Economize ' + brl(c.savingsCents) })] : []),
              el('dt', { text: 'Valor final' }), el('dd', { class: 'total', text: brl(c.finalCents) })]));
       byId('invest-access').textContent = c.access;
-      // Trilha: cursos da mesma área em ordem de nível; recomendações: os demais da área, depois outras áreas.
+      certPreview(c);
+      // Trilha da área: cartões na ordem pedagógica (nível e, dentro do nível, a ordem do catálogo), com a capa,
+      // o título completo, o nível e o que se ganha ao avançar. A etapa atual e a seguinte ficam identificadas;
+      // na última etapa não há "próximo passo".
       const levels = ['Iniciante', 'Intermediário', 'Avançado'];
       const all = window.__nexoList || seed;
       const area = all.filter(r => r.category === c.category)
         .sort((a, b) => levels.indexOf(a.level) - levels.indexOf(b.level) || (a.order ?? 0) - (b.order ?? 0));
-      byId('trail').replaceChildren(...area.map(r => el('li', {}, r.slug === c.slug
-        ? el('span', { 'aria-current': 'step', text: r.title.split(' — ')[0] })
-        : el('a', { href: courseUrl(r.slug), text: r.title.split(' — ')[0] }))));
-      byId('trail-note').textContent = 'Os ' + area.length + ' cursos de ' + c.category + ' em ordem de nível. Você está em ' + c.title.split(' — ')[0] + '.';
-      const related = [...area.filter(r => r.slug !== c.slug), ...all.filter(r => r.category !== c.category && r.level === c.level)].slice(0, 4);
+      const here = area.findIndex(r => r.slug === c.slug);
+      byId('trail').replaceChildren(...area.map((r, i) => {
+        const current = i === here, next = i === here + 1;
+        return el('li', { class: 'trail-step' + (current ? ' current' : next ? ' next' : ''), 'aria-current': current ? 'step' : null },
+          el('span', { class: 'trail-n', 'aria-hidden': 'true', text: String(i + 1) }),
+          el('div', { class: 'trail-cover' }, current ? cover(r.cover || r.slug, 'cover', { decorative: true, sizes: '(max-width: 760px) 40vw, 260px' })
+            : coverLink(r, { sizes: '(max-width: 760px) 40vw, 260px' })),
+          el('div', { class: 'trail-body' },
+            el('p', { class: 'trail-meta' }, el('span', { class: 'sr-only', text: 'Etapa ' + (i + 1) + ' de ' + area.length + ': ' }), r.level,
+              current ? el('span', { class: 'trail-tag here', text: 'Você está aqui' }) : next ? el('span', { class: 'trail-tag', text: 'Próximo passo' }) : null),
+            el('h3', {}, current ? r.title : el('a', { href: courseUrl(r.slug), text: r.title })),
+            el('p', { class: 'trail-why', text: TRAIL_STEP[r.slug] || r.summary }),
+            current ? null : el('a', { class: 'trail-go', href: courseUrl(r.slug), 'aria-label': (next ? 'Ver o próximo passo: ' : 'Conhecer curso: ') + r.title,
+              text: next ? 'Ver o próximo passo' : 'Conhecer curso' })));
+      }));
+      byId('trail-note').textContent = area.length < 2 ? 'Este é o curso da área de ' + areaName(c.category) + '.'
+        : 'Os ' + area.length + ' cursos de ' + areaName(c.category) + ', do primeiro passo ao mais avançado.' +
+          (here === area.length - 1 ? ' Você está na última etapa da trilha.' : '');
+      // "Você também pode gostar": primeiro os cursos de outras áreas (os da trilha já aparecem acima), começando
+      // pelos do mesmo nível; os da própria área só entram se faltarem opções.
+      const others = all.filter(r => r.category !== c.category)
+        .sort((a, b) => Number(b.level === c.level) - Number(a.level === c.level) || (a.order ?? 0) - (b.order ?? 0));
+      const related = [...others, ...area.filter(r => r.slug !== c.slug)].slice(0, 4);
       byId('related').replaceChildren(...related.map(r => el('li', {}, coverLink(r, { sizes: '(max-width: 620px) 92vw, 300px' }),
-        el('a', { href: courseUrl(r.slug), text: r.title }), el('p', { text: r.level + ' · ' + r.hours + ' horas' }))));
+        el('a', { href: courseUrl(r.slug), text: r.title }), el('p', { text: areaName(r.category) + ' · ' + r.level + ' · ' + r.hours + ' horas' }))));
     };
     fill(course);
     if (!preview) track('view', course.slug);

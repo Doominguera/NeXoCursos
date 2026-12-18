@@ -49,10 +49,11 @@ test.describe('Jornadas de compra na homologação', () => {
     await page.locator('#vitrine').getByRole('link', { name: TITLES.basico, exact: true }).first().click();
     await expect(page).toHaveURL(app.origin + '/cursos/excel-basico');
     await page.locator('#course-cta').getByRole('button', { name: 'Comprar: ' + TITLES.basico }).click();
-    await expect(page).toHaveURL(app.origin + '/carrinho');
+    await expect(page).toHaveURL(app.origin + '/cursos/excel-basico');
+    await expect(page.locator('#cart-count')).toHaveText('1');
     await page.goto(app.origin + '/');
     await page.locator('#vitrine').getByRole('button', { name: 'Comprar: ' + TITLES.ia }).click();
-    await expect(page).toHaveURL(app.origin + '/carrinho');
+    await expect(page).toHaveURL(app.origin + '/');
     await expect(page.locator('#cart-count')).toHaveText('2');
 
     // Abandono e retorno: o carrinho continua no navegador depois de recarregar.
@@ -64,7 +65,7 @@ test.describe('Jornadas de compra na homologação', () => {
     const summary = page.locator('#cart-summary');
     await expect(summary.locator('.cart-total strong')).toHaveText('R$ 34,90');
     await expect(summary).toContainText('Economia do combo: R$ 4,90 em relação à compra avulsa');
-    await summary.getByRole('link', { name: 'Concluir inscrição' }).click();
+    await summary.getByRole('link', { name: 'Finalizar compra' }).click();
     await expect(page).toHaveURL(app.origin + '/checkout?itens=excel-basico,ia-do-zero-na-pratica');
     await expect(page.getByRole('heading', { name: 'Identifique-se para continuar' })).toBeVisible();
     await expect(page.locator('#sum-total')).toHaveText('R$ 34,90');
@@ -186,10 +187,12 @@ test.describe('Jornadas de compra na homologação', () => {
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     await page.goto(app.origin + '/cursos/rota-de-transicao-de-carreira');
     await page.locator('#course-cta').getByRole('button', { name: /^Comprar/ }).click();
+    await expect(page).toHaveURL(app.origin + '/cursos/rota-de-transicao-de-carreira');
+    await page.locator('#cart-note').getByRole('link', { name: 'Ver carrinho' }).click();
     await expect(page).toHaveURL(app.origin + '/carrinho');
     await expect(page.locator('#cart-summary .cart-total strong')).toHaveText('R$ 19,90');
     await expect(page.locator('#cart-summary')).toContainText('Que tal aprender ainda mais?');
-    await page.locator('#cart-summary').getByRole('link', { name: 'Concluir inscrição' }).click();
+    await page.locator('#cart-summary').getByRole('link', { name: 'Finalizar compra' }).click();
     await expect(page.locator('#sum-total')).toHaveText('R$ 19,90');
     await expect(page.locator('#co-coupon')).toBeVisible();
     await page.getByLabel(/Cupom de desconto/).fill('NAOEXISTE');

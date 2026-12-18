@@ -2,7 +2,7 @@
 avaliacoes.json e retratos/.
 
 Uso:
-  python3 scripts/avaliacoes-exemplo.py PASTA            confere e grava em apps/public/exemplos
+  python3 scripts/avaliacoes-exemplo.py PASTA            confere e grava em data/avaliacoes-exemplo (arquivo interno, fora do site)
   python3 scripts/avaliacoes-exemplo.py PASTA --conferir só confere e mostra o resumo, sem gravar
 
 O arquivo de origem tem cursos[].avaliacoes[]; o campo id é o identificador estável. Uma nova execução regrava a
@@ -21,7 +21,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-DEST = ROOT / 'apps' / 'public' / 'exemplos'
+DEST = ROOT / 'data' / 'avaliacoes-exemplo'
 FIELDS = ('id', 'curso_slug', 'nome', 'idade', 'cidade', 'uf', 'nota', 'comentario', 'foto')
 ID = re.compile(r'[a-z0-9][a-z0-9_-]{2,79}')
 

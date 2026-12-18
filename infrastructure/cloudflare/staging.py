@@ -20,7 +20,6 @@ SITE = 'https://homologacao.' + PROJECT + '.pages.dev'
 CONFIG = Path('wrangler.homologacao.json')
 # Prévia das 120 avaliações de exemplo (perfis e relatos criados para testes, com retratos gerados por IA).
 # Só existe na homologação. Para desligar: troque para False e publique; o site volta ao estado sem avaliações.
-REVIEWS_PREVIEW = True
 ADMIN_EMAIL = 'nexocursos@outlook.com'
 # Domínio remetente dos e-mails de acesso (Cloudflare Email Sending, remetente acesso@<domínio>) e endereço do site
 # de venda. None em MAIL_DOMAIN desliga o envio: a entrada para na etapa do código.
@@ -270,7 +269,7 @@ def check_resources(revision):
     bindings = cloud(path + '/settings')['bindings']
     require(any(b.get('type') == 'd1' and b.get('name') == 'DB' and b.get('id') == db_id for b in bindings),
             'Binding D1 não corresponde ao banco exclusivo')
-    require(all(b.get('name') in ('DB', 'QA_REVISION', 'NEXO_ENV', 'PIX_MODE', 'MAIL_MODE', 'MAIL_FROM', 'EMAIL', 'NEXO_ADMIN_EMAIL', 'REVIEWS_PREVIEW')
+    require(all(b.get('name') in ('DB', 'QA_REVISION', 'NEXO_ENV', 'PIX_MODE', 'MAIL_MODE', 'MAIL_FROM', 'EMAIL', 'NEXO_ADMIN_EMAIL')
                 for b in bindings), 'Configuração adicional do Worker requer preservação')
     sub = cloud(path + '/subdomain')
     require(sub.get('enabled') is False and sub.get('previews_enabled') is False, 'Worker público')
@@ -353,7 +352,7 @@ def configure(db_id, revision):
         'name': WORKER, 'main': 'services/api/worker.mjs', 'compatibility_date': '2026-12-01',
         'workers_dev': False, 'preview_urls': False, 'observability': {'enabled': False},
         'vars': {'QA_REVISION': revision, 'NEXO_ENV': 'homologacao', 'PIX_MODE': 'simulated', 'MAIL_MODE': 'simulated',
-                 'NEXO_ADMIN_EMAIL': ADMIN_EMAIL, **({'REVIEWS_PREVIEW': 'on'} if REVIEWS_PREVIEW else {})},
+                 'NEXO_ADMIN_EMAIL': ADMIN_EMAIL},
         'd1_databases': [{'binding': 'DB', 'database_name': DATABASE, 'database_id': db_id,
                           'migrations_dir': 'database/migrations'}]
     }
@@ -523,13 +522,14 @@ WORKER_PAGES = ('/student', '/gestao', '/entrar', '/cadastro')
 
 
 def verify_pages(revision):
-    links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/student"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"'],
+    links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/student"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"',
+                   'id="cart-link"', 'id="cart-live"', 'data-cert-doc', 'Comece a aprender hoje', 'como-escolher-960.webp'],
              '/student': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
                         'src="/adm-base.js"', 'src="/adm-telas.js"', 'src="/adm-conteudo.js"', 'src="/adm-equipe.js"', 'id="telaVisao"', 'id="telaEquipe"', 'href="/gestao.css"'],
              '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
-             '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"'],
-             '/sobre': ['href="/nexo.css"', 'mailto:suporteNeXo@outlook.com', 'sobre-proposito-1080.webp', 'sobre-missao-1080.webp', 'sobre-visao-1080.webp'], '/como-funciona': ['como-funciona-720.webp'],
+             '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"'],
+             '/sobre': ['href="/nexo.css"', 'mailto:suporteNeXo@outlook.com', 'sobre-proposito-1080.webp', 'sobre-missao-1080.webp', 'sobre-visao-1080.webp'], '/como-funciona': ['como-escolher-960.webp'],
              '/avaliacoes': ['data-reviews="page"'], '/duvidas': ['<details>', 'mailto:suporteNeXo@outlook.com'], '/contato': ['mailto:suporteNeXo@outlook.com'],
              '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Direito de arrependimento', 'Lei nº 8.078/1990'],
              '/entrar': ['id="login-form"', 'src="/conta.js"', 'id="code-step"', 'src="/sessao.js"'], '/cadastro': ['id="register-form"', 'id="code-step"'],
@@ -539,7 +539,7 @@ def verify_pages(revision):
              '/carrinho': ['id="cart-summary"', 'src="/combos.js"']}
     # Páginas públicas: nenhum atalho administrativo e nenhuma menção ao ambiente de teste.
     forbidden = [b'href="/gestao"', b'href="/admin"', b'Ambiente de homologa', b'curso livre', b'Cursos livres', b'Painel demonstrativo',
-                 b'Convite descart', b'com convite']
+                 b'Convite descart', b'com convite', 'validação pedagógica'.encode(), b'Ver cat\xc3\xa1logo completo']
     for route, markers in links.items():
         code, headers, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
         require(code == 200 and all(m.encode() in data for m in markers), 'Página de QA divergente em ' + route)
@@ -554,7 +554,7 @@ def verify_pages(revision):
     code, _, _ = http(SITE + '/admin?qa=' + revision, {'Cache-Control': 'no-cache'})
     require(code == 404, 'O painel demonstrativo público deveria ter sido retirado (/admin)')
     print('Links HTTP 200 conferidos em', len(links), 'páginas, sem atalhos administrativos nas páginas públicas e /admin com 404')
-    verify_examples(revision)
+    verify_reviews(revision)
     verify_domain(revision)
 
 
@@ -633,28 +633,24 @@ def domain_report():
     return lines
 
 
-def verify_examples(revision):
-    """Prévia das avaliações de exemplo: a chave lida pela API corresponde à configuração e, com ela ligada, os
-    arquivos separados respondem (120 registros com id único, todos marcados como exemplo, e os retratos em WebP)."""
-    flag = api('reviews/exemplos')
-    require(flag == {'enabled': REVIEWS_PREVIEW}, 'Chave da prévia das avaliações de exemplo diverge da configuração')
-    if not REVIEWS_PREVIEW:
-        print('Prévia das avaliações de exemplo desligada: o site segue no estado sem avaliações')
-        return
+def verify_reviews(revision):
+    """Avaliações dos alunos: a vitrine só mostra avaliações reais aprovadas. Os perfis, retratos e relatos de teste
+    saíram do site: nenhuma página carrega a prévia antiga e os arquivos de exemplo não respondem mais."""
     for route in ('/', '/cursos', '/avaliacoes', '/cursos/excel-basico'):
         code, _, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
-        require(code == 200 and b'src="/exemplos.js"' in data, 'Página sem o script da prévia em ' + route)
-    code, _, raw = http(SITE + '/exemplos/avaliacoes.json?qa=' + revision, {'Cache-Control': 'no-cache'})
-    require(code == 200, 'Arquivo das avaliações de exemplo indisponível')
-    data = json.loads(raw)
-    items = [(c['slug'], r) for c in data['cursos'] for r in c['avaliacoes']]
-    require(len(items) == 120 and len({r['id'] for _, r in items}) == 120, 'Avaliações de exemplo incompletas ou com id repetido')
-    require(all(r['curso_slug'] == slug and r['simulada'] is True and r['foto_sintetica'] is True and r['ambiente'] == 'homologacao'
-                for slug, r in items), 'Avaliação de exemplo sem a marcação de simulação ou em curso divergente')
-    for _, r in (items[0], items[len(items) // 2], items[-1]):
-        code, _, photo = http(SITE + '/exemplos/' + r['foto'], {'Cache-Control': 'no-cache'})
-        require(code == 200 and photo[:4] == b'RIFF' and photo[8:12] == b'WEBP', 'Retrato de exemplo indisponível: ' + r['foto'])
-    print('Prévia das avaliações de exemplo ligada: 120 registros marcados como exemplo, retratos em WebP e script nas páginas')
+        text = data.decode('utf-8', 'replace')
+        require(code == 200 and 'exemplos.js' not in text and 'Avaliações de exemplo' not in text and 'gerados por IA' not in text,
+                'Página ainda traz a prévia das avaliações de exemplo: ' + route)
+    for route in ('/', '/avaliacoes', '/cursos/excel-basico'):
+        code, _, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
+        require(b'Avalia\xc3\xa7\xc3\xb5es dos alunos' in data and b'src="/avaliacoes.js"' in data, 'Seção "Avaliações dos alunos" ausente em ' + route)
+    for path in ('/exemplos.js', '/exemplos.css', '/exemplos/avaliacoes.json'):
+        code, _, _ = http(SITE + path + '?qa=' + revision, {'Cache-Control': 'no-cache'})
+        require(code == 404, 'Arquivo de exemplo ainda publicado: ' + path)
+    public = api('reviews')
+    require(isinstance(public.get('count'), int) and isinstance(public.get('items'), list) and len(public['items']) <= public['count'] and
+            (public['average'] is None) == (not public['enough']), 'Avaliações públicas fora do formato esperado')
+    print('Avaliações dos alunos: ' + str(public['count']) + ' publicada(s) de alunos matriculados; arquivos de exemplo fora do site')
 
 
 def check_version(revision):

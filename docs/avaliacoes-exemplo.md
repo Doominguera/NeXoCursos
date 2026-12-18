@@ -1,4 +1,15 @@
-# Prévia das avaliações de exemplo (somente homologação)
+# Avaliações de exemplo: retiradas do site em 18/12/2026
+
+> **Situação atual.** A prévia das avaliações de exemplo saiu do site a pedido do titular (ajuste 07 do site de vendas).
+> A vitrine pública tem uma única seção, "Avaliações dos alunos", ligada só às avaliações reais de alunos matriculados,
+> aprovadas na moderação (`GET /api/v1/reviews`). Não existe mais chave para ligar a prévia: `REVIEWS_PREVIEW`,
+> a rota `/api/v1/reviews/exemplos`, `exemplos.js` e `exemplos.css` foram removidos. Os 120 registros e os retratos
+> continuam guardados como arquivo interno em `data/avaliacoes-exemplo/` (fora da pasta publicada, do banco, do SEO e
+> da produção), e `scripts/avaliacoes-exemplo.py` passou a conferir e gravar nesse lugar. Os testes de
+> `tests/reviews-showcase.test.mjs` conferem o arquivo interno e garantem que nenhum perfil, retrato, relato, média ou
+> rótulo de exemplo volta às páginas públicas. O texto abaixo descreve a prévia como ela funcionou até 18/12/2026.
+
+## Como a prévia funcionava (histórico)
 
 Cento e vinte avaliações de exemplo dos dez cursos, para conferir fotos, textos e estrelas no celular e no
 computador. São perfis e relatos criados para testes, com retratos gerados por IA: não são avaliações de alunos.

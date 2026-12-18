@@ -19,8 +19,7 @@ const assets = {
     const pathname = path === '/' ? '/index' : path;
     if (!/^\/(?:fonts\/|cursos\/)?[a-z0-9][a-z0-9-]*(?:\.(?:js|css|html|svg|woff2|txt|xml))?$/.test(pathname) &&
         !/^\/assets\/images\/(?:courses\/[a-z0-9-]+|site|app)\/[a-z0-9-]+\.webp$/.test(pathname) &&
-        !/^\/assets\/icons\/[a-z0-9-]+\.svg$/.test(pathname) &&
-        !/^\/exemplos\/(?:avaliacoes\.json|retratos\/[a-z0-9_-]+\.webp)$/.test(pathname)) return new Response(null, { status: 404 });
+        !/^\/assets\/icons\/[a-z0-9-]+\.svg$/.test(pathname)) return new Response(null, { status: 404 });
     const file = pathname.includes('.') ? pathname : pathname + '.html';
     const url = new URL('../../apps/public' + file, import.meta.url);
     if (!existsSync(url)) return new Response(readFileSync(new URL('../../apps/public/404.html', import.meta.url)), {

@@ -87,7 +87,7 @@ test.describe('Capturas da jornada de inscrição', () => {
       // Visitante: identificação, cadastro com o resumo do pedido, confirmação do e-mail, entrada e Pix.
       await cart(['excel-basico', 'ia-do-zero-na-pratica']);
       await go('/carrinho');
-      await page.locator('#cart-summary').getByRole('link', { name: 'Concluir inscrição' }).click();
+      await page.locator('#cart-summary').getByRole('link', { name: 'Finalizar compra' }).click();
       await expect(page.getByRole('heading', { name: 'Identifique-se para continuar' })).toBeVisible();
       await shot('checkout-identificacao');
       await page.locator('#co-register').click();
@@ -183,14 +183,14 @@ test.describe('Capturas da jornada de inscrição', () => {
       await staff.locator('#samplesCreate').click().catch(() => null);
       await expect(staff.locator('#samplesStatus')).toContainText('avaliações sintéticas');
       await sPart('#avaliacoes', 'gestao-avaliacoes');
-      await staff.goto(app.origin + '/avaliacoes?amostra=1');
-      await expect(staff.locator('.sample-banner')).toBeVisible();
+      await staff.goto(app.origin + '/avaliacoes');
+      await expect(staff.locator('[data-reviews="page"][data-ready="1"]')).toBeVisible();
       await staff.waitForTimeout(400);
-      await staff.screenshot({ path: `${dir}/${label}-avaliacoes-amostras.png`, fullPage: true });
-      await staff.goto(app.origin + '/cursos/excel-basico?amostra=1');
-      await staff.locator('#avaliacoes .sample-banner').scrollIntoViewIfNeeded();
+      await staff.screenshot({ path: `${dir}/${label}-avaliacoes-alunos.png`, fullPage: true });
+      await staff.goto(app.origin + '/cursos/excel-basico');
+      await staff.locator('#avaliacoes').scrollIntoViewIfNeeded();
       await staff.waitForTimeout(400);
-      await staff.locator('#avaliacoes').screenshot({ path: `${dir}/${label}-curso-avaliacoes-amostras.png` });
+      await staff.locator('#avaliacoes').screenshot({ path: `${dir}/${label}-curso-avaliacoes-alunos.png` });
       await staffContext.close();
     });
   }

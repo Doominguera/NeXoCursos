@@ -131,6 +131,8 @@ test.describe('Capas e thumbnails dos cursos', () => {
     await page.locator('#vitrine article').filter({ hasText: 'Automações Sem Código' }).locator('a.cover-link').tap();
     await expect(page).toHaveURL(app.origin + '/cursos/automacoes-sem-codigo');
     await page.locator('#course-cta').getByRole('button', { name: /^Comprar/ }).click();
+    await expect(page).toHaveURL(app.origin + '/cursos/automacoes-sem-codigo');
+    await page.locator('#cart-link').click();
     await expect(page).toHaveURL(app.origin + '/carrinho');
     await expect(page.locator('#cart-summary .thumb img.cover')).toHaveAttribute('src', /\/automacoes-sem-codigo\/cover-640\.webp/);
     await expect(page.locator('#cart-summary .thumb img.cover')).toHaveAttribute('alt', '');
