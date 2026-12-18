@@ -187,11 +187,13 @@
       img.loading = eager ? 'eager' : 'lazy';
       img.decoding = 'async';
       if (eager) img.setAttribute('fetchpriority', 'high');
-      img.width = 1280; img.height = 720;
-      img.className = 'cover';
+      // Pôster vertical (2:3): 320 e 480 px; capa e thumbnail (16:9): 640 e 1280 px.
+      const poster = kind === 'poster';
+      img.width = poster ? 480 : 1280; img.height = 720;
+      img.className = poster ? 'art' : 'cover';
       img.alt = decorative ? '' : (title ? title + ': ' : '') + set.alt;
       img.sizes = sizes;
-      img.srcset = set.small + ' 640w, ' + set.src + ' 1280w';
+      img.srcset = poster ? set.small + ' 320w, ' + set.src + ' 480w' : set.small + ' 640w, ' + set.src + ' 1280w';
       img.src = set.small;
       img.addEventListener('error', () => {
         const art = svg(key);

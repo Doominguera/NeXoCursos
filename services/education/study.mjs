@@ -1,6 +1,7 @@
 // Percurso do aluno nos cursos com conteúdo versionado: aulas, posição de retomada, atividades,
 // questionários, avaliação final (corrigida no servidor) e emissão automática do certificado.
-import { contentFor, complete } from './content/index.mjs';
+import { complete } from './content/index.mjs';
+import { courseContent } from './content/store.mjs';
 import { certificatePdf } from './certificate-document.mjs';
 
 export const EXAM = Object.freeze({ questions: 10, options: 4, perWindow: 3, windowSeconds: 86400 });
@@ -55,14 +56,14 @@ async function progressRows(db, userId, slug) {
     db.prepare('SELECT lesson_id FROM learning_lessons WHERE user_id=? AND slug=?').bind(userId, slug).all(),
     db.prepare('SELECT module_id FROM learning_activities WHERE user_id=? AND slug=?').bind(userId, slug).all(),
     db.prepare('SELECT module_id, MAX(correct) AS best, total, count(*) AS tries FROM learning_quizzes WHERE user_id=? AND slug=? GROUP BY module_id, total').bind(userId, slug).all(),
-    db.prepare('SELECT lesson_id FROM learning_position WHERE user_id=? AND slug=?').bind(userId, slug).first(),
+    db.prepare('SELECT lesson_id, seconds FROM learning_position WHERE user_id=? AND slug=?').bind(userId, slug).first(),
     db.prepare('SELECT id, correct, percent, pass_percent AS passPercent, passed, created_at AS at, unixepoch() AS now FROM exam_attempts WHERE user_id=? AND slug=? ORDER BY created_at, rowid').bind(userId, slug).all(),
     db.prepare('SELECT id, code, issued_at AS issuedAt FROM course_certificates WHERE user_id=? AND slug=? AND revoked_at IS NULL').bind(userId, slug).first()
   ]);
   return {
     lessons: new Set(lessons.results.map(r => r.lesson_id)), activities: new Set(activities.results.map(r => r.module_id)),
     quizzes: Object.fromEntries(quizzes.results.map(r => [r.module_id, { best: r.best, total: r.total, tries: r.tries }])),
-    position: position?.lesson_id ?? null, attempts: attempts.results, certificate
+    position: position?.lesson_id ?? null, positionSeconds: position?.seconds ?? 0, attempts: attempts.results, certificate
   };
 }
 
@@ -98,12 +99,19 @@ function publicModule(m, rows) {
   return {
     ...out,
     lessons: m.lessons.map(l => ({ id: l.id, title: l.title, minutes: l.minutes, objective: l.objective, intro: l.intro, explanation: l.explanation,
-      examples: l.examples, application: l.application, exercise: l.exercise, summary: l.summary, done: rows.lessons.has(l.id) })),
+      examples: l.examples, application: l.application, exercise: l.exercise, summary: l.summary, done: rows.lessons.has(l.id),
+      description: l.description ?? null, video: l.video?.url ? { url: l.video.url, seconds: l.video.seconds ?? null } : null,
+      transcript: Array.isArray(l.transcript) ? l.transcript : [], free: l.free === true, materials: l.materials ?? [] })),
     activity: { ...m.activity, done: rows.activities.has(m.id) },
-    quiz: { questions: m.quiz.map(q => ({ prompt: q.prompt, options: q.options })), result: rows.quizzes[m.id] ?? null },
+    quiz: { questions: m.quiz.map(q => ({ prompt: q.prompt, options: q.options, ...(q.support ? { support: q.support } : {}) })), result: rows.quizzes[m.id] ?? null,
+      rules: quizRules(m) },
     materials: m.materials, downloads: m.downloads ?? []
   };
 }
+
+// Regras do exercício de fixação (editáveis na Administração): tentativas, ordem das alternativas, explicação e peso.
+export const quizRules = m => ({ attempts: Number.isInteger(m.quizRules?.attempts) ? m.quizRules.attempts : null, shuffle: m.quizRules?.shuffle === true,
+  explain: m.quizRules?.explain !== false, graded: m.quizRules?.graded === true });
 
 export async function profileOf(db, userId) {
   const row = await db.prepare(`SELECT u.email, c.display_name AS name, p.cpf FROM users u LEFT JOIN account_credentials c ON c.user_id=u.id
@@ -112,7 +120,7 @@ export async function profileOf(db, userId) {
 }
 
 export async function overview(db, env, userId, slug) {
-  const course = contentFor(slug, env);
+  const course = await courseContent(env, slug);
   if (!course || !await enrolled(db, userId, slug)) return null;
   const [rows, pass, profile] = await Promise.all([progressRows(db, userId, slug), passPercent(db), profileOf(db, userId)]);
   const sum = summary(course, rows);
@@ -120,7 +128,7 @@ export async function overview(db, env, userId, slug) {
     course: { slug, version: course.version, title: course.title, hours: course.hours, presentation: course.presentation, objectives: course.objectives,
       audience: course.audience, prerequisites: course.prerequisites, competencies: course.competencies, complete: complete(course) },
     modules: course.modules.map(m => publicModule(m, rows)),
-    progress: sum, resume: rows.position, exam: examState(course, rows, sum, pass),
+    progress: sum, resume: rows.position, resumeSeconds: rows.positionSeconds, exam: examState(course, rows, sum, pass),
     certificate: rows.certificate,
     profile: { name: profile.name, cpfMasked: profile.cpf ? cpfMask(profile.cpf) : null, ready: profile.nameReady && profile.cpfReady }
   };
@@ -128,13 +136,20 @@ export async function overview(db, env, userId, slug) {
 
 // Resumo de todos os cursos do aluno, para os cartões da área do aluno.
 export async function myCourses(db, env, userId) {
-  const slugs = (await enrolledSlugs(db, userId)).filter(s => contentFor(s, env));
+  const slugs = await enrolledSlugs(db, userId);
   const items = [];
   for (const slug of slugs) {
-    const course = contentFor(slug, env), rows = await progressRows(db, userId, slug);
+    const course = await courseContent(env, slug);
+    if (!course) continue;
+    const rows = await progressRows(db, userId, slug);
     const sum = summary(course, rows), exam = examState(course, rows, sum, await passPercent(db));
-    items.push({ slug, title: course.title, percent: sum.percent, lessonsDone: sum.lessonsDone, lessonsTotal: sum.total,
-      started: sum.lessonsDone > 0, exam: exam.state, certificate: rows.certificate ?? null, resume: rows.position });
+    const lessons = course.modules.flatMap((m, mi) => m.status === 'developed' ? m.lessons.map(l => ({ l, mi })) : []);
+    const at = Math.max(0, lessons.findIndex(x => x.l.id === rows.position));
+    const current = lessons.length ? (rows.lessons.has(lessons[at].l.id) ? lessons.slice(at).find(x => !rows.lessons.has(x.l.id)) ?? lessons[at] : lessons[at]) : null;
+    const number = current ? course.modules.slice(0, current.mi).reduce((s, m) => s + m.lessons.length, 0) + course.modules[current.mi].lessons.indexOf(current.l) + 1 : null;
+    items.push({ slug, title: course.title, hours: course.hours, percent: sum.percent, lessonsDone: sum.lessonsDone, lessonsTotal: sum.total,
+      started: sum.lessonsDone > 0, exam: exam.state, grade: exam.grade ?? null, certificate: rows.certificate ?? null, resume: rows.position,
+      current: current ? { lessonId: current.l.id, title: current.l.title, number, module: `Módulo ${current.mi + 1}`, minutes: current.l.minutes } : null });
   }
   return items;
 }
@@ -143,17 +158,42 @@ const lessonOf = (course, id) => course.modules.filter(m => m.status === 'develo
 const moduleOf = (course, id) => course.modules.find(m => m.id === id && m.status === 'developed');
 
 export async function markLesson(db, env, userId, slug, lessonId, done) {
-  const course = contentFor(slug, env);
+  const course = await courseContent(env, slug);
   if (!course || !lessonOf(course, lessonId) || !await enrolled(db, userId, slug)) return null;
   const statements = [db.prepare(`INSERT INTO learning_position(user_id,slug,lesson_id) VALUES (?,?,?)
-    ON CONFLICT(user_id,slug) DO UPDATE SET lesson_id=excluded.lesson_id, updated_at=unixepoch()`).bind(userId, slug, lessonId)];
+    ON CONFLICT(user_id,slug) DO UPDATE SET seconds=CASE WHEN lesson_id=excluded.lesson_id THEN seconds ELSE NULL END,
+      lesson_id=excluded.lesson_id, updated_at=unixepoch()`).bind(userId, slug, lessonId)];
   if (done) statements.push(db.prepare('INSERT OR IGNORE INTO learning_lessons(user_id,slug,lesson_id) VALUES (?,?,?)').bind(userId, slug, lessonId));
   await db.batch(statements);
   return { ok: true };
 }
 
+// Instante do vídeo na aula aberta, para retomar do mesmo ponto em qualquer dispositivo.
+export async function savePosition(db, env, userId, slug, lessonId, seconds) {
+  const course = await courseContent(env, slug);
+  if (!course || !lessonOf(course, lessonId) || !Number.isInteger(seconds) || seconds < 0 || seconds > 86400 || !await enrolled(db, userId, slug)) return null;
+  await db.prepare(`INSERT INTO learning_position(user_id,slug,lesson_id,seconds) VALUES (?,?,?,?)
+    ON CONFLICT(user_id,slug) DO UPDATE SET lesson_id=excluded.lesson_id, seconds=excluded.seconds, updated_at=unixepoch()`).bind(userId, slug, lessonId, seconds).run();
+  return { ok: true };
+}
+
+// Exercício de fixação, uma questão por vez: confere a alternativa e mostra a explicação quando a regra permite.
+// Não vale nota e não grava; o envio completo do questionário continua registrado por answerQuiz.
+export async function checkQuestion(db, env, userId, slug, moduleId, index, answer) {
+  const course = await courseContent(env, slug), module = course && moduleOf(course, moduleId);
+  const q = Number.isInteger(index) ? module?.quiz?.[index] : null;
+  if (!q || !Number.isInteger(answer) || answer < 0 || answer >= q.options.length || !await enrolled(db, userId, slug)) return null;
+  const rules = quizRules(module);
+  // Exercício que vale nota: a correção sai só no envio completo; com tentativas limitadas, nada depois do limite.
+  if (rules.graded) return { error: 'graded' };
+  if (rules.attempts && await quizTries(db, userId, slug, moduleId) >= rules.attempts) return { error: 'attempts' };
+  return { right: answer === q.correct, ...(rules.explain ? { correct: q.correct, explanation: q.explanation } : {}) };
+}
+const quizTries = async (db, userId, slug, moduleId) => (await db.prepare('SELECT count(*) AS n FROM learning_quizzes WHERE user_id=? AND slug=? AND module_id=?')
+  .bind(userId, slug, moduleId).first())?.n ?? 0;
+
 export async function markActivity(db, env, userId, slug, moduleId) {
-  const course = contentFor(slug, env);
+  const course = await courseContent(env, slug);
   if (!course || !moduleOf(course, moduleId) || !await enrolled(db, userId, slug)) return null;
   await db.prepare('INSERT OR IGNORE INTO learning_activities(user_id,slug,module_id) VALUES (?,?,?)').bind(userId, slug, moduleId).run();
   return { ok: true };
@@ -163,9 +203,12 @@ const validAnswers = (answers, count) => Array.isArray(answers) && answers.lengt
 
 // Questionário do módulo: formativo. Depois do envio, mostra a alternativa correta e o comentário de cada questão.
 export async function answerQuiz(db, env, userId, slug, moduleId, answers) {
-  const course = contentFor(slug, env), module = course && moduleOf(course, moduleId);
+  const course = await courseContent(env, slug), module = course && moduleOf(course, moduleId);
   if (!module || !validAnswers(answers, module.quiz.length) || !await enrolled(db, userId, slug)) return null;
-  const results = module.quiz.map((q, i) => ({ answer: answers[i], correct: q.correct, right: answers[i] === q.correct, explanation: q.explanation }));
+  const rules = quizRules(module);
+  if (rules.attempts && await quizTries(db, userId, slug, moduleId) >= rules.attempts) return { error: 'attempts' };
+  // A alternativa correta e o comentário só voltam quando a regra do exercício permite revelar a resposta.
+  const results = module.quiz.map((q, i) => ({ answer: answers[i], right: answers[i] === q.correct, ...(rules.explain ? { correct: q.correct, explanation: q.explanation } : {}) }));
   const correct = results.filter(r => r.right).length;
   await db.prepare('INSERT INTO learning_quizzes(id,user_id,slug,module_id,answers_json,correct,total) VALUES (?,?,?,?,?,?,?)')
     .bind(crypto.randomUUID(), userId, slug, moduleId, JSON.stringify(answers), correct, module.quiz.length).run();
@@ -175,7 +218,7 @@ export async function answerQuiz(db, env, userId, slug, moduleId, answers) {
 export async function examQuestions(db, env, userId, slug) {
   const data = await overview(db, env, userId, slug);
   if (!data) return null;
-  const course = contentFor(slug, env);
+  const course = await courseContent(env, slug);
   if (data.exam.state === 'approved') return { ...data.exam, review: course.exam.map(q => ({ prompt: q.prompt, options: q.options, correct: q.correct, explanation: q.explanation })) };
   if (data.exam.state !== 'open') return data.exam;
   return { ...data.exam, items: course.exam.map(q => ({ prompt: q.prompt, options: q.options })) };
@@ -184,7 +227,7 @@ export async function examQuestions(db, env, userId, slug) {
 // Avaliação final: correção no servidor, tentativa registrada e, com aprovação, certificado emitido na hora
 // (ou assim que o aluno completar nome e CPF em Meus dados).
 export async function submitExam(db, env, origin, userId, slug, answers) {
-  const course = contentFor(slug, env);
+  const course = await courseContent(env, slug);
   if (!course || !validAnswers(answers, EXAM.questions) || !await enrolled(db, userId, slug)) return { error: 'invalid' };
   const data = await overview(db, env, userId, slug);
   if (data.exam.state !== 'open') return { error: data.exam.state, exam: data.exam };
@@ -219,7 +262,7 @@ const sha256 = async bytes => Array.from(new Uint8Array(await crypto.subtle.dige
 
 // Emissão: só com o curso completo, a avaliação aprovada e o perfil pronto. Dados congelados no registro.
 export async function issue(db, env, origin, userId, slug) {
-  const course = contentFor(slug, env);
+  const course = await courseContent(env, slug);
   if (!course || !complete(course)) return { pending: 'content' };
   const existing = await db.prepare('SELECT id, code FROM course_certificates WHERE user_id=? AND slug=? AND revoked_at IS NULL').bind(userId, slug).first();
   if (existing) return existing;

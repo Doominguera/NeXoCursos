@@ -42,8 +42,9 @@ test('Arquivos publicados: WebP 1280x720 até 200 KB e 640x360, com versão igua
     for (const [kind, set] of Object.entries(sets)) {
       const big = readFileSync('apps/public' + set.src.split('?')[0]);
       const small = readFileSync('apps/public' + set.small.split('?')[0]);
-      assert.deepEqual(size(big), [1280, 720], slug + ' ' + kind);
-      assert.deepEqual(size(small), [640, 360], slug + ' ' + kind);
+      // Pôster vertical 2:3 (Área do Aluno e Administração); capa e thumbnail em 16:9.
+      assert.deepEqual(size(big), kind === 'poster' ? [480, 720] : [1280, 720], slug + ' ' + kind);
+      assert.deepEqual(size(small), kind === 'poster' ? [320, 480] : [640, 360], slug + ' ' + kind);
       assert.ok(big.length <= 200 * 1024, `${slug} ${kind}: ${big.length} bytes`);
       assert.ok(small.length <= 70 * 1024, `${slug} ${kind} 640: ${small.length} bytes`);
       const digest = createHash('sha256').update(Buffer.concat([big, small])).digest('hex').slice(0, 10);

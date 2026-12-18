@@ -1,7 +1,18 @@
+// NeXo Cursos — Área do Aluno: sessão, matrículas (pôsteres da biblioteca), certificados, compras, Meus dados,
+// avaliação dos cursos e pagamento de teste da homologação. O menu, as telas e o espaço de estudo ficam em ava.js;
+// a sala de aula, em estudo.js. Os dados vêm sempre da conta autenticada.
 const $ = id => document.getElementById(id);
 const money = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 let session = 0, orderId, expiryTimer;
 const element = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
+const svgIcon = (name, cls = 'icon') => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', cls); svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', '/assets/icons/app.svg#' + name);
+  svg.append(use);
+  return svg;
+};
 
 async function api(path, body) {
   const response = await fetch('/api/v1/' + path, {
@@ -34,6 +45,7 @@ function clearCheckout() {
 }
 function lock() {
   globalThis.nexoStudy?.clear();
+  globalThis.nexoAva?.clear();
   $('profileForm').reset();
   $('profileStatus').textContent = '';
   globalThis.nexoMail?.clear();
@@ -48,95 +60,150 @@ function lock() {
   $('myEnrollments').replaceChildren();
   $('lesson').replaceChildren();
   $('lesson').hidden = true;
-  $('myEnrollments').hidden = $('studentLogout').hidden = true;
+  $('myEnrollments').hidden = true;
   $('sessionStatus').textContent = '';
   document.body.dataset.session = 'off';
-  $('greeting').hidden = true;
-  $('dashCourses').textContent = $('dashCertificates').textContent = '0';
-  $('resume').hidden = true;
+  $('greeting').textContent = 'Olá!';
+  $('navCoursesCount').hidden = true;
+  globalThis.nexoCourses = null;
+  globalThis.nexoCertificates = null;
 }
-// Cartões dos cursos adquiridos: capa do catálogo (ou a trocada pela gestão), progresso e situação reais,
-// e o próximo passo. A capa e o botão abrem o ambiente do curso; nada é estimado.
-let catalogImages;
-const imagesReady = () => catalogImages ??= fetch('/api/v1/catalog', { cache: 'no-store' }).then(r => r.ok ? r.json() : null)
-  .then(d => { window.NEXO_MEDIA?.use(d?.items); }).catch(() => null);
+
+// Catálogo publicado: área de cada curso (etiqueta do pôster) e imagens trocadas pela gestão.
+let catalogReady;
+const catalog = new Map();
+const imagesReady = () => catalogReady ??= fetch('/api/v1/catalog', { cache: 'no-store' }).then(r => r.ok ? r.json() : null)
+  .then(d => { window.NEXO_MEDIA?.use(d?.items); for (const c of d?.items ?? []) catalog.set(c.slug, c); }).catch(() => null);
+globalThis.nexoCatalog = catalog;
+
+// Título do pôster em duas linhas (Bebas Neue), a segunda na cor da área do curso.
+const ACCENT = { 'Inteligência artificial': '#ff7a52', Carreira: '#8fb8ff', Excel: '#4fe0a6' };
+function posterTitle(name, category, id) {
+  const short = name.split(' — ')[0].replace(/\s*\(.*?\)\s*/g, ' ').trim();
+  const words = short.split(/\s+/);
+  const cut = words.length <= 2 ? 1 : Math.ceil(words.length / 2);
+  const h3 = element('h3', ''); h3.className = 'poster-title'; h3.id = id;
+  h3.append(words.slice(0, cut).join(' '));
+  if (words.length > 1) { h3.append(' '); h3.append(element('em', words.slice(cut).join(' '))); }
+  h3.style.setProperty('--poster-accent', ACCENT[category] || '#ff7a52');
+  h3.setAttribute('aria-label', name);
+  return h3;
+}
+function posterArt(slug, name) {
+  if (slug && window.NEXO_MEDIA?.has(slug, 'poster')) return window.NEXO_MEDIA.image(slug, 'poster', { decorative: true, sizes: '(max-width: 720px) 46vw, 240px' });
+  const art = element('span', ''); art.className = 'legacy-art'; art.setAttribute('aria-hidden', 'true');
+  return art;
+}
+// Coração do pôster: o mesmo favorito do catálogo, salvo na conta.
+function heartButton(slug, name) {
+  const fav = globalThis.nexoFavorites?.has(slug) ?? false;
+  const b = element('button', ''); b.type = 'button'; b.className = 'heart';
+  b.setAttribute('aria-pressed', String(fav)); b.setAttribute('aria-label', 'Favoritar: ' + name);
+  b.append(svgIcon('heart'));
+  b.onclick = () => globalThis.nexoAva?.toggleFavorite(slug, b);
+  return b;
+}
+function menuButton(name, entries) {
+  const wrap = element('div', ''); wrap.className = 'kebab-wrap';
+  const b = element('button', ''); b.type = 'button'; b.className = 'kebab';
+  b.setAttribute('aria-label', 'Mais ações: ' + name); b.setAttribute('aria-expanded', 'false');
+  b.append(svgIcon('more'));
+  const pop = element('div', ''); pop.className = 'menu-pop'; pop.hidden = true;
+  for (const e of entries) pop.append(e);
+  b.onclick = event => {
+    event.stopPropagation();
+    const open = pop.hidden;
+    for (const other of document.querySelectorAll('.course-card .menu-pop')) other.hidden = true;
+    for (const other of document.querySelectorAll('.course-card .kebab')) other.setAttribute('aria-expanded', 'false');
+    pop.hidden = !open; b.setAttribute('aria-expanded', String(open));
+    if (open) pop.querySelector('a, button')?.focus();
+  };
+  pop.addEventListener('keydown', event => { if (event.key === 'Escape') { pop.hidden = true; b.setAttribute('aria-expanded', 'false'); b.focus(); } });
+  wrap.append(b, pop);
+  return wrap;
+}
+addEventListener('click', event => {
+  if (event.target.closest('.course-card .menu-pop')) return;
+  for (const pop of document.querySelectorAll('.course-card .menu-pop')) pop.hidden = true;
+});
+
 function courseState(x) {
   if (!x.totalMinutes) return { key: 'preparing', status: 'Conteúdo em preparação', action: 'Abrir curso' };
   if (x.cycleStatus === 'completed') return { key: 'done', status: 'Concluído', action: 'Abrir curso' };
   if (!x.minutes) return { key: 'new', status: 'Não iniciado', action: 'Iniciar curso' };
-  if (x.minutes >= x.totalMinutes) return { key: 'exam', status: 'Avaliação final disponível', action: 'Continuar estudando' };
-  return { key: 'progress', status: 'Em andamento', action: 'Continuar estudando' };
+  if (x.minutes >= x.totalMinutes) return { key: 'exam', status: 'Avaliação final disponível', action: 'Continuar' };
+  return { key: 'progress', status: 'Em andamento', action: 'Continuar' };
 }
 // Cursos com conteúdo publicado na plataforma: progresso por aulas, avaliação final e certificado.
 function studyState(x) {
-  if (x.certificate) return { key: 'done', status: 'Certificado emitido', action: 'Ver o curso' };
+  if (x.certificate) return { key: 'done', status: 'Certificado emitido', action: 'Ver certificado' };
   if (x.exam === 'approved') return { key: 'done', status: 'Concluído', action: 'Ver o curso' };
-  if (x.exam === 'open' || x.exam === 'wait') return { key: 'exam', status: 'Avaliação final disponível', action: 'Continuar estudando' };
+  if (x.exam === 'open' || x.exam === 'wait') return { key: 'progress', status: 'Avaliação final disponível', action: 'Continuar' };
   if (!x.started) return { key: 'new', status: 'Não iniciado', action: 'Iniciar curso' };
-  return { key: 'progress', status: 'Em andamento', action: 'Continuar estudando' };
+  return { key: 'progress', status: 'Em andamento', action: 'Continuar' };
+}
+function goButton(label, headingId, onclick) {
+  const b = element('button', ''); b.type = 'button'; b.className = 'go'; b.setAttribute('aria-describedby', headingId);
+  const ring = element('span', ''); ring.className = 'ring-ico'; ring.append(svgIcon(label === 'Ver certificado' ? 'award' : 'play'));
+  b.append(ring, label);
+  b.onclick = onclick;
+  return b;
 }
 function studyCard(x, study) {
-  const name = x.catalogTitle || study.title, state = studyState(study), headingId = 'curso-' + x.id;
-  const li = element('li', ''); li.className = 'course-card'; li.dataset.status = state.key;
-  const art = window.NEXO_MEDIA ? window.NEXO_MEDIA.image(x.cover || x.slug || '', 'cover', { title: name, sizes: '(max-width: 640px) 92vw, 320px' }) : element('span', '');
-  const cover = element('button', ''); cover.type = 'button'; cover.className = 'course-cover';
-  if (art.tagName !== 'IMG') cover.setAttribute('aria-label', 'Abrir o curso ' + name);
-  cover.append(art);
-  const body = element('div', ''); body.className = 'course-body';
+  const slug = study.slug, name = x.catalogTitle || study.title, state = studyState(study), headingId = 'curso-' + x.id;
+  const category = catalog.get(slug)?.category || '';
+  const li = element('li', ''); li.className = 'course-card poster';
+  Object.assign(li.dataset, { state: state.key, slug, title: name, progress: String(study.percent), category });
   const status = element('p', state.status); status.className = 'course-status';
-  const title = element('h3', name); title.id = headingId;
-  const bar = Object.assign(document.createElement('progress'), { max: study.lessonsTotal, value: study.lessonsDone });
-  bar.setAttribute('aria-label', 'Aulas concluídas em ' + name);
-  const pct = element('p', study.percent + '% concluído · ' + study.lessonsDone + ' de ' + study.lessonsTotal + ' aulas'); pct.className = 'course-pct';
-  const cert = element('p', study.certificate ? 'Certificado ' + study.certificate.code + ': veja em Meus certificados.'
-    : 'Certificado emitido automaticamente ao concluir o curso e ser aprovado na avaliação final.');
-  cert.className = 'course-cert';
-  const open = element('button', state.action); open.type = 'button'; open.setAttribute('aria-describedby', headingId);
-  body.append(status, title, bar, pct, cert, open);
-  if (x.slug && !study.slug.startsWith('verificacao')) {
-    const rate = element('button', 'Avaliar curso'); rate.type = 'button'; rate.className = 'ghost';
-    rate.setAttribute('aria-describedby', headingId);
-    rate.onclick = () => openReview(x.slug, name, rate);
-    body.append(rate);
+  const meta = element('div', ''); meta.className = 'meta';
+  const left = element('span', state.key === 'done' ? 'Concluído' : study.lessonsDone + ' de ' + study.lessonsTotal + ' aulas');
+  if (state.key === 'done') left.className = 'done';
+  meta.append(left, element('span', study.percent + '%'));
+  const bar = element('div', ''); bar.className = 'progress' + (state.key === 'done' ? ' done' : '');
+  bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
+  bar.setAttribute('aria-valuenow', String(study.percent)); bar.setAttribute('aria-label', 'Progresso em ' + name);
+  const fill = element('span', ''); fill.style.width = study.percent + '%'; bar.append(fill);
+  const open = () => globalThis.nexoStudy.open(slug, state.action === 'Ver certificado' ? 'certificado' : undefined);
+  const entries = [];
+  if (!slug.startsWith('verificacao')) {
+    const rate = element('button', 'Avaliar curso'); rate.type = 'button';
+    rate.onclick = () => openReview(slug, name, rate);
+    const page = Object.assign(element('a', 'Página do curso'), { href: '/cursos/' + slug });
+    entries.push(rate, page);
   }
-  cover.onclick = open.onclick = () => globalThis.nexoStudy.open(study.slug);
-  li.append(cover, body);
+  entries.push(Object.assign(element('a', 'Anotações do curso'), { href: '#anotacoes/' + slug }), Object.assign(element('a', 'Exercícios do curso'), { href: '#exercicios/' + slug }));
+  const actions = element('div', ''); actions.className = 'actions';
+  actions.append(goButton(state.action, headingId, open), menuButton(name, entries));
+  if (category) li.append(Object.assign(element('span', category), { className: 'tag' }));
+  // Coração só para cursos do catálogo (os favoritos da conta são cursos à venda); o de verificação não entra.
+  li.append(posterArt(slug, name), catalog.has(slug) ? heartButton(slug, name) : '', status, posterTitle(name, category, headingId), meta, bar, actions);
   return li;
 }
 function courseCard(x) {
   const name = x.catalogTitle || x.title, state = courseState(x), headingId = 'curso-' + x.id;
-  const li = element('li', ''); li.className = 'course-card'; li.dataset.status = state.key;
-  const art = window.NEXO_MEDIA ? window.NEXO_MEDIA.image(x.cover || x.slug || '', 'cover', { title: name, sizes: '(max-width: 640px) 92vw, 320px' }) : element('span', '');
-  const cover = element('button', ''); cover.type = 'button'; cover.className = 'course-cover';
-  if (art.tagName !== 'IMG') cover.setAttribute('aria-label', 'Abrir o curso ' + name);
-  cover.append(art);
-  const body = element('div', ''); body.className = 'course-body';
+  const category = x.slug ? catalog.get(x.slug)?.category || '' : '';
+  const li = element('li', ''); li.className = 'course-card poster legacy';
+  const pct = x.totalMinutes ? Math.min(100, Math.floor(x.minutes * 100 / x.totalMinutes)) : 0;
+  Object.assign(li.dataset, { state: state.key, slug: x.slug || '', title: name, progress: String(pct), category, legacy: '1' });
   const status = element('p', state.status); status.className = 'course-status';
-  const title = element('h3', name); title.id = headingId;
-  body.append(status, title);
-  if (x.totalMinutes) {
-    const pct = Math.min(100, Math.floor(x.minutes * 100 / x.totalMinutes));
-    const bar = Object.assign(document.createElement('progress'), { max: x.totalMinutes, value: x.minutes });
-    bar.setAttribute('aria-label', 'Carga horária cumprida em ' + name);
-    const hours = n => (n / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-    const text = element('p', pct + '% concluído · ' + hours(x.minutes) + ' de ' + hours(x.totalMinutes) + ' horas validadas'); text.className = 'course-pct';
-    body.append(bar, text);
-  } else body.append(Object.assign(element('p', 'O progresso aparece quando o conteúdo do curso for liberado.'), { className: 'course-pct' }));
-  const cert = element('p', x.certified ? 'Certificado emitido: veja em Meus certificados.'
-    : state.key === 'done' ? 'Curso concluído; o certificado ainda não foi emitido.'
-    : 'Certificado ao cumprir toda a carga horária e tirar nota 7 ou mais na avaliação final.');
-  cert.className = 'course-cert';
-  const open = element('button', state.action); open.type = 'button'; open.setAttribute('aria-describedby', headingId);
-  body.append(cert, open);
-  // Avaliação do curso: só para cursos do catálogo; a API confere a matrícula e impede avaliações repetidas.
+  const meta = element('div', ''); meta.className = 'meta';
+  const hours = n => (n / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  meta.append(element('span', x.totalMinutes ? hours(x.minutes) + ' de ' + hours(x.totalMinutes) + ' horas' : state.status), element('span', x.totalMinutes ? pct + '%' : ''));
+  const bar = element('div', ''); bar.className = 'progress';
+  const fill = element('span', ''); fill.style.width = pct + '%'; bar.append(fill);
+  const entries = [];
   if (x.slug) {
-    const rate = element('button', 'Avaliar curso'); rate.type = 'button'; rate.className = 'ghost';
-    rate.setAttribute('aria-describedby', headingId);
+    const rate = element('button', 'Avaliar curso'); rate.type = 'button';
     rate.onclick = () => openReview(x.slug, name, rate);
-    body.append(rate);
+    entries.push(rate);
   }
-  cover.onclick = open.onclick = () => { openCourse({ ...x, title: name }); $('lesson').scrollIntoView({ block: 'start' }); };
-  li.append(cover, body);
+  const open = () => { openCourse({ ...x, title: name }); $('lesson').scrollIntoView({ block: 'start' }); };
+  const actions = element('div', ''); actions.className = 'actions';
+  actions.append(goButton(state.action, headingId, open), entries.length ? menuButton(name, entries) : element('span', ''));
+  if (category) li.append(Object.assign(element('span', category), { className: 'tag' }));
+  li.append(posterArt(x.slug, name));
+  if (x.slug) li.append(heartButton(x.slug, name));
+  li.append(status, posterTitle(name, category, headingId), meta, bar, actions);
   return li;
 }
 async function enrollments(epoch) {
@@ -148,25 +215,23 @@ async function enrollments(epoch) {
   const extra = (study.items || []).filter(c => !known.has(c.slug)).map(c => ({ id: 'trilha-' + c.slug, slug: c.slug, catalogTitle: c.title, title: c.title, cover: '' }));
   const all = [...items, ...extra];
   const seen = new Set();
-  const cards = all.filter(x => !x.slug || !bySlug[x.slug] || !seen.has(x.slug) && seen.add(x.slug))
-    .map(x => x.slug && bySlug[x.slug] ? studyCard(x, bySlug[x.slug]) : courseCard(x));
-  $('myEnrollments').replaceChildren(...(cards.length ? cards : [element('li', 'Nenhuma matrícula disponível')]));
+  const list = all.filter(x => !x.slug || !bySlug[x.slug] || !seen.has(x.slug) && seen.add(x.slug));
+  const cards = list.map(x => x.slug && bySlug[x.slug] ? studyCard(x, bySlug[x.slug]) : courseCard(x));
+  if (!cards.length) {
+    const empty = element('li', ''); empty.className = 'empty lib-empty';
+    empty.append(element('strong', 'Nenhuma matrícula disponível'));
+    empty.firstChild.after(Object.assign(element('a', 'Conheça os cursos'), { href: '/cursos', className: 'btn btn-primary' }));
+    cards.push(empty);
+  }
+  $('myEnrollments').replaceChildren(...cards);
   $('myEnrollments').hidden = false;
-  $('dashCourses').textContent = String(cards.length);
+  $('navCoursesCount').textContent = String(list.length);
+  $('navCoursesCount').hidden = !list.length;
   if (study.passPercent) {
-    $('dashRule').textContent = 'Mínimo de ' + study.passPercent + '% · ' + study.perWindow + ' tentativas a cada 24 h';
     $('ruleNote').textContent = 'Cada curso termina com uma avaliação final de dez questões. A aprovação exige ' + study.passPercent + '% ou mais, com até ' + study.perWindow + ' tentativas a cada 24 horas.';
   }
-  const resumable = (study.items || []).find(c => c.resume && !c.certificate) || (study.items || []).find(c => !c.certificate);
-  $('resume').hidden = !cards.length;
-  if (resumable) {
-    $('resumeTitle').textContent = resumable.title;
-    $('continueStudy').onclick = () => globalThis.nexoStudy.open(resumable.slug);
-  } else if (items.length) {
-    const next = items.find(x => x.cycleStatus !== 'completed') || items[0];
-    $('resumeTitle').textContent = next.catalogTitle || next.title;
-    $('continueStudy').onclick = () => { openCourse({ ...next, title: next.catalogTitle || next.title }); $('cursos').scrollIntoView({ block: 'start' }); };
-  }
+  globalThis.nexoCourses = { enrollments: list, study: study.items || [], passPercent: study.passPercent ?? 70, perWindow: study.perWindow ?? 3 };
+  globalThis.dispatchEvent(new CustomEvent('nexo:cursos'));
 }
 // Meus dados: nome completo e CPF para o certificado. O CPF salvo aparece só mascarado.
 function cpfInput(value) {
@@ -201,13 +266,20 @@ $('profileForm').onsubmit = async event => {
     if (!r.ok) { say(data.error || 'Não foi possível salvar agora.'); (data.field === 'cpf' ? $('profileCpf') : $('profileName')).focus(); return; }
     showProfile(data);
     say(data.issued?.length ? 'Dados salvos. ' + (data.issued.length === 1 ? 'O seu certificado foi emitido.' : data.issued.length + ' certificados foram emitidos.') : 'Dados salvos.');
-    const first = data.name.split(' ')[0];
-    $('greeting').textContent = 'Olá, ' + first + '. Bom ver você de volta.';
+    greet(data.name);
     if (data.issued?.length) { void certificates(session); void enrollments(session); }
   } catch { say('Sem conexão no momento. Tente de novo.'); }
   finally { $('profileSave').disabled = false; }
 };
+function greet(name) {
+  const first = typeof name === 'string' && name.trim() ? name.trim().split(' ')[0] : '';
+  $('greeting').textContent = first ? 'Olá, ' + first + '!' : 'Olá!';
+  const initials = typeof name === 'string' && name.trim() ? name.trim().split(/\s+/).filter(Boolean) : [];
+  $('accountAvatar').textContent = initials.length ? (initials[0][0] + (initials.length > 1 ? initials[initials.length - 1][0] : '')).toUpperCase() : 'NX';
+  $('accountName').textContent = first || 'Minha conta';
+}
 
+// Cursos sem conteúdo publicado na plataforma (modelo anterior): carga horária validada por ciclos e avaliações.
 let selected = 0;
 async function openCourse(item, feedback = '') {
   const epoch = session, view = ++selected;
@@ -246,12 +318,14 @@ async function openCourse(item, feedback = '') {
     if (!result.exam) return;
     const { cycleId, ordinal, kind, questions } = result.exam;
     const form = document.createElement('form');
+    form.className = 'study-quiz';
     form.append(element('h4', kind === 'recovery' ? 'Recuperação ' + (ordinal - 3) : 'Avaliação ' + ordinal));
     questions.forEach((q, i) => {
       const group = document.createElement('fieldset');
       group.append(element('legend', q.prompt));
       q.options.forEach((option, j) => {
         const label = document.createElement('label');
+        label.className = 'option';
         label.append(Object.assign(document.createElement('input'), {
           type: 'radio', name: 'q' + i, value: j, required: true
         }), ' ' + option);
@@ -260,6 +334,7 @@ async function openCourse(item, feedback = '') {
       form.append(group);
     });
     const submit = element('button', 'Enviar respostas');
+    submit.className = 'btn btn-primary';
     const message = element('p', '');
     message.setAttribute('role', 'status');
     form.append(submit, message);
@@ -331,13 +406,13 @@ function certificateActions(item) {
   const link = (label, href, extra = {}) => Object.assign(element('a', label), { href, className: 'cert-action', ...extra });
   const pdf = '/api/v1/certificates/' + item.id + '/pdf';
   const verify = location.origin + '/certificado?id=' + item.id;
-  const print = element('button', 'Imprimir'); print.type = 'button'; print.className = 'ghost';
+  const print = element('button', 'Imprimir'); print.type = 'button';
   print.onclick = () => {
     const frame = Object.assign(document.createElement('iframe'), { src: pdf + '?ver=1', title: 'Impressão do certificado', className: 'print-frame' });
     frame.onload = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch { open(pdf + '?ver=1', '_blank', 'noopener'); } setTimeout(() => frame.remove(), 60000); };
     document.body.append(frame);
   };
-  const share = element('button', 'Copiar link de verificação'); share.type = 'button'; share.className = 'ghost';
+  const share = element('button', 'Copiar link de verificação'); share.type = 'button';
   const note = element('span', ''); note.className = 'copy-note'; note.setAttribute('role', 'status');
   share.onclick = async () => {
     try {
@@ -347,39 +422,60 @@ function certificateActions(item) {
     } catch { note.textContent = verify; }
     setTimeout(() => { note.textContent = ''; }, 4000);
   };
-  box.append(link('Visualizar', pdf + '?ver=1', { target: '_blank', rel: 'noopener' }), link('Baixar PDF', pdf, { download: 'certificado-nexo-' + item.code + '.pdf' }),
-    print, share, link('Página de verificação', '/certificado?id=' + item.id, { target: '_blank', rel: 'noopener' }), note);
+  const view = link('Visualizar', pdf + '?ver=1', { target: '_blank', rel: 'noopener' });
+  const download = link('Baixar PDF', pdf, { download: 'certificado-nexo-' + item.code + '.pdf' });
+  download.classList.add('primary');
+  view.prepend(svgIcon('eye', 'icon sm')); download.prepend(svgIcon('download', 'icon sm'));
+  box.append(view, download, print, share, link('Página de verificação', '/certificado?id=' + item.id, { target: '_blank', rel: 'noopener' }), note);
   return box;
 }
 globalThis.nexoCertificateActions = certificateActions;
+// Prévia do certificado emitido (dados reais), no mesmo desenho do documento oficial.
+function certificatePreview(item) {
+  const box = element('div', ''); box.className = 'cert-preview'; box.setAttribute('aria-hidden', 'true');
+  const brand = element('p', ''); brand.className = 'cp-brand';
+  brand.innerHTML = '<svg viewBox="0 0 34 34"><rect width="34" height="34" rx="8" fill="#ff5e30"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  brand.append('NeXo Cursos');
+  const seal = Object.assign(document.createElement('img'), { src: '/assets/icons/certificado.svg', alt: '', width: 74, height: 74, className: 'cp-seal' });
+  box.append(brand, Object.assign(element('p', 'Certificado de conclusão'), { className: 'cp-kind' }), Object.assign(element('p', item.title), { className: 'cp-title' }),
+    Object.assign(element('p', (item.hours ? item.hours + ' horas · ' : '') + 'NeXo Cursos'), { className: 'cp-meta' }), seal);
+  return box;
+}
 async function certificates(epoch) {
   try {
     const { items } = await api('certificates');
     if (epoch !== session) return;
-    $('dashCertificates').textContent = String(items.filter(item => item.revoked_at === null).length);
     $('certificateStatus').textContent = items.length ? 'Veja, baixe ou imprima o PDF e compartilhe o link de verificação pública de cada certificado.' :
-      'Nenhum certificado emitido.';
+      'Nenhum certificado emitido ainda. Conclua um curso e seja aprovado na avaliação final para receber o seu.';
+    globalThis.nexoCertificates = items;
     $('myCertificates').replaceChildren(...items.map(item => {
       if (item.kind === 'conclusao') {
-        const li = element('li', ''); li.className = 'cert-item';
-        const icon = Object.assign(document.createElement('img'), { src: '/assets/icons/certificado.svg', alt: '', width: 40, height: 40 });
-        const info = element('div', '');
-        info.append(Object.assign(element('strong', item.title), {}), element('span', 'Código ' + item.code + ' · ' + item.hours + ' horas · nota ' +
-          (item.gradeTenths / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1 }) + ' · emitido em ' + new Date(item.issuedAt * 1000).toLocaleDateString('pt-BR')));
-        if (item.revokedAt) { info.append(element('span', 'Revogado')); li.append(icon, info); return li; }
-        info.append(certificateActions(item));
-        li.append(icon, info);
+        const li = element('li', ''); li.className = 'cert-item' + (item.revokedAt ? ' revoked' : '');
+        const info = element('div', ''); info.className = 'cert-info';
+        const text = element('div', '');
+        text.append(element('strong', item.title), element('small', 'Concluído em ' + new Date(item.issuedAt * 1000).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }) +
+          ' · Código ' + item.code + ' · ' + item.hours + ' horas · nota ' + (item.gradeTenths / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1 })));
+        info.append(text);
+        if (item.revokedAt) { info.append(Object.assign(element('span', 'Revogado'), { className: 'badge danger' })); li.append(certificatePreview(item), info); return li; }
+        li.append(certificatePreview(item), info, certificateActions(item));
         return li;
       }
-      const li = element('li', item.title + ' · ');
-      if (item.revoked_at !== null) { li.append('Revogado'); return li; }
+      // Certificados do modelo anterior (assinatura digital e manifesto).
+      const li = element('li', ''); li.className = 'cert-item legacy';
+      const info = element('div', ''); info.className = 'cert-info';
+      info.append(element('strong', item.title));
+      li.append(info);
+      if (item.revoked_at !== null) { info.append(Object.assign(element('span', 'Revogado'), { className: 'badge danger' })); return li; }
+      const box = element('div', ''); box.className = 'cert-actions';
       for (const [label, path] of [['Baixar PDF', 'pdf'], ['Manifesto', 'manifest'], ['Verificar', 'verify']]) {
-        const a = element('a', label);
+        const a = element('a', label); a.className = 'cert-action';
         a.href = path === 'verify' ? '/certificado?id=' + item.id : '/api/v1/certificates/' + item.id + '/' + path;
-        li.append(a, ' ');
+        box.append(a);
       }
+      li.append(box);
       return li;
     }));
+    globalThis.dispatchEvent(new CustomEvent('nexo:certificados-lista'));
   } catch {
     if (epoch === session) $('certificateStatus').textContent = 'Consulta de certificados indisponível.';
   }
@@ -407,17 +503,15 @@ async function refresh() {
   await enrollments(epoch);
   if (session !== epoch) return;
   document.body.dataset.session = 'on';
-  $('studentLogout').hidden = false;
   $('sessionStatus').textContent = 'Sessão ativa';
-  const first = typeof me.name === 'string' ? me.name.split(' ')[0] : '';
-  $('greeting').textContent = first ? 'Olá, ' + first + '. Bom ver você de volta.' : '';
-  $('greeting').hidden = !first;
+  greet(me.name);
   globalThis.nexoMail?.start(me, lock);
   globalThis.nexoSupport?.start(me, lock);
   $('supportLogin').hidden = !!globalThis.nexoSupport;
   void certificates(epoch);
   void purchases(epoch);
   void profile(epoch);
+  globalThis.nexoAva?.start(me);
   globalThis.nexoStudy?.start();
   clearCheckout();
   // Pagamento de teste: ferramenta interna da homologação, só com ?qa=1 (a API também só responde fora da produção).
@@ -428,6 +522,7 @@ async function refresh() {
     $('qaPixStatus').textContent = (mode === 'simulation' ? 'Simulação local.' : 'Sandbox externo.') + ' Não realize pagamentos reais.';
     for (const item of items) {
       const button = document.createElement('button');
+      button.className = 'btn btn-dark';
       const requestId = crypto.randomUUID();
       button.textContent = item.orderId ? 'Retomar pedido — ' + item.title :
         'Gerar Pix de teste — ' + item.title + ' · ' + money(item.amountCents) +
@@ -456,7 +551,7 @@ function openReview(slug, name, button) {
   $('reviewStatus').textContent = '';
   $('reviewSend').hidden = false;
   $('reviewCourse').textContent = name;
-  const first = ($('greeting').textContent.match(/^Olá, ([^.]+)\./) || [])[1] || '';
+  const first = ($('greeting').textContent.match(/^Olá, ([^!]+)!/) || [])[1] || '';
   $('reviewName').value = first;
   $('reviewDialog').showModal();
 }
@@ -490,7 +585,7 @@ async function start() {
   lock();
   if (state.role === 'admin') {
     $('lockedText').textContent = 'Você entrou com a conta da equipe. A Área do Aluno é exclusiva para alunos.';
-    $('lockedActions').replaceChildren(Object.assign(document.createElement('a'), { className: 'primary', href: '/gestao', textContent: 'Ir para a Administração' }));
+    $('lockedActions').replaceChildren(Object.assign(document.createElement('a'), { className: 'btn btn-primary', href: '/gestao', textContent: 'Ir para a Administração' }));
     $('lockedActions').hidden = false;
     return;
   }

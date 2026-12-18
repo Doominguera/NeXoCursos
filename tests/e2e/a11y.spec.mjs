@@ -70,7 +70,7 @@ test('Acessibilidade sem falhas graves com sessão do aluno e da gestão', async
   } finally { await context.close(); }
 });
 
-test('Acessibilidade do ambiente de estudo: aula, questionário com respostas, avaliação, Meus dados e certificados', async ({ page, app }) => {
+test('Acessibilidade da Área do Aluno: as nove telas, sala de aula, exercícios, avaliação, Meus dados e celular', async ({ page, app }) => {
   const { randomUUID } = await import('node:crypto');
   const course = randomUUID(), version = randomUUID();
   app.sql.prepare('INSERT INTO courses VALUES (?,?)').run(course, 'Excel (teste)');
@@ -78,22 +78,39 @@ test('Acessibilidade do ambiente de estudo: aula, questionário com respostas, a
   app.sql.prepare("UPDATE catalog_courses SET version_id=? WHERE slug='excel-basico'").run(version);
   app.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(randomUUID(), app.student.id, version);
   await enter(page, app, 'student', app.student);
+  for (const [hash, title] of [['inicio', /^Olá/], ['cursos', 'Cursos'], ['favoritos', 'Favoritos'], ['trilhas', 'Excel Completo'], ['agenda', 'Minha semana'],
+    ['anotacoes', 'Anotações'], ['anotacoes/excel-basico/m1-l1', 'Interface e navegação'], ['exercicios', 'Exercícios'], ['certificados', 'Minhas conquistas']]) {
+    await page.goto(app.origin + '/student#' + hash);
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await page.waitForTimeout(300);
+    await audit(page, 'tela ' + hash);
+  }
   await page.goto(app.origin + '/student#curso/excel-basico/m1-l1');
-  await expect(page.getByRole('heading', { name: 'Interface e navegação', level: 3 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Interface e navegação', level: 1 })).toBeVisible();
   await audit(page, 'aula');
-  await page.goto(app.origin + '/student#curso/excel-basico/m1-questionario');
-  for (const set of await page.locator('.study-quiz fieldset').all()) await set.locator('input').first().check();
-  await page.getByRole('button', { name: 'Enviar respostas' }).click();
-  await expect(page.getByRole('button', { name: 'Refazer questionário' })).toBeVisible();
-  await audit(page, 'questionário');
+  await page.getByRole('tab', { name: /^Materiais/ }).click();
+  await audit(page, 'materiais da aula');
+  await page.getByRole('tab', { name: /^Anotações/ }).click();
+  await audit(page, 'anotações da aula');
+  await page.goto(app.origin + '/student#exercicios/excel-basico/m1');
+  await page.locator('.ex-options button').first().click();
+  await expect(page.locator('.ex-feedback')).toBeVisible();
+  await audit(page, 'exercício com resposta');
   await page.goto(app.origin + '/student#curso/excel-basico/avaliacao');
-  await expect(page.getByRole('heading', { name: 'Avaliação final', level: 3 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Avaliação final', level: 1 })).toBeVisible();
   await audit(page, 'avaliação');
-  await page.getByRole('link', { name: 'Voltar para Meus cursos' }).click();
-  await page.locator('#dados').scrollIntoViewIfNeeded();
+  await page.getByRole('link', { name: 'Voltar para Cursos' }).click();
+  await page.goto(app.origin + '/student#dados');
+  await expect(page.locator('#dados')).toBeVisible();
   await audit(page, 'Meus dados');
+  await page.goto(app.origin + '/student#agenda');
+  await page.locator('#agenda .hero').getByRole('button', { name: 'Agendar estudo' }).click();
+  await audit(page, 'diálogo da agenda');
+  await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(app.origin + '/student#curso/excel-basico/m1-materiais');
-  await expect(page.getByRole('heading', { name: 'Materiais e downloads', level: 3 })).toBeVisible();
-  await audit(page, 'materiais no celular');
+  await page.goto(app.origin + '/student#curso/excel-basico/m1-l1');
+  await expect(page.getByRole('heading', { name: 'Interface e navegação', level: 1 })).toBeVisible();
+  await audit(page, 'aula no celular');
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await audit(page, 'menu do celular');
 });

@@ -1,10 +1,10 @@
-import { test, expect, button, enter, adminLogout } from './fixture.mjs';
+import { test, expect, button, enter, adminLogout, studentLogout } from './fixture.mjs';
 
 test('Aluno e equipe acompanham o mesmo chamado com privacidade, resposta e encerramento', async ({ app, page, browser }) => {
   const staff = await browser.newPage();
   try {
     await page.setViewportSize({ width: 390, height: 844 });
-    await enter(page, app, 'student', app.student);
+    await enter(page, app, 'student#suporte', app.student);
     await button(page, 'Novo chamado').click();
     await page.getByLabel('Assunto do chamado').fill('Dúvida sobre atividades');
     await page.getByLabel('Mensagem para a equipe').fill('Como ver <b>minhas atividades</b>?');
@@ -32,7 +32,7 @@ test('Aluno e equipe acompanham o mesmo chamado com privacidade, resposta e ence
     await button(staff, 'Consultar relacionamento').click();
     await expect(staff.locator('#supportDesk')).toContainText('0 chamados aguardando atendimento');
     await adminLogout(staff);
-    await button(page, 'Sair').click();
+    await studentLogout(page);
     await expect(page).toHaveURL(app.origin + '/');
     for (const client of [staff, page]) await expect(client.locator('#supportDesk')).toHaveCount(0);
   } finally { await staff.close(); }

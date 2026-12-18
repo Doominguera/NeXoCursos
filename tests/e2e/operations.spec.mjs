@@ -1,4 +1,4 @@
-import { test, expect, button, enter, openPanel } from './fixture.mjs';
+import { test, expect, button, enter, openPanel, studentLogout } from './fixture.mjs';
 import { readFile } from 'node:fs/promises';
 
 async function admin(page, app) {
@@ -127,7 +127,7 @@ test('06 • Saída do aluno invalida a sessão compartilhada em outra aba', asy
   const second = await page.context().newPage();
   await second.goto(app.origin + '/student');
   await expect(second.locator('#sessionStatus')).toHaveText('Sessão ativa');
-  await button(page, 'Sair').click();
+  await studentLogout(page);
   await expect(page).toHaveURL(app.origin + '/');
   await expect(second).toHaveURL(/\/entrar\?next=%2Fstudent/);
   expect(await second.evaluate(async () => (await fetch('/api/v1/enrollments')).status)).toBe(401);
@@ -187,7 +187,7 @@ test('10 • Filtros e CSV refletem estorno parcial, pedido cancelado e provedor
   expect((await app.signal(first.ref, { status: 'confirmed' })).status).toBe(204);
   expect((await app.signal(first.ref, { refunds: [{ id: 'QA1', amountCents: 490 }] })).status).toBe(204);
   expect((await app.signal(second.ref, { status: 'cancelled' })).status).toBe(204);
-  await button(page, 'Sair').click();
+  await studentLogout(page);
   await expect(page).toHaveURL(app.origin + '/');
   await admin(page, app);
   await openPanel(page, 'Financeiro');

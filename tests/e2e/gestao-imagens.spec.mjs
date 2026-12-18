@@ -113,29 +113,29 @@ test.describe('Área do aluno', () => {
     // Progresso real no ambiente de estudo: uma aula concluída de 17. Os minutos do plano anterior não contam.
     app.sql.prepare("INSERT INTO learning_lessons(user_id,slug,lesson_id) VALUES (?,'excel-basico','m1-l1')").run(app.student.id);
 
-    await enter(page, app, 'student', app.student);
+    await enter(page, app, 'student#cursos', app.student);
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     const cards = page.locator('#myEnrollments li.course-card');
     await expect(cards).toHaveCount(2);
-    const excel = cards.filter({ hasText: 'Excel Básico' });
+    // Pôsteres da biblioteca: imagem vertical do curso, progresso por aulas e ação conforme a situação.
+    const excel = cards.filter({ has: page.getByRole('heading', { name: /^Excel Básico/ }) });
     await expect(excel.locator('.course-status')).toHaveText('Em andamento');
-    await expect(excel.locator('.course-pct')).toHaveText('5% concluído · 1 de 17 aulas');
-    await expect(excel.locator('progress')).toHaveAttribute('value', '1');
-    await expect(excel.locator('.course-cert')).toHaveText('Certificado emitido automaticamente ao concluir o curso e ser aprovado na avaliação final.');
-    await expect(excel.locator('img.cover')).toHaveAttribute('src', /\/assets\/images\/courses\/excel-basico\/cover-640\.webp/);
-    await expect(excel.getByRole('button', { name: 'Continuar estudando', exact: true })).toBeVisible();
-    const ia = cards.filter({ hasText: 'IA do Zero na Prática' });
+    await expect(excel.locator('.meta')).toHaveText('1 de 17 aulas5%');
+    await expect(excel.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '5');
+    await expect(excel.locator('img.art')).toHaveAttribute('src', /\/assets\/images\/courses\/excel-basico\/poster-320\.webp/);
+    await expect(excel.getByRole('heading', { name: 'Excel Básico — Domínio da Rotina sem Medo de Errar' })).toBeVisible();
+    const ia = cards.filter({ has: page.getByRole('heading', { name: /^IA do Zero/ }) });
     await expect(ia.locator('.course-status')).toHaveText('Não iniciado');
-    await expect(ia.locator('.course-pct')).toHaveText('0% concluído · 0 de 17 aulas');
-    await expect(ia.locator('progress')).toHaveAttribute('value', '0');
+    await expect(ia.locator('.meta')).toHaveText('0 de 17 aulas0%');
+    await expect(ia.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
 
-    // A capa abre o ambiente do curso (o mesmo do botão).
-    await excel.locator('button.course-cover').click();
-    await expect(page).toHaveURL(/#curso\/excel-basico\/apresentacao$/);
-    await expect(page.locator('#playerTitle')).toHaveText('Excel Básico — Domínio da Rotina sem Medo de Errar');
-    await page.getByRole('link', { name: 'Voltar para Meus cursos' }).click();
+    // "Continuar" abre a sala de aula na aula em andamento; "Iniciar curso" abre a apresentação.
+    await excel.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await expect(page).toHaveURL(/#curso\/excel-basico\/(apresentacao|m[0-9]-l[0-9])$/);
+    await expect(page.locator('.top-progress')).toContainText('5%');
+    await page.getByRole('link', { name: 'Voltar para Cursos' }).click();
     await ia.getByRole('button', { name: 'Iniciar curso', exact: true }).click();
-    await expect(page.locator('#playerTitle')).toHaveText('IA do Zero na Prática');
+    await expect(page.locator('#crumbs')).toContainText('IA do Zero na Prática');
     // A API devolve só as matrículas do próprio aluno.
     expect(await page.evaluate(async () => (await (await fetch('/api/v1/enrollments')).json()).items.length)).toBe(2);
   });

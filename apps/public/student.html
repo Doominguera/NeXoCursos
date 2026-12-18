@@ -3,118 +3,211 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050b12">
+<meta name="theme-color" content="#0e0e10">
 <meta name="robots" content="noindex,nofollow">
-<title>Área do aluno | NeXo Cursos</title>
+<title>Área do Aluno | NeXo Cursos</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/atendimento.css">
 <link rel="stylesheet" href="/comunicacao.css">
-<link rel="stylesheet" href="/aluno.css">
+<link rel="stylesheet" href="/ava.css">
 </head>
-<body class="aluno" data-session="off">
+<body class="app aluno" data-session="off" data-sidebar="open" data-drawer="closed">
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<header class="topbar">
-  <a class="brand" href="/"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x=".5" y=".5" width="33" height="33" rx="8" fill="#0e3354" stroke="#2fd3df" stroke-opacity=".55"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#2fd3df"/><circle cx="24" cy="24" r="3" fill="#2fd3df"/></svg><span>NeXo Cursos <em>Área do Aluno</em></span></a>
-  <nav class="toplinks" aria-label="Links gerais"><a href="/">Início</a><a href="/cursos">Cursos</a><a href="/certificado">Verificar certificado</a></nav>
-  <button id="studentLogout" class="ghost" type="button" hidden>Sair</button>
-</header>
-<div class="shell">
-  <nav class="side app-only" aria-label="Seções da área do aluno">
-    <a href="#painel">Painel</a>
-    <a href="#cursos">Meus cursos</a>
-    <a href="#qaCheckout" id="qaLink" hidden>Pagamento de teste</a>
-    <a href="#compras">Compras</a>
-    <a href="#certificados">Certificados</a>
-    <a href="#dados">Meus dados</a>
-    <a href="#mensagens">Mensagens</a>
-    <a href="#suporte">Suporte</a>
-  </nav>
-  <main id="conteudo">
-    <section id="player" class="player app-only" hidden aria-labelledby="playerTitle"></section>
-    <section id="painel" class="welcome" aria-labelledby="titulo">
-      <h1 id="titulo">Minha aprendizagem</h1>
-      <p id="greeting" class="greeting" hidden></p>
-      <p id="sessionStatus" role="status"></p>
-      <div class="signin locked-only">
-        <p id="lockedText">Abrindo a sua área…</p>
-        <p class="entry" id="lockedActions" hidden><a class="primary" href="/entrar?next=%2Fstudent">Entrar</a> <a href="/cadastro">Criar conta</a></p>
-      </div>
-      <div class="dash app-only">
-        <dl class="stats">
-          <div><dt>Cursos ativos</dt><dd id="dashCourses">0</dd></div>
-          <div><dt>Certificados</dt><dd id="dashCertificates">0</dd></div>
-          <div><dt>Regra de aprovação</dt><dd class="rule" id="dashRule">Mínimo de 70% · 3 tentativas a cada 24 h</dd></div>
-        </dl>
-        <div class="resume" id="resume" hidden>
-          <p>Retome de onde parou</p>
-          <strong id="resumeTitle"></strong>
-          <button id="continueStudy" type="button">Continuar estudando</button>
+<div class="app-shell">
+  <aside class="app-side" id="appSide" aria-label="Menu da Área do Aluno">
+    <a class="app-brand" href="#inicio"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="8" fill="#ff5e30"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.6" fill="#fff"/><circle cx="24" cy="24" r="2.6" fill="#1c0802"/></svg><span>NeXo Cursos</span></a>
+    <div class="side-head"><span class="side-label">Área do Aluno</span><button class="side-toggle" id="sideToggle" type="button" aria-controls="appSide" aria-expanded="true" aria-label="Recolher menu"><svg class="icon"><use href="/assets/icons/app.svg#sidebar"/></svg></button></div>
+    <nav class="side-nav" aria-label="Seções da Área do Aluno">
+      <a href="#inicio" data-nav="inicio" title="Início"><svg class="icon side-icon"><use href="/assets/icons/app.svg#home"/></svg><span class="label">Início</span></a>
+      <a href="#cursos" data-nav="cursos" title="Cursos"><svg class="icon side-icon"><use href="/assets/icons/app.svg#library"/></svg><span class="label">Cursos</span><span class="count" id="navCoursesCount" hidden>0</span></a>
+      <a href="#trilhas" data-nav="trilhas" title="Trilhas"><svg class="icon side-icon"><use href="/assets/icons/app.svg#route"/></svg><span class="label">Trilhas</span></a>
+      <a href="#agenda" data-nav="agenda" title="Agenda"><svg class="icon side-icon"><use href="/assets/icons/app.svg#calendar"/></svg><span class="label">Agenda</span></a>
+      <a href="#anotacoes" data-nav="anotacoes" title="Anotações"><svg class="icon side-icon"><use href="/assets/icons/app.svg#note"/></svg><span class="label">Anotações</span></a>
+      <a href="#exercicios" data-nav="exercicios" title="Exercícios"><svg class="icon side-icon"><use href="/assets/icons/app.svg#checklist"/></svg><span class="label">Exercícios</span></a>
+      <a href="#certificados" data-nav="certificados" title="Certificados"><img class="side-icon" src="/assets/icons/certificado.svg" alt="" width="20" height="20"><span class="label">Certificados</span></a>
+      <a href="#favoritos" data-nav="favoritos" title="Favoritos"><svg class="icon side-icon"><use href="/assets/icons/app.svg#heart"/></svg><span class="label">Favoritos</span></a>
+    </nav>
+    <div class="side-foot">
+      <a href="#suporte" data-nav="suporte" title="Ajuda e suporte"><svg class="icon"><use href="/assets/icons/app.svg#help"/></svg><span class="label">Ajuda e suporte</span></a>
+      <a href="/" title="Voltar ao site"><svg class="icon"><use href="/assets/icons/app.svg#arrow-up-right"/></svg><span class="label">Voltar ao site</span></a>
+      <div class="account">
+        <button class="account-btn" id="accountBtn" type="button" aria-expanded="false" aria-controls="accountMenu"><span class="avatar" id="accountAvatar" aria-hidden="true">NX</span><span class="who"><strong id="accountName">Minha conta</strong><small>Minha conta</small></span><svg class="icon"><use href="/assets/icons/app.svg#chevron-down"/></svg></button>
+        <div class="account-menu" id="accountMenu" hidden>
+          <a href="#conta"><svg class="icon"><use href="/assets/icons/app.svg#user"/></svg>Meus dados</a>
+          <a href="#compras"><svg class="icon"><use href="/assets/icons/app.svg#bag"/></svg>Compras</a>
+          <a href="#mensagens"><svg class="icon"><use href="/assets/icons/app.svg#messages"/></svg>Mensagens</a>
+          <button type="button" id="studentLogout" class="danger"><svg class="icon"><use href="/assets/icons/app.svg#logout"/></svg>Sair</button>
         </div>
       </div>
-    </section>
-    <section id="cursos" class="app-only" aria-labelledby="cursosTitulo">
-      <h2 id="cursosTitulo">Meus cursos</h2>
-      <ul id="myEnrollments" class="enrollments" hidden></ul>
-      <div id="lesson" class="lesson" hidden aria-live="polite"></div>
-      <p class="muted" id="ruleNote">Cada curso termina com uma avaliação final de dez questões. A aprovação exige o aproveitamento mínimo informado na avaliação (padrão de 70%), com até três tentativas a cada 24 horas.</p>
-    </section>
-    <section id="qaCheckout" class="checkout" hidden aria-labelledby="pixTitle">
-      <h2 id="pixTitle">Pagamento de teste (uso interno)</h2>
-      <p id="qaPixStatus" class="warn"></p>
-      <div id="offers" class="offers"></div>
-      <div id="charge" class="charge" hidden>
-        <h3 id="chargeTitle"></h3>
-        <p id="amount"></p>
-        <div id="paymentCode" class="code" hidden>
-          <img id="qr" alt="QR Code exclusivo de teste" width="196" height="196">
+    </div>
+  </aside>
+  <div class="side-backdrop" id="sideBackdrop"></div>
+  <div class="app-main">
+    <header class="app-top">
+      <button class="menu-btn" id="menuOpen" type="button" aria-controls="appSide" aria-expanded="false"><svg class="icon"><use href="/assets/icons/app.svg#menu"/></svg>Menu</button>
+      <nav aria-label="Você está em"><ol class="crumbs" id="crumbs"><li><a href="#inicio"><svg class="icon sm"><use href="/assets/icons/app.svg#home"/></svg>Início</a></li></ol></nav>
+      <div class="top-actions app-only">
+        <div class="top-extra" id="topExtra" hidden></div>
+        <button class="icon-btn search-toggle" id="searchToggle" type="button" aria-controls="topSearch" aria-expanded="false" aria-label="Buscar"><svg class="icon"><use href="/assets/icons/app.svg#search"/></svg></button>
+        <form class="top-search" id="topSearch" role="search"><svg class="icon"><use href="/assets/icons/app.svg#search"/></svg><label class="sr-only" for="topSearchInput">Buscar nos cursos</label><input id="topSearchInput" type="search" placeholder="Buscar nos cursos" autocomplete="off" aria-controls="searchResults" aria-describedby="searchStatus"><div class="search-pop" id="searchResults" hidden></div><p class="sr-only" id="searchStatus" role="status"></p></form>
+        <a class="icon-btn" href="#mensagens" id="bellLink" aria-label="Mensagens"><svg class="icon"><use href="/assets/icons/app.svg#bell"/></svg><span class="dot" id="bellDot" hidden></span></a>
+        <a class="icon-btn" href="#conta" aria-label="Minha conta e configurações"><svg class="icon"><use href="/assets/icons/app.svg#settings"/></svg></a>
+      </div>
+    </header>
+    <main id="conteudo" class="app-content" tabindex="-1">
+      <p id="sessionStatus" class="sr-only" role="status"></p>
+      <div class="locked-only locked-box card">
+        <h1>Área do Aluno</h1>
+        <p id="lockedText">Abrindo a sua área…</p>
+        <p class="entry" id="lockedActions" hidden><a class="btn btn-primary" href="/entrar?next=%2Fstudent">Entrar</a> <a class="btn btn-ghost" href="/cadastro">Criar conta</a></p>
+      </div>
+
+      <section id="player" class="player app-only" hidden aria-label="Sala de aula"></section>
+
+      <section id="inicio" class="view app-only" data-view="inicio" aria-labelledby="greeting">
+        <div class="home-head">
+          <div><h1 id="greeting" class="home-greet">Olá!</h1><p class="home-date" id="todayLabel"></p></div>
+        </div>
+        <div class="home-grid">
+          <article class="next-card" id="nextLesson" aria-labelledby="nextTitle"><div class="skeleton"></div></article>
+          <article class="card card-pad goal-card" id="goalCard" aria-labelledby="goalTitle">
+            <div class="goal-head"><h2 id="goalTitle">Meta semanal</h2><button class="icon-btn" type="button" data-action="edit-goal" aria-label="Editar meta semanal"><svg class="icon"><use href="/assets/icons/app.svg#sliders"/></svg></button></div>
+            <div class="goal-ring" id="goalRing"></div>
+            <ol class="goal-days" id="goalDays" aria-label="Estudo na semana"></ol>
+            <p class="goal-note" id="goalNote"></p>
+          </article>
+        </div>
+        <div class="home-lower">
           <div>
-            <label>Pix Copia e Cola de teste <input id="copyPaste" readonly></label>
-            <button id="copy" type="button">Copiar código</button>
-            <p class="muted">A matrícula é liberada sozinha quando o banco confirma o pagamento. Não é preciso enviar comprovante.</p>
+            <div class="section-head"><h2>Cursos</h2><a class="link-more" href="#cursos">Ver todos <svg class="icon sm"><use href="/assets/icons/app.svg#arrow-up-right"/></svg></a></div>
+            <div class="card course-rows" id="homeCourses"></div>
+          </div>
+          <div>
+            <div class="section-head"><h2>Na agenda</h2><button class="round-btn" type="button" data-action="new-plan" aria-label="Agendar estudo"><svg class="icon sm"><use href="/assets/icons/app.svg#plus"/></svg></button></div>
+            <div class="card agenda-card" id="homeAgenda"></div>
           </div>
         </div>
-        <button id="check" class="ghost" type="button">Consultar pagamento</button>
-      </div>
-      <p id="qaResult" role="status"></p>
-    </section>
-    <section id="compras" class="app-only" aria-labelledby="comprasTitulo">
-      <h2 id="comprasTitulo">Minhas compras</h2>
-      <p id="purchaseStatus" class="muted">Nenhuma compra registrada.</p>
-      <ul id="purchaseList" class="certs"></ul>
-      <p><a href="/cursos">Conheça outros cursos</a></p>
-    </section>
-    <section id="certificados" class="app-only" aria-labelledby="certTitulo">
-      <h2 id="certTitulo">Meus certificados</h2>
-      <p id="certificateStatus" class="muted">Entre para consultar os seus certificados.</p>
-      <ul id="myCertificates" class="certs"></ul>
-    </section>
-    <section id="dados" class="app-only" aria-labelledby="dadosTitulo">
-      <h2 id="dadosTitulo">Meus dados</h2>
-      <p class="muted">O nome completo e o CPF aparecem no seu certificado. Na verificação pública, o CPF aparece mascarado.</p>
-      <form id="profileForm" class="profile-form" novalidate>
-        <div class="field"><label for="profileName">Nome completo</label><input id="profileName" name="name" autocomplete="name" maxlength="80" required aria-describedby="nameHint"><p class="hint" id="nameHint">Como deve aparecer no certificado, com nome e sobrenome.</p></div>
-        <div class="field"><label for="profileCpf">CPF</label><input id="profileCpf" name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" aria-describedby="cpfHint"><p class="hint" id="cpfHint">Usado somente no certificado.</p></div>
-        <button type="submit" id="profileSave">Salvar meus dados</button>
-        <p id="profileStatus" class="form-status" role="status"></p>
-      </form>
-    </section>
-    <div id="mensagens"><section id="commDesk" hidden aria-label="Central de comunicação"></section></div>
-    <section id="suporte" aria-labelledby="suporteTitulo">
-      <div class="support-card">
-        <div class="support-head"><img class="support-icon" src="/assets/icons/suporte.svg" alt="" width="48" height="48"><h2 id="suporteTitulo">Central de Suporte</h2></div>
-        <p>Estamos aqui para ajudar você. Precisa de ajuda com seu acesso, curso, pagamento ou certificado? Entre em contato com nossa equipe de suporte.</p>
-        <p class="support-mail"><svg class="mail-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><a class="mail" href="mailto:suporteNeXo@outlook.com">suporteNeXo@outlook.com</a></p>
-        <div class="actions-row"><a class="btn btn-solid" href="mailto:suporteNeXo@outlook.com">Enviar e-mail</a><button class="btn btn-line" type="button" data-copy="suporteNeXo@outlook.com">Copiar endereço</button></div>
-        <p class="copy-status" role="status" aria-live="polite"></p>
-        <p class="muted">Aqui embaixo você também pode abrir um chamado pela plataforma e acompanhar as respostas.</p>
-      </div>
-      <p id="supportLogin" class="muted">Entre para abrir ou acompanhar um chamado.</p>
-      <div id="supportDesk" hidden></div>
-    </section>
-  </main>
+      </section>
+
+      <section id="cursos" class="view app-only" data-view="cursos" aria-labelledby="cursosTitulo">
+        <div class="view-head"><h1 class="display" id="cursosTitulo">Cursos</h1></div>
+        <div class="lib-bar">
+          <div class="chips" id="libFilters" role="group" aria-label="Filtrar cursos"></div>
+          <div class="lib-tools">
+            <label class="sort-select"><svg class="icon sm"><use href="/assets/icons/app.svg#sort"/></svg><span class="sr-only">Ordenar</span><select id="libSort"><option value="recentes">Mais recentes</option><option value="progresso">Maior progresso</option><option value="titulo">Título (A–Z)</option></select></label>
+            <div class="view-toggle" role="group" aria-label="Exibição"><button type="button" data-layout="grid" aria-pressed="true" aria-label="Grade"><svg class="icon sm"><use href="/assets/icons/app.svg#grid"/></svg></button><button type="button" data-layout="list" aria-pressed="false" aria-label="Lista"><svg class="icon sm"><use href="/assets/icons/app.svg#list"/></svg></button></div>
+          </div>
+        </div>
+        <div class="lib-split">
+          <ul id="myEnrollments" class="posters" aria-label="Cursos" hidden></ul>
+          <aside class="card fav-lessons" id="favLessons" aria-labelledby="favLessonsTitle" hidden>
+            <div class="card-head"><h2 id="favLessonsTitle">Aulas favoritas</h2><svg class="icon" aria-hidden="true"><use href="/assets/icons/app.svg#heart"/></svg></div>
+            <ul class="lesson-rows" id="favLessonList"></ul>
+            <a class="btn btn-dark wide" href="#cursos">Ver todos os cursos <svg class="icon sm"><use href="/assets/icons/app.svg#arrow-right"/></svg></a>
+          </aside>
+        </div>
+        <div id="lesson" class="legacy-panel" hidden aria-live="polite"></div>
+        <div class="section-head"><h2>Aulas salvas</h2><a class="link-more" href="#anotacoes">Ver todas <svg class="icon sm"><use href="/assets/icons/app.svg#chevron-right"/></svg></a></div>
+        <ul class="saved-row" id="savedLessons"></ul>
+        <div class="mini-player" id="miniPlayer" hidden></div>
+        <p class="cert-foot" id="ruleNote">Cada curso termina com uma avaliação final de dez questões. A aprovação exige o aproveitamento mínimo informado na avaliação (padrão de 70%), com até três tentativas a cada 24 horas.</p>
+      </section>
+
+      <section id="trilhas" class="view app-only" data-view="trilhas" aria-labelledby="trilhasTitulo"><h1 class="sr-only" id="trilhasTitulo">Trilhas</h1><div id="pathsView"></div></section>
+
+      <section id="agenda" class="view app-only" data-view="agenda" aria-labelledby="agendaTitulo">
+        <div class="hero"><img class="hero-art" src="/assets/images/app/hero-agenda.webp" srcset="/assets/images/app/hero-agenda-720.webp 720w, /assets/images/app/hero-agenda.webp 1200w" sizes="(max-width: 720px) 100vw, 70vw" alt="" width="1200" height="504">
+          <p class="eyebrow">Planejamento de estudos</p><h1 class="display" id="agendaTitulo">Minha semana</h1>
+          <p class="lead" id="agendaSummary"></p>
+          <div class="hero-actions"><button class="btn btn-primary" type="button" data-action="new-plan"><svg class="icon sm"><use href="/assets/icons/app.svg#plus"/></svg>Agendar estudo</button><button class="btn btn-dark" type="button" data-action="edit-goal"><svg class="icon sm"><use href="/assets/icons/app.svg#sliders"/></svg>Editar meta</button></div>
+        </div>
+        <div class="card week-card" id="weekCard"></div>
+        <div class="day-detail" id="dayDetail"></div>
+      </section>
+
+      <section id="anotacoes" class="view app-only" data-view="anotacoes" aria-labelledby="notasTitulo"><div id="notesView"></div></section>
+
+      <section id="exercicios" class="view app-only" data-view="exercicios" aria-labelledby="exTitulo"><div id="exercisesView"></div></section>
+
+      <section id="certificados" class="view app-only" data-view="certificados" aria-labelledby="certTitulo">
+        <div class="hero"><img class="hero-art" src="/assets/images/app/hero-conquistas.webp" srcset="/assets/images/app/hero-conquistas-720.webp 720w, /assets/images/app/hero-conquistas.webp 1208w" sizes="(max-width: 720px) 100vw, 70vw" alt="" width="1208" height="578">
+          <p class="eyebrow">Meu desempenho</p><h1 class="display" id="certTitulo">Minhas conquistas</h1>
+          <p class="lead" id="certificateStatus">Entre para consultar os seus certificados.</p>
+          <div class="hero-actions"><a class="btn btn-light" id="latestCert" href="#certificados" hidden><svg class="icon sm"><use href="/assets/icons/app.svg#award"/></svg>Ver certificado</a><button class="btn btn-dark" type="button" data-action="grades"><svg class="icon sm"><use href="/assets/icons/app.svg#history"/></svg>Histórico de notas</button></div>
+        </div>
+        <div class="stats-bar" id="certStats"></div>
+        <div class="cert-grid">
+          <div><div class="section-head"><h2>Meus certificados</h2></div><ul id="myCertificates" class="cert-list"></ul></div>
+          <div><div class="section-head"><h2>Cursos em andamento</h2></div><div class="card course-rows" id="certProgress"></div></div>
+        </div>
+        <p class="cert-foot" id="certRule"><svg class="icon sm"><use href="/assets/icons/app.svg#info"/></svg><span>Para receber o certificado, conclua a carga horária do curso e alcance o aproveitamento mínimo na avaliação final.</span></p>
+      </section>
+
+      <section id="conta" class="view app-only" data-view="conta" aria-labelledby="contaTitulo">
+        <div class="view-head"><h1 class="display" id="contaTitulo">Minha conta</h1></div>
+        <div class="account-grid">
+          <section id="dados" class="card" aria-labelledby="dadosTitulo">
+            <h2 id="dadosTitulo">Meus dados</h2>
+            <p class="muted">O nome completo e o CPF aparecem no seu certificado. Na verificação pública, o CPF aparece mascarado.</p>
+            <form id="profileForm" class="profile-form" novalidate>
+              <div class="field"><label for="profileName">Nome completo</label><input id="profileName" name="name" autocomplete="name" maxlength="80" required aria-describedby="nameHint"><p class="hint" id="nameHint">Como deve aparecer no certificado, com nome e sobrenome.</p></div>
+              <div class="field"><label for="profileCpf">CPF</label><input id="profileCpf" name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" aria-describedby="cpfHint"><p class="hint" id="cpfHint">Usado somente no certificado.</p></div>
+              <button type="submit" class="btn btn-primary" id="profileSave">Salvar meus dados</button>
+              <p id="profileStatus" class="form-status" role="status"></p>
+            </form>
+          </section>
+          <section id="compras" class="card" aria-labelledby="comprasTitulo">
+            <h2 id="comprasTitulo">Minhas compras</h2>
+            <p id="purchaseStatus" class="muted">Nenhuma compra registrada.</p>
+            <ul id="purchaseList" class="purchases"></ul>
+            <p><a class="link-more" href="/cursos">Conheça outros cursos <svg class="icon sm"><use href="/assets/icons/app.svg#arrow-up-right"/></svg></a></p>
+          </section>
+        </div>
+        <section id="qaCheckout" class="qa-checkout" hidden aria-labelledby="pixTitle">
+          <h2 id="pixTitle">Pagamento de teste (uso interno)</h2>
+          <p id="qaPixStatus" class="warn"></p>
+          <div id="offers" class="offers"></div>
+          <div id="charge" class="charge" hidden>
+            <h3 id="chargeTitle"></h3>
+            <p id="amount"></p>
+            <div id="paymentCode" class="code" hidden>
+              <img id="qr" alt="QR Code exclusivo de teste" width="196" height="196">
+              <div>
+                <label>Pix Copia e Cola de teste <input id="copyPaste" readonly></label>
+                <button id="copy" class="btn btn-dark" type="button">Copiar código</button>
+                <p class="muted">A matrícula é liberada sozinha quando o banco confirma o pagamento. Não é preciso enviar comprovante.</p>
+              </div>
+            </div>
+            <button id="check" class="btn btn-ghost" type="button">Consultar pagamento</button>
+          </div>
+          <p id="qaResult" role="status"></p>
+        </section>
+        <a href="#qaCheckout" id="qaLink" hidden>Pagamento de teste</a>
+      </section>
+
+      <section id="mensagens" class="view app-only" data-view="mensagens" aria-labelledby="mensagensTitulo">
+        <div class="view-head"><h1 class="display" id="mensagensTitulo">Mensagens</h1></div>
+        <section id="commDesk" hidden aria-label="Central de comunicação"></section>
+      </section>
+
+      <section id="suporte" class="view app-only" data-view="suporte" aria-labelledby="suporteTitulo">
+        <div class="support-card">
+          <div class="support-head"><img class="support-icon" src="/assets/icons/suporte.svg" alt="" width="48" height="48"><h1 id="suporteTitulo">Central de Suporte</h1></div>
+          <p>Estamos aqui para ajudar você. Precisa de ajuda com seu acesso, curso, pagamento ou certificado? Entre em contato com nossa equipe de suporte.</p>
+          <p class="support-mail"><svg class="icon"><use href="/assets/icons/app.svg#mail"/></svg><a class="mail" href="mailto:suporteNeXo@outlook.com">suporteNeXo@outlook.com</a></p>
+          <div class="actions-row"><a class="btn btn-solid" href="mailto:suporteNeXo@outlook.com">Enviar e-mail</a><button class="btn btn-line" type="button" data-copy="suporteNeXo@outlook.com">Copiar endereço</button></div>
+          <p class="copy-status" role="status" aria-live="polite"></p>
+          <p class="muted">Aqui embaixo você também pode abrir um chamado pela plataforma e acompanhar as respostas.</p>
+        </div>
+        <p id="supportLogin" class="muted">Entre para abrir ou acompanhar um chamado.</p>
+        <div id="supportDesk" hidden></div>
+      </section>
+    </main>
+  </div>
 </div>
 <dialog id="reviewDialog" class="review-dialog" aria-labelledby="reviewTitle">
   <form id="reviewForm" method="dialog" novalidate>
@@ -133,15 +226,44 @@
     <input id="reviewName" name="nome" maxlength="60" autocomplete="off" required>
     <label class="check"><input type="checkbox" name="autorizo" required> Autorizo a publicação desta avaliação, com o nome acima, depois da moderação da NeXo.</label>
     <p id="reviewStatus" class="form-msg" role="status"></p>
-    <div class="dialog-actions"><button type="submit" value="send" id="reviewSend">Enviar avaliação</button><button type="button" class="ghost" id="reviewCancel">Cancelar</button></div>
+    <div class="dialog-actions"><button type="submit" class="btn btn-primary" value="send" id="reviewSend">Enviar avaliação</button><button type="button" class="btn btn-ghost" id="reviewCancel">Cancelar</button></div>
   </form>
 </dialog>
+<dialog id="planDialog" class="app-dialog" aria-labelledby="planTitle">
+  <form id="planForm" novalidate>
+    <h2 id="planTitle">Agendar estudo</h2>
+    <div class="field"><label for="planWhat">O que estudar</label><select id="planWhat" name="what"></select></div>
+    <div class="field"><label for="planName">Título</label><input id="planName" name="title" maxlength="120" required></div>
+    <div class="field"><label for="planDay">Dia</label><input id="planDay" name="day" type="date" required></div>
+    <div class="field"><label for="planTime">Horário</label><input id="planTime" name="time" type="time" required step="300"></div>
+    <div class="field"><label for="planMinutes">Duração (minutos)</label><input id="planMinutes" name="minutes" type="number" min="5" max="600" step="5" value="30" required></div>
+    <p class="form-status err" id="planStatus" role="status"></p>
+    <div class="dialog-actions"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button type="submit" class="btn btn-primary" id="planSave">Salvar compromisso</button></div>
+  </form>
+</dialog>
+<dialog id="goalDialog" class="app-dialog" aria-labelledby="goalDialogTitle">
+  <form id="goalForm" novalidate>
+    <h2 id="goalDialogTitle">Meta semanal de estudo</h2>
+    <p class="muted">Quantas horas você quer estudar por semana? A meta é só sua: não muda prazos nem regras do curso.</p>
+    <div class="field"><label for="goalHours">Horas por semana</label><input id="goalHours" name="hours" type="number" min="0.5" max="56" step="0.5" required></div>
+    <p class="form-status err" id="goalStatus" role="status"></p>
+    <div class="dialog-actions"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button type="submit" class="btn btn-primary">Salvar meta</button></div>
+  </form>
+</dialog>
+<dialog id="gradesDialog" class="app-dialog" aria-labelledby="gradesTitle">
+  <div class="dialog-body">
+    <h2 id="gradesTitle">Histórico de notas</h2>
+    <div id="gradesBody"></div>
+    <div class="dialog-actions"><button type="button" class="btn btn-ghost" data-close>Fechar</button></div>
+  </div>
+</dialog>
 <script src="/sessao.js" defer></script>
+<script src="/capas-imagens.js" defer></script>
+<script src="/capas.js" defer></script>
+<script src="/ava.js" defer></script>
 <script src="/estudo.js" defer></script>
 <script src="/comunicacao.js" defer></script>
 <script src="/atendimento.js" defer></script>
-<script src="/capas-imagens.js" defer></script>
-<script src="/capas.js" defer></script>
 <script src="/student.js" defer></script>
 </body>
 </html>

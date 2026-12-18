@@ -20,6 +20,7 @@ import { ordersAdmin } from './orders-admin.mjs';
 import { courseMedia, courseImagesAdmin } from './course-images.mjs';
 import { publicReviews, studentReviews, reviewsAdmin } from './reviews.mjs';
 import { publicCertificate, certificatePdfRoute, studentCertificates, profileRoute, studyRoute, learningAdmin } from './study-routes.mjs';
+import { workspace } from './workspace.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -77,6 +78,8 @@ export default {
       if (pathname.startsWith('/api/v1/admin/pix/simulated')) return await simulatedApprovals(req, env, user);
       if (pathname === '/api/v1/profile') return await profileRoute(req, env, user);
       if (pathname === '/api/v1/study' || pathname.startsWith('/api/v1/study/')) return await studyRoute(req, env, user);
+      if (pathname === '/api/v1/workspace' || pathname.startsWith('/api/v1/workspace/') || pathname === '/api/v1/paths' ||
+        pathname === '/api/v1/notes' || pathname.startsWith('/api/v1/notes/')) return await workspace(req, env, user);
       if (pathname.startsWith('/api/v1/admin/learning/') || pathname.startsWith('/api/v1/admin/certificates')) {
         const academic = await learningAdmin(req, env, user);
         if (academic) return academic;

@@ -19,6 +19,7 @@ test('Certificado experimental permite conferir PDF, detectar alteração e cons
   let id;
   try { id = await issueDemo(env, app.admin.id, cycle, key.privateKey, fields => demoPdf(issuer, app.origin, fields)); }
   finally { if (issuer !== browser) await issuer.close(); }
+  await page.goto(app.origin + '/student?qa=1#certificados');
   await page.reload();
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Baixar PDF' }).click();

@@ -8,6 +8,7 @@ apps/public/assets/images/courses/<slug>/, e o manifesto apps/public/capas-image
 com endereços versionados pelo conteúdo (o cache longo nunca serve uma arte antiga).
 Opções extras do pacote (por exemplo, uma segunda thumbnail) vão para design/cursos/alternativas/,
 fora da pasta publicada. Os originais em alta resolução não entram no repositório.
+Depois, rode scripts/course-posters.py para refazer os pôsteres verticais a partir das novas artes.
 """
 import hashlib, json, re, sys, unicodedata
 from pathlib import Path

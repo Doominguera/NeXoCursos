@@ -1,4 +1,4 @@
-import { test, expect, enter, openPanel } from './fixture.mjs';
+import { test, expect, enter, openPanel, studentLogout } from './fixture.mjs';
 
 const link = (app, email, path) => app.sql.prepare('SELECT body FROM mail_simulated WHERE to_email=? ORDER BY rowid DESC')
   .all(email).map(r => r.body.match(new RegExp(path + '#[a-f0-9]{64}'))?.[0]).find(Boolean);
@@ -38,7 +38,7 @@ test.describe('Conta e acesso', () => {
     expect(stored).not.toContain('planilha2026');
     expect(stored).not.toContain(code);
     expect(stored).not.toMatch(/[a-f0-9]{64}/);
-    await expect(page.locator('#greeting')).toHaveText('Olá, Bruna. Bom ver você de volta.');
+    await expect(page.locator('#greeting')).toHaveText('Olá, Bruna!');
     await expect(page.locator('#sessionStatus')).toHaveText('Sessão ativa');
     // Recarregar e fechar/reabrir a aba mantêm a sessão; o site reconhece o aluno sem nova entrada.
     await page.reload();
@@ -87,7 +87,7 @@ test.describe('Conta e acesso', () => {
     const other = await page.context().newPage();
     await other.goto(app.origin + '/student');
     await expect(other.locator('#sessionStatus')).toHaveText('Sessão ativa');
-    await page.getByRole('button', { name: 'Sair' }).click();
+    await studentLogout(page);
     await expect(page).toHaveURL(app.origin + '/');
     await expect(other).toHaveURL(/\/entrar\?next=%2Fstudent/);
     expect(await other.evaluate(async () => (await fetch('/api/v1/me')).status)).toBe(401);

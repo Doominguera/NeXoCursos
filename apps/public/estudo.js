@@ -1,43 +1,41 @@
-// Ambiente de estudo dos cursos com conteúdo: navegação por módulos e aulas, anterior e próxima, conclusão,
-// progresso e retomada salvos na conta, materiais e downloads, atividades, questionários comentados,
-// avaliação final e certificado. Endereços: /student#curso/<curso>[/<item>] (atualizar e voltar mantêm o ponto).
+// Sala de aula (referência "Sala de aula", 17/12/2026): vídeo ou capa da aula em texto no centro, "Conteúdo do curso"
+// à direita (abaixo do vídeo no celular), abas Sobre a aula, Materiais, Transcrição e Anotações, aula anterior,
+// conclusão e próxima aula. O progresso, a retomada (aula e instante do vídeo), as atividades, os exercícios de
+// fixação, a avaliação final e o certificado ficam salvos na conta. Endereços: /student#curso/<curso>[/<item>[/t<segundos>]]
+// (atualizar e voltar mantêm o ponto). Usa os componentes de ava.js (nexoAva.ui).
 (() => {
   const $ = id => document.getElementById(id);
-  const el = (tag, props = {}, ...children) => {
-    const node = document.createElement(tag);
-    for (const [key, value] of Object.entries(props)) {
-      if (value === undefined || value === null || value === false) continue;
-      if (key === 'class') node.className = value;
-      else if (key === 'text') node.textContent = value;
-      else if (key.startsWith('data-') || key.startsWith('aria-') || key === 'role' || key === 'for') node.setAttribute(key, value === true ? '' : value);
-      else node[key] = value;
-    }
-    for (const child of children.flat()) if (child !== null && child !== undefined && child !== false) node.append(child);
-    return node;
-  };
-  const api = async (path, body) => {
-    const response = await fetch('/api/v1/' + path, { credentials: 'same-origin', cache: 'no-store',
+  const ava = () => globalThis.nexoAva;
+  const ui = () => globalThis.nexoAva.ui;
+  const el = (...args) => ui().el(...args);
+  const icon = (...args) => ui().icon(...args);
+  const api = async (path, body, keepalive = false) => {
+    const response = await fetch('/api/v1/' + path, { credentials: 'same-origin', cache: 'no-store', keepalive,
       ...(body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
     const json = await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(Error(json.error || 'Operação indisponível no momento. Tente de novo.'), { status: response.status, data: json });
     return json;
   };
+  const pad = n => String(n).padStart(2, '0');
   const dateTime = s => new Date(s * 1000).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const dateLong = s => new Date(s * 1000).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
   const grade = tenths => (tenths / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const ROUTE = /^#curso\/([a-z0-9-]{3,80})(?:\/([a-z0-9-]{1,40}))?(?:\/t(\d{1,5}))?$/;
 
-  let data = null, slug = null, epoch = 0, positionTimer, flash = '';
+  let data = null, slug = null, epoch = 0, positionTimer, flash = '', openTab = null, seekTo = 0;
   // Mesma numeração da página do curso e da gestão: a apresentação é o Módulo 1 e o projeto final, o Módulo 6.
-  const moduleLabel = m => 'Módulo ' + (data.modules.indexOf(m) + 1 || Number(m.id.slice(1)) + 1) + ': ' + m.title;
+  const moduleNumber = m => data.modules.indexOf(m) + 1;
+  const moduleLabel = m => 'Módulo ' + moduleNumber(m) + ': ' + m.title;
 
-  // Sequência navegável do curso: apresentação, itens dos módulos desenvolvidos, avaliação final e certificado.
+  // Sequência navegável: apresentação, aulas, atividade e exercícios de cada módulo publicado, avaliação final e certificado.
   function sequence() {
     const items = [{ id: 'apresentacao', label: 'Apresentação do curso' }];
-    for (const m of data.modules.filter(x => x.status === 'developed')) {
-      m.lessons.forEach((l, i) => items.push({ id: l.id, label: l.title, kind: 'lesson', module: m, index: i, done: l.done }));
-      items.push({ id: m.id + '-materiais', label: 'Materiais e downloads', kind: 'materials', module: m });
+    let number = 0;
+    for (const m of data.modules) {
+      if (m.status !== 'developed') { number += m.lessons.length; continue; }
+      m.lessons.forEach((l, i) => items.push({ id: l.id, label: l.title, kind: 'lesson', module: m, index: i, number: ++number, done: l.done }));
       items.push({ id: m.id + '-atividade', label: 'Atividade: ' + m.activity.title, kind: 'activity', module: m, done: m.activity.done });
-      items.push({ id: m.id + '-questionario', label: 'Questionário do módulo', kind: 'quiz', module: m, done: !!m.quiz.result });
+      items.push({ id: m.id + '-questionario', label: 'Exercícios de fixação', kind: 'quiz', module: m, done: !!m.quiz.result });
     }
     items.push({ id: 'avaliacao', label: 'Avaliação final', kind: 'exam', done: data.exam.state === 'approved' });
     items.push({ id: 'certificado', label: 'Certificado', kind: 'certificate', done: !!data.certificate });
@@ -45,233 +43,283 @@
   }
   const href = id => '#curso/' + slug + '/' + id;
 
-  function setView(on) {
-    document.body.dataset.view = on ? 'player' : 'home';
-    $('player').hidden = !on;
+  // Barra de progresso em elementos de texto (cabe dentro do resumo do painel).
+  function bar(percent, label) {
+    const b = el('span', { class: 'progress' + (percent >= 100 ? ' done' : ''), role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(percent), 'aria-label': label });
+    const fill = el('span'); fill.style.width = percent + '%';
+    b.append(fill);
+    return b;
   }
+  const stateIco = state => el('span', { class: 'state-ico', 'data-state': state, 'aria-hidden': 'true' },
+    state === 'done' ? icon('check') : state === 'current' ? icon('play', 'icon fill') : state === 'locked' ? icon('lock') : null);
 
-  function nav(currentId) {
-    const items = sequence(), byId = Object.fromEntries(items.map(i => [i.id, i]));
-    const link = (id, text, done) => el('a', { href: href(id), 'aria-current': id === currentId ? 'page' : null, class: done ? 'done' : null },
-      el('span', { class: 'tick', 'aria-hidden': 'true' }), el('span', { text }), done ? el('span', { class: 'sr-only', text: ' (concluído)' }) : null);
-    const list = el('div', { class: 'study-nav-list' }, link('apresentacao', 'Apresentação do curso', false));
+  // Painel "Conteúdo do curso": módulos em sanfona, a aula atual em destaque e os itens finais.
+  function contentPanel(currentId) {
+    const p = data.progress, items = sequence(), byId = Object.fromEntries(items.map(i => [i.id, i]));
+    const current = byId[currentId];
+    const details = el('details', { class: 'study-nav', open: matchMedia('(min-width: 1101px)').matches });
+    details.append(el('summary', { class: 'cc-head' },
+      el('span', { class: 'cc-title' }, el('span', { class: 'cc-name', text: 'Conteúdo do curso' }), icon('chevron-down', 'icon chev')),
+      el('span', { class: 'cc-meta' }, el('span', { text: p.lessonsDone + ' de ' + p.total + ' aulas concluídas' }), el('strong', { text: p.percent + '%' })),
+      bar(p.percent, 'Aulas concluídas no curso')));
+    const list = el('div', { class: 'study-nav-list' });
+    const finalLink = (id, label, iconName, done, lockedNow) => el('a', { class: 'cc-final' + (done ? ' done' : ''), href: href(id), 'aria-current': id === currentId ? 'page' : null },
+      el('span', {}, icon(iconName), label), done ? el('span', { class: 'state-ico', 'data-state': 'done', 'aria-hidden': 'true' }, icon('check')) : lockedNow ? icon('lock', 'icon sm') : null,
+      done ? el('span', { class: 'sr-only', text: ' (concluído)' }) : lockedNow ? el('span', { class: 'sr-only', text: ' (bloqueada)' }) : null);
+    list.append(finalLink('apresentacao', 'Apresentação do curso', 'book', false, false));
+    let number = 0;
     for (const m of data.modules) {
-      const head = el('p', { class: 'study-module-title' }, el('span', { text: moduleLabel(m) }), el('span', { class: 'hours', text: m.hours + ' h' }));
+      const mi = moduleNumber(m);
+      const holds = current?.module === m;
+      const moduleDone = p.modules.find(x => x.id === m.id)?.done;
+      const state = m.status !== 'developed' ? 'locked' : moduleDone ? 'done' : holds ? 'current' : 'todo';
+      const box = el('details', { class: 'cc-module', open: holds });
+      box.append(el('summary', {}, stateIco(state), el('span', {}, el('small', { text: 'Módulo ' + pad(mi) }), el('strong', { text: m.title })), icon('chevron-down', 'icon chev')));
+      const ol = el('ol', { class: 'cc-lessons' });
       if (m.status !== 'developed') {
-        list.append(el('div', { class: 'study-module planned' }, head, el('p', { class: 'planned-note', text: 'Em preparação' }),
-          el('ol', {}, m.lessons.map(l => el('li', { text: l.title })))));
+        for (const l of m.lessons) ol.append(el('li', {}, el('span', { class: 'planned', text: (++number) + '. ' + l.title })));
+        box.append(ol, el('p', { class: 'planned-note', text: 'Em preparação' }));
+        list.append(box);
         continue;
       }
-      const ids = [...m.lessons.map(l => l.id), m.id + '-materiais', m.id + '-atividade', m.id + '-questionario'];
-      list.append(el('div', { class: 'study-module' }, head, el('ol', {}, ids.map(id => el('li', {}, link(id, byId[id].label, byId[id].done))))));
+      const link = (item, text, sub, iconState) => el('li', {}, el('a', { href: href(item.id), 'aria-current': item.id === currentId ? 'page' : null, class: item.done ? 'done' : null },
+        iconState, el('span', {}, el('span', { class: 'cc-label', text }), el('small', { text: sub })), item.done ? el('span', { class: 'sr-only', text: ' (concluído)' }) : null));
+      for (const l of m.lessons) {
+        const item = byId[l.id];
+        number = item.number;
+        ol.append(link(item, item.number + '. ' + l.title, l.video?.url ? (l.video.seconds ? ui().clock(l.video.seconds) : 'Vídeo') : l.minutes + ' min',
+          stateIco(l.done ? 'done' : l.id === currentId ? 'current' : 'todo')));
+      }
+      const act = byId[m.id + '-atividade'], quiz = byId[m.id + '-questionario'];
+      ol.append(link(act, act.label, 'Atividade', el('span', { class: 'state-ico', 'data-state': act.done ? 'done' : 'todo', 'aria-hidden': 'true' }, icon(act.done ? 'check' : 'pencil'))),
+        link(quiz, quiz.label, 'Exercício · ' + m.quiz.questions.length + ' questões', el('span', { class: 'state-ico', 'data-state': quiz.done ? 'done' : 'todo', 'aria-hidden': 'true' }, icon(quiz.done ? 'check' : 'checklist'))));
+      box.append(ol);
+      list.append(box);
     }
-    list.append(link('avaliacao', 'Avaliação final', byId.avaliacao.done), link('certificado', 'Certificado', byId.certificado.done));
-    return list;
+    const examLocked = data.exam.state === 'locked';
+    list.append(finalLink('avaliacao', 'Avaliação final', 'target', byId.avaliacao.done, examLocked), finalLink('certificado', 'Certificado', 'award', byId.certificado.done, !data.certificate && data.exam.state !== 'approved'));
+    details.append(list);
+    return el('aside', { class: 'course-content card', 'aria-label': 'Conteúdo do curso' }, details);
   }
 
-  function header() {
+  function topBar() {
     const p = data.progress;
-    const bar = el('progress', { max: p.total, value: p.lessonsDone, 'aria-label': 'Aulas concluídas no curso' });
-    return el('div', { class: 'player-top' },
-      el('a', { class: 'player-back', href: '#cursos', text: 'Voltar para Meus cursos' }),
-      el('h2', { id: 'playerTitle', text: data.course.title }),
-      el('div', { class: 'player-progress' }, bar, el('p', { text: p.lessonsDone + ' de ' + p.total + ' aulas concluídas · ' + p.percent + '% · ' + data.course.hours + ' horas' })));
+    ava().crumbs([{ label: 'Cursos', href: '#cursos', back: true, aria: 'Voltar para Cursos' }, { label: ui().shortTitle(data.course.title), href: href('apresentacao') }, { label: 'Sala de aula' }]);
+    ava().topExtra(el('div', { class: 'top-progress' }, el('span', { class: 'label', text: 'Progresso do curso' }), el('strong', { text: p.percent + '%' }), bar(p.percent, 'Progresso do curso')));
   }
 
-  function pager(id) {
+  function pager(id, middle = null) {
     const items = sequence(), at = items.findIndex(i => i.id === id), prev = items[at - 1], next = items[at + 1];
-    return el('div', { class: 'study-pager' },
-      prev ? el('a', { class: 'btn-link', href: href(prev.id), rel: 'prev' }, el('span', { class: 'dir', text: 'Anterior' }), el('span', { text: prev.label })) : el('span'),
-      next ? el('a', { class: 'btn-link next', href: href(next.id), rel: 'next' }, el('span', { class: 'dir', text: 'Próximo' }), el('span', { text: next.label })) : el('span'));
+    return el('div', { class: 'lesson-actions' },
+      prev ? el('a', { class: 'btn btn-ghost', href: href(prev.id), rel: 'prev' }, icon('chevron-left', 'icon sm'), prev.kind === 'lesson' ? 'Aula anterior' : 'Etapa anterior', el('span', { class: 'sr-only', text: ': ' + prev.label })) : el('span'),
+      middle || el('span'),
+      next ? el('a', { class: 'btn btn-primary', href: href(next.id), rel: 'next' }, next.kind === 'lesson' ? 'Próxima aula' : 'Próxima etapa', el('span', { class: 'sr-only', text: ': ' + next.label }), icon('chevron-right', 'icon sm')) : el('span'));
   }
+  const h2 = text => el('h2', { text });
 
-  function paragraphTitle(text) { return el('h4', { text }); }
+  function head(kicker, title, marks = null) {
+    return el('div', { class: 'lesson-head' },
+      el('div', {}, el('p', { class: 'lesson-kicker', text: kicker }), el('h1', { class: 'lesson-title study-title', id: 'playerTitle', tabIndex: -1, text: title })),
+      marks || el('span'));
+  }
 
   function overviewView() {
     const c = data.course;
     const developed = data.modules.filter(m => m.status === 'developed').length;
-    return [el('h3', { tabIndex: -1, class: 'study-title', text: 'Apresentação do curso' }),
+    return { head: head(ui().shortTitle(c.title), 'Apresentação do curso'), body: [
       el('p', { class: 'study-lead', text: c.presentation }),
       el('dl', { class: 'study-facts' },
         el('div', {}, el('dt', { text: 'Carga horária' }), el('dd', { text: c.hours + ' horas' })),
         el('div', {}, el('dt', { text: 'Módulos' }), el('dd', { text: data.modules.length + ' (' + developed + ' disponíveis)' })),
         el('div', {}, el('dt', { text: 'Aprovação' }), el('dd', { text: data.exam.passPercent + '% na avaliação final' }))),
-      paragraphTitle('Objetivos'), el('ul', {}, c.objectives.map(t => el('li', { text: t }))),
-      paragraphTitle('Para quem é'), el('p', { text: c.audience }),
-      paragraphTitle('Pré-requisitos'), el('p', { text: c.prerequisites }),
-      paragraphTitle('Competências desenvolvidas'), el('ul', {}, c.competencies.map(t => el('li', { text: t }))),
-      paragraphTitle('Conteúdo programático'),
+      h2('Objetivos'), el('ul', {}, c.objectives.map(t => el('li', { text: t }))),
+      h2('Para quem é'), el('p', { text: c.audience }),
+      h2('Pré-requisitos'), el('p', { text: c.prerequisites }),
+      h2('Competências desenvolvidas'), el('ul', {}, c.competencies.map(t => el('li', { text: t }))),
+      h2('Conteúdo programático'),
       el('ol', { class: 'study-plan' }, data.modules.map(m => el('li', {},
         el('strong', { text: moduleLabel(m) + ' · ' + m.hours + ' h' }), el('span', { text: m.goal }),
         m.status === 'developed' ? null : el('em', { text: 'Em preparação' })))),
-      paragraphTitle('Avaliação final e certificado'),
+      h2('Avaliação final e certificado'),
       el('p', { text: 'Dez questões de quatro alternativas, corrigidas automaticamente. Aprovação com ' + data.exam.passPercent + '% ou mais, com até ' +
         data.exam.perWindow + ' tentativas a cada 24 horas. Com o curso concluído e a avaliação aprovada, o certificado é emitido automaticamente.' }),
-      c.complete ? null : el('p', { class: 'study-note', text: 'Os módulos em preparação serão liberados nesta mesma área. A avaliação final e o certificado ficam disponíveis quando todo o conteúdo estiver publicado e concluído.' })];
+      c.complete ? null : el('p', { class: 'study-note', text: 'Os módulos em preparação serão liberados nesta mesma área. A avaliação final e o certificado ficam disponíveis quando todo o conteúdo estiver publicado e concluído.' }),
+      pager('apresentacao')] };
   }
 
-  function lessonView(item) {
-    const l = item.module.lessons[item.index], m = item.module;
+  // Instante do vídeo: salvo a cada 15 s de reprodução, na pausa e ao sair da aula.
+  let position = null;
+  function sendPosition(keepalive = false) {
+    if (!position || position.sent === position.seconds) return;
+    const p = position;
+    p.sent = p.seconds;
+    if (data && slug === p.slug) { data.resume = p.lessonId; data.resumeSeconds = p.seconds; }
+    api('study/' + p.slug + '/position', { lessonId: p.lessonId, seconds: p.seconds }, keepalive).catch(() => { p.sent = null; });
+  }
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendPosition(true); });
+
+  function markButton(kind, l, getTime) {
+    const label = kind === 'favorite' ? 'Aula favorita' : 'Salvar para rever depois';
+    const b = el('button', { type: 'button', class: 'mark-btn' + (kind === 'saved' ? ' bookmark' : ''), 'aria-pressed': String(!!ava().hasMark(slug, l.id, kind)), 'aria-label': label, title: label }, icon(kind === 'favorite' ? 'heart' : 'bookmark'));
+    b.addEventListener('click', async () => {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      b.disabled = true;
+      try {
+        const t = getTime?.();
+        await ava().toggleMark(slug, l.id, kind, on, kind === 'saved' && t ? Math.floor(t) : null);
+        b.setAttribute('aria-pressed', String(on));
+      } catch (e) { ui().toast(e.message); }
+      finally { b.disabled = false; }
+    });
+    return b;
+  }
+
+  function aboutLesson(item, l, m) {
     const answer = el('textarea', { id: 'exercise-' + l.id, rows: 4, maxLength: 4000 });
-    const doneButton = el('button', { type: 'button', class: l.done ? 'ghost' : null, disabled: l.done, text: l.done ? 'Aula concluída' : 'Marcar aula como concluída' });
+    return [el('p', { class: 'study-meta', text: moduleLabel(m) + ' · Aula ' + (item.index + 1) + ' de ' + m.lessons.length + ' · cerca de ' + l.minutes + ' minutos' }),
+      l.description ? el('p', { class: 'study-lead', text: l.description }) : null,
+      el('div', { class: 'study-objective' }, h2('Objetivo da aula'), el('p', { text: l.objective })),
+      h2('Introdução'), el('p', { text: l.intro }),
+      h2('Explicação'), l.explanation.map(t => el('p', { text: t })),
+      h2('Exemplos'), el('ul', { class: 'study-examples' }, l.examples.map(t => el('li', { text: t }))),
+      h2('Aplicação no trabalho'), el('p', { text: l.application }),
+      el('div', { class: 'study-exercise' }, h2('Exercício'), el('p', { text: l.exercise.prompt }),
+        el('label', { for: 'exercise-' + l.id, text: 'Sua resposta (fica só nesta tela, para você comparar)' }), answer,
+        el('details', {}, el('summary', { text: 'Ver resposta comentada' }), el('p', { text: l.exercise.guide }))),
+      h2('Resumo'), el('ul', {}, l.summary.map(t => el('li', { text: t })))];
+  }
+
+  function lessonView(item, tabsRef) {
+    const l = item.module.lessons[item.index], m = item.module;
+    const start = seekTo || (data.resume === l.id ? data.resumeSeconds || 0 : 0);
+    seekTo = 0;
+    const mediaBox = ui().lessonMedia({ slug, lesson: l, courseTitle: data.course.title, start,
+      onTime: (t, video) => {
+        position = { slug, lessonId: l.id, seconds: Math.floor(t), sent: position?.lessonId === l.id ? position.sent : null };
+        if (!video.paused && (!position.at || Date.now() - position.at > 15000)) { position.at = Date.now(); sendPosition(); }
+      } });
+    mediaBox.video?.addEventListener('pause', () => sendPosition());
+    if (start > 0 && l.video?.url) flash ||= 'Retomando de ' + ui().clock(start) + '.';
+    const marks = el('div', { class: 'lesson-marks' }, markButton('favorite', l), markButton('saved', l, mediaBox.getTime));
+    const downloads = 1 + (m.downloads?.length || 0) + (l.materials?.length || 0) + (m.materials?.length || 0);
+    let notesCount = null;
+    const notesTab = () => {
+      const wrap = el('div', { class: 'class-notes' });
+      const listBox = el('div');
+      let items = [];
+      const reload = async () => {
+        items = (await api('notes?curso=' + slug + '&aula=' + l.id)).items;
+        listBox.replaceChildren(ui().notesList(items.sort((a, b) => (a.seconds ?? 1e9) - (b.seconds ?? 1e9)), { seek: s => mediaBox.seek(s), reload, getTime: mediaBox.getTime }));
+        tabsRef.box?.setLabel('anotacoes', 'Anotações (' + items.length + ')');
+        mediaBox.setMarkers?.(items);
+      };
+      wrap.append(ui().noteEditor({ slug, lessonId: l.id, getTime: l.video?.url ? mediaBox.getTime : null, onSaved: reload }), listBox,
+        el('a', { class: 'link-more', href: '#anotacoes/' + slug + '/' + l.id }, icon('note', 'icon sm'), 'Abrir em Anotações'));
+      listBox.append(el('p', { class: 'muted', text: 'Carregando as anotações…' }));
+      reload().catch(e => listBox.replaceChildren(el('p', { class: 'form-status err', text: e.message })));
+      return wrap;
+    };
+    const tabs = ui().tabs('aula', [
+      { key: 'sobre', label: 'Sobre a aula', render: () => aboutLesson(item, l, m) },
+      { key: 'materiais', label: 'Materiais (' + downloads + ')', render: () => ui().materialsPanel({ slug, courseTitle: data.course.title, module: m, moduleLabel: moduleLabel(m), lesson: l }) },
+      { key: 'transcricao', label: 'Transcrição', render: () => ui().transcriptPanel(l, mediaBox) },
+      { key: 'anotacoes', label: 'Anotações' + (notesCount != null ? ' (' + notesCount + ')' : ''), render: notesTab }]);
+    tabsRef.box = tabs;
+    if (openTab) { tabs.select(openTab); openTab = null; }
+    // Quantidade de anotações da aula no rótulo da aba, sem abrir a aba.
+    api('notes?curso=' + slug + '&aula=' + l.id).then(r => { notesCount = r.items.length; tabs.setLabel('anotacoes', 'Anotações (' + notesCount + ')'); mediaBox.setMarkers?.(r.items); }).catch(() => {});
+    const doneButton = el('button', { type: 'button', class: 'btn btn-dark', disabled: l.done }, icon('check-circle', 'icon sm'), l.done ? 'Aula concluída' : 'Marcar como concluída');
     const status = el('p', { class: 'form-status', role: 'status' });
-    doneButton.onclick = async () => {
+    doneButton.addEventListener('click', async () => {
       doneButton.disabled = true;
       try {
         await api('study/' + slug + '/lesson', { lessonId: l.id, done: true });
         l.done = true;
         await reload(item.id, 'Aula concluída. O progresso foi salvo na sua conta.');
       } catch (e) { status.textContent = e.message; doneButton.disabled = false; }
-    };
-    return [el('h3', { tabIndex: -1, class: 'study-title', text: l.title }),
-      el('p', { class: 'study-meta', text: moduleLabel(m) + ' · Aula ' + (item.index + 1) + ' de ' + m.lessons.length + ' · cerca de ' + l.minutes + ' minutos' }),
-      el('div', { class: 'study-objective' }, paragraphTitle('Objetivo da aula'), el('p', { text: l.objective })),
-      paragraphTitle('Introdução'), el('p', { text: l.intro }),
-      paragraphTitle('Explicação'), l.explanation.map(t => el('p', { text: t })),
-      paragraphTitle('Exemplos'), el('ul', { class: 'study-examples' }, l.examples.map(t => el('li', { text: t }))),
-      paragraphTitle('Aplicação no trabalho'), el('p', { text: l.application }),
-      el('div', { class: 'study-exercise' }, paragraphTitle('Exercício'), el('p', { text: l.exercise.prompt }),
-        el('label', { for: 'exercise-' + l.id, text: 'Sua resposta (fica só nesta tela, para você comparar)' }), answer,
-        el('details', {}, el('summary', { text: 'Ver resposta comentada' }), el('p', { text: l.exercise.guide }))),
-      paragraphTitle('Resumo'), el('ul', {}, l.summary.map(t => el('li', { text: t }))),
-      el('div', { class: 'study-actions' }, doneButton), status];
-  }
-
-  function save(name, mime, content) {
-    const blob = new Blob([mime === 'text/csv' ? '\ufeff' + content : content], { type: mime + ';charset=utf-8' });
-    const a = el('a', { href: URL.createObjectURL(blob), download: name });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
-  function guideText(m) {
-    const lines = [data.course.title, moduleLabel(m), '', 'Objetivo do módulo: ' + m.goal, ''];
-    for (const l of m.lessons) lines.push(l.title, 'Objetivo: ' + l.objective, ...l.summary.map(s => '- ' + s), '');
-    lines.push('Atividade: ' + m.activity.title, m.activity.instructions, 'Entrega: ' + m.activity.deliverable, '', 'Materiais complementares:');
-    for (const x of m.materials) lines.push('- ' + x.title + ' (' + x.author + '): ' + x.url);
-    return lines.join('\n') + '\n';
-  }
-  function materialsView(item) {
-    const m = item.module;
-    const downloads = [{ name: 'roteiro-' + slug + '-' + m.id + '.txt', label: 'Roteiro de estudo do módulo (texto)', mime: 'text/plain', content: guideText(m) }, ...m.downloads];
-    return [el('h3', { tabIndex: -1, class: 'study-title', text: 'Materiais e downloads' }),
-      el('p', { class: 'study-meta', text: moduleLabel(m) }),
-      paragraphTitle('Materiais complementares'),
-      el('p', { class: 'muted', text: 'Conteúdos de acesso gratuito, publicados pelos próprios autores. A NeXo indica o link e não reproduz o material; ele abre no site do autor.' }),
-      el('ul', { class: 'study-materials' }, m.materials.map(x => el('li', {},
-        el('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer', text: x.title }),
-        el('span', { class: 'author', text: x.author }), el('span', { text: x.note })))),
-      paragraphTitle('Downloads'),
-      el('ul', { class: 'study-downloads' }, downloads.map(d => {
-        const b = el('button', { type: 'button', class: 'ghost', text: 'Baixar' });
-        b.onclick = () => save(d.name, d.mime, d.content);
-        return el('li', {}, el('span', { text: d.label }), el('span', { class: 'muted', text: d.name }), b);
-      }))];
+    });
+    return { media: mediaBox, head: head('Módulo ' + pad(moduleNumber(m)) + ' / Aula ' + pad(item.number), l.title, marks), body: [tabs, pager(item.id, doneButton), status] };
   }
 
   function activityView(item) {
     const m = item.module, a = m.activity;
     const boxes = a.checklist.map((t, i) => el('input', { type: 'checkbox', id: 'chk-' + m.id + '-' + i, checked: a.done, disabled: a.done }));
-    const button = el('button', { type: 'button', disabled: true, text: a.done ? 'Atividade concluída' : 'Marcar atividade como concluída', class: a.done ? 'ghost' : null });
+    const button = el('button', { type: 'button', class: 'btn ' + (a.done ? 'btn-ghost' : 'btn-dark'), disabled: true }, icon('check-circle', 'icon sm'), a.done ? 'Atividade concluída' : 'Marcar atividade como concluída');
     const status = el('p', { class: 'form-status', role: 'status', text: a.done ? '' : 'Marque todos os itens do checklist para concluir a atividade.' });
     const sync = () => { button.disabled = a.done || !boxes.every(b => b.checked); };
     boxes.forEach(b => b.addEventListener('change', sync));
-    button.onclick = async () => {
+    button.addEventListener('click', async () => {
       button.disabled = true;
       try { await api('study/' + slug + '/activity', { moduleId: m.id }); a.done = true; await reload(item.id, 'Atividade concluída.'); }
       catch (e) { status.textContent = e.message; sync(); }
-    };
-    return [el('h3', { tabIndex: -1, class: 'study-title', text: 'Atividade: ' + a.title }),
+    });
+    return { head: head('Módulo ' + pad(moduleNumber(m)) + ' / Atividade', 'Atividade: ' + a.title), body: [
       el('p', { class: 'study-meta', text: moduleLabel(m) }),
-      paragraphTitle('O que fazer'), el('p', { text: a.instructions }),
-      paragraphTitle('Entrega'), el('p', { text: a.deliverable }),
+      h2('O que fazer'), el('p', { text: a.instructions }),
+      h2('Entrega'), el('p', { text: a.deliverable }),
       el('fieldset', { class: 'study-checklist' }, el('legend', { text: 'Checklist da atividade' }),
         a.checklist.map((t, i) => el('div', { class: 'check' }, boxes[i], el('label', { for: 'chk-' + m.id + '-' + i, text: t })))),
-      el('div', { class: 'study-actions' }, button), status];
+      status, pager(item.id, button)] };
   }
 
+  // Exercícios de fixação: resumo e regras; as questões são respondidas na tela Exercícios, uma por vez.
   function quizView(item) {
-    const m = item.module, q = m.quiz;
-    const form = el('form', { class: 'study-quiz', noValidate: true });
-    q.questions.forEach((question, i) => form.append(el('fieldset', {}, el('legend', { text: (i + 1) + '. ' + question.prompt }),
-      question.options.map((o, j) => el('div', { class: 'option' }, el('input', { type: 'radio', name: 'q' + i, value: j, id: m.id + 'q' + i + 'o' + j }),
-        el('label', { for: m.id + 'q' + i + 'o' + j, text: o }))))));
-    const status = el('p', { class: 'form-status', role: 'status' });
-    const submit = el('button', { type: 'submit', text: 'Enviar respostas' });
-    form.append(el('div', { class: 'study-actions' }, submit), status);
-    form.onsubmit = async event => {
-      event.preventDefault();
-      const answers = q.questions.map((_, i) => form.elements['q' + i].value === '' ? null : Number(form.elements['q' + i].value));
-      if (answers.some(a => a === null)) { status.textContent = 'Responda a todas as questões antes de enviar.'; return; }
-      submit.disabled = true;
-      try {
-        const result = await api('study/' + slug + '/quiz', { moduleId: m.id, answers });
-        q.result = { best: Math.max(result.correct, q.result?.best ?? 0), total: result.total };
-        result.results.forEach((r, i) => {
-          const set = form.querySelectorAll('fieldset')[i];
-          set.dataset.result = r.right ? 'right' : 'wrong';
-          set.querySelectorAll('.option').forEach((o, j) => { if (j === r.correct) o.dataset.correct = ''; if (j === r.answer && !r.right) o.dataset.wrong = ''; });
-          set.querySelectorAll('input').forEach(input => { input.disabled = true; });
-          set.append(el('p', { class: 'explain' }, el('strong', { text: r.right ? 'Correto. ' : 'Resposta correta: ' + q.questions[i].options[r.correct] + '. ' }), r.explanation));
-        });
-        status.textContent = 'Você acertou ' + result.correct + ' de ' + result.total + '. O questionário conta como realizado; refaça quando quiser revisar.';
-        submit.replaceWith(Object.assign(el('button', { type: 'button', class: 'ghost', text: 'Refazer questionário' }), { onclick: () => render(item.id) }));
-        refreshNav(item.id);
-        // Atualiza o progresso do curso em segundo plano, sem tirar o aluno dos comentários.
-        const mine = epoch;
-        api('study/' + slug).then(fresh => { if (mine === epoch) { data = fresh; refreshNav(item.id); globalThis.dispatchEvent(new CustomEvent('nexo:progresso')); } }).catch(() => {});
-      } catch (e) { status.textContent = e.message; submit.disabled = false; }
-    };
-    return [el('h3', { tabIndex: -1, class: 'study-title', text: 'Questionário do módulo' }),
-      el('p', { class: 'study-meta', text: moduleLabel(m) + (q.result ? ' · Melhor resultado: ' + q.result.best + ' de ' + q.result.total : '') }),
-      el('p', { class: 'muted', text: 'Questionário para estudo: depois do envio, cada questão mostra a resposta correta e o comentário. Não vale nota.' }), form];
+    const m = item.module, q = m.quiz, rules = q.rules || {};
+    const total = q.questions.length, res = q.result;
+    const left = rules.attempts ? Math.max(0, rules.attempts - (res?.tries ?? 0)) : null;
+    const facts = [total + ' questões de múltipla escolha',
+      rules.graded ? 'vale nota: a correção sai no envio completo' : rules.explain === false ? 'correção na hora, sem revelar a alternativa correta' : 'correção na hora, com a explicação de cada resposta',
+      rules.attempts ? left + ' de ' + rules.attempts + ' tentativas disponíveis' : 'pode refazer quando quiser',
+      'separado da avaliação final, que vale o certificado'];
+    return { head: head('Módulo ' + pad(moduleNumber(m)) + ' / Exercícios', 'Exercícios de fixação'), body: [
+      el('p', { class: 'study-meta', text: moduleLabel(m) + (res ? ' · Melhor resultado: ' + res.best + ' de ' + res.total : '') }),
+      el('ul', { class: 'quiz-facts' }, facts.map(f => el('li', { text: f }))),
+      el('p', {}, left === 0 ? el('span', { class: 'badge', text: 'Tentativas esgotadas' })
+        : el('a', { class: 'btn btn-primary', href: '#exercicios/' + slug + '/' + m.id }, icon('checklist', 'icon sm'), res ? 'Refazer os exercícios' : 'Fazer os exercícios')),
+      pager(item.id)] };
   }
 
-  async function examView(item) {
+  function examView(item) {
     const exam = data.exam;
-    const out = [el('h3', { tabIndex: -1, class: 'study-title', text: 'Avaliação final' }),
-      el('p', { class: 'study-meta', text: exam.questions + ' questões de quatro alternativas · aprovação com ' + exam.passPercent + '% ou mais · até ' + exam.perWindow + ' tentativas a cada 24 horas' })];
-    const history = exam.history.length ? el('div', { class: 'study-history' }, paragraphTitle('Tentativas registradas'),
+    const out = [el('p', { class: 'study-meta', text: exam.questions + ' questões de quatro alternativas · aprovação com ' + exam.passPercent + '% ou mais · até ' + exam.perWindow + ' tentativas a cada 24 horas' })];
+    const history = exam.history.length ? el('div', { class: 'study-history' }, h2('Tentativas registradas'),
       el('ol', {}, exam.history.map(h => el('li', { text: dateTime(h.at) + ' · ' + h.correct + ' de 10 (' + h.percent + '%) · ' + (h.passed ? 'aprovada' : 'não aprovada') })))) : null;
+    const result = body => ({ head: head(ui().shortTitle(data.course.title) + ' / Avaliação final', 'Avaliação final'), body: [...out, ...body, history, pager(item.id)] });
     if (exam.state === 'locked') {
-      out.push(el('p', { class: 'study-note', text: exam.reason === 'content'
+      const notes = [el('p', { class: 'study-note', text: exam.reason === 'content'
         ? 'A avaliação final será liberada quando todos os módulos do curso estiverem publicados e concluídos. Por enquanto, estude os módulos disponíveis: o seu progresso fica salvo.'
-        : 'Conclua as aulas, a atividade e o questionário de todos os módulos para liberar a avaliação final.' }));
+        : 'Conclua as aulas, a atividade e os exercícios de fixação de todos os módulos para liberar a avaliação final.' })];
       const pending = data.modules.filter(m => m.status === 'developed' && !data.progress.modules.find(x => x.id === m.id)?.done).map(m => moduleLabel(m));
-      if (pending.length && exam.reason !== 'content') out.push(el('ul', {}, pending.map(p => el('li', { text: 'Pendente: ' + p }))));
-      return [...out, history, pager(item.id)];
+      if (pending.length && exam.reason !== 'content') notes.push(el('ul', {}, pending.map(p => el('li', { text: 'Pendente: ' + p }))));
+      return result(notes);
     }
-    if (exam.state === 'wait') {
-      out.push(el('p', { class: 'study-note', text: 'Você usou as ' + exam.perWindow + ' tentativas das últimas 24 horas. Uma nova tentativa fica disponível em ' + dateTime(exam.nextAt) + '. Aproveite para revisar os resumos e os questionários dos módulos.' }));
-      return [...out, history, pager(item.id)];
-    }
+    if (exam.state === 'wait') return result([el('p', { class: 'study-note', text: 'Você usou as ' + exam.perWindow + ' tentativas das últimas 24 horas. Uma nova tentativa fica disponível em ' + dateTime(exam.nextAt) + '. Aproveite para revisar os resumos e os exercícios dos módulos.' })]);
     if (exam.state === 'approved') {
-      out.push(el('p', { class: 'study-success', text: 'Aprovado com ' + exam.percent + '% (nota ' + grade(exam.grade * 10) + ').' }));
       const review = el('details', { class: 'study-review' }, el('summary', { text: 'Ver o gabarito comentado' }));
       review.addEventListener('toggle', async () => {
         if (!review.open || review.dataset.loaded) return;
         review.dataset.loaded = '1';
         try {
           const r = await api('study/' + slug + '/exam');
-          review.append(el('ol', {}, r.review.map(q => el('li', {}, el('p', { text: q.prompt }),
-            el('p', {}, el('strong', { text: 'Resposta: ' + q.options[q.correct] + '. ' }), q.explanation)))));
+          review.append(el('ol', {}, r.review.map(q => el('li', {}, el('p', { text: q.prompt }), el('p', {}, el('strong', { text: 'Resposta: ' + q.options[q.correct] + '. ' }), q.explanation)))));
         } catch (e) { review.append(el('p', { text: e.message })); }
       });
-      return [...out, review, el('p', {}, el('a', { href: href('certificado'), text: 'Ver o certificado' })), history, pager(item.id)];
+      return result([el('p', { class: 'study-success', text: 'Aprovado com ' + exam.percent + '% (nota ' + grade(exam.grade * 10) + ').' }), review, el('p', {}, el('a', { href: href('certificado'), text: 'Ver o certificado' }))]);
     }
     const loading = el('p', { class: 'muted', text: 'Carregando as questões…' });
-    out.push(el('p', { text: 'Restam ' + exam.left + ' de ' + exam.perWindow + ' tentativas nesta janela de 24 horas. Responda com calma: o envio é único por tentativa.' }), loading);
     const holder = el('div');
-    out.push(holder, history, pager(item.id));
+    const mine = epoch;
     queueMicrotask(async () => {
       try {
         const r = await api('study/' + slug + '/exam');
+        if (mine !== epoch) return;
         if (r.state !== 'open') return render(item.id);
         loading.remove();
         const form = el('form', { class: 'study-quiz study-exam', noValidate: true });
         r.items.forEach((q, i) => form.append(el('fieldset', {}, el('legend', { text: (i + 1) + '. ' + q.prompt }),
           q.options.map((o, j) => el('div', { class: 'option' }, el('input', { type: 'radio', name: 'q' + i, value: j, id: 'ex' + i + 'o' + j }), el('label', { for: 'ex' + i + 'o' + j, text: o }))))));
         const count = el('p', { class: 'muted', 'aria-live': 'polite', text: 'Respondidas: 0 de ' + r.items.length });
-        const submit = el('button', { type: 'submit', disabled: true, text: 'Enviar respostas' });
+        const submit = el('button', { type: 'submit', class: 'btn btn-primary', disabled: true, text: 'Enviar respostas' });
         const status = el('p', { class: 'form-status', role: 'status' });
         form.append(count, el('div', { class: 'study-actions' }, submit), status);
         let confirm = false;
@@ -287,67 +335,70 @@
           submit.disabled = true;
           try {
             const answers = r.items.map((_, i) => Number(form.elements['q' + i].value));
-            const result = await api('study/' + slug + '/exam', { answers });
-            const message = result.passed
-              ? 'Aprovado com ' + result.percent + '%. ' + (result.certificate ? 'O seu certificado foi emitido.' : 'Complete o nome e o CPF em Meus dados para emitir o certificado.')
-              : 'Resultado: ' + result.percent + '%. O mínimo é ' + result.passPercent + '%. Revise o conteúdo e tente de novo.';
-            await reload(result.passed ? (result.certificate ? 'certificado' : 'avaliacao') : 'avaliacao', message);
+            const res = await api('study/' + slug + '/exam', { answers });
+            const message = res.passed
+              ? 'Aprovado com ' + res.percent + '%. ' + (res.certificate ? 'O seu certificado foi emitido.' : 'Complete o nome e o CPF em Meus dados para emitir o certificado.')
+              : 'Resultado: ' + res.percent + '%. O mínimo é ' + res.passPercent + '%. Revise o conteúdo e tente de novo.';
+            await reload(res.passed ? (res.certificate ? 'certificado' : 'avaliacao') : 'avaliacao', message);
             globalThis.dispatchEvent(new CustomEvent('nexo:certificados'));
           } catch (e) { status.textContent = e.message; submit.disabled = false; confirm = false; submit.textContent = 'Enviar respostas'; if (e.status === 409) await reload('avaliacao', e.message); }
         };
         holder.append(form);
       } catch (e) { loading.textContent = e.message; }
     });
-    return out;
+    return result([el('p', { text: 'Restam ' + exam.left + ' de ' + exam.perWindow + ' tentativas nesta janela de 24 horas. Responda com calma: o envio é único por tentativa.' }), loading, holder]);
   }
 
   function certificateView(item) {
     const c = data.certificate;
-    const out = [el('h3', { tabIndex: -1, class: 'study-title', text: 'Certificado' })];
+    const top = head(ui().shortTitle(data.course.title) + ' / Certificado', 'Certificado');
     if (c) {
       const actions = globalThis.nexoCertificateActions ? globalThis.nexoCertificateActions({ id: c.id, code: c.code }) : null;
-      out.push(el('div', { class: 'study-cert' }, el('img', { src: '/assets/icons/certificado.svg', alt: '', width: 56, height: 56 }),
+      return { head: top, body: [el('div', { class: 'study-cert' }, el('img', { src: '/assets/icons/certificado.svg', alt: '', width: 56, height: 56 }),
         el('div', {}, el('p', { class: 'study-success', text: 'Certificado emitido em ' + dateLong(c.issuedAt) + '.' }),
-          el('p', { text: 'Código de autenticidade: ' + c.code }), actions)));
-      return [...out, pager(item.id)];
+          el('p', { text: 'Código de autenticidade: ' + c.code }), actions)), pager(item.id)] };
     }
     const p = data.profile;
     const req = [
       ['Conteúdo do curso publicado por completo', data.course.complete],
-      ['Aulas, atividades e questionários concluídos', data.progress.developedDone && data.course.complete],
+      ['Aulas, atividades e exercícios de fixação concluídos', data.progress.developedDone && data.course.complete],
       ['Avaliação final aprovada', data.exam.state === 'approved'],
       ['Nome completo e CPF em Meus dados', p.ready]
     ];
-    out.push(el('p', { text: 'O certificado é emitido automaticamente quando todos os requisitos abaixo estiverem cumpridos.' }),
+    return { head: top, body: [el('p', { text: 'O certificado é emitido automaticamente quando todos os requisitos abaixo estiverem cumpridos.' }),
       el('ul', { class: 'study-reqs' }, req.map(([t, ok]) => el('li', { 'data-ok': ok ? 'true' : 'false' }, el('span', { text: t }), el('span', { class: 'sr-only', text: ok ? ' (cumprido)' : ' (pendente)' })))),
-      p.ready ? null : el('p', {}, el('a', { href: '#dados', text: 'Completar meus dados' })), pager(item.id));
-    return out;
+      p.ready ? null : el('p', {}, el('a', { href: '#dados', text: 'Completar meus dados' })), pager(item.id)] };
   }
 
-  function refreshNav(id) {
-    const list = $('player').querySelector('.study-nav-list');
-    if (list) list.replaceWith(nav(id));
+  function show(on) {
+    const player = $('player');
+    if (on) { player.hidden = false; document.body.dataset.view = 'player'; return; }
+    if (!player.hidden || player.childElementCount) { sendPosition(); player.hidden = true; player.replaceChildren(); ava()?.playing(false); }
   }
 
   async function render(id) {
     const items = sequence();
     const item = items.find(i => i.id === id) || items[0];
-    const main = el('article', { class: 'study-main', 'aria-live': 'polite' });
-    const views = { lesson: lessonView, materials: materialsView, activity: activityView, quiz: quizView, exam: examView, certificate: certificateView };
-    const parts = item.kind ? await views[item.kind](item) : overviewView();
-    main.append(...parts.flat().filter(Boolean));
-    if (!['exam', 'certificate'].includes(item.kind)) main.append(pager(item.id));
-    const navBox = el('details', { class: 'study-nav', open: matchMedia('(min-width: 961px)').matches }, el('summary', { text: 'Conteúdo do curso' }));
-    navBox.append(nav(item.id));
-    $('player').replaceChildren(header(), el('div', { class: 'player-grid' }, navBox, main));
+    const views = { lesson: lessonView, activity: activityView, quiz: quizView, exam: examView, certificate: certificateView };
+    const tabsRef = {};
+    const view = item.kind ? views[item.kind](item, tabsRef) : overviewView();
+    const layout = el('div', { class: 'class-layout' + (view.media ? ' has-media' : '') });
+    if (view.media) layout.append(el('div', { class: 'class-media' }, view.media));
+    const main = el('article', { class: 'class-body study-main' }, ...[view.body].flat(Infinity).filter(Boolean));
     if (flash) { main.prepend(el('p', { class: 'study-flash', role: 'status', text: flash })); flash = ''; }
-    main.querySelector('.study-title')?.focus({ preventScroll: true });
-    $('player').scrollIntoView({ block: 'start' });
+    layout.append(el('div', { class: 'class-head' }, view.head), main, contentPanel(item.id));
+    $('player').replaceChildren(layout);
+    topBar();
+    document.title = item.label + ' · ' + ui().shortTitle(data.course.title) + ' | Área do Aluno | NeXo Cursos';
+    layout.querySelector('.study-title')?.focus({ preventScroll: true });
+    scrollTo({ top: 0 });
     // Retomada: a última aula aberta fica registrada na conta.
     if (item.kind === 'lesson' && data.resume !== item.id) {
       clearTimeout(positionTimer);
       const mine = epoch;
-      positionTimer = setTimeout(() => { if (mine === epoch) api('study/' + slug + '/lesson', { lessonId: item.id, done: false }).then(() => { data.resume = item.id; }).catch(() => {}); }, 800);
+      positionTimer = setTimeout(() => {
+        if (mine === epoch) api('study/' + slug + '/lesson', { lessonId: item.id, done: false }).then(() => { data.resume = item.id; data.resumeSeconds = 0; }).catch(() => {});
+      }, 800);
     }
   }
   async function reload(id, message = '') {
@@ -361,10 +412,11 @@
   }
 
   async function route() {
-    const match = location.hash.match(/^#curso\/([a-z0-9-]{3,80})(?:\/([a-z0-9-]{1,40}))?$/);
-    if (!match || document.body.dataset.session !== 'on') { setView(false); return; }
-    const [, wanted, itemId] = match;
-    setView(true);
+    const match = location.hash.match(ROUTE);
+    if (!match || document.body.dataset.session !== 'on') { show(false); return; }
+    let [, wanted, itemId, seconds] = match;
+    sendPosition();
+    show(true);
     const mine = ++epoch;
     try {
       // Avaliação e certificado dependem do estado mais recente no servidor.
@@ -374,20 +426,29 @@
         if (mine !== epoch) return;
         data = fresh; slug = wanted;
       }
+      // Endereço antigo de "Materiais e downloads": abre a primeira aula do módulo na aba Materiais.
+      const legacy = itemId?.match(/^(.+)-materiais$/);
+      if (legacy) {
+        const m = data.modules.find(x => x.id === legacy[1] && x.status === 'developed');
+        if (m?.lessons[0]) { itemId = m.lessons[0].id; openTab = 'materiais'; history.replaceState(null, '', href(itemId)); }
+      }
+      if (seconds) { seekTo = Number(seconds); history.replaceState(null, '', href(itemId)); }
       const target = itemId || data.resume || 'apresentacao';
       if (!itemId) history.replaceState(null, '', href(target));
       await render(target);
     } catch (e) {
       if (mine !== epoch) return;
-      $('player').replaceChildren(el('div', { class: 'player-top' }, el('a', { class: 'player-back', href: '#cursos', text: 'Voltar para Meus cursos' })),
-        el('p', { role: 'status', text: e.status === 404 ? 'Este curso não está disponível para a sua conta.' : e.message }));
+      ava()?.crumbs([{ label: 'Cursos', href: '#cursos', back: true, aria: 'Voltar para Cursos' }, { label: 'Sala de aula' }]);
+      $('player').replaceChildren(el('div', { class: 'notice err', role: 'status' }, icon('alert'),
+        el('span', { text: e.status === 404 ? 'Este curso não está disponível para a sua conta.' : e.message })),
+        el('p', {}, el('a', { class: 'btn btn-ghost', href: '#cursos', text: 'Voltar para Cursos' })));
     }
   }
 
   globalThis.nexoStudy = {
     open(courseSlug, item) { location.hash = '#curso/' + courseSlug + (item ? '/' + item : ''); },
     start() { void route(); },
-    clear() { epoch++; data = null; slug = null; setView(false); $('player').replaceChildren(); },
+    clear() { sendPosition(); epoch++; data = null; slug = null; position = null; show(false); },
     route
   };
   addEventListener('hashchange', () => void route());

@@ -104,7 +104,7 @@ test('Filtrar a lista paginada do CRM substitui a seleção anterior, inclusive 
 });
 
 test('O protocolo do aluno é o mesmo da fila filtrada pela equipe e a prioridade persiste',async ({ app,page,browser }) => {
-  await enter(page,app,'student',app.student);
+  await enter(page,app,'student#suporte',app.student);
   await button(page,'Novo chamado').click();
   await page.getByLabel('Categoria do chamado').selectOption('certificate');
   await page.getByLabel('Assunto do chamado').fill('Dúvida sobre o PDF');
@@ -164,7 +164,7 @@ test('O clique voluntário do aluno aparece uma única vez no segmento de intere
   consent(app);
   app.sql.prepare(`INSERT INTO comm_events(user_id,kind,actor_id,request_id,version_id,body)
     VALUES (?,'sent',?,?,?,'Conheça as atividades')`).run(app.student.id,app.admin.id,crypto.randomUUID(),version(app));
-  await enter(page,app,'student',app.student);
+  await enter(page,app,'student#mensagens',app.student);
   await button(page,'Caixa de entrada').click();
   await button(page,'Abrir conversa').click();
   await expect(page.locator('#commDesk')).toContainText('registra seu interesse');

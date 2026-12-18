@@ -1,11 +1,12 @@
-import { test, expect, button, enter, openPanel } from './fixture.mjs';
+import { test, expect, button, enter, openPanel, studentLogout } from './fixture.mjs';
 
 const desk = page => page.locator('#commDesk');
 const click = (page, label) => button(desk(page),label).click();
 const opt = page => desk(page).getByLabel('Participar da simulação de e-mails sobre cursos');
 
+// Na Área do Aluno, a caixa de mensagens fica na tela Mensagens (sino do topo e menu Minha conta).
 async function pupils(page, app) {
-  await enter(page,app,'student',app.student);
+  await enter(page,app,'student#mensagens',app.student);
   await expect(desk(page)).toBeVisible();
 }
 async function management(page, app) {
@@ -34,7 +35,7 @@ test('Preferências do aluno persistem após recarga e uma aba antiga evita sobr
   await click(page,'Minhas preferências');
   await expect(opt(page)).not.toBeChecked();
   const old = await page.context().newPage();
-  await old.goto(app.origin + '/student');
+  await old.goto(app.origin + '/student#mensagens');
   await click(old,'Minhas preferências');
   await expect(opt(old)).not.toBeChecked();
   await optIn(page);
@@ -83,7 +84,7 @@ test('Caixa móvel registra leitura explícita, mantém o recibo e remove todo o
   await click(page,'Caixa de entrada');
   await expect(desk(page).locator('article small')).toContainText('Lida');
   await expect(desk(page).locator('.commBadge')).toHaveText('0 não lidas');
-  await button(page,'Sair').click();
+  await studentLogout(page);
   await expect(page).toHaveURL(app.origin + '/');
   await expect(desk(page)).toHaveCount(0);
 });
@@ -157,14 +158,15 @@ test('Bloquear e desbloquear o contato preserva a supressão da conversa anterio
 
 test('Pix confirmado avisa o titular, libera matrícula e cancela a sequência da oferta', async ({ app,page }) => {
   history(app,2);
-  await enter(page,app,'student?qa=1',app.student);
-  await expect(desk(page)).toBeVisible();
+  await enter(page,app,'student?qa=1#conta',app.student);
   await page.getByRole('button',{ name:/Gerar Pix de teste/ }).click();
   await expect(page.locator('#paymentCode')).toBeVisible();
   expect((await app.confirm()).status).toBe(204);
   await button(page,'Consultar pagamento').click();
   await expect(page.locator('#myEnrollments')).toContainText('Planilhas');
+  await page.goto(app.origin + '/student?qa=1#mensagens');
   await expect(desk(page).locator('.commBadge')).toHaveText('2 não lidas');
+  await expect(page.locator('#bellDot')).toBeVisible();
   await click(page,'Caixa de entrada');
   await expect(desk(page)).toContainText('Matrícula liberada');
   await expect(desk(page).getByRole('link',{name:'Ver meus cursos'})).toHaveAttribute('href','#cursos');
@@ -174,7 +176,7 @@ test('Pix confirmado avisa o titular, libera matrícula e cancela a sequência d
 test('Resposta a chamado cria um aviso interno sem copiar o texto privado para a caixa', async ({ app,page,browser }) => {
   const staff = await browser.newPage();
   try {
-    await pupils(page,app);
+    await enter(page,app,'student#suporte',app.student);
     await button(page,'Novo chamado').click();
     await page.getByLabel('Assunto do chamado').fill('Revisão da atividade');
     await page.getByLabel('Mensagem para a equipe').fill('Está disponível?');
@@ -187,6 +189,7 @@ test('Resposta a chamado cria um aviso interno sem copiar o texto privado para a
     await staff.getByLabel('Sua resposta').fill('Detalhe reservado ao atendimento.');
     await button(staff,'Responder').click();
     await expect(staff.locator('#supportDesk')).toContainText('Respondido');
+    await page.goto(app.origin + '/student#mensagens');
     await click(page,'Caixa de entrada');
     await expect(desk(page)).toContainText('Há uma atualização no seu chamado.');
     await expect(desk(page)).not.toContainText('Detalhe reservado');

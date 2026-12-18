@@ -2,8 +2,7 @@
 // (consulta pública, arquivos do titular) e da gestão acadêmica (conteúdo, regra de aprovação e certificados).
 import { readBody } from './json-body.mjs';
 import { COURSES, contentFor, complete, problems } from '../education/content/index.mjs';
-import { overview, myCourses, markLesson, markActivity, answerQuiz, examQuestions, submitExam, issuePending, profileOf,
-  cpfDigits, cpfMask, fullName, passPercent, verifyCertificate, myCertificates, certificateFile, EXAM } from '../education/study.mjs';
+import { overview, myCourses, markLesson, markActivity, answerQuiz, examQuestions, submitExam, issuePending, profileOf, cpfDigits, cpfMask, fullName, passPercent, verifyCertificate, myCertificates, certificateFile, EXAM, savePosition, checkQuestion } from '../education/study.mjs';
 
 const reply = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -100,7 +99,7 @@ export async function studyRoute(req, env, user) {
     if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
     return reply({ items: await myCourses(db, env, user.id), passPercent: await passPercent(db), perWindow: EXAM.perWindow });
   }
-  const [, slug, action = ''] = path.match(/^\/api\/v1\/study\/([a-z0-9-]{3,80})(?:\/(lesson|activity|quiz|exam))?$/) ?? [];
+  const [, slug, action = ''] = path.match(/^\/api\/v1\/study\/([a-z0-9-]{3,80})(?:\/(lesson|activity|quiz|exam|position|check))?$/) ?? [];
   if (!slug) return reply({ error: 'Não encontrado' }, 404);
   if (!action) {
     if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
@@ -118,6 +117,8 @@ export async function studyRoute(req, env, user) {
   if (action === 'lesson') result = typeof input.lessonId === 'string' && await markLesson(db, env, user.id, slug, input.lessonId, input.done === true);
   else if (action === 'activity') result = typeof input.moduleId === 'string' && await markActivity(db, env, user.id, slug, input.moduleId);
   else if (action === 'quiz') result = typeof input.moduleId === 'string' && await answerQuiz(db, env, user.id, slug, input.moduleId, input.answers);
+  else if (action === 'position') result = typeof input.lessonId === 'string' && await savePosition(db, env, user.id, slug, input.lessonId, input.seconds);
+  else if (action === 'check') result = typeof input.moduleId === 'string' && await checkQuestion(db, env, user.id, slug, input.moduleId, input.index, input.answer);
   else {
     const exam = await submitExam(db, env, origin(req), user.id, slug, input.answers);
     if (exam.error === 'invalid') return reply({ error: 'Respostas inválidas' }, 400);
@@ -125,6 +126,8 @@ export async function studyRoute(req, env, user) {
       : exam.error === 'approved' ? 'Avaliação já aprovada.' : 'Avaliação ainda não liberada.', state: exam.error, exam: exam.exam }, 409);
     return reply(exam, 201);
   }
+  if (result?.error === 'graded') return reply({ error: 'Exercício avaliado: as respostas são conferidas só no envio completo.' }, 403);
+  if (result?.error === 'attempts') return reply({ error: 'Você já usou todas as tentativas deste exercício.' }, 409);
   return result ? reply(result, action === 'quiz' ? 201 : 200) : reply({ error: 'Item indisponível' }, 404);
 }
 

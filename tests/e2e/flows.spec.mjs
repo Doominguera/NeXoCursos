@@ -1,4 +1,4 @@
-import { test, expect, button, enter, openPanel } from './fixture.mjs';
+import { test, expect, button, enter, openPanel, studentLogout } from './fixture.mjs';
 import { readFile } from 'node:fs/promises';
 import { curriculum } from '../support/curriculum.mjs';
 
@@ -48,7 +48,7 @@ test('Sem convites: aluno entra com senha e código, nunca alcança a Administra
 
 test('Pix simulado passa pelo webhook, matricula e aparece nos filtros e no CSV', async ({ page, app }) => {
   await enter(page, app, 'student?qa=1', app.student);
-  await expect(page.locator('#myEnrollments')).toHaveText('Nenhuma matrícula disponível');
+  await expect(page.locator('#myEnrollments')).toContainText('Nenhuma matrícula disponível');
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#qaResult')).toContainText('Aguardando confirmação');
   await expect(page.locator('#amount')).toContainText('19,90');
@@ -67,7 +67,7 @@ test('Pix simulado passa pelo webhook, matricula e aparece nos filtros e no CSV'
   await expect(page.locator('#qaResult')).toHaveText('Pagamento de teste confirmado.');
   await expect(page.locator('#myEnrollments')).toContainText('Planilhas para o trabalho');
   await expect(page.locator('#paymentCode')).toBeHidden();
-  await button(page, 'Sair').click();
+  await studentLogout(page);
   await expect(page).toHaveURL(app.origin + '/');
   await enter(page, app, 'gestao', app.admin);
   await openPanel(page, 'Matrículas');
@@ -92,6 +92,8 @@ test('Aluno só vê a avaliação após revisão e créditos, com aprovação pe
   await expect(page.locator('#qaResult')).toContainText('Aguardando confirmação');
   expect((await app.confirm()).status).toBe(204);
   await button(page, 'Consultar pagamento').click();
+  await expect(page.locator('#qaResult')).toHaveText('Pagamento de teste confirmado.');
+  await page.goto(app.origin + '/student?qa=1#cursos');
   await button(page, 'Abrir curso').click();
   await expect(page.locator('#lesson')).toContainText('Conteúdo ainda em revisão');
   await expect(page.getByRole('radio')).toHaveCount(0);
@@ -144,7 +146,7 @@ test('Celular exibe o pedido sem rolagem horizontal e limpa Pix e sessão ao sai
   await expect(page.locator('#paymentCode')).toBeVisible();
   await expect(page.locator('#offers button')).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await button(page, 'Sair').click();
+  await studentLogout(page);
   await expect(page).toHaveURL(app.origin + '/');
   expect(await page.evaluate(async () => (await fetch('/api/v1/qa/checkout')).status)).toBe(401);
   // O botão Voltar não reabre dados protegidos: a página confere a sessão e manda para a entrada.

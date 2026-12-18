@@ -135,7 +135,9 @@ test.describe('Capturas da jornada de inscrição', () => {
       await go('/student');
       await expect(page.locator('#myEnrollments')).toContainText('Excel Básico');
       await shot('area-do-aluno');
-      // Aluno avalia um curso: a avaliação entra na fila de moderação da gestão.
+      // Aluno avalia um curso (menu ⋮ do pôster, em Cursos): a avaliação entra na fila de moderação da gestão.
+      await go('/student#cursos');
+      await page.locator('#myEnrollments li.course-card').first().getByRole('button', { name: /^Mais ações/ }).click();
       await page.locator('#myEnrollments li.course-card').first().getByRole('button', { name: 'Avaliar curso' }).click();
       await page.getByLabel('5 estrelas').check();
       await page.getByLabel(/Comentário/).fill('Gostei da organização dos módulos e dos exercícios com planilhas reais.');
@@ -205,7 +207,7 @@ test.describe('Capturas da jornada de inscrição', () => {
     await page.goto(app.origin + '/carrinho'); await shot('carrinho-3');
     const version = slug => app.sql.prepare('SELECT version_id FROM catalog_courses WHERE slug=?').get(slug).version_id;
     for (const slug of ['excel-basico', 'ia-do-zero-na-pratica']) app.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(crypto.randomUUID(), app.student.id, version(slug));
-    await enter(page, app, 'student', app.student);
+    await enter(page, app, 'student#cursos', app.student);
     await expect(page.locator('#myEnrollments li.course-card')).toHaveCount(2);
     await page.locator('#cursos').scrollIntoViewIfNeeded(); await settle(page);
     await page.locator('#cursos').screenshot({ path: `${dir}/tablet-area-do-aluno-cursos.png` });

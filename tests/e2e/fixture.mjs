@@ -48,6 +48,14 @@ export async function openPanel(page, label, title) {
 
 export { expect };
 
+// Área do Aluno: "Sair" fica no menu "Minha conta", na base do menu lateral (no celular, dentro do menu).
+export async function studentLogout(page) {
+  if ((page.viewportSize()?.width ?? 1280) <= 1023) await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.locator('#accountBtn').click();
+  await page.locator('#studentLogout').click();
+  await page.waitForURL(url => url.pathname === '/');
+}
+
 // Administração: "Sair" fica no rodapé do menu lateral (no celular, dentro da gaveta).
 export async function adminLogout(page) {
   if ((page.viewportSize()?.width ?? 1280) <= 960) await page.getByRole('button', { name: 'Menu', exact: true }).click();

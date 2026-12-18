@@ -18,7 +18,7 @@ const assets = {
     const path = new URL(req.url).pathname;
     const pathname = path === '/' ? '/index' : path;
     if (!/^\/(?:fonts\/|cursos\/)?[a-z0-9][a-z0-9-]*(?:\.(?:js|css|html|svg|woff2|txt|xml))?$/.test(pathname) &&
-        !/^\/assets\/images\/(?:courses\/[a-z0-9-]+|site)\/[a-z0-9-]+\.webp$/.test(pathname) &&
+        !/^\/assets\/images\/(?:courses\/[a-z0-9-]+|site|app)\/[a-z0-9-]+\.webp$/.test(pathname) &&
         !/^\/assets\/icons\/[a-z0-9-]+\.svg$/.test(pathname)) return new Response(null, { status: 404 });
     const file = pathname.includes('.') ? pathname : pathname + '.html';
     const url = new URL('../../apps/public' + file, import.meta.url);

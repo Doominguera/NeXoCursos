@@ -1,4 +1,4 @@
-import { test, expect, enter } from './fixture.mjs';
+import { test, expect, enter, studentLogout } from './fixture.mjs';
 
 const pages = ['/', '/cursos', '/cursos/ia-do-zero-na-pratica', '/curso?c=ia-do-zero-na-pratica', '/sobre', '/como-funciona', '/avaliacoes', '/duvidas', '/contato', '/privacidade', '/termos', '/certificado'];
 
@@ -88,25 +88,26 @@ test('Indicação de ponto de partida escolhe o curso da área no nível mais pr
   await expect(page.locator('#course-notfor')).toContainText('programação');
 });
 
-test('Painel do aluno conta matrículas reais e retoma o curso pelo atalho', async ({ page, app, browserName }) => {
+test('Painel do aluno conta matrículas reais e retoma o curso pelo atalho', async ({ page, app }) => {
   await enter(page, app, 'student', app.student);
-  await expect(page.locator('#dashCourses')).toHaveText('0');
-  await expect(page.locator('#resume')).toBeHidden();
-  // O pagamento de teste é ferramenta interna: só aparece com ?qa=1.
+  await expect(page.locator('#navCoursesCount')).toBeHidden();
+  await expect(page.locator('#homeCourses')).toContainText('Nenhuma matrícula ainda');
+  // O pagamento de teste é ferramenta interna: só aparece com ?qa=1 (em Minha conta).
   await expect(page.locator('#qaCheckout')).toBeHidden();
   await page.goto(app.origin + '/student?qa=1');
   await page.getByRole('button', { name: /Gerar Pix de teste/ }).click();
   await expect(page.locator('#paymentCode')).toBeVisible();
   expect((await app.confirm()).status).toBe(204);
   await page.getByRole('button', { name: 'Consultar pagamento', exact: true }).click();
-  await expect(page.locator('#dashCourses')).toHaveText('1');
-  await expect(page.locator('#resumeTitle')).toHaveText('Planilhas para o trabalho');
-  await page.getByRole('button', { name: 'Continuar estudando' }).click();
+  await expect(page.locator('#navCoursesCount')).toHaveText('1');
+  await page.getByRole('navigation', { name: 'Seções da Área do Aluno' }).getByRole('link', { name: /^Cursos/ }).click();
+  const card = page.locator('.course-card').filter({ hasText: 'Planilhas para o trabalho' });
+  await card.getByRole('button', { name: /Abrir curso|Iniciar curso/ }).click();
   await expect(page.locator('#lesson')).toBeVisible();
-  await page.getByRole('button', { name: 'Sair' }).click();
+  await studentLogout(page);
   await expect(page).toHaveURL(app.origin + '/');
   await expect(page.locator('.site-header').getByRole('link', { name: 'Área do Aluno' })).toBeVisible();
-  await expect(page.locator('#resume')).toHaveCount(0);
+  await expect(page.locator('#lesson')).toHaveCount(0);
 });
 
 test('Endereço inexistente responde 404 com caminhos de saída', async ({ page, app }) => {

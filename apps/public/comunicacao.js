@@ -82,6 +82,7 @@ globalThis.nexoMail = (() => {
     }
     function count(unread) {
       badge.textContent = unread === 1 ? '1 não lida' : unread + ' não lidas';
+      globalThis.dispatchEvent(new CustomEvent('nexo:nao-lidas', { detail: unread }));
     }
     state.update = async () => {
       const current = ++counter;
