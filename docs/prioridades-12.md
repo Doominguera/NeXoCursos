@@ -1,0 +1,30 @@
+# As 12 prioridades: situação de cada uma
+
+Atualizado a cada entrega. Situações separadas: **desenvolvido** (código pronto), **testado** (testes automatizados),
+**publicado em homologação** (no ar em https://homologacao.nexo-cursos-hml.pages.dev) e **validado com serviço real**.
+
+| Nº | Prioridade | Desenvolvido | Testado | Publicado em homologação | Serviço real | Onde fica | Pendência |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 01 | Acesso unificado | sim | sim (enderecos.test, checkout.spec, combos.spec) | ver última publicação | não se aplica até a produção | `/aluno`; checkout; `apps/public/_worker.js`; `services/api/sessions.mjs` | produção com domínio próprio (autorização de DNS) |
+| 02 | E-mails e recados | sim | sim (mail-center.test, emails.spec) | ver última publicação | envio aceito pelo Cloudflare Email Sending só para destinatários verificados | Atendimento › Modelos de e-mail e Recados e ofertas; `/descadastro` | alcançar qualquer aluno: Workers Paid (US$ 5/mês) ou Resend gratuito (decisão) |
+| 03 | Pix, cupons e matrículas | sim (conciliação agendada, cupons editáveis; adaptador Efí já existente) | sim (pix.test, mail-center.test) | ver última publicação | não: Efí sandbox sem credenciais; compra real controlada pendente | Vendas; Cursos › Cupons e preços | credenciais de sandbox da Efí; autorização da compra real |
+| 04 | Separar produção e homologação | homologação independente pronta; rotas de produção prontas | sim (proxy-security, enderecos.test, test_staging) | sim: homologação independente com banco copiado e identificadores preservados; domínio comercial congelado em 2d229a9 | não se aplica | `docs/enderecos-e-ambientes.md` | criar a produção e mudar o DNS (autorização) |
+| 09 | Carrinho abandonado | não iniciado | — | — | — | — | — |
+| 11 | Videoaulas | 1 aula piloto produzida e validada (Excel Básico, aula 1) | conferência objetiva de fala e legendas | não (hospedagem de vídeo pendente) | — | `producao/videoaulas` | hospedagem privada (decisão) e produção das demais aulas |
+| 12 | NeXo Tutor | não iniciado | — | — | — | — | provedor de IA (custo) |
+| 13 | Biblioteca de materiais | não iniciado | — | — | — | — | — |
+| 14 | Pontos, níveis e conquistas | não iniciado | — | — | — | — | — |
+| 15 | Plano de estudos | agenda e metas semanais já existem | — | — | — | — | — |
+| 17 | Certificados de trilhas | trilha "Excel Completo" existe (sem certificado próprio) | — | — | — | — | — |
+| 20 | Painel comercial | indicadores de vendas existentes | — | — | — | — | Web Analytics bloqueado pela política de segurança |
+
+## Migrações desta etapa
+
+| Migração | O que faz | Reversão |
+| --- | --- | --- |
+| 0034_mail_center | modelos, versões, campanhas, fila e registro de e-mails, descadastro | `database/rollback/0034_mail_center.down.sql` (testada em `mail-center.test.mjs`) |
+| 0035_coupon_edit | validade e limites do cupom editáveis com histórico | `database/rollback/0035_coupon_edit.down.sql` |
+
+Antes de aplicar uma migração na produção: exportar o banco (`wrangler d1 export`) ou anotar o marcador de
+restauração do D1 (Time Travel, `wrangler d1 time-travel info`). Para desfazer: aplicar o arquivo `.down.sql`
+correspondente ou restaurar o marcador.

@@ -441,7 +441,7 @@
 <div class="mt-vars" id="mtVars" role="group" aria-label="Inserir variável"></div>
 <div class="field"><span class="label">Rodapé fixo (não editável)</span><pre class="mt-footer" id="mtFooter"></pre></div>
 <div class="mt-actions"><button class="btn" type="button" id="mtPreview">Pré-visualizar</button>
-<label class="mt-to"><span>Enviar teste para</span><select id="mtTo"></select></label><button class="btn" type="button" id="mtTest">Enviar teste</button>
+<span class="mt-to"><label for="mtTo">Enviar teste para</label><select id="mtTo"></select></span><button class="btn" type="button" id="mtTest">Enviar teste</button>
 <button class="btn btn-primary" type="submit">Salvar modelo</button></div>
 <p id="mtStatus" role="status"></p>
 <div class="mt-preview" id="mtPreviewBox" hidden><h4>Prévia com dados de exemplo</h4><p><strong>Assunto:</strong> <span id="mtPrevSubject"></span></p><pre id="mtPrevText"></pre></div>
@@ -460,7 +460,7 @@
 <div class="field"><label for="mcBody">Mensagem</label><textarea id="mcBody" rows="8" maxlength="6000" required></textarea></div>
 <p class="muted small">Variáveis: {{nome}}, {{curso}}, {{site}} e, nas ofertas, {{link}} (página do curso).</p>
 <div class="mt-actions"><button class="btn" type="button" id="mcCount">Contar destinatários</button><button class="btn" type="button" id="mcPreview">Pré-visualizar</button>
-<label class="mt-to"><span>Enviar teste para</span><select id="mcTo"></select></label><button class="btn" type="button" id="mcTest">Enviar teste</button>
+<span class="mt-to"><label for="mcTo">Enviar teste para</label><select id="mcTo"></select></span><button class="btn" type="button" id="mcTest">Enviar teste</button>
 <button class="btn btn-primary" type="submit">Revisar e enviar</button></div>
 <p id="mcStatus" role="status"></p>
 <div class="mt-preview" id="mcPreviewBox" hidden><h4>Prévia com dados de exemplo</h4><p><strong>Assunto:</strong> <span id="mcPrevSubject"></span></p><pre id="mcPrevText"></pre></div>
@@ -469,8 +469,8 @@
 <div class="mt-actions"><button class="btn" value="cancel">Voltar</button><button class="btn btn-primary" value="ok" id="mcConfirmOk">Enviar agora</button></div></form></dialog>
 <h3 class="mc-sub">Campanhas</h3><div class="table-wrap"><table class="data"><thead><tr><th scope="col">Campanha</th><th scope="col">Público</th><th scope="col">Situação</th><th scope="col">Aceitos</th><th scope="col">Pendentes</th><th scope="col">Fora</th><th scope="col">Falhas</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="mcRows"></tbody></table></div>
 <h3 class="mc-sub">Registro de envios</h3><p class="muted small">Sem conteúdo das mensagens: só modelo, destino mascarado e resultado. "Aceito" é aceito pelo provedor, não leitura confirmada.</p>
-<div class="mc-filters"><label>Situação <select id="mlStatus"><option value="">Todas</option><option value="aceito">Aceito</option><option value="pendente">Pendente</option><option value="falhou">Falhou</option><option value="ignorado">Fora do público</option><option value="indisponivel">Sem provedor</option></select></label>
-<label>Modelo <select id="mlTemplate"><option value="">Todos</option></select></label></div>
+<div class="mc-filters"><span class="mc-filter"><label for="mlStatus">Situação</label> <select id="mlStatus"><option value="">Todas</option><option value="aceito">Aceito</option><option value="pendente">Pendente</option><option value="falhou">Falhou</option><option value="ignorado">Fora do público</option><option value="indisponivel">Sem provedor</option></select></span>
+<span class="mc-filter"><label for="mlTemplate">Modelo</label> <select id="mlTemplate"><option value="">Todos</option></select></span></div>
 <div class="table-wrap"><table class="data"><thead><tr><th scope="col">Quando</th><th scope="col">Modelo</th><th scope="col">Destino</th><th scope="col">Situação</th><th scope="col">Tentativas</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="mlRows"></tbody></table></div>
 </section></section>
 <section class="admin-panel" data-panel="atendimento/comunicacao" aria-labelledby="panelTitle" hidden>
