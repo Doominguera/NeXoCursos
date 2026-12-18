@@ -72,7 +72,8 @@ test('03 • Cadastro de aluno normaliza e-mail e trata duplicação sem segunda
 test('04 • Menu lateral: dez telas na ordem da referência, seção e destaque persistentes, voltar e avançar, recolher com preferência e gaveta no celular', async ({ page, app }) => {
   await admin(page, app);
   const nav = page.getByRole('navigation', { name: 'Painéis da Administração' });
-  await expect(nav.getByRole('link')).toHaveText(['Visão geral', 'Alunos', 'Cursos', 'Aulas', 'Trilhas', 'Avaliações', 'Vendas', 'Certificados', /^Atendimento/, 'Equipe e acessos']);
+  // As dez telas da referência, mais a Central de Relatórios e Exportações (pedido de 18/12/2026), antes de Equipe e acessos.
+  await expect(nav.getByRole('link')).toHaveText(['Visão geral', 'Alunos', 'Cursos', 'Aulas', 'Trilhas', 'Avaliações', 'Vendas', 'Certificados', /^Atendimento/, 'Relatórios e exportações', 'Equipe e acessos']);
   await expect(nav.getByRole('link', { name: 'Visão geral' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('link', { name: 'Configurações' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Voltar ao site' })).toHaveAttribute('href', '/');

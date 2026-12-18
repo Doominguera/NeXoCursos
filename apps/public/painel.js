@@ -94,6 +94,8 @@
     const update = action('Atualizar indicadores',() => refresh?.());
     info.setAttribute('role','status');
     toolbar.append(el('h2','Visão geral'),update,csv);
+    // Atalho da Central de Relatórios (o CSV de indicadores continua igual).
+    if (globalThis.nexoRelatorios) toolbar.append(globalThis.nexoRelatorios.shortcut('Abrir na central de relatórios',() => ({tables:['crm_contatos'],origin:'CRM e relacionamento',date:{preset:'tudo',nulls:'incluir'}}),'btn small'));
     const filter = el('label','Segmento do CRM'), select = el('select'), summary = el('p'), rows = el('ul');
     for (const [key,name] of Object.entries(segments)) select.add(new Option(name,key));
     filter.append(select);

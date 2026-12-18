@@ -25,7 +25,9 @@
       [7, 30, 90].map(d => h('option', { value: d, selected: d === dash.days }, 'Últimos ' + d + ' dias')));
     period.onchange = () => { dash.days = Number(period.value); dashboard(root); };
     S().actions(h('span', { class: 'menu-wrap', 'data-filter': '' }, period),
-      h('a', { class: 'btn', href: '/api/v1/admin/dashboard.csv?dias=' + dash.days, download: 'nexo-visao-geral-' + dash.days + 'd.csv' }, ic('download', 'icon sm'), 'Exportar relatório'));
+      // "Exportar" abre a Central de Relatórios com o período da tela; o CSV anterior continua disponível, com as mesmas colunas.
+      globalThis.nexoRelatorios?.shortcut('Exportar', () => ({ tables: ['visao'], date: { preset: dash.days + 'd' }, origin: 'Visão geral' }), 'btn'),
+      h('a', { class: 'btn', href: '/api/v1/admin/dashboard.csv?dias=' + dash.days, download: 'nexo-visao-geral-' + dash.days + 'd.csv', title: 'Arquivo CSV no formato anterior' }, ic('download', 'icon sm'), 'CSV rápido'));
     S().lead('Acompanhe vendas, novos alunos e certificados no período. Abra uma pendência para chegar à área responsável.');
     A.fill(root, A.loading(6));
     const seq = ++dash.seq;
@@ -159,8 +161,12 @@
     if (q.get('situacao')) people.situacao = q.get('situacao');
     S().lead('Busque um aluno, confira o histórico e gerencie o acesso de cada matrícula sem alterar as demais.');
     const csv = () => 'admin/people.csv?' + new URLSearchParams({ q: people.q, situacao: people.situacao, ordem: people.ordem });
-    const exp = h('a', { class: 'btn', href: '/api/v1/' + csv(), download: 'nexo-alunos.csv' }, ic('download', 'icon sm'), 'Exportar');
-    S().actions(exp, A.can('alunos', 'criar') ? btn('Nova matrícula', { icon: 'plus', cls: 'btn-primary', on: () => newEnrollment(route.item) }) : null);
+    const exp = h('a', { class: 'btn', href: '/api/v1/' + csv(), download: 'nexo-alunos.csv', title: 'Arquivo CSV no formato anterior' }, ic('download', 'icon sm'), 'CSV rápido');
+    // "Exportar" abre a Central de Relatórios com a busca, a situação e a ordem em uso nesta tela (passadas em memória, sem ir para o endereço).
+    const central = globalThis.nexoRelatorios?.shortcut('Exportar', () => ({ tables: ['alunos'], date: { preset: 'tudo' }, search: (people.searchInput?.value ?? people.q).trim(), origin: 'Alunos',
+      filters: { ativo: { situacao: ['Ativo'] }, pendente: { situacao: ['Pendente'] }, suspenso: { situacao: ['Suspenso'] } }[people.situacao] || {},
+      order: people.ordem === 'acesso' ? { by: 'ultimo_acesso', dir: 'desc' } : null }), 'btn');
+    S().actions(central, exp, A.can('alunos', 'criar') ? btn('Nova matrícula', { icon: 'plus', cls: 'btn-primary', on: () => newEnrollment(route.item) }) : null);
     people.exportLink = exp; people.csv = csv;
     if (!root.querySelector('.people-layout') || !people.data) buildPeople(root);
     const key = JSON.stringify([people.q, people.situacao, people.page, people.ordem]);
@@ -170,6 +176,7 @@
   function buildPeople(root) {
     const search = h('input', { type: 'search', placeholder: 'Nome, e-mail ou matrícula', 'aria-label': 'Buscar aluno por nome, e-mail ou matrícula', value: people.q });
     search.addEventListener('input', A.debounce(() => { people.q = search.value.trim(); people.page = 1; void loadPeople(root); }, 350));
+    people.searchInput = search;
     const order = h('select', { 'aria-label': 'Ordenar alunos' }, [['acesso', 'Último acesso'], ['nome', 'Nome'], ['cadastro', 'Cadastro mais recente']].map(([v, t]) => h('option', { value: v, selected: people.ordem === v }, 'Ordenar: ' + t)));
     order.onchange = () => { people.ordem = order.value; people.page = 1; void loadPeople(root); };
     A.fill(root, h('div', { class: 'toolbar', 'data-filter': '' }, h('div', { class: 'people-chips' }),
@@ -321,9 +328,14 @@
     S().lead('Localize o pagamento, confira o desconto e abra a matrícula vinculada.');
     const period = h('select', { 'aria-label': 'Período dos pedidos' }, [[7, 'Últimos 7 dias'], [30, 'Últimos 30 dias'], [90, 'Últimos 90 dias'], [365, 'Últimos 12 meses']].map(([v, t]) => h('option', { value: v, selected: v === sales.days }, t)));
     period.onchange = () => { sales.days = Number(period.value); sales.page = 1; void loadSales(root); };
-    const exp = h('a', { class: 'btn btn-primary', download: 'nexo-vendas-pedidos.csv' }, ic('download', 'icon sm'), 'Exportar CSV');
+    const exp = h('a', { class: 'btn', download: 'nexo-vendas-pedidos.csv', title: 'Arquivo CSV no formato anterior' }, ic('download', 'icon sm'), 'CSV rápido');
     sales.exportLink = exp;
-    S().actions(h('span', { 'data-filter': '' }, period), exp);
+    // "Exportar" abre a Central de Relatórios com o período, a situação, o método e a busca desta tela.
+    const SALES_FILTER = { pago: { situacao: ['Pago'], devolucao: ['Nenhuma'] }, pendente: { situacao: ['Pendente'] }, cancelado: { situacao: ['Cancelado', 'Expirado'] },
+      estorno: { devolucao: ['Parcial', 'Em análise'] }, estornado: { devolucao: ['Integral'] } };
+    const central = globalThis.nexoRelatorios?.shortcut('Exportar', () => ({ tables: ['pedidos'], date: { ref: 'criacao', preset: sales.days + 'd' }, search: (sales.searchInput?.value ?? sales.q).trim(), origin: 'Vendas',
+      filters: { ...(SALES_FILTER[sales.status] || {}), ...(sales.metodo === 'pix' ? { metodo: ['Pix'] } : {}) } }));
+    S().actions(h('span', { 'data-filter': '' }, period), central, exp);
     sales.selected = /^[0-9a-f-]{36}$/.test(route.item) ? route.item : '';
     const key = JSON.stringify([sales.q, sales.status, sales.days, sales.metodo, sales.page]);
     if (!root.querySelector('.sales-layout')) buildSales(root);
@@ -332,6 +344,7 @@
   function buildSales(root) {
     const search = h('input', { type: 'search', placeholder: 'Pedido ou aluno', 'aria-label': 'Buscar pedido por número, nome ou e-mail', value: sales.q });
     search.addEventListener('input', A.debounce(() => { sales.q = search.value.trim(); sales.page = 1; void loadSales(root); }, 350));
+    sales.searchInput = search;
     const status = h('select', { 'aria-label': 'Situação do pedido' }, [['', 'Status: todos'], ['pago', 'Pago'], ['pendente', 'Pendente'], ['estorno', 'Estorno (solicitado ou feito)'], ['estornado', 'Estornado'], ['cancelado', 'Cancelado']]
       .map(([v, t]) => h('option', { value: v, selected: sales.status === v }, t)));
     status.onchange = () => { sales.status = status.value; sales.page = 1; void loadSales(root); };

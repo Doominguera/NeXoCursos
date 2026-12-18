@@ -138,7 +138,8 @@ test('Perfil restrito (Atendimento) vê só as telas do perfil; endereço direto
   const thiago = await app.identity('admin', 'thiago@example.invalid', 'Thiago Luz', 'atendimento');
   await enter(page, app, 'gestao', thiago);
   const nav = page.getByRole('navigation', { name: 'Painéis da Administração' });
-  await expect(nav.getByRole('link')).toHaveText(['Visão geral', 'Alunos', 'Vendas', 'Certificados', /^Atendimento/]);
+  // A central de relatórios aparece para todo perfil; cada relatório confere a permissão no servidor (testes de relatórios).
+  await expect(nav.getByRole('link')).toHaveText(['Visão geral', 'Alunos', 'Vendas', 'Certificados', /^Atendimento/, 'Relatórios e exportações']);
   await expect(page.locator('#profileRole')).toHaveText('Atendimento');
   await page.goto(app.origin + '/gestao#equipe');
   await expect(page.getByRole('heading', { name: 'Acesso não liberado' })).toBeVisible();

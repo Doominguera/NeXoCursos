@@ -27,7 +27,8 @@
       if (simulation === null) simulation = await api('pix/simulated').then(() => true, () => false);
       const [orders, late] = await Promise.all([api('orders?dias=' + f.dias.value + '&situacao=' + f.situacao.value), api('pix/late')]);
       const t = orders.totals;
-      say(t.all + ' pedidos no período: ' + t.confirmed + ' pagos, ' + t.pending + ' com Pix pendente, ' + t.cancelled + ' vencidos ou cancelados' + (t.late ? ', ' + t.late + ' com pagamento tardio' : '') + '.');
+      say(t.all + ' pedidos no período: ' + t.confirmed + ' pagos, ' + t.pending + ' com Pix pendente, ' + t.cancelled + ' vencidos ou cancelados' + (t.late ? ', ' + t.late + ' com pagamento tardio' : '') + '.'
+        + (orders.shown < t.all ? ' A lista mostra os ' + orders.shown + ' mais recentes; o CSV e a central de relatórios trazem todos.' : ''));
       $('orderRows').replaceChildren(...(orders.items.length ? orders.items.map(o => {
         const tr = el('tr');
         const [label, cls] = LABEL[o.status];

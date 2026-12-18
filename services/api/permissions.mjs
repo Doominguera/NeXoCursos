@@ -21,6 +21,10 @@ const A = '\\/api\\/v1\\/admin\\/';
 const r = s => new RegExp('^' + A + s + '$');
 const RULES = [
   ['GET', r('(?:me|dashboard(?:\\.csv)?|search)'), null, null],
+  // Central de Relatórios: a rota é aberta a quem tem perfil; a permissão é conferida por relatório e por campo
+  // em services/api/reports.mjs (quem não tem Vendas, como Editor de aulas ou Coordenação, não obtém faturamento nem por chamada direta).
+  ['GET', r('reports'), null, null],
+  ['POST', r('reports\\/(?:preview|rows|log|models(?:\\/[0-9a-f-]{36}\\/delete)?)'), null, null],
   // Alunos e matrículas
   ['GET', r('(?:students|people(?:\\.csv)?|enrollments|contacts)(?:\\/.*)?'), 'alunos', 'consultar'],
   ['POST', r('students'), 'alunos', 'criar'],

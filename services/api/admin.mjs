@@ -150,7 +150,7 @@ async function peopleList(env, url) {
   const db = env.DB, csv = url.pathname.endsWith('.csv');
   const q = clean(url.searchParams.get('q'), 80).toLowerCase();
   const status = ['ativos', 'pendentes', 'suspensos'].includes(url.searchParams.get('situacao')) ? url.searchParams.get('situacao') : 'todos';
-  const page = Math.max(1, Math.min(10000, Number(url.searchParams.get('pagina')) || 1)), size = csv ? 5000 : 8;
+  const page = Math.max(1, Math.min(10000, Number(url.searchParams.get('pagina')) || 1)), size = csv ? CSV_MAX : 8;
   const order = { nome: "lower(COALESCE(name, email)), email", cadastro: 'COALESCE(createdAt, 0) DESC, email' }[url.searchParams.get('ordem')] || 'COALESCE(lastAccess, createdAt, 0) DESC, email';
   const like = likeOf(q);
   const base = `SELECT u.id, u.email, c.display_name AS name, c.created_at AS createdAt, c.email_verified_at AS verified,
@@ -170,6 +170,8 @@ async function peopleList(env, url) {
   const { results } = await db.prepare(`SELECT *, ${state} AS status FROM (${base})${filter} ORDER BY ${order} LIMIT ? OFFSET ?`)
     .bind(...args, size, (page - 1) * size).all();
   const total = status === 'todos' ? counts.todos : counts[status] ?? 0;
+  // O CSV rápido leva o resultado inteiro da busca (antes, só os 5.000 primeiros). Acima do teto, nada é entregue pela metade.
+  if (csv && total > CSV_MAX) return json({ error: TOO_BIG }, 409);
   if (csv) {
     const when = s => s ? new Date(s * 1000).toISOString() : '';
     const lines = results.map(r => [r.name || '', r.email, code(r.id), r.enrollments, when(r.lastAccess), when(r.createdAt), r.status].map(csvCell).join(';'));
@@ -273,6 +275,11 @@ async function resend(env, user, personId, origin) {
   return sent ? json({ ok: true }) : json({ error: 'O provedor de e-mail não confirmou o envio. Tente de novo mais tarde.', dependency: 'email' }, 502);
 }
 
+// CSV rápido das telas (formato anterior, mesmas colunas): leva o resultado inteiro até este teto. Acima dele, a resposta
+// é um erro explícito, nunca um arquivo cortado; o caminho para volumes maiores é a Central de Relatórios, em partes.
+const CSV_MAX = 20000;
+const TOO_BIG = 'Este CSV rápido leva até 20.000 linhas. Abra "Relatórios e exportações" para baixar o resultado completo, em partes numeradas.';
+
 // ---------- Vendas e pedidos ----------
 const ORDER_BASE = `SELECT o.id, o.reference, o.provider, o.amount_cents AS amountCents, o.status, o.user_id AS userId, u.email, c.display_name AS name,
     p.reserved_at AS createdAt, r.confirmed_at AS paidAt, COALESCE(p.price_cents, (SELECT SUM(list_cents) FROM order_items WHERE order_id=o.id), o.amount_cents) AS priceCents,
@@ -283,6 +290,9 @@ const ORDER_BASE = `SELECT o.id, o.reference, o.provider, o.amount_cents AS amou
   LEFT JOIN pix_checkouts p ON p.order_id=o.id LEFT JOIN financial_receipts r ON r.order_id=o.id`;
 const orderState = o => o.refundedCents >= o.amountCents && o.refundedCents > 0 ? 'estornado' : o.refundedCents > 0 ? 'estorno parcial'
   : o.refundRequest ? 'estorno solicitado' : o.status === 'confirmed' ? 'pago' : o.status === 'pending' ? 'pendente' : 'cancelado';
+// A situação do pedido é calculada no banco para ser filtrada ANTES de qualquer limite de linhas.
+const ORDER_STATE_SQL = `CASE WHEN refundedCents >= amountCents AND refundedCents > 0 THEN 'estornado' WHEN refundedCents > 0 THEN 'estorno parcial'
+  WHEN refundRequest IS NOT NULL THEN 'estorno solicitado' WHEN status='confirmed' THEN 'pago' WHEN status='pending' THEN 'pendente' ELSE 'cancelado' END`;
 async function orders(env, url) {
   const db = env.DB;
   const q = clean(url.searchParams.get('q'), 80).toLowerCase();
@@ -294,19 +304,30 @@ async function orders(env, url) {
   const where = ['COALESCE(r.confirmed_at, p.reserved_at, 0) > ?'], args = [since];
   if (q) { where.push("(lower(u.email) LIKE ? ESCAPE '\\' OR lower(COALESCE(c.display_name,'')) LIKE ? ESCAPE '\\' OR lower(o.reference) LIKE ? ESCAPE '\\')"); const like = likeOf(q.replace(/^#/, '')); args.push(like, like, like); }
   if (method === 'pix') where.push("o.provider LIKE 'pix%'");
-  const all = (await db.prepare(ORDER_BASE + ' WHERE ' + where.join(' AND ') + ' ORDER BY COALESCE(r.confirmed_at, p.reserved_at, 0) DESC LIMIT 2000').bind(...args).all()).results
-    .map(o => ({ ...o, state: orderState(o), method: /pix/i.test(o.provider) ? 'Pix' : o.provider }));
-  const filtered = status ? all.filter(o => status === 'estorno' ? o.state.startsWith('estorno') : o.state === status) : all;
-  const totals = { gross: all.filter(o => o.status === 'confirmed').reduce((s, o) => s + o.amountCents, 0), paid: all.filter(o => o.status === 'confirmed').length,
-    waiting: all.filter(o => o.state === 'pendente').length, refunds: all.filter(o => o.state === 'estorno solicitado').length };
-  if (url.pathname.endsWith('.csv')) {
+  // Antes, a consulta lia os 2.000 pedidos mais recentes e só depois filtrava a situação: um pedido "pendente" mais antigo
+  // que esses 2.000 ficava fora da tela e do CSV. Agora a situação é filtrada no banco, os totais consideram o período
+  // inteiro e a paginação acontece depois do filtro.
+  const inner = `SELECT b.*, ${ORDER_STATE_SQL} AS state FROM (${ORDER_BASE} WHERE ${where.join(' AND ')}) b`;
+  const filter = !status ? '' : status === 'estorno' ? " WHERE state LIKE 'estorno%'" : ' WHERE state = ?';
+  const stateArgs = status && status !== 'estorno' ? [status] : [];
+  const csv = url.pathname.endsWith('.csv');
+  const [sum, count] = await Promise.all([
+    db.prepare(`SELECT COALESCE(SUM(CASE WHEN status='confirmed' THEN amountCents END), 0) AS gross, COALESCE(SUM(status='confirmed'), 0) AS paid,
+      COALESCE(SUM(state='pendente'), 0) AS waiting, COALESCE(SUM(state='estorno solicitado'), 0) AS refunds FROM (${inner})`).bind(...args).first(),
+    db.prepare(`SELECT COUNT(*) AS n FROM (${inner})${filter}`).bind(...args, ...stateArgs).first()]);
+  const total = count.n;
+  if (csv && total > CSV_MAX) return json({ error: TOO_BIG }, 409);
+  const rows = (await db.prepare(`SELECT * FROM (${inner})${filter} ORDER BY COALESCE(paidAt, createdAt, 0) DESC, id LIMIT ? OFFSET ?`)
+    .bind(...args, ...stateArgs, csv ? CSV_MAX : size, csv ? 0 : (page - 1) * size).all()).results.map(o => ({ ...o, method: /pix/i.test(o.provider) ? 'Pix' : o.provider }));
+  const totals = { gross: sum.gross, paid: sum.paid, waiting: sum.waiting, refunds: sum.refunds };
+  if (csv) {
     const head = 'Pedido;Aluno;E-mail;Data;Método;Preço;Desconto;Pago;Situação';
-    const lines = filtered.map(o => [o.reference, o.name || '', o.email, o.paidAt || o.createdAt ? new Date((o.paidAt || o.createdAt) * 1000).toISOString() : '', o.method,
+    const lines = rows.map(o => [o.reference, o.name || '', o.email, o.paidAt || o.createdAt ? new Date((o.paidAt || o.createdAt) * 1000).toISOString() : '', o.method,
       money(o.priceCents), money(o.discountCents), money(o.status === 'confirmed' ? o.amountCents : 0), o.state].map(csvCell).join(';'));
     return new Response('\ufeff' + [head, ...lines].join('\r\n') + '\r\n', { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'attachment; filename="nexo-vendas-pedidos.csv"' } });
   }
-  return json({ items: filtered.slice((page - 1) * size, page * size), page, pages: Math.max(1, Math.ceil(filtered.length / size)), total: filtered.length, totals, days });
+  return json({ items: rows, page, pages: Math.max(1, Math.ceil(total / size)), total, totals, days });
 }
 async function orderDetail(env, id) {
   const db = env.DB;

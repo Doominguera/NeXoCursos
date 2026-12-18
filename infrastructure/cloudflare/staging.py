@@ -525,7 +525,8 @@ def verify_pages(revision):
     links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/student"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"',
                    'id="cart-link"', 'id="cart-live"', 'data-cert-doc', 'Comece a aprender hoje', 'como-escolher-960.webp'],
              '/student': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
-                        'src="/adm-base.js"', 'src="/adm-telas.js"', 'src="/adm-conteudo.js"', 'src="/adm-equipe.js"', 'id="telaVisao"', 'id="telaEquipe"', 'href="/gestao.css"'],
+                        'src="/adm-base.js"', 'src="/adm-telas.js"', 'src="/adm-conteudo.js"', 'src="/adm-equipe.js"', 'id="telaVisao"', 'id="telaEquipe"', 'href="/gestao.css"',
+                        'src="/planilha.js"', 'src="/adm-relatorios.js"', 'id="telaRelatorios"', 'data-route="relatorios"'],
              '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"'],
@@ -730,6 +731,20 @@ def smoke(db_id):
         filters = '?status=confirmed&provider=pix_test'
         require('totals' in api('admin/finance' + filters, cookie=admin), 'Indicador indisponível')
         api('admin/finance.csv' + filters, cookie=admin)
+        # Central de Relatórios: catálogo completo e cada tabela respondendo no banco publicado (prévia e primeiro lote).
+        # Só leitura: nenhuma dessas chamadas grava registro, envia mensagem ou altera pedido.
+        api('admin/reports', 403, cookie=pupil)
+        api('admin/reports/preview', 403, {'table': 'pedidos'}, pupil)
+        central = api('admin/reports', cookie=admin)
+        require(len(central['reports']) == 14 and len(central['tables']) == 21 and len(central['templates']) == 12,
+                'Central de Relatórios incompleta')
+        for table in central['tables']:
+            request = {'table': table, 'date': {'preset': 'tudo'}}
+            preview = api('admin/reports/preview', body=request, cookie=admin)
+            require(isinstance(preview.get('total'), int) and isinstance(preview.get('indicators'), list), 'Prévia de relatório indisponível')
+            batch = api('admin/reports/rows', body={**request, 'asOf': preview['asOf'], 'limit': 5}, cookie=admin)
+            require(isinstance(batch.get('rows'), list) and len(batch['rows']) <= 5, 'Leitura de relatório indisponível')
+        print('Central de Relatórios: 14 relatórios e 21 tabelas com prévia e leitura no banco publicado; aluno sem acesso')
         for cookie in (pupil, admin):
             api('logout', body={}, cookie=cookie)
             api('me', 401, cookie=cookie)

@@ -35,6 +35,8 @@ const SCREENS = {
   certificados: { title: 'Certificados', kicker: 'Emissão e validação', res: 'certificados', art: 'conquistas', tabs: [['', 'Fila de emissão'], ['emitidos', 'Emitidos e revogados']] },
   atendimento: { title: 'Central de atendimento', kicker: 'Suporte ao aluno', res: 'atendimento', crumb: 'Atendimento',
     tabs: [['', 'Chamados'], ['fila', 'Fila e prazos'], ['comunicacao', 'Comunicação']] },
+  // Central de Relatórios: aberta a quem tem perfil; cada relatório confere a permissão no servidor.
+  relatorios: { title: 'Relatórios e exportações', kicker: 'Análise de dados', res: null, crumb: 'Relatórios', tabs: [['', 'Central de relatórios']] },
   equipe: { title: 'Equipe e acessos', kicker: 'Administração da plataforma', res: 'equipe',
     tabs: [['', 'Membros'], ['perfis', 'Perfis e permissões'], ['convites', 'Convites'], ['auditoria', 'Auditoria']] },
   configuracoes: { title: 'Configurações', kicker: 'Sistema', res: 'full', tabs: [['', 'Configurações']] }
@@ -43,7 +45,7 @@ const SCREENS = {
 const ALIASES = { overview: 'visao-geral', ofertas: 'cursos/pagina', 'cursos-ofertas': 'cursos/pagina', combosAdmin: 'cursos/combos', combos: 'cursos/combos',
   commerce: 'cursos/cupons', cupons: 'cursos/cupons', imagens: 'cursos/imagens', 'conteudo-cursos': 'aulas/situacao', academic: 'aulas/situacao',
   pedidos: 'vendas/pix', funil: 'vendas/funil', financeiro: 'vendas/financeiro', simulador: 'vendas/simulador', matriculas: 'alunos/matriculas',
-  commDesk: 'atendimento/comunicacao', comunicacao: 'atendimento/comunicacao', suporte: 'atendimento/fila', outbox: 'configuracoes' };
+  commDesk: 'atendimento/comunicacao', comunicacao: 'atendimento/comunicacao', suporte: 'atendimento/fila', outbox: 'configuracoes', exportacoes: 'relatorios' };
 const DEFAULT = 'visao-geral';
 // #tela[/seção-ou-item][/item][?filtros]
 function routeOf() {

@@ -23,6 +23,7 @@ import { publicCertificate, certificatePdfRoute, studentCertificates, profileRou
 import { workspace } from './workspace.mjs';
 import { guard, auditStaff } from './permissions.mjs';
 import { adminRoutes } from './admin.mjs';
+import { reportsAdmin } from './reports.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -97,6 +98,7 @@ async function route(req, env, user, token, pathname) {
       if (pathname === '/api/v1/study' || pathname.startsWith('/api/v1/study/')) return await studyRoute(req, env, user);
       if (pathname === '/api/v1/workspace' || pathname.startsWith('/api/v1/workspace/') || pathname === '/api/v1/paths' ||
         pathname === '/api/v1/notes' || pathname.startsWith('/api/v1/notes/')) return await workspace(req, env, user);
+      if (pathname === '/api/v1/admin/reports' || pathname.startsWith('/api/v1/admin/reports/')) return await reportsAdmin(req, env, user);
       if (pathname.startsWith('/api/v1/admin/')) {
         const handled = await adminRoutes(req, env, user);
         if (handled) return handled;

@@ -147,12 +147,16 @@ export async function reserveCart(db, provider, userId, body) {
 // Cursos de cada pedido, para o histórico do aluno e para a gestão.
 export async function itemsOf(db, orderIds) {
   if (!orderIds.length) return {};
-  const { results } = await db.prepare(`SELECT i.order_id, i.position, i.version_id AS versionId, i.slug, i.list_cents AS listCents,
-    i.discount_cents AS discountCents, i.paid_cents AS paidCents, COALESCE(cc.title, c.title) AS title, cc.hours, cc.cover
-    FROM order_items i JOIN course_versions v ON v.id=i.version_id JOIN courses c ON c.id=v.course_id
-    LEFT JOIN catalog_courses cc ON cc.slug=i.slug
-    WHERE i.order_id IN (${orderIds.map(() => '?').join(',')}) ORDER BY i.order_id, i.position`).bind(...orderIds).all();
+  // Em grupos de 90 pedidos: o banco aceita até 100 valores por consulta.
   const map = {};
-  for (const r of results) (map[r.order_id] ??= []).push(r);
+  for (let at = 0; at < orderIds.length; at += 90) {
+    const ids = orderIds.slice(at, at + 90);
+    const { results } = await db.prepare(`SELECT i.order_id, i.position, i.version_id AS versionId, i.slug, i.list_cents AS listCents,
+      i.discount_cents AS discountCents, i.paid_cents AS paidCents, COALESCE(cc.title, c.title) AS title, cc.hours, cc.cover
+      FROM order_items i JOIN course_versions v ON v.id=i.version_id JOIN courses c ON c.id=v.course_id
+      LEFT JOIN catalog_courses cc ON cc.slug=i.slug
+      WHERE i.order_id IN (${ids.map(() => '?').join(',')}) ORDER BY i.order_id, i.position`).bind(...ids).all();
+    for (const r of results) (map[r.order_id] ??= []).push(r);
+  }
   return map;
 }

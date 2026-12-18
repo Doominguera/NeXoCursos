@@ -11,6 +11,8 @@ export function database() {
   const files = readdirSync(dir).filter(f => f.endsWith('.sql')).sort();
   for (const name of files) sql.exec(readFileSync(new URL(name, dir), 'utf8'));
   function prepare(query, args = []) {
+    // O D1 aceita até 100 valores por consulta; o banco dos testes reproduz o limite para a falha aparecer aqui.
+    if (args.length > 100) throw Error('D1: mais de 100 valores em uma consulta (' + args.length + ')');
     const stmt = sql.prepare(query);
     return {
       bind: (...values) => prepare(query, values),
