@@ -102,6 +102,20 @@ try {
 } finally {
   await browser.close();
 }
+// O domínio próprio recusa navegadores automatizados de datacenter (HTTP 403 da proteção da Cloudflare), por isso as
+// capturas usam o endereço .pages.dev da mesma publicação. Aqui se confere, sem navegador, que o domínio entrega
+// exatamente o mesmo HTML das 10 páginas de curso.
+const DOMAIN = process.env.CAPTURA_DOMINIO;
+if (DOMAIN && !process.env.CAPTURA_LOCAL) {
+  const same = [];
+  for (const course of data.cursos) {
+    const get = async base => { const r = await fetch(`${base}/cursos/${course.slug}`, { headers: { 'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-QA/1.0' } }); return [r.status, await r.text()]; };
+    const [[a, htmlA], [b, htmlB]] = await Promise.all([get(SITE), get(DOMAIN)]);
+    if (a === 200 && b === 200 && htmlA === htmlB && htmlA.includes('data-ia-reviews')) same.push(course.slug);
+    else problems.push(`${DOMAIN}/cursos/${course.slug}: HTTP ${b}, ${htmlA === htmlB ? 'mesmo HTML' : 'HTML diferente do .pages.dev'}`);
+  }
+  console.log(`Domínio ${DOMAIN}: ${same.length} de ${data.cursos.length} páginas de curso com o mesmo HTML da publicação capturada (seção da prévia incluída).`);
+}
 console.log(`Prévia de avaliações conferida em ${SITE}:`);
 for (const l of lines) console.log('  ' + l);
 if (problems.length) { console.error('Problemas:\n  ' + problems.join('\n  ')); process.exit(1); }
