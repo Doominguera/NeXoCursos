@@ -1,7 +1,8 @@
 # Produção das videoaulas da NeXo Cursos
 
-Estado em 18/12/2026: **1 videoaula completa e validada** (Excel Básico · Módulo 1 · Aula 1). As demais 1.999 estão
-planejadas, não produzidas. Roteiro, planejamento ou arquivo incompleto não conta como aula pronta.
+Estado em 18/12/2026: **1 videoaula produzida e validada** (Excel Básico · Módulo 1 · Aula 1, versão 2, 8:23.30),
+ainda não publicada na Área do Aluno (falta a hospedagem com acesso por matrícula). As demais 1.999 estão planejadas,
+não produzidas. Roteiro, planejamento ou arquivo incompleto não conta como aula pronta.
 
 ## 1. Análise do catálogo
 
@@ -14,7 +15,7 @@ planejadas, não produzidas. Roteiro, planejamento ou arquivo incompleto não co
 | Currículo, LinkedIn e Entrevistas com IA | 6 | 17 | 80 h | nenhum |
 | Plano de Promoção e Comunicação Executiva | 6 | 17 | 80 h | nenhum |
 | De CLT a Prestador de Serviços / Consultor | 6 | 17 | 80 h | nenhum |
-| Excel Básico | 6 | 17 | 80 h | 1 aula (7 min 43 s) |
+| Excel Básico | 6 | 17 | 80 h | 1 aula validada (8 min 23 s), não publicada |
 | Excel Intermediário | 6 | 17 | 80 h | nenhum |
 | Excel Avançado | 6 | 17 | 80 h | nenhum |
 
@@ -41,64 +42,66 @@ inexistente não é contabilizado.
 
 ## 3. Como uma aula é produzida
 
-1. **Roteiro** (`aulas/<curso>/<aula>.json`): cenas e passos. Cada passo tem a fala, a legenda (quando a escrita
-   difere da fala, como "Ctrl" e "Control") e o estado da tela: célula ativa, destaque, nota lateral, teclas,
-   valores que mudam.
-2. **Narração** (`motor/narrar.py`): voz sintética em português do Brasil, gerada localmente com o Piper
-   (pt_BR-faber-medium; conjunto de dados em domínio público, CC0), sem serviço externo e sem custo. O programa mede a
-   duração real de cada fala e gera a linha do tempo, a trilha, as legendas WebVTT e a transcrição.
-3. **Imagem** (`motor/cena.html` e `motor/render.mjs`): cada passo é desenhado em 1920×1080 no navegador, com transição
-   de meio segundo (destaque que se move, célula ativa que caminha, valores que mudam, itens que entram). Um arquivo
-   por cena, cenas unidas sem recodificar, narração acrescentada com volume padronizado.
-4. **Validação**: `ffprobe` confere duração (7 a 16 min), 1920×1080, 24 fps, H.264 e AAC 48 kHz; o áudio é conferido
+1. **Roteiro** (`aulas/<curso>/<aula>.json`): cenas e passos, a pasta de trabalho mostrada na tela (campo `pasta`, com
+   dados e fórmulas) e a atividade com gabarito (campo `atividade`). Cada passo tem o texto da legenda, a fala quando
+   ela difere da escrita (fórmulas, por exemplo) e o estado da tela: célula ativa, destaque, cursor, clique, ampliação,
+   digitação, nota lateral, teclas, valores que mudam e pausa para pensar.
+2. **Fala** (`motor/fala.py` e `motor/narrar.py`): voz local Kokoro v1.0 (pesos com licença Apache-2.0, uso comercial
+   permitido), sem serviço externo e sem custo. Os fonemas vêm do espeak-ng 1.52.0, com um dicionário de pronúncia que
+   vale para todas as aulas: letras e endereços de célula pelo nome da letra (E5 é "ê cinco"), palavras inteiras antes
+   de vogal ("Feche a", e não "fech-ia"), teclas e termos em inglês do Excel, a marca NeXo, valores em reais e números
+   por extenso. A grafia nas legendas e na tela não muda. O programa mede cada fala e gera a linha do tempo, a trilha,
+   as legendas WebVTT e a transcrição (em texto e com os instantes, no formato da Área do Aluno).
+3. **Conferência da fala** (`motor/conferir.py`): cada trecho narrado é transcrito por reconhecimento de fala local
+   (Whisper turbo) e comparado com o roteiro, para achar palavra trocada, cortada ou ininteligível antes de publicar.
+   Não substitui a escuta.
+4. **Imagem** (`motor/cena.html` e `motor/render.mjs`): cada passo é desenhado em 1920×1080, com transições, cursor,
+   cliques, ampliações e indicador de etapas. Um arquivo por cena, cenas unidas sem recodificar, narração com volume
+   padronizado em duas passagens.
+5. **Arquivos de prática** (`motor/pratica.py`): XLSX com as mesmas planilhas, células e fórmulas do vídeo, cópia
+   resolvida, CSV complementar, atividade e gabarito. As fórmulas são recalculadas e conferidas por programa.
+6. **Validação**: `ffprobe` confere duração (7 a 16 min), 1920×1080, 24 fps, H.264 e AAC 48 kHz; o áudio é conferido
    quanto a volume e silêncios; as legendas, quanto a sobreposição e tamanho de linha; quadros do arquivo final são
    extraídos e conferidos.
 
 ```
-python3 motor/narrar.py aulas/excel-basico/m1-a01.json <pasta-da-voz> <pasta-de-trabalho> 1.3
+python3 motor/narrar.py aulas/excel-basico/m1-a01.json <pasta-da-voz> <pasta-de-trabalho> 0.94 pm_alex
 node motor/render.mjs aulas/excel-basico/m1-a01.json <pasta-de-trabalho> <saida.mp4>
+python3 motor/conferir.py <pasta-do-whisper> <pasta-de-trabalho>
+python3 motor/pratica.py aulas/excel-basico/m1-a01.json <pasta-dos-materiais>
 ```
 
-A janela de planilha das demonstrações é um desenho esquemático próprio, com os nomes reais das partes da tela do
-Excel. Não é gravação de tela: enquanto não houver uma instalação do Excel para gravar, as demonstrações usam esse
-desenho animado, o que deve ser avaliado pelo titular frente aos vídeos de referência.
+A janela de planilha das demonstrações é um desenho próprio, com os nomes reais das partes da tela do Excel em
+português. Não é gravação de tela.
 
-## 4. Primeira aula: resultado medido
+## 4. Primeira aula (versão 2, recriada em 18/12/2026): resultado medido
 
 | Item | Resultado |
 | --- | --- |
 | Aula | Excel Básico · Módulo 1 · Aula 1 · A tela do Excel: onde está cada coisa |
-| Duração (ffprobe) | 7 min 42,71 s (462,71 s) |
-| Vídeo | 1920×1080, 24 fps, H.264 High, 11.105 quadros |
-| Áudio | AAC, 48 kHz, estéreo; volume médio −19,2 dB, pico −4,1 dB; nenhum silêncio acima de 3 s |
-| Legendas | WebVTT, 123 trechos, sem sobreposição, até 2 linhas de 42 caracteres |
-| Roteiro | 19 trechos, 76 falas, 1.120 palavras |
-| Materiais | arquivo de prática, atividade com gabarito, 6 questões ligadas ao instante do vídeo, transcrição, planejamento |
-| Tamanho | 22,9 MB |
+| Duração (ffprobe) | 8:23.30 (503,3 s) |
+| Vídeo | 1920×1080, 24 fps, H.264 High, 12.078 quadros |
+| Áudio | AAC, 48 kHz, estéreo; volume médio -20,0 dB, pico -4,2 dB; 2 (as duas pausas para o aluno pensar, de cerca de 3,5 s, com contagem na tela) silêncio(s) acima de 3 s |
+| Legendas | WebVTT, 142 trechos, sem sobreposição, até 2 linhas de 42 caracteres |
+| Roteiro | 19 trechos, 92 falas, 1.176 palavras |
+| Conferência da fala | 5 diferença(s) em 1.249 palavras (0,4%); a versão 1 tinha 95 em 1.114 (8,53%) |
+| Materiais | XLSX de prática, cópia resolvida, CSV, atividade, gabarito, 6 questões ligadas ao vídeo, transcrição |
+| Tamanho | 32,88 MB |
 
-Limites desta entrega, sem rodeios:
-
-- A narração é de voz sintética. A naturalidade precisa ser ouvida e aprovada pelo titular; não foi possível
-  comparar com os vídeos de referência, que não foram enviados.
-- A pronúncia de termos em inglês foi ajustada pela escrita fonética ("Rôume", "Pêidji Dáun") e conferida pelos
-  fonemas gerados, não por audição.
-- Não há trilha musical nem locução humana.
+A aprovação da voz pela escuta é do titular. A versão 1 (7:42.71, voz Piper) fica no histórico do Git para reversão.
 
 ## 5. Rendimento e o que falta
 
-Tempo de máquina medido nesta aula (2 processadores): narração 36 s, desenho dos quadros 68 s, codificação 124 s,
-cerca de 4 minutos por aula de 8 minutos. O gargalo não é a máquina: é escrever e revisar cada roteiro (cerca de
-1.100 palavras, com os estados de tela) e conferir o resultado.
-
-- 2.000 aulas pedem perto de 2,2 milhões de palavras de roteiro e cerca de 130 horas de máquina.
-- Em uma sessão como esta cabem poucas aulas completas. A meta de 400 horas exige produção em etapas, por módulo, com
-  aprovação do padrão (voz, ritmo, visual) antes de multiplicar.
+Tempo de máquina medido na versão 2 (2 processadores): narração cerca de 5 minutos, desenho dos quadros cerca de 2
+minutos, codificação cerca de 5 minutos e conferência da fala cerca de 4 minutos. O gargalo é escrever e revisar
+cada roteiro.
 
 Decisões que dependem do titular:
 
-1. **Aprovar ou ajustar o padrão** desta primeira aula (voz, ritmo, visual das demonstrações).
-2. **Enviar os vídeos de referência** de Excel Básico e Excel Intermediário, para alinhar o padrão.
-3. **Hospedagem dos vídeos.** A cerca de 3 MB por minuto, 400 horas somam perto de 72 GB. Isso passa do limite gratuito
-   do armazenamento do Cloudflare (10 GB) e do limite de 25 MB por arquivo do Pages. Sem custo, cabem cerca de 55 horas
-   no R2 gratuito; acima disso há cobrança mensal, que não foi contratada.
-4. **Exibição na Área do Aluno.** A aula ainda não foi ligada à plataforma: depende da decisão de hospedagem.
+1. **Aprovar a voz pela escuta** (amostra antes e depois com as seis frases de teste). A produção em série das 199
+   aulas restantes de Excel Básico começa depois dessa aprovação.
+2. **Hospedagem dos vídeos com acesso por matrícula.** Conferido na conta em 18/12/2026: R2 não habilitado (exige
+   meio de pagamento cadastrado), nenhum KV, Pages com até 20.000 arquivos de 25 MiB. O repositório é público e não
+   pode guardar os vídeos. Caminho sem custo: repositório privado de mídia lido pela esteira com token de leitura, e
+   vídeos servidos pelo próprio site só para quem tem matrícula ativa.
+3. **Enviar os vídeos de referência** de Excel Básico e Excel Intermediário.

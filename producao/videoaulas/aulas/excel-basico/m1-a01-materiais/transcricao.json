@@ -1,0 +1,370 @@
+[
+ {
+  "at": 0,
+  "text": "NeXo Cursos. Excel Básico. Módulo 1: primeiros passos."
+ },
+ {
+  "at": 4,
+  "text": "Aula 1: a tela do Excel, onde está cada coisa."
+ },
+ {
+  "at": 9,
+  "text": "Você abriu uma planilha de vendas e encontrou R$ 1.250,00 na célula D5."
+ },
+ {
+  "at": 15,
+  "text": "Se a quantidade vendida mudar, esse valor vai mudar sozinho?"
+ },
+ {
+  "at": 20,
+  "text": "Vamos descobrir sem apagar a fórmula."
+ },
+ {
+  "at": 23,
+  "text": "Antes de continuar, escolha a sua resposta: sim ou não."
+ },
+ {
+  "at": 31,
+  "text": "Para responder, você vai fazer três coisas nesta aula."
+ },
+ {
+  "at": 35,
+  "text": "Reconhecer cada parte da tela do Excel pelo nome."
+ },
+ {
+  "at": 38,
+  "text": "Descobrir o que uma célula realmente guarda."
+ },
+ {
+  "at": 42,
+  "text": "E testar uma mudança, voltando depois ao ponto inicial, sem estragar a planilha."
+ },
+ {
+  "at": 48,
+  "text": "Comece pelo alto da janela. Ali aparece o nome do arquivo: Controle de vendas."
+ },
+ {
+  "at": 53,
+  "text": "No Excel, o arquivo se chama pasta de trabalho."
+ },
+ {
+  "at": 57,
+  "text": "Uma pasta de trabalho pode ter várias planilhas. Elas aparecem como guias, na parte de baixo da tela."
+ },
+ {
+  "at": 63,
+  "text": "Neste arquivo são três: Vendas, Clientes e Resumo."
+ },
+ {
+  "at": 68,
+  "text": "Cada planilha é uma grande grade."
+ },
+ {
+  "at": 71,
+  "text": "As colunas são identificadas por letras: A, B, C, e assim por diante."
+ },
+ {
+  "at": 76,
+  "text": "As linhas são identificadas por números: 1, 2, 3."
+ },
+ {
+  "at": 80,
+  "text": "O encontro de uma coluna com uma linha é a célula."
+ },
+ {
+  "at": 84,
+  "text": "Cada célula tem um endereço: a letra da coluna e o número da linha. Esta é a célula D5: coluna D, linha 5."
+ },
+ {
+  "at": 92,
+  "text": "A célula com a borda verde é a célula ativa. É nela que entra o que você digitar."
+ },
+ {
+  "at": 98,
+  "text": "As setas do teclado movem a seleção, uma célula por vez."
+ },
+ {
+  "at": 102,
+  "text": "Repare na Caixa de Nome: a cada movimento, ela mostra o novo endereço."
+ },
+ {
+  "at": 108,
+  "text": "Acima da grade fica a Faixa de Opções. É nela que estão os comandos do Excel."
+ },
+ {
+  "at": 114,
+  "text": "Ela é dividida em guias, como Página Inicial, Inserir, Fórmulas e Dados."
+ },
+ {
+  "at": 119,
+  "text": "Dentro de cada guia, os comandos ficam reunidos em grupos, como Fonte, Alinhamento e Número."
+ },
+ {
+  "at": 125,
+  "text": "A Faixa de Opções é o assunto da próxima aula."
+ },
+ {
+  "at": 129,
+  "text": "Na parte de baixo da janela fica a Barra de Status."
+ },
+ {
+  "at": 133,
+  "text": "Selecione as quantidades, da célula B2 até a célula B9."
+ },
+ {
+  "at": 138,
+  "text": "Sem nenhuma fórmula, a Barra de Status já mostra a média, a contagem e a soma: 577 itens vendidos."
+ },
+ {
+  "at": 146,
+  "text": "Para a nossa pergunta, porém, o que interessa está logo acima da grade."
+ },
+ {
+  "at": 151,
+  "text": "De volta à pergunta. Para chegar à célula D5, você pode clicar nela."
+ },
+ {
+  "at": 156,
+  "text": "Ou digitar o endereço na Caixa de Nome e pressionar Enter."
+ },
+ {
+  "at": 160,
+  "text": "Com a célula selecionada, a Caixa de Nome confirma onde você está: D5."
+ },
+ {
+  "at": 166,
+  "text": "Ao lado, a Barra de Fórmulas mostra o que a célula realmente guarda."
+ },
+ {
+  "at": 170,
+  "text": "E o que aparece ali não é 1.250. É isto: =B5*C5."
+ },
+ {
+  "at": 177,
+  "text": "O sinal de igual no começo avisa: esta célula guarda uma fórmula. Toda fórmula do Excel começa assim."
+ },
+ {
+  "at": 185,
+  "text": "Leia a fórmula por partes. B5 é a quantidade vendida: 50."
+ },
+ {
+  "at": 190,
+  "text": "C5 é o preço de cada unidade: R$ 25,00."
+ },
+ {
+  "at": 194,
+  "text": "O asterisco é o sinal de multiplicação."
+ },
+ {
+  "at": 197,
+  "text": "Então, D5 calcula 50 × 25, que dá 1.250."
+ },
+ {
+  "at": 203,
+  "text": "A célula mostra o resultado. A Barra de Fórmulas mostra a conta."
+ },
+ {
+  "at": 208,
+  "text": "Há outra forma de ver a conta. Com a célula selecionada, pressione F2."
+ },
+ {
+  "at": 213,
+  "text": "A fórmula aparece dentro da própria célula, pronta para edição."
+ },
+ {
+  "at": 218,
+  "text": "Como você só quer olhar, pressione Esc. A célula volta a mostrar o resultado, e nada foi alterado."
+ },
+ {
+  "at": 225,
+  "text": "Agora, o teste. Clique na célula B5, onde está a quantidade."
+ },
+ {
+  "at": 230,
+  "text": "Digite 60."
+ },
+ {
+  "at": 232,
+  "text": "Enquanto você digita, nada foi alterado ainda. Se desistir neste ponto, a tecla Esc cancela a digitação."
+ },
+ {
+  "at": 239,
+  "text": "Para confirmar, pressione Enter."
+ },
+ {
+  "at": 241,
+  "text": "Repare que, depois do Enter, a seleção desceu para a célula de baixo, B6."
+ },
+ {
+  "at": 247,
+  "text": "Agora olhe a célula D5: o total passou para R$ 1.500,00, sem ninguém tocar nela."
+ },
+ {
+  "at": 253,
+  "text": "A resposta da pergunta é sim. O valor muda sozinho, porque D5 guarda uma fórmula, e não um número digitado."
+ },
+ {
+  "at": 262,
+  "text": "Foi só um teste. Para voltar ao ponto inicial, use o atalho Ctrl + Z, que desfaz a última ação."
+ },
+ {
+  "at": 268,
+  "text": "A quantidade volta para 50, e o total volta para R$ 1.250,00."
+ },
+ {
+  "at": 274,
+  "text": "Esse atalho funciona depois que a ação foi confirmada. E pode ser usado várias vezes, para desfazer mais de uma ação."
+ },
+ {
+  "at": 282,
+  "text": "Desfez demais? Ctrl + Y refaz."
+ },
+ {
+  "at": 285,
+  "text": "Os atalhos desta aula valem para o Excel do Windows, em português. No Mac, use a tecla Command no lugar de Ctrl."
+ },
+ {
+  "at": 293,
+  "text": "Como saber, então, se uma célula tem um número digitado ou um resultado calculado?"
+ },
+ {
+  "at": 299,
+  "text": "Clique na célula e olhe a Barra de Fórmulas."
+ },
+ {
+  "at": 302,
+  "text": "Em C5, a barra mostra só o número: 25. É um valor digitado."
+ },
+ {
+  "at": 307,
+  "text": "Em B5, a barra mostra 50. Também foi digitado."
+ },
+ {
+  "at": 312,
+  "text": "Em D5, a barra começa com o sinal de igual. É um resultado calculado."
+ },
+ {
+  "at": 317,
+  "text": "Guarde esta regra: na dúvida, olhe a Barra de Fórmulas antes de digitar por cima."
+ },
+ {
+  "at": 323,
+  "text": "A mesma investigação vale para as outras planilhas do arquivo."
+ },
+ {
+  "at": 328,
+  "text": "Clique na guia Clientes. Aqui está a lista de clientes, com cidade e contato."
+ },
+ {
+  "at": 333,
+  "text": "Clique em B3. A barra mostra Londrina, o mesmo texto da célula. É um dado digitado."
+ },
+ {
+  "at": 339,
+  "text": "Agora, clique na guia Resumo."
+ },
+ {
+  "at": 341,
+  "text": "A célula B2 mostra o total vendido: R$ 6.118,50."
+ },
+ {
+  "at": 348,
+  "text": "Na Barra de Fórmulas, aparece uma fórmula que soma a coluna de totais da planilha Vendas."
+ },
+ {
+  "at": 354,
+  "text": "Logo abaixo, B3 soma as quantidades: 577 itens, o mesmo número que você viu na Barra de Status."
+ },
+ {
+  "at": 362,
+  "text": "Ou seja: uma planilha pode buscar dados em outra. Mais um motivo para conferir antes de apagar qualquer coisa."
+ },
+ {
+  "at": 369,
+  "text": "Para trocar de planilha pelo teclado, use Ctrl + Page Down e Ctrl + Page Up."
+ },
+ {
+  "at": 375,
+  "text": "E, para voltar ao começo da planilha, pressione Ctrl + Home: a seleção vai para a célula A1."
+ },
+ {
+  "at": 383,
+  "text": "Agora é com você, sem ajuda."
+ },
+ {
+  "at": 385,
+  "text": "Na planilha Vendas, a célula D8 mostra R$ 720,00."
+ },
+ {
+  "at": 390,
+  "text": "Primeira pergunta: é um número digitado ou um resultado calculado? Como você confirma?"
+ },
+ {
+  "at": 397,
+  "text": "Segunda pergunta: se o preço, em C8, passar de R$ 18,00 para R$ 20,00, quanto D8 vai mostrar?"
+ },
+ {
+  "at": 404,
+  "text": "Pause o vídeo, abra o arquivo de prática e responda."
+ },
+ {
+  "at": 411,
+  "text": "Conferindo. Clique em D8: a Barra de Fórmulas mostra =B8*C8. É um resultado calculado."
+ },
+ {
+  "at": 419,
+  "text": "São 40 unidades. Antes, 40 × 18 dava 720. Com o preço a R$ 20,00, o total passa para R$ 800,00."
+ },
+ {
+  "at": 428,
+  "text": "Fez o teste no arquivo? Use Ctrl + Z para voltar ao preço original."
+ },
+ {
+  "at": 434,
+  "text": "Antes de encerrar, três cuidados que evitam os erros mais comuns."
+ },
+ {
+  "at": 438,
+  "text": "Um: antes de digitar, confira a Caixa de Nome. O que você escreve entra na célula ativa."
+ },
+ {
+  "at": 444,
+  "text": "Dois: se a Barra de Fórmulas mostra o sinal de igual, não digite um número por cima. Você apagaria a fórmula."
+ },
+ {
+  "at": 451,
+  "text": "Três: errou? Use Ctrl + Z antes de fazer qualquer outra coisa."
+ },
+ {
+  "at": 457,
+  "text": "Recapitulando o que vimos."
+ },
+ {
+  "at": 459,
+  "text": "O arquivo é a pasta de trabalho. Ela reúne planilhas, formadas por colunas, linhas e células."
+ },
+ {
+  "at": 466,
+  "text": "A Caixa de Nome mostra onde você está. A Barra de Fórmulas mostra o que a célula guarda."
+ },
+ {
+  "at": 472,
+  "text": "E você pode testar sem medo: confira o resultado e desfaça com Ctrl + Z."
+ },
+ {
+  "at": 478,
+  "text": "O arquivo de prática, com as três planilhas, e a cópia resolvida estão na aba Materiais desta aula."
+ },
+ {
+  "at": 485,
+  "text": "Na atividade, você repete esta investigação em outras células e registra o que encontrou."
+ },
+ {
+  "at": 491,
+  "text": "Na próxima aula: Faixa de Opções na prática. Você vai aprender a encontrar qualquer comando."
+ },
+ {
+  "at": 497,
+  "text": "Até lá. NeXo Cursos — Conhecimento que transforma vidas."
+ }
+]

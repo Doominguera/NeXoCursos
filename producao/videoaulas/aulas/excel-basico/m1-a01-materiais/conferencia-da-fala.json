@@ -1,0 +1,43 @@
+{
+ "palavras": 1249,
+ "diferencas": 5,
+ "taxa": 0.4,
+ "trechos": 92,
+ "trechos_com_diferenca": [
+  {
+   "inicio": 84.34,
+   "diferencas": 1,
+   "palavras": 24,
+   "roteiro": "Cada célula tem um endereço: a letra da coluna e o número da linha. Esta é a célula D5: coluna D, linha 5.",
+   "ouvido": "Cada célula tem um endereço, a letra da coluna e o número da linha. Esta é a célula D5, coluna D-5."
+  },
+  {
+   "inicio": 102.89,
+   "diferencas": 1,
+   "palavras": 13,
+   "roteiro": "Repare na Caixa de Nome: a cada movimento, ela mostra o novo endereço.",
+   "ouvido": "Repare na caixa de nome. A cada movimento ela mostra um novo endereço."
+  },
+  {
+   "inicio": 146.03,
+   "diferencas": 1,
+   "palavras": 13,
+   "roteiro": "Para a nossa pergunta, porém, o que interessa está logo acima da grade.",
+   "ouvido": "Para nossa pergunta, porém, o que interessa está logo acima da grade."
+  },
+  {
+   "inicio": 208.51,
+   "diferencas": 1,
+   "palavras": 14,
+   "roteiro": "Há outra forma de ver a conta. Com a célula selecionada, pressione F2.",
+   "ouvido": "A outra forma de ver a conta, com a célula selecionada, pressione F2."
+  },
+  {
+   "inicio": 369.84,
+   "diferencas": 1,
+   "palavras": 16,
+   "roteiro": "Para trocar de planilha pelo teclado, use Ctrl + Page Down e Ctrl + Page Up.",
+   "ouvido": "Para trocar de planilha pelo teclado, use Ctrl + Page Down e Ctrl + Page App."
+  }
+ ]
+}

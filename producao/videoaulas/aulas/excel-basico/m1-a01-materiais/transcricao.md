@@ -1,79 +1,79 @@
 # Excel Básico · Módulo 1 · Primeiros passos · Aula 1: A tela do Excel: onde está cada coisa
 
-Objetivo: Reconhecer os elementos da tela do Excel e navegar com segurança entre células e planilhas.
+Objetivo: Reconhecer os elementos da tela do Excel e usar a Caixa de Nome e a Barra de Fórmulas para descobrir o que uma célula realmente guarda.
 
 ## [00:00] Abertura
 
-NeXo Cursos. Excel Básico. Módulo um: primeiros passos. Aula um: a tela do Excel, onde está cada coisa.
+NeXo Cursos. Excel Básico. Módulo 1: primeiros passos. Aula 1: a tela do Excel, onde está cada coisa.
 
-## [00:09] O que você vai aprender
+## [00:08] Uma pergunta para começar
 
-Nesta aula, você vai aprender três coisas. Primeiro: reconhecer cada parte da tela do Excel pelo nome. Segundo: saber em que célula você está e o que ela realmente guarda. Terceiro: andar pela planilha com o teclado, sem se perder e sem medo de errar. No final, há um exercício rápido para você conferir o que aprendeu.
+Você abriu uma planilha de vendas e encontrou R$ 1.250,00 na célula D5. Se a quantidade vendida mudar, esse valor vai mudar sozinho? Vamos descobrir sem apagar a fórmula. Antes de continuar, escolha a sua resposta: sim ou não.
 
-## [00:32] Por que esta aula importa
+## [00:30] Para responder, três passos
 
-Antes de qualquer fórmula, vale conhecer a tela. Quem conhece a tela trabalha com menos medo: sabe onde está, o que está selecionado e como voltar atrás.
+Para responder, você vai fazer três coisas nesta aula. Reconhecer cada parte da tela do Excel pelo nome. Descobrir o que uma célula realmente guarda. E testar uma mudança, voltando depois ao ponto inicial, sem estragar a planilha.
 
-## [00:44] Arquivo e planilhas
+## [00:47] O arquivo e as planilhas
 
-Vamos começar pelo arquivo. No Excel, o arquivo se chama pasta de trabalho. O nome dele aparece no alto da janela. Uma pasta de trabalho é formada por uma ou mais planilhas, que aparecem como guias na parte de baixo da tela. Neste exemplo, temos três planilhas: Vendas, Clientes e Resumo. Para trocar de planilha, basta clicar na guia.
+Comece pelo alto da janela. Ali aparece o nome do arquivo: Controle de vendas. No Excel, o arquivo se chama pasta de trabalho. Uma pasta de trabalho pode ter várias planilhas. Elas aparecem como guias, na parte de baixo da tela. Neste arquivo são três: Vendas, Clientes e Resumo.
 
-## [01:07] Colunas, linhas e células
+## [01:08] Colunas, linhas e células
 
-Cada planilha é uma grande grade. As colunas são identificadas por letras: A, B, C, e assim por diante. As linhas são identificadas por números: um, dois, três. O encontro de uma coluna com uma linha é a célula. Cada célula tem um endereço, formado pela letra da coluna e pelo número da linha. Esta, por exemplo, é a célula B3: coluna B, linha 3. A célula selecionada, com a borda em destaque, é a célula ativa. É nela que entra o que você digitar. Quando você seleciona várias células de uma vez, forma um intervalo. O intervalo de A1 até C3, por exemplo, se escreve A1:C3. Você vai usar intervalos o tempo todo nas fórmulas.
+Cada planilha é uma grande grade. As colunas são identificadas por letras: A, B, C, e assim por diante. As linhas são identificadas por números: 1, 2, 3. O encontro de uma coluna com uma linha é a célula. Cada célula tem um endereço: a letra da coluna e o número da linha. Esta é a célula D5: coluna D, linha 5.
 
-## [01:55] Faixa de Opções
+## [01:32] Mover a seleção
 
-No alto da tela fica a Faixa de Opções. É ali que estão os comandos do Excel. A faixa é dividida em guias, como Página Inicial, Inserir, Fórmulas, Dados e Exibir. Dentro de cada guia, os comandos ficam reunidos em grupos. Na Página Inicial, por exemplo, estão os grupos de fonte, alinhamento e número. Você não precisa decorar tudo. Basta saber que cada guia reúne um tipo de tarefa.
+A célula com a borda verde é a célula ativa. É nela que entra o que você digitar. As setas do teclado movem a seleção, uma célula por vez. Repare na Caixa de Nome: a cada movimento, ela mostra o novo endereço.
 
-## [02:22] Caixa de Nome e Barra de Fórmulas
+## [01:48] Faixa de Opções
 
-Logo abaixo da faixa há dois elementos que vão acompanhar você o curso inteiro. À esquerda fica a Caixa de Nome. Ela mostra o endereço da célula ativa. Aqui, B3. Ao lado fica a Barra de Fórmulas. Ela mostra o conteúdo real da célula. E isso faz diferença, porque uma célula pode mostrar um resultado e guardar uma fórmula.
+Acima da grade fica a Faixa de Opções. É nela que estão os comandos do Excel. Ela é dividida em guias, como Página Inicial, Inserir, Fórmulas e Dados. Dentro de cada guia, os comandos ficam reunidos em grupos, como Fonte, Alinhamento e Número. A Faixa de Opções é o assunto da próxima aula.
 
-## [02:46] Exemplo: resultado × fórmula
+## [02:08] Barra de Status
 
-Veja este exemplo. A célula D5 mostra o valor 1.250. Mas, na Barra de Fórmulas, aparece outra coisa: =B5*C5. Ou seja, o valor é calculado: é a quantidade, na coluna B, multiplicada pelo preço, na coluna C. Se a quantidade mudar de 50 para 60, o total muda sozinho, para 1.500. Por isso, em caso de dúvida, olhe sempre a Barra de Fórmulas.
+Na parte de baixo da janela fica a Barra de Status. Selecione as quantidades, da célula B2 até a célula B9. Sem nenhuma fórmula, a Barra de Status já mostra a média, a contagem e a soma: 577 itens vendidos. Para a nossa pergunta, porém, o que interessa está logo acima da grade.
 
-## [03:18] Barra de Status e zoom
+## [02:31] Caixa de Nome e Barra de Fórmulas
 
-Na parte de baixo da tela fica a Barra de Status. Quando você seleciona células com números, ela mostra, sem nenhuma fórmula, a soma, a média e a contagem. No canto direito, o controle de zoom aproxima ou afasta a planilha, sem mudar o tamanho real dos dados.
+De volta à pergunta. Para chegar à célula D5, você pode clicar nela. Ou digitar o endereço na Caixa de Nome e pressionar Enter. Com a célula selecionada, a Caixa de Nome confirma onde você está: D5. Ao lado, a Barra de Fórmulas mostra o que a célula realmente guarda. E o que aparece ali não é 1.250. É isto: =B5*C5. O sinal de igual no começo avisa: esta célula guarda uma fórmula. Toda fórmula do Excel começa assim.
 
-## [03:36] Navegar com o teclado
+## [03:04] Lendo a fórmula
 
-Agora, vamos andar pela planilha usando o teclado. As setas movem a seleção uma célula por vez: para a direita, para baixo, para a esquerda ou para cima. Para ir mais longe, segure a tecla Ctrl e pressione uma seta. A seleção salta direto para o fim do bloco de dados. Em uma lista com 2.000 linhas, você chega à última em um instante. Ao digitar, duas teclas confirmam o que você escreveu. Enter confirma e desce para a célula de baixo. Tab confirma e segue para a célula da direita. Assim, você preenche uma linha inteira usando Tab e, no fim, pressiona Enter para começar a linha seguinte.
+Leia a fórmula por partes. B5 é a quantidade vendida: 50. C5 é o preço de cada unidade: R$ 25,00. O asterisco é o sinal de multiplicação. Então, D5 calcula 50 × 25, que dá 1.250. A célula mostra o resultado. A Barra de Fórmulas mostra a conta.
 
-## [04:17] Selecionar várias células
+## [03:27] Ver a fórmula na célula
 
-Navegar é mover a seleção. Mas, muitas vezes, você vai querer selecionar várias células de uma vez. Segure a tecla Shift e pressione as setas: a seleção cresce a partir da célula ativa. Para selecionar uma coluna inteira, clique na letra dela. Para uma linha inteira, clique no número. E, para selecionar todos os dados de uma vez, na versão em português do Excel, use Ctrl + T.
+Há outra forma de ver a conta. Com a célula selecionada, pressione F2. A fórmula aparece dentro da própria célula, pronta para edição. Como você só quer olhar, pressione Esc. A célula volta a mostrar o resultado, e nada foi alterado.
 
-## [04:43] Voltar ao começo e trocar de planilha
+## [03:45] Teste: mudar a quantidade
 
-Perdeu-se? Ctrl + Home leva você de volta ao começo, à célula A1. E, para trocar de planilha sem usar o mouse, use Ctrl + Page Down, para ir à próxima, e Ctrl + Page Up, para voltar.
+Agora, o teste. Clique na célula B5, onde está a quantidade. Digite 60. Enquanto você digita, nada foi alterado ainda. Se desistir neste ponto, a tecla Esc cancela a digitação. Para confirmar, pressione Enter. Repare que, depois do Enter, a seleção desceu para a célula de baixo, B6. Agora olhe a célula D5: o total passou para R$ 1.500,00, sem ninguém tocar nela. A resposta da pergunta é sim. O valor muda sozinho, porque D5 guarda uma fórmula, e não um número digitado.
 
-## [04:58] Ir direto a uma célula
+## [04:21] Voltar ao ponto inicial
 
-Há ainda um atalho pouco conhecido: a própria Caixa de Nome serve para viajar pela planilha. Clique na Caixa de Nome, digite um endereço, como F20, e pressione Enter. Pronto: a célula F20 está selecionada.
+Foi só um teste. Para voltar ao ponto inicial, use o atalho Ctrl + Z, que desfaz a última ação. A quantidade volta para 50, e o total volta para R$ 1.250,00. Esse atalho funciona depois que a ação foi confirmada. E pode ser usado várias vezes, para desfazer mais de uma ação. Desfez demais? Ctrl + Y refaz. Os atalhos desta aula valem para o Excel do Windows, em português. No Mac, use a tecla Command no lugar de Ctrl.
 
-## [05:14] Desfazer
+## [04:53] Número digitado ou resultado?
 
-Por último, o atalho mais importante desta aula: Ctrl + Z. Ele desfaz a última ação. Apagou um valor sem querer? Ctrl + Z, e ele volta. Com esse atalho por perto, você pode explorar a planilha com tranquilidade.
+Como saber, então, se uma célula tem um número digitado ou um resultado calculado? Clique na célula e olhe a Barra de Fórmulas. Em C5, a barra mostra só o número: 25. É um valor digitado. Em B5, a barra mostra 50. Também foi digitado. Em D5, a barra começa com o sinal de igual. É um resultado calculado. Guarde esta regra: na dúvida, olhe a Barra de Fórmulas antes de digitar por cima.
 
-## [05:31] Três cuidados que evitam erros
+## [05:23] Clientes e Resumo
 
-Antes de praticar, três cuidados que evitam os erros mais comuns. Um: antes de digitar, confira a Caixa de Nome. O que você escrever entra na célula ativa, e não onde o mouse está apontando. Dois: rolar a tela não muda a célula ativa. Se você rolar e começar a digitar, o Excel volta para onde a seleção estava. Três: não confie só no que a célula mostra. Para saber se é um número digitado ou uma fórmula, olhe a Barra de Fórmulas.
+A mesma investigação vale para as outras planilhas do arquivo. Clique na guia Clientes. Aqui está a lista de clientes, com cidade e contato. Clique em B3. A barra mostra Londrina, o mesmo texto da célula. É um dado digitado. Agora, clique na guia Resumo. A célula B2 mostra o total vendido: R$ 6.118,50. Na Barra de Fórmulas, aparece uma fórmula que soma a coluna de totais da planilha Vendas. Logo abaixo, B3 soma as quantidades: 577 itens, o mesmo número que você viu na Barra de Status. Ou seja: uma planilha pode buscar dados em outra. Mais um motivo para conferir antes de apagar qualquer coisa. Para trocar de planilha pelo teclado, use Ctrl + Page Down e Ctrl + Page Up. E, para voltar ao começo da planilha, pressione Ctrl + Home: a seleção vai para a célula A1.
 
-## [06:01] Agora é com você
+## [06:22] Agora é com você
 
-Agora é a sua vez. Abra o arquivo de prática desta aula, ou uma planilha que você usa no trabalho. Vá até o fim dos dados com Ctrl + seta para baixo. Volte para a célula A1 com Ctrl + Home. Troque de planilha com Ctrl + Page Down. E localize uma célula digitando o endereço na Caixa de Nome.
+Agora é com você, sem ajuda. Na planilha Vendas, a célula D8 mostra R$ 720,00. Primeira pergunta: é um número digitado ou um resultado calculado? Como você confirma? Segunda pergunta: se o preço, em C8, passar de R$ 18,00 para R$ 20,00, quanto D8 vai mostrar? Pause o vídeo, abra o arquivo de prática e responda. Conferindo. Clique em D8: a Barra de Fórmulas mostra =B8*C8. É um resultado calculado. São 40 unidades. Antes, 40 × 18 dava 720. Com o preço a R$ 20,00, o total passa para R$ 800,00. Fez o teste no arquivo? Use Ctrl + Z para voltar ao preço original.
 
-## [06:23] Exercício rápido
+## [07:13] Três cuidados que evitam erros
 
-Para fechar, um exercício rápido. Se quiser, pause o vídeo e responda a três perguntas. A: o que acontece ao digitar F20 na Caixa de Nome e pressionar Enter? B: o que acontece ao pressionar Ctrl + Home? C: uma célula mostra o número 300, mas a Barra de Fórmulas mostra =SOMA(A1:A3). O que isso significa? Conferindo as respostas. A: a célula F20 é selecionada. B: a seleção volta para a célula A1. C: o 300 é o resultado da fórmula que soma A1, A2 e A3. O conteúdo real da célula é a fórmula.
+Antes de encerrar, três cuidados que evitam os erros mais comuns. Um: antes de digitar, confira a Caixa de Nome. O que você escreve entra na célula ativa. Dois: se a Barra de Fórmulas mostra o sinal de igual, não digite um número por cima. Você apagaria a fórmula. Três: errou? Use Ctrl + Z antes de fazer qualquer outra coisa.
 
-## [07:07] Resumo da aula
+## [07:36] Resumo da aula
 
-Vamos recapitular. Pasta de trabalho, planilhas, células e endereços organizam o arquivo. A Caixa de Nome mostra o endereço, e a Barra de Fórmulas mostra o conteúdo real. Ctrl + setas, Ctrl + Home e Ctrl + Z dão velocidade e segurança.
+Recapitulando o que vimos. O arquivo é a pasta de trabalho. Ela reúne planilhas, formadas por colunas, linhas e células. A Caixa de Nome mostra onde você está. A Barra de Fórmulas mostra o que a célula guarda. E você pode testar sem medo: confira o resultado e desfaça com Ctrl + Z.
 
-## [07:26] Encerramento
+## [07:58] Encerramento
 
-O arquivo de prática e o resumo desta aula estão em Downloads. Na próxima aula, você vai digitar e formatar os primeiros dados da sua planilha. Até lá. NeXo Cursos — Conhecimento que transforma vidas.
+O arquivo de prática, com as três planilhas, e a cópia resolvida estão na aba Materiais desta aula. Na atividade, você repete esta investigação em outras células e registra o que encontrou. Na próxima aula: Faixa de Opções na prática. Você vai aprender a encontrar qualquer comando. Até lá. NeXo Cursos — Conhecimento que transforma vidas.

@@ -1,9 +1,9 @@
 ﻿Produto;Quantidade;Preço;Total;Vendedor;Data
-Agenda executiva;12;42,00;=B2*C2;Marina;02/03/2026
-Bloco de notas;80;6,50;=B3*C3;Thiago;02/03/2026
-Caneta esferográfica;200;2,10;=B4*C4;Marina;03/03/2026
-Caderno universitário;50;25,00;=B5*C5;Rafael;03/03/2026
-Grampeador;15;31,90;=B6*C6;Thiago;04/03/2026
-Marca-texto;120;4,80;=B7*C7;Rafael;04/03/2026
-Pasta arquivo;40;18,00;=B8*C8;Marina;05/03/2026
-Papel A4 (resma);60;27,50;=B9*C9;Thiago;05/03/2026
+Agenda executiva;12;42;504;Marina;02/03/2026
+Bloco de notas;80;6,5;520,0;Thiago;02/03/2026
+Caneta esferográfica;200;2,1;420,0;Marina;03/03/2026
+Caderno universitário;50;25;1250;Rafael;03/03/2026
+Grampeador;15;31,9;478,5;Thiago;04/03/2026
+Marca-texto;120;4,8;576,0;Rafael;04/03/2026
+Pasta arquivo;40;18;720;Marina;05/03/2026
+Papel A4 (resma);60;27,5;1650,0;Thiago;05/03/2026

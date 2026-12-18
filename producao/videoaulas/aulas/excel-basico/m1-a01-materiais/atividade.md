@@ -1,28 +1,19 @@
-# Atividade · Excel Básico · Módulo 1 · Primeiros passos · Aula 1
+# Atividade · Excel Básico · Aula 1: A tela do Excel: onde está cada coisa
 
-**A tela do Excel: onde está cada coisa**
+**Investigar o que cada célula guarda** · tempo sugerido: 15 minutos
 
-Arquivo de prática: `pratica-m1-a01-controle-de-vendas.csv` (abra no Excel; os dados são fictícios).
+Abra o arquivo de prática no Excel. Faça uma tarefa por vez e anote a resposta antes de conferir na cópia resolvida. Nenhuma tarefa pede para apagar células.
 
-## Prática guiada (10 minutos)
+Arquivo: `pratica-m1-a01-controle-de-vendas.xlsx` (planilhas Vendas, Clientes e Resumo).
 
-1. Clique na célula A1. Pressione **Ctrl + ↓** e anote em que linha a seleção parou.
-2. Pressione **Ctrl + Home**. Em que célula você está? Confira na Caixa de Nome.
-3. Clique na Caixa de Nome, digite **F20** e pressione **Enter**. Depois volte para A1.
-4. Selecione a célula D5 e leia a Barra de Fórmulas. Troque a quantidade em B5 de 50 para 60 e observe o total.
-5. Pressione **Ctrl + Z** até a quantidade voltar a 50.
-6. Selecione de D2 até D9 (clique em D2, segure **Shift** e pressione **↓**). Leia a soma, a média e a contagem na Barra de Status.
+1. Na planilha Vendas, clique na célula D5. O que a Caixa de Nome mostra? E a Barra de Fórmulas?
+2. Clique em B5, digite 60 e pressione Enter. Quanto D5 passa a mostrar? Depois, desfaça com Ctrl + Z.
+3. Selecione as quantidades, de B2 até B9, e leia a Barra de Status. Qual é a soma?
+4. Na linha 7, diga se cada célula é digitada ou calculada: B7, C7, D7 e E7.
+5. Abra a planilha Resumo. De onde vem o valor de B2? E o de B6?
+6. Desafio: em Vendas, D8 mostra R$ 720,00. É digitado ou calculado? Se o preço em C8 passar para 20, quanto D8 mostra? Desfaça o teste.
+7. Em Vendas, pressione Ctrl + Home. Em que célula a seleção fica?
 
-## Exercício
+Confira as respostas na cópia resolvida (planilha Respostas) ou no gabarito comentado.
 
-O que acontece em cada caso?
-
-a) Digitar F20 na Caixa de Nome e pressionar Enter.
-b) Pressionar Ctrl + Home.
-c) Selecionar uma célula que mostra 300 e ver `=SOMA(A1:A3)` na Barra de Fórmulas.
-
-## Gabarito comentado
-
-a) A célula F20 é selecionada. b) A seleção volta para A1. c) O 300 é o resultado da fórmula que soma A1, A2 e A3: o conteúdo real da célula é a fórmula.
-
-Conferência da prática: no passo 1, a seleção para na linha 9; no passo 4, o total passa de 1.250,00 para 1.500,00; no passo 6, a soma é 6.118,50, a média é 764,81 e a contagem é 8.
+Referência: Excel para Windows em português do Brasil (Microsoft 365 e versões 2016 a 2021). Atalhos conferidos em 18/12/2026.
