@@ -1,9 +1,10 @@
 import { welcome } from './intro.mjs';
 import { MATERIALS as M } from './materials.mjs';
+import MODULOS from './modulos/ia-do-zero-na-pratica.mjs';
 
 export default {
   slug: 'ia-do-zero-na-pratica',
-  version: 1,
+  version: 2,
   title: 'IA do Zero na Prática',
   hours: 80,
   presentation: 'Curso para quem quer começar a usar inteligência artificial generativa no trabalho com método e segurança. Você entende como os modelos funcionam, aprende a escrever instruções claras, aplica a IA em e-mails, resumos e planilhas, confere fatos e protege dados, e termina com uma rotina semanal apoiada por IA.',
@@ -124,18 +125,7 @@ export default {
       ],
       materials: [M.genAI, M.elementsAI, M.lgpd]
     },
-    { id: 'm2', title: 'Instruções que funcionam', hours: 16, status: 'planned',
-      goal: 'Escrever instruções com contexto, papel, formato, exemplos e restrições, e melhorar a resposta por iteração.',
-      lessons: [{ title: 'Contexto, papel e formato' }, { title: 'Exemplos e restrições' }, { title: 'Revisão e iteração' }] },
-    { id: 'm3', title: 'IA nas tarefas do dia a dia', hours: 16, status: 'planned',
-      goal: 'Aplicar a IA em e-mails e textos, em resumos de reuniões e documentos e no apoio a planilhas e números.',
-      lessons: [{ title: 'E-mails e textos' }, { title: 'Resumos de reuniões e documentos' }, { title: 'Planilhas e números com apoio da IA' }] },
-    { id: 'm4', title: 'Conferência e uso responsável', hours: 16, status: 'planned',
-      goal: 'Checar fatos e fontes, respeitar a privacidade e as políticas da empresa e reconhecer quando não usar IA.',
-      lessons: [{ title: 'Checagem de fatos e fontes' }, { title: 'Privacidade e políticas da empresa' }, { title: 'Quando não usar IA' }] },
-    { id: 'm5', title: 'Projeto: sua rotina com IA', hours: 18, status: 'planned',
-      goal: 'Montar o mapa das suas tarefas e uma biblioteca pessoal de instruções testadas, e apresentar o projeto.',
-      lessons: [{ title: 'Mapa das suas tarefas' }, { title: 'Biblioteca pessoal de instruções' }, { title: 'Apresentação do projeto e avaliação' }] }
+    ...MODULOS
   ],
   exam: [
     { prompt: 'O que um modelo de linguagem faz quando responde a uma pergunta?', options: ['Consulta um banco de fatos verificados', 'Gera o texto mais provável a partir do que aprendeu no treinamento', 'Copia a resposta de um site específico', 'Executa um programa escrito para cada pergunta'], correct: 1,

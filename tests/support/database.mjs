@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID, createHash } from 'node:crypto';
+import { COURSES } from '../../services/education/content/index.mjs';
 import { hash } from '../../services/api/auth.mjs';
 import { derive } from '../../services/api/accounts.mjs';
 
@@ -53,5 +54,15 @@ export function database() {
     sql.prepare('INSERT INTO pix_offers(version_id,price_cents,discount_cents,discount_until,enabled) VALUES (?,2500,510,unixepoch()+3600,1)').run(versionId);
     return versionId;
   }
-  return { files, sql, DB, identity, offer };
+  // Curso em construção: publica no banco de teste uma revisão em que só os primeiros módulos estão desenvolvidos
+  // (os demais voltam ao planejamento, só com os títulos das aulas), como um curso criado na Administração.
+  const unfinish = (slug, developed = 2) => {
+    const { slug: _slug, version, hours: _hours, testOnly: _test, ...rest } = structuredClone(COURSES[slug]);
+    rest.modules = rest.modules.map((m, i) => i < developed ? m
+      : { id: m.id, title: m.title, hours: m.hours, status: 'planned', goal: m.goal, lessons: m.lessons.map(l => ({ title: l.title })) });
+    const json = JSON.stringify(rest);
+    sql.prepare("INSERT INTO course_content(slug,revision,status,json,sha256,base,note,published_at) VALUES (?,1,'published',?,?,?,'Curso em construção (teste)',unixepoch())")
+      .run(slug, json, createHash('sha256').update(json + slug + randomUUID()).digest('hex'), String(version));
+  };
+  return { files, sql, DB, identity, offer, unfinish };
 }

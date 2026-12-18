@@ -99,6 +99,18 @@ O Código de Defesa do Consumidor (art. 49) garante 7 dias de arrependimento nas
   - 0 assinaturas e 0 lançamentos de cobrança
   - consumo do dia: 475 de 100.000 requisições, 17.298 de 5.000.000 linhas lidas e 911 de 100.000 linhas gravadas
   - banco D1 com 0,80 MB de 500 MB
+- **Atualização em 18/12/2026 (decisão do titular):** o titular contratou o plano Observability da Cloudflare
+  (registros e rastreamentos; 50 GB de ingestão e 10 GB-mês de armazenamento incluídos por ciclo, com cobrança do
+  excedente) e cadastrou o domínio `nexocursos.net.br` (plano gratuito de domínio). A regra dada: não ultrapassar o
+  incluído e não gerar cobrança adicional. A trava passou a:
+  - aceitar somente os planos gratuitos e o plano autorizado (`observability_paid`); qualquer outro plano pago bloqueia
+  - aceitar no histórico só o valor fixo do plano autorizado; excedente ou outra cobrança nos últimos 45 dias bloqueia
+  - exigir os registros (logs e traces) desligados em todos os Workers da conta, o que mantém a ingestão em zero;
+    o Worker da homologação é publicado com `observability` desligado de forma explícita
+  - leitura real (run de `74ed5ac`): planos `free` e `observability_paid`, 0 lançamentos de cobrança, 0 Workers com
+    registros ligados
+  - o plano contratado não é usado pela plataforma hoje; ligar os registros depende de autorização do titular e de
+    incluir a conferência de consumo na trava
 - **Limites do plano Workers Free (documentação da Cloudflare):**
   - 100.000 requisições por dia e 10 ms de CPU por requisição
   - D1: 5 milhões de linhas lidas e 100 mil gravadas por dia, 500 MB por banco e 5 GB por conta

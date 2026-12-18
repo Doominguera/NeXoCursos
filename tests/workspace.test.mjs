@@ -38,6 +38,7 @@ function setup() {
 test('Anotações: por aula e instante, pesquisa, edição, exclusão e privacidade entre contas', async () => {
   const s = setup();
   const ana = await s.identity('student', 'ana@example.invalid'), bia = await s.identity('student', 'bia@example.invalid');
+  s.unfinish('excel-basico');
   s.enroll(ana.id, 'excel-basico');
   s.enroll(bia.id, 'excel-basico');
   const created = await s.call('/api/v1/notes', { slug: 'excel-basico', lessonId: 'm1-l1', seconds: 435, body: 'Separar **dois** resultados do último projeto' }, ana.cookie);

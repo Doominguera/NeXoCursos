@@ -1,5 +1,6 @@
 import { welcome } from './intro.mjs';
 import { MATERIALS as M } from './materials.mjs';
+import MODULOS from './modulos/excel-basico.mjs';
 
 const PRATICA = 'Data;Descrição;Categoria;Valor\n03/11/2026;Material de escritório;Suprimentos;125,90\n05/11/2026;Combustível para visita a cliente;Transporte;210,00\n' +
   '07/11/2026;Almoço com cliente;Alimentação;96,50\n10/11/2026;Assinatura de software;Tecnologia;79,90\n12/11/2026;Estacionamento;Transporte;18,00\n' +
@@ -8,7 +9,7 @@ const PRATICA = 'Data;Descrição;Categoria;Valor\n03/11/2026;Material de escrit
 
 export default {
   slug: 'excel-basico',
-  version: 1,
+  version: 2,
   title: 'Excel Básico — Domínio da Rotina sem Medo de Errar',
   hours: 80,
   presentation: 'Curso para quem usa pouco o Excel ou aprendeu sozinho e quer segurança. Do primeiro arquivo às fórmulas essenciais, você aprende a navegar, digitar e formatar dados corretamente, organizar arquivos, montar tabelas bem feitas, usar SOMA, MÉDIA, SE e CONT.SE, filtrar, criar gráficos simples e entregar uma planilha de controle completa.',
@@ -130,18 +131,7 @@ export default {
       materials: [M.excelTables, M.excelFormulas],
       downloads: [{ name: 'pratica-controle-de-despesas.csv', label: 'Arquivo de prática: controle de despesas (CSV)', mime: 'text/csv', content: PRATICA }]
     },
-    { id: 'm2', title: 'Tabelas bem feitas', hours: 16, status: 'planned',
-      goal: 'Estruturar tabelas, aplicar formatação condicional e validar os dados digitados.',
-      lessons: [{ title: 'Estrutura de tabela' }, { title: 'Formatação condicional' }, { title: 'Validação de dados' }] },
-    { id: 'm3', title: 'Fórmulas essenciais', hours: 16, status: 'planned',
-      goal: 'Usar operações e referências e as funções SOMA, MÉDIA, SE e CONT.SE, corrigindo os erros mais comuns.',
-      lessons: [{ title: 'Operações e referências' }, { title: 'SOMA, MÉDIA, SE e CONT.SE' }, { title: 'Erros comuns e como corrigir' }] },
-    { id: 'm4', title: 'Organizar e apresentar', hours: 16, status: 'planned',
-      goal: 'Filtrar e classificar dados, criar gráficos simples e preparar a impressão e o PDF.',
-      lessons: [{ title: 'Filtros e classificação' }, { title: 'Gráficos simples' }, { title: 'Impressão e PDF' }] },
-    { id: 'm5', title: 'Projeto: controle do dia a dia', hours: 18, status: 'planned',
-      goal: 'Construir uma planilha de controle completa, revisá-la com checklist e entregá-la.',
-      lessons: [{ title: 'Planilha de controle completa' }, { title: 'Revisão com checklist' }, { title: 'Entrega e avaliação' }] }
+    ...MODULOS
   ],
   exam: [
     { prompt: 'Qual é o endereço da célula que fica na coluna C e na linha 7?', options: ['7C', 'C7', 'C:7', 'L7C3'], correct: 1,

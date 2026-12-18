@@ -44,8 +44,8 @@ function setup(extra = {}) {
     db.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(randomUUID(), userId, version);
   };
   // Percorre todas as aulas, atividades e questionários de um curso.
-  const finishModules = async (slug, cookie) => {
-    for (const m of COURSES[slug].modules.filter(x => x.status === 'developed')) {
+  const finishModules = async (slug, cookie, count = Infinity) => {
+    for (const m of COURSES[slug].modules.filter(x => x.status === 'developed').slice(0, count)) {
       for (const l of m.lessons) assert.equal((await call(`/api/v1/study/${slug}/lesson`, { lessonId: l.id, done: true }, cookie)).status, 200);
       assert.equal((await call(`/api/v1/study/${slug}/activity`, { moduleId: m.id }, cookie)).status, 200);
       assert.equal((await call(`/api/v1/study/${slug}/quiz`, { moduleId: m.id, answers: m.quiz.map(() => 0) }, cookie)).status, 201);
@@ -70,12 +70,24 @@ test('Conteúdo: dez cursos do catálogo com planejamento completo e módulos de
     const modules = JSON.parse(row.modules_json);
     assert.deepEqual(modules.map(m => [m.title, m.hours, m.lessons]), course.modules.map(m => [m.title, m.hours, m.lessons.map(l => l.title)]), row.slug);
     assert.equal(course.modules[0].title, 'Boas-vindas e plano de estudos');
-    assert.deepEqual(course.modules.slice(0, 2).map(m => m.status), ['developed', 'developed'], 'boas-vindas e primeiro módulo desenvolvidos');
-    assert.equal(complete(course), false, 'conteúdo ainda incompleto bloqueia a emissão');
-    for (const m of course.modules.filter(x => x.status === 'developed')) {
+    // Os seis módulos estão desenvolvidos: 17 aulas, com atividade, questionário e materiais em cada módulo.
+    assert.deepEqual(course.modules.map(m => m.status), Array(6).fill('developed'), 'todos os módulos desenvolvidos: ' + row.slug);
+    assert.equal(complete(course), true, 'conteúdo completo libera a avaliação final e o certificado');
+    assert.deepEqual(course.modules.map(m => m.lessons.length), [2, 3, 3, 3, 3, 3]);
+    assert.deepEqual(course.modules.slice(1).flatMap(m => m.lessons.map(l => l.id)), [1, 2, 3, 4, 5].flatMap(n => [1, 2, 3].map(k => `m${n}-l${k}`)));
+    assert.equal(course.version, 2, 'versão do conteúdo com os módulos 3 a 6');
+    for (const m of course.modules) {
       assert.ok(m.quiz.length >= 3 && m.activity.checklist.length >= 2);
+      assert.ok(new Set(m.quiz.map(q => q.prompt)).size === m.quiz.length, 'questões distintas em ' + m.id);
+      for (const l of m.lessons) {
+        assert.ok(l.explanation.length >= 3 && l.examples.length >= 2 && l.summary.length >= 3, row.slug + ' ' + l.id);
+        assert.ok(l.explanation.join(' ').length >= 600, 'explicação desenvolvida em ' + row.slug + ' ' + l.id);
+        assert.ok(l.minutes >= 30 && l.minutes <= 180);
+      }
       for (const material of m.materials) assert.ok(allowed.has(material.url), 'material verificado: ' + material.url);
     }
+    // O gabarito dos questionários não fica sempre na mesma posição.
+    assert.ok(new Set(course.modules.flatMap(m => m.quiz.map(q => q.correct))).size >= 3, row.slug);
     assert.equal(course.exam.length, 10);
     assert.ok(course.exam.every(q => q.options.length === 4));
   }
@@ -86,6 +98,8 @@ test('Conteúdo: dez cursos do catálogo com planejamento completo e módulos de
 test('Só o aluno matriculado estuda; o conteúdo chega sem gabaritos e o progresso fica na conta', async () => {
   const s = setup();
   const student = await s.identity('student'), other = await s.identity('student', 'outro@example.invalid');
+  // Curso em construção: só os dois primeiros módulos desenvolvidos (os demais planejados).
+  s.unfinish('excel-basico');
   s.enroll(student.id, 'excel-basico');
   assert.equal((await s.call('/api/v1/study/excel-basico', undefined, other.cookie)).status, 404);
   assert.equal((await s.call('/api/v1/study/excel-basico/lesson', { lessonId: 'm1-l1', done: true }, other.cookie)).status, 404);
@@ -220,7 +234,11 @@ test('Gestão: regra de aprovação configurável, situação do conteúdo, cert
   const content = (await s.call('/api/v1/admin/learning/content', undefined, admin.cookie)).data;
   assert.equal(content.items.filter(c => !c.testOnly).length, 10);
   assert.ok(content.items.every(c => c.problems.length === 0));
-  assert.equal(content.items.find(c => c.slug === 'excel-basico').developed, 2);
+  assert.equal(content.items.find(c => c.slug === 'excel-basico').developed, 6);
+  assert.ok(content.items.filter(c => !c.testOnly).every(c => c.complete && c.developed === 6), 'os dez cursos com conteúdo completo');
+  s.unfinish('excel-avancado');
+  const building = (await s.call('/api/v1/admin/learning/content', undefined, admin.cookie)).data.items.find(c => c.slug === 'excel-avancado');
+  assert.deepEqual([building.developed, building.complete], [2, false], 'curso em construção aparece como incompleto');
   for (const bad of [40, 55, 110, '80'])
     assert.equal((await s.call('/api/v1/admin/learning/settings', { passPercent: bad }, admin.cookie)).status, 422, String(bad));
   assert.equal((await s.call('/api/v1/admin/learning/settings', { passPercent: 80 }, student.cookie)).status, 403);
@@ -250,8 +268,9 @@ test('Gestão: regra de aprovação configurável, situação do conteúdo, cert
 test('Curso incompleto bloqueia a avaliação e a emissão, mesmo com tentativa forjada no banco', async () => {
   const s = setup();
   const student = await s.identity('student', 'ana@example.invalid', 'Ana Beatriz Lopes');
+  s.unfinish('excel-basico');
   s.enroll(student.id, 'excel-basico');
-  await s.finishModules('excel-basico', student.cookie);
+  await s.finishModules('excel-basico', student.cookie, 2);
   const view = (await s.call('/api/v1/study/excel-basico', undefined, student.cookie)).data;
   assert.equal(view.exam.state, 'locked');
   assert.equal(view.exam.reason, 'content');
@@ -293,4 +312,35 @@ test('Esquema final respeita o limite do D1 de 50 bytes para padrões LIKE e GLO
   const schema = s.sql.prepare("SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL").all();
   const long = schema.flatMap(r => [...r.sql.matchAll(/(?:GLOB|LIKE)\s+'([^']*)'/gi)].filter(m => Buffer.byteLength(m[1]) > 50).map(m => r.name + ': ' + m[1]));
   assert.deepEqual(long, []);
+});
+
+test('Os dez cursos do catálogo vão da primeira aula ao certificado: seis módulos, avaliação final liberada e 80 horas', async () => {
+  const s = setup();
+  const student = await s.identity('student', 'lia@example.invalid', 'Lia Souza Prado');
+  assert.equal((await s.call('/api/v1/profile', { name: 'Lia Souza Prado', cpf: VALID_CPF }, student.cookie)).status, 200);
+  const slugs = Object.keys(COURSES).filter(slug => !COURSES[slug].testOnly);
+  assert.equal(slugs.length, 10);
+  for (const slug of slugs) {
+    s.enroll(student.id, slug);
+    let view = (await s.call(`/api/v1/study/${slug}`, undefined, student.cookie)).data;
+    assert.deepEqual([view.modules.length, view.modules.every(m => m.status === 'developed'), view.progress.total], [6, true, 17], slug);
+    assert.equal(view.exam.state, 'locked', slug + ': a avaliação final só abre depois do percurso');
+    assert.ok(!/"correct"/.test(JSON.stringify(view)), 'nenhum gabarito na visão do aluno: ' + slug);
+    // Aula de qualquer módulo (do terceiro ao sexto) é concluída e aceita anotação.
+    assert.equal((await s.call(`/api/v1/study/${slug}/lesson`, { lessonId: 'm5-l3', done: true }, student.cookie)).status, 200, slug);
+    assert.equal((await s.call('/api/v1/notes', { slug, lessonId: 'm3-l2', body: 'Revisar este ponto' }, student.cookie)).status, 201, slug);
+    await s.finishModules(slug, student.cookie);
+    view = (await s.call(`/api/v1/study/${slug}`, undefined, student.cookie)).data;
+    assert.deepEqual([view.progress.lessonsDone, view.progress.percent, view.exam.state], [17, 100, 'open'], slug);
+    // Reprovação não emite; aprovação emite um único certificado, com a carga horária do curso.
+    let r = await s.call(`/api/v1/study/${slug}/exam`, { answers: s.answers(slug, 4) }, student.cookie);
+    assert.deepEqual([r.status, r.data.percent, r.data.passed], [201, 60, false], slug);
+    r = await s.call(`/api/v1/study/${slug}/exam`, { answers: s.answers(slug) }, student.cookie);
+    assert.deepEqual([r.data.percent, r.data.passed], [100, true], slug);
+    const check = (await s.call(`/api/v1/certificates/${r.data.certificate.id}/verify`)).data;
+    assert.deepEqual([check.status, check.hours, check.course], ['valid', 80, COURSES[slug].title], slug);
+    assert.equal((await s.call(`/api/v1/certificates/${r.data.certificate.id}/pdf`, undefined, student.cookie)).status, 200, slug);
+  }
+  assert.equal(s.sql.prepare('SELECT count(*) n FROM course_certificates WHERE revoked_at IS NULL').get().n, 10);
+  assert.equal(s.sql.prepare("SELECT count(DISTINCT content_version) n FROM exam_attempts").get().n, 1, 'tentativas registradas na versão 2 do conteúdo');
 });

@@ -1,9 +1,10 @@
 import { welcome } from './intro.mjs';
 import { MATERIALS as M } from './materials.mjs';
+import MODULOS from './modulos/rota-de-transicao-de-carreira.mjs';
 
 export default {
   slug: 'rota-de-transicao-de-carreira',
-  version: 1,
+  version: 2,
   title: 'Rota de Transição de Carreira',
   hours: 80,
   presentation: 'Curso para planejar uma mudança de área com etapas, prazos e decisões que cabem na sua realidade. Você faz o inventário do que já sabe, identifica competências transferíveis, esclarece motivos e restrições, pesquisa o mercado, fecha lacunas com projetos, constrói o seu posicionamento e termina com um plano de 90 dias.',
@@ -124,18 +125,7 @@ export default {
       ],
       materials: [M.evg]
     },
-    { id: 'm2', title: 'Pesquisa de mercado', hours: 16, status: 'planned',
-      goal: 'Pesquisar funções e requisitos, conversar com profissionais da área e entender faixas salariais e caminhos de entrada.',
-      lessons: [{ title: 'Funções e requisitos' }, { title: 'Conversas com profissionais da área' }, { title: 'Faixas salariais e caminhos' }] },
-    { id: 'm3', title: 'Lacunas e aprendizado', hours: 16, status: 'planned',
-      goal: 'Identificar o que falta aprender, criar projetos que comprovem competências e ampliar a rede de contatos.',
-      lessons: [{ title: 'O que falta aprender' }, { title: 'Projetos para comprovar competências' }, { title: 'Rede de contatos' }] },
-    { id: 'm4', title: 'Posicionamento', hours: 16, status: 'planned',
-      goal: 'Construir a narrativa da transição, adaptar currículo e perfil e preparar as entrevistas de transição.',
-      lessons: [{ title: 'Narrativa da transição' }, { title: 'Currículo e perfil para a nova área' }, { title: 'Entrevistas de transição' }] },
-    { id: 'm5', title: 'Projeto: plano de 90 dias', hours: 18, status: 'planned',
-      goal: 'Definir metas e marcos, montar o acompanhamento semanal e apresentar o plano.',
-      lessons: [{ title: 'Metas e marcos' }, { title: 'Acompanhamento semanal' }, { title: 'Apresentação do plano e avaliação' }] }
+    ...MODULOS
   ],
   exam: [
     { prompt: 'Para que serve o inventário de experiências na transição de carreira?', options: ['Para substituir o currículo', 'Para levantar o repertório com contexto, ações e resultados e revelar competências', 'Para listar apenas empregos formais', 'Para decidir o salário'], correct: 1,

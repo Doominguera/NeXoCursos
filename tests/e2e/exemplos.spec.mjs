@@ -119,7 +119,9 @@ test('Página de cada curso: só os exemplos do curso, média, três relatos e a
   const chosen = await section(page).getByLabel('Curso', { exact: true }).inputValue();
   await cards(page).first().getByRole('link').click();
   await expect(page).toHaveURL(new RegExp('/cursos/' + chosen + '$'));
-  await page.goBack();
+  // Voltar pelo histórico do navegador (como o botão Voltar).
+  await page.evaluate(() => history.back());
+  await page.waitForURL(url => url.pathname === '/avaliacoes');
   await expect(section(page).getByLabel('Curso', { exact: true })).toHaveValue(chosen);
   await expect(section(page).getByLabel('Nota', { exact: true })).toHaveValue('5');
   await expect(section(page).getByRole('note')).toHaveText(NOTICE);

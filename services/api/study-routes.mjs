@@ -2,6 +2,7 @@
 // (consulta pública, arquivos do titular) e da gestão acadêmica (conteúdo, regra de aprovação e certificados).
 import { readBody } from './json-body.mjs';
 import { COURSES, contentFor, complete, problems } from '../education/content/index.mjs';
+import { courseContent } from '../education/content/store.mjs';
 import { overview, myCourses, markLesson, markActivity, answerQuiz, examQuestions, submitExam, issuePending, profileOf, cpfDigits, cpfMask, fullName, passPercent, verifyCertificate, myCertificates, certificateFile, EXAM, savePosition, checkQuestion } from '../education/study.mjs';
 
 const reply = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -142,7 +143,9 @@ export async function learningAdmin(req, env, user) {
     if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
     const counts = (await db.prepare(`SELECT slug, count(DISTINCT user_id) AS students FROM learning_lessons GROUP BY slug`).all()).results;
     const certs = (await db.prepare('SELECT slug, count(*) AS n FROM course_certificates WHERE revoked_at IS NULL GROUP BY slug').all()).results;
-    const items = Object.values(COURSES).filter(c => contentFor(c.slug, env)).map(c => {
+    // Situação do conteúdo vigente: a revisão publicada pela Administração ou, sem ela, o conteúdo do código.
+    const current = (await Promise.all(Object.values(COURSES).filter(c => contentFor(c.slug, env)).map(c => courseContent(env, c.slug)))).filter(Boolean);
+    const items = current.map(c => {
       const developed = c.modules.filter(m => m.status === 'developed');
       return { slug: c.slug, title: c.title, version: c.version, hours: c.hours, testOnly: !!c.testOnly, modules: c.modules.length, developed: developed.length,
         lessons: c.modules.reduce((s, m) => s + m.lessons.length, 0), lessonsDeveloped: developed.reduce((s, m) => s + m.lessons.length, 0),

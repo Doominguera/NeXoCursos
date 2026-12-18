@@ -1,9 +1,10 @@
 import { welcome } from './intro.mjs';
 import { MATERIALS as M } from './materials.mjs';
+import MODULOS from './modulos/assistente-de-trabalho.mjs';
 
 export default {
   slug: 'assistente-de-trabalho',
-  version: 1,
+  version: 2,
   title: 'Criando seu Próprio Assistente de Trabalho',
   hours: 80,
   presentation: 'Curso para quem já usa IA e quer respostas consistentes, alinhadas ao próprio trabalho. Você define escopo e limites, escreve instruções permanentes com exemplos, organiza documentos de referência com segurança, testa a qualidade com perguntas reais e entrega um assistente pronto, com manual de uso para a equipe.',
@@ -124,18 +125,7 @@ export default {
       ],
       materials: [M.genAI, M.anpd, M.lgpd]
     },
-    { id: 'm2', title: 'Contexto e instruções', hours: 16, status: 'planned',
-      goal: 'Escrever instruções permanentes com exemplos de boas respostas, tom de voz e formato.',
-      lessons: [{ title: 'Instruções permanentes' }, { title: 'Exemplos de boas respostas' }, { title: 'Tom de voz e formato' }] },
-    { id: 'm3', title: 'Documentos de referência', hours: 16, status: 'planned',
-      goal: 'Organizar, atualizar e proteger os materiais que o assistente consulta.',
-      lessons: [{ title: 'Organizando materiais' }, { title: 'Atualização e versões' }, { title: 'Proteção de informações' }] },
-    { id: 'm4', title: 'Qualidade e confiança', hours: 16, status: 'planned',
-      goal: 'Testar o assistente com perguntas reais, definir a revisão humana e medir o tempo economizado.',
-      lessons: [{ title: 'Testes com perguntas reais' }, { title: 'Revisão humana' }, { title: 'Medindo tempo economizado' }] },
-    { id: 'm5', title: 'Projeto: seu assistente pronto', hours: 18, status: 'planned',
-      goal: 'Finalizar a configuração, escrever o manual de uso para a equipe e apresentar o projeto.',
-      lessons: [{ title: 'Configuração final' }, { title: 'Manual de uso para a equipe' }, { title: 'Apresentação do projeto e avaliação' }] }
+    ...MODULOS
   ],
   exam: [
     { prompt: 'Quando vale mais a pena configurar um assistente em vez de usar a IA de forma avulsa?', options: ['Para pedidos raros e sempre diferentes', 'Para tarefas frequentes, padronizadas e com referências estáveis', 'Somente para tarefas de programação', 'Nunca: o uso avulso é sempre melhor'], correct: 1,

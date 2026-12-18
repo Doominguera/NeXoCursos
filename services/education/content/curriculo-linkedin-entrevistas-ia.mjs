@@ -1,9 +1,10 @@
 import { welcome } from './intro.mjs';
 import { MATERIALS as M } from './materials.mjs';
+import MODULOS from './modulos/curriculo-linkedin-entrevistas-ia.mjs';
 
 export default {
   slug: 'curriculo-linkedin-entrevistas-ia',
-  version: 1,
+  version: 2,
   title: 'Currículo, LinkedIn e Entrevistas com IA',
   hours: 80,
   presentation: 'Curso para preparar currículo, perfil profissional e entrevistas para a vaga que você quer, usando IA sem perder a própria voz. Você entende a triagem, lê vagas com método, escreve conquistas com números, cria versões por vaga, fortalece o perfil, treina entrevistas com o método STAR e termina com uma candidatura completa.',
@@ -124,18 +125,7 @@ export default {
       ],
       materials: [M.curriculo, M.entrevista]
     },
-    { id: 'm2', title: 'Currículo com IA, do seu jeito', hours: 16, status: 'planned',
-      goal: 'Escrever conquistas com números, criar versões por vaga e revisar com IA sem perder a sua voz.',
-      lessons: [{ title: 'Conquistas com números' }, { title: 'Versões por vaga' }, { title: 'Revisão final sem perder a sua voz' }] },
-    { id: 'm3', title: 'Perfil profissional', hours: 16, status: 'planned',
-      goal: 'Construir título, resumo, experiências e recomendações do perfil profissional e manter presença com conteúdo.',
-      lessons: [{ title: 'Título e resumo' }, { title: 'Experiências e recomendações' }, { title: 'Presença e conteúdo' }] },
-    { id: 'm4', title: 'Entrevistas', hours: 16, status: 'planned',
-      goal: 'Responder com o método STAR, treinar com perguntas e devolutivas e conduzir a negociação e os próximos passos.',
-      lessons: [{ title: 'Método STAR' }, { title: 'Treino com perguntas e devolutivas' }, { title: 'Negociação e próximos passos' }] },
-    { id: 'm5', title: 'Projeto: candidatura completa', hours: 18, status: 'planned',
-      goal: 'Escolher três vagas, adaptar todos os materiais e realizar uma simulação de entrevista.',
-      lessons: [{ title: 'Escolha de três vagas' }, { title: 'Materiais adaptados' }, { title: 'Simulação de entrevista e avaliação' }] }
+    ...MODULOS
   ],
   exam: [
     { prompt: 'Como costuma funcionar a triagem de candidaturas?', options: ['Todos os currículos são lidos em detalhe por várias pessoas', 'Sistemas organizam e filtram os currículos, e pessoas leem rapidamente os selecionados, buscando os requisitos principais', 'A escolha é feita por sorteio', 'Apenas a foto é avaliada'], correct: 1,

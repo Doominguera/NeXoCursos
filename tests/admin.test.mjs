@@ -383,3 +383,33 @@ test('Alunos: nome do certificado editável com auditoria, ordenação, exporta�
   for (const path of ['admin/people?q=', 'admin/orders/list?q=', 'admin/support/tickets?q=', 'admin/search?q='])
     assert.equal((await s.call(admin, path + encodeURIComponent('ção%_\\'.repeat(12)))).status, 200, path);
 });
+
+test('Editor de aula salva e publica um curso completo (17 aulas) e recusa envios acima do limite', async () => {
+  const s = setup();
+  const admin = await s.identity('admin');
+  const draft = (await s.call(admin, 'admin/content/excel-basico')).data;
+  assert.deepEqual([draft.course.modules.length, draft.course.modules.flatMap(m => m.lessons).length], [6, 17]);
+  const modules = draft.course.modules.map(m => ({ id: m.id, lessons: m.lessons }));
+  const last = modules[5].lessons[2];
+  modules[5].lessons[2] = { ...last, title: last.title + ' (revisada)' };
+  const size = Buffer.byteLength(JSON.stringify({ modules }));
+  assert.ok(size > 40000 && size < 400000, 'o curso completo passa do limite antigo de envio e cabe no atual: ' + size);
+  assert.equal((await s.call(admin, 'admin/content/excel-basico/lessons', { modules })).status, 200);
+  const saved = (await s.call(admin, 'admin/content/excel-basico')).data;
+  assert.deepEqual(saved.changed.lessons, ['m5-l3']);
+  assert.equal((await s.call(admin, 'admin/content/excel-basico/lessons/publish', {})).status, 200);
+  // O aluno matriculado vê a aula publicada, com os mesmos identificadores (o progresso é preservado).
+  const student = await s.identity('student', 'aluno@example.invalid', 'Aluno Teste');
+  const version = randomUUID(), course = randomUUID();
+  s.sql.prepare('INSERT INTO courses VALUES (?,?)').run(course, 'Excel Básico (teste)');
+  s.sql.prepare("INSERT INTO course_versions VALUES (?,?,1,'published')").run(version, course);
+  s.sql.prepare('UPDATE catalog_courses SET version_id=? WHERE slug=?').run(version, 'excel-basico');
+  s.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(randomUUID(), student.id, version);
+  const view = (await s.call(student, 'study/excel-basico')).data;
+  assert.equal(view.modules[5].lessons[2].title, last.title + ' (revisada)');
+  assert.equal(view.modules[5].lessons[2].id, 'm5-l3');
+  // Envio acima do limite do conteúdo é recusado sem gravar nada.
+  const huge = modules.map(m => ({ ...m, lessons: m.lessons.map(l => ({ ...l, intro: 'x'.repeat(30000) })) }));
+  assert.equal((await s.call(admin, 'admin/content/excel-basico/lessons', { modules: huge })).status, 400);
+  assert.equal(s.sql.prepare("SELECT count(*) n FROM course_content WHERE slug='excel-basico' AND status='draft'").get().n, 0);
+});

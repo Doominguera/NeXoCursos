@@ -665,7 +665,8 @@ export async function adminRoutes(req, env, user) {
     const m = path.match(re);
     if (!m || (verb && verb !== method)) continue;
     let body = null;
-    if (method === 'POST') { body = await input(req, 64000); if (body === null) return json({ error: 'Dados inválidos' }, 400); }
+    // Conteúdo de curso (aulas e avaliações de um curso inteiro) pode passar de 64 kB; os demais envios são pequenos.
+    if (method === 'POST') { body = await input(req, /^content\//.test(path) ? 400000 : 64000); if (body === null) return json({ error: 'Dados inválidos' }, 400); }
     return run(m, body);
   }
   return null;

@@ -34,6 +34,8 @@ async function practice(page, picks) {
 
 test('Ambiente de estudo: aulas, conclusão, retomada após recarregar, questionário comentado e atividade', async ({ page, app }) => {
   const who = await app.identity('student', 'estudo@example.invalid', 'Joana Prado Lima');
+  // Curso em construção (como um curso novo criado na Administração): dois módulos desenvolvidos e quatro planejados.
+  app.unfinish('excel-basico');
   enroll(app, who.id, 'excel-basico');
   await enter(page, app, 'student', who);
   await page.goto(app.origin + '/student#cursos');
@@ -204,9 +206,15 @@ test('Celular: índice do curso recolhível e navegação entre aulas', async ({
 });
 
 test('Administração: situação do conteúdo, aproveitamento mínimo e certificados', async ({ page, app }) => {
+  // Um curso em construção fica bloqueado; os demais, com os seis módulos, liberam a avaliação final e o certificado.
+  app.unfinish('excel-avancado');
   await enter(page, app, 'gestao#conteudo-cursos', app.admin);
   await expect(page.locator('#contentRows tr')).toHaveCount(10);
-  await expect(page.locator('#contentRows')).toContainText('Bloqueado até o conteúdo completo');
+  const building = page.locator('#contentRows tr').filter({ hasText: 'Excel Avançado' });
+  await expect(building).toContainText('Bloqueado até o conteúdo completo');
+  await expect(building).toContainText('2 de 6');
+  await expect(page.locator('#contentRows tr').filter({ hasText: 'Liberado' })).toHaveCount(9);
+  await expect(page.locator('#contentRows tr').filter({ hasText: 'Excel Básico' })).toContainText('17 de 17');
   await expect(page.locator('#contentStatus')).toContainText('aproveitamento mínimo atual: 70%');
   await page.getByLabel('Aproveitamento mínimo da avaliação final (%)').fill('75');
   await page.getByRole('button', { name: 'Salvar aproveitamento mínimo' }).click();

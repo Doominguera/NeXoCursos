@@ -79,10 +79,26 @@ Administrador não pode ficar sem nenhuma conta ativa (gatilhos no banco e confe
    duas etapas).
 5. Validação dos cenários do PDF, capturas, comparação com as referências e relatório.
 
+## Domínio do site e endereço das áreas logadas
+
+- Site principal (venda de cursos e criação da matrícula): `nexocursos.net.br` (com `www` levando ao endereço
+  principal). Área do Aluno e Administração: endereço da Cloudflare,
+  `homologacao.nexo-cursos-homologacao.pages.dev`.
+- A mesma publicação atende os dois endereços, então toda atualização vale para ambos. No domínio do site,
+  `/student`, `/gestao` e a entrada sem destino de compra (`/entrar`, `/cadastro`) levam ao endereço `.pages.dev`;
+  a entrada para comprar (`/entrar?next=/checkout...`) continua no domínio do site (`apps/public/_worker.js`).
+- A sessão é própria de cada endereço: quem compra no domínio do site entra de novo ao abrir a Área do Aluno.
+- Cloudflare: zona `nexocursos.net.br` (plano gratuito) com os registros `CNAME` da raiz e do `www` para o ramo
+  `homologacao` do projeto do Pages, e os dois nomes cadastrados como domínios do projeto. A zona só fica ativa
+  depois da troca dos servidores DNS no Registro.br (`brad.ns.cloudflare.com` e `saanvi.ns.cloudflare.com`).
+- A homologação continua com `noindex` em todos os endereços e com Pix simulado. Produção segue não publicada.
+
 ## Dependências externas
 
-- Envio de e-mail (domínio no Cloudflare Email Sending): entrada, "Reenviar acesso", "Reenviar comprovante" e
-  convites da equipe ficam registrados e indicam a dependência, sem confirmar um envio que não ocorreu.
+- Envio de e-mail (Cloudflare Email Sending no domínio `nexocursos.net.br`, remetente `acesso@nexocursos.net.br`):
+  depende da zona ativa. Sem ele, a entrada para na etapa do código, e "Reenviar acesso", "Reenviar comprovante" e
+  convites da equipe indicam a dependência, sem confirmar um envio que não ocorreu. No plano atual, o envio só
+  alcança destinatários verificados na conta (hoje, `nexocursos@outlook.com`).
 - Provedor de pagamento (Efí): estorno só muda para "Estornado" com a confirmação do provedor; na homologação, o
   Pix é simulado e o estorno fica "Solicitado" até a confirmação.
 - Vídeos: o editor aceita o endereço de um arquivo de vídeo (MP4 ou WebM) hospedado fora da plataforma; sem

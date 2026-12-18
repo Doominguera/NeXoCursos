@@ -1,9 +1,10 @@
 import { welcome } from './intro.mjs';
 import { MATERIALS as M } from './materials.mjs';
+import MODULOS from './modulos/de-clt-a-prestador-de-servicos.mjs';
 
 export default {
   slug: 'de-clt-a-prestador-de-servicos',
-  version: 1,
+  version: 2,
   title: 'De CLT a Prestador de Serviços / Consultor',
   hours: 80,
   presentation: 'Curso para avaliar, com números, a transição do emprego CLT para a prestação de serviços ou consultoria. Você compara a remuneração total, calcula reserva e ponto de equilíbrio, mapeia riscos, define a sua oferta, calcula preço, entende a formalização em visão geral, organiza propostas, clientes e rotina e termina com um plano de transição. O curso não substitui a orientação contábil ou jurídica individual.',
@@ -131,18 +132,7 @@ export default {
           'Risco;Proteção;Responsável/prazo\nRenda;;\nSaúde e previdência;;\nJurídico e fiscal;;\n'
       }]
     },
-    { id: 'm2', title: 'Oferta de serviço', hours: 16, status: 'planned',
-      goal: 'Definir o problema que você resolve, o formato e os entregáveis do serviço e o cliente ideal.',
-      lessons: [{ title: 'Problema que você resolve' }, { title: 'Formato e entregáveis' }, { title: 'Cliente ideal' }] },
-    { id: 'm3', title: 'Preço e formalização', hours: 16, status: 'planned',
-      goal: 'Calcular preço por hora e por projeto, entender a formalização em visão geral e montar propostas e contratos.',
-      lessons: [{ title: 'Cálculo de preço por hora e por projeto' }, { title: 'Impostos e formalização: visão geral' }, { title: 'Contratos e propostas' }] },
-    { id: 'm4', title: 'Clientes e rotina', hours: 16, status: 'planned',
-      goal: 'Prospectar clientes, organizar agenda e finanças e cultivar relacionamento e indicações.',
-      lessons: [{ title: 'Prospecção' }, { title: 'Agenda e organização financeira' }, { title: 'Relacionamento e indicações' }] },
-    { id: 'm5', title: 'Projeto: plano de transição', hours: 18, status: 'planned',
-      goal: 'Definir oferta e preço, preparar uma proposta modelo e apresentar o plano de transição.',
-      lessons: [{ title: 'Oferta e preço definidos' }, { title: 'Proposta modelo' }, { title: 'Apresentação do plano e avaliação' }] }
+    ...MODULOS
   ],
   exam: [
     { prompt: 'Pelo método simplificado do curso, qual é o equivalente mensal na CLT de um salário de R$ 3.000, sem benefícios?', options: ['R$ 3.000', 'R$ 3.250', 'R$ 3.600', 'R$ 4.000'], correct: 2,

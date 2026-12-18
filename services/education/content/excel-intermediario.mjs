@@ -1,5 +1,6 @@
 import { welcome } from './intro.mjs';
 import { MATERIALS as M } from './materials.mjs';
+import MODULOS from './modulos/excel-intermediario.mjs';
 
 const BASE = 'Pedido;Data;Cliente;Cidade;Produto;Quantidade;Preço unitário\n1001;2026-10-03;Mercado Bom Preço;Campinas - SP;Caderno;40;12,50\n' +
   '1002;2026-10-03;Papelaria Central; campinas - sp ;Caneta;200;2,10\n1003;2026-10-05;Escola Aprender;Belo Horizonte - MG;Mochila;15;89,90\n' +
@@ -10,7 +11,7 @@ const BASE = 'Pedido;Data;Cliente;Cidade;Produto;Quantidade;Preço unitário\n10
 
 export default {
   slug: 'excel-intermediario',
-  version: 1,
+  version: 2,
   title: 'Excel Intermediário — Análise de Dados e Produtividade Corporativa',
   hours: 80,
   presentation: 'Curso para quem produz relatórios e controles no Excel e quer cruzar, resumir e apresentar dados como a empresa espera. Você prepara bases para análise, usa tabelas estruturadas, funções de texto e de data, PROCX, funções lógicas e de soma com critérios, tabelas dinâmicas e gráficos, e entrega um relatório gerencial de uma página.',
@@ -132,18 +133,7 @@ export default {
       materials: [M.excelClean, M.excelTables],
       downloads: [{ name: 'base-vendas-bruta.csv', label: 'Base de prática: vendas exportadas, com problemas para corrigir (CSV)', mime: 'text/csv', content: BASE }]
     },
-    { id: 'm2', title: 'Funções de busca e lógica', hours: 16, status: 'planned',
-      goal: 'Cruzar bases com PROCX e PROCV, combinar condições com SE, E, OU e SEERRO e somar e contar com critérios.',
-      lessons: [{ title: 'PROCX e PROCV' }, { title: 'SE, E, OU e SEERRO' }, { title: 'SOMASES e CONT.SES' }] },
-    { id: 'm3', title: 'Tabelas dinâmicas', hours: 16, status: 'planned',
-      goal: 'Montar tabelas dinâmicas, agrupar e filtrar dados e usar a segmentação de dados.',
-      lessons: [{ title: 'Montagem e campos' }, { title: 'Agrupamentos e filtros' }, { title: 'Segmentação de dados' }] },
-    { id: 'm4', title: 'Gráficos que respondem', hours: 16, status: 'planned',
-      goal: 'Escolher o gráfico certo, formatá-lo para a leitura e montar um relatório de uma página.',
-      lessons: [{ title: 'Escolhendo o gráfico' }, { title: 'Formatação para leitura' }, { title: 'Relatório de uma página' }] },
-    { id: 'm5', title: 'Projeto: relatório gerencial', hours: 18, status: 'planned',
-      goal: 'Analisar uma base fictícia de vendas, tirar conclusões e entregar um relatório gerencial.',
-      lessons: [{ title: 'Base real fictícia de vendas' }, { title: 'Análise e conclusões' }, { title: 'Entrega e avaliação' }] }
+    ...MODULOS
   ],
   exam: [
     { prompt: 'A coluna Cliente tem "Loja Azul", "loja azul " e "LOJA AZUL". Qual fórmula padroniza os três como "Loja Azul"?', options: ['=VALOR(A2)', '=PRI.MAIÚSCULA(ARRUMAR(A2))', '=DIREITA(A2;9)', '=CONCAT(A2)'], correct: 1,

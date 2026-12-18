@@ -1,9 +1,10 @@
 import { welcome } from './intro.mjs';
 import { MATERIALS as M } from './materials.mjs';
+import MODULOS from './modulos/promocao-e-comunicacao-executiva.mjs';
 
 export default {
   slug: 'promocao-e-comunicacao-executiva',
-  version: 1,
+  version: 2,
   title: 'Plano de Promoção e Comunicação Executiva',
   hours: 80,
   presentation: 'Curso para crescer na empresa onde você já trabalha. Você entende como as promoções acontecem, torna os seus resultados visíveis, aprende a comunicar com objetividade para a liderança, fortalece relações e termina com um dossiê de resultados e o roteiro ensaiado da conversa de promoção.',
@@ -124,18 +125,7 @@ export default {
       ],
       materials: [M.evg]
     },
-    { id: 'm2', title: 'Resultados que contam', hours: 16, status: 'planned',
-      goal: 'Definir indicadores do seu trabalho, registrar conquistas e mostrar o impacto para a área.',
-      lessons: [{ title: 'Indicadores do seu trabalho' }, { title: 'Registro de conquistas' }, { title: 'Impacto para a área' }] },
-    { id: 'm3', title: 'Comunicação executiva', hours: 16, status: 'planned',
-      goal: 'Resumir a mensagem principal em uma frase, fazer apresentações curtas e responder sob pressão.',
-      lessons: [{ title: 'Mensagem em uma frase' }, { title: 'Apresentações curtas' }, { title: 'Respostas sob pressão' }] },
-    { id: 'm4', title: 'Relações e influência', hours: 16, status: 'planned',
-      goal: 'Mapear as pessoas-chave, conduzir reuniões individuais e pedir e receber feedback.',
-      lessons: [{ title: 'Mapa de pessoas-chave' }, { title: 'Reuniões individuais' }, { title: 'Pedir e receber feedback' }] },
-    { id: 'm5', title: 'Projeto: conversa de promoção', hours: 18, status: 'planned',
-      goal: 'Montar o dossiê de resultados, escrever o roteiro da conversa e ensaiar em simulação.',
-      lessons: [{ title: 'Dossiê de resultados' }, { title: 'Roteiro da conversa' }, { title: 'Simulação e avaliação' }] }
+    ...MODULOS
   ],
   exam: [
     { prompt: 'Qual destes é um critério explícito de promoção?', options: ['A reputação com outras áreas', 'A descrição do que se espera de cada nível na política de carreira', 'A confiança da diretoria', 'A rede de contatos'], correct: 1,

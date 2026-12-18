@@ -1,5 +1,6 @@
 import { welcome } from './intro.mjs';
 import { MATERIALS as M } from './materials.mjs';
+import MODULOS from './modulos/excel-avancado.mjs';
 
 const head = 'Data,Loja,Produto,Quantidade,Preco\n';
 const JAN = head + '2026-01-05,Centro,Caderno,30,12.50\n2026-01-09,Norte,Caneta,150,2.10\n2026-01-14,Centro,Agenda,12,34.00\n2026-01-21,Sul,Mochila,6,89.90\n2026-01-28,Norte,Caderno,25,12.50\n';
@@ -8,7 +9,7 @@ const MAR = head + '2026-03-04,Norte,Mochila,7,89.90\n2026-03-11,Centro,Caneta,1
 
 export default {
   slug: 'excel-avancado',
-  version: 1,
+  version: 2,
   title: 'Excel Avançado — Automação, Modelagem e Dashboards Executivos',
   hours: 80,
   presentation: 'Curso para quem já domina o intermediário e quer automatizar rotinas e construir modelos e painéis confiáveis para a tomada de decisão. Você trata dados com o Power Query, modela tabelas relacionadas, cria medidas e cenários, automatiza tarefas com macros e VBA e entrega um dashboard executivo de ponta a ponta.',
@@ -134,18 +135,7 @@ export default {
         { name: 'vendas-2026-03.csv', label: 'Arquivo de prática: vendas de março (CSV)', mime: 'text/csv', content: MAR }
       ]
     },
-    { id: 'm2', title: 'Modelagem de dados', hours: 16, status: 'planned',
-      goal: 'Relacionar tabelas no Modelo de Dados, criar medidas e cálculos e construir cenários e projeções.',
-      lessons: [{ title: 'Relacionamentos' }, { title: 'Medidas e cálculos' }, { title: 'Cenários e projeções' }] },
-    { id: 'm3', title: 'Macros e VBA', hours: 16, status: 'planned',
-      goal: 'Gravar macros, escrever lógica simples em VBA e usar botões com segurança de macros.',
-      lessons: [{ title: 'Gravador de macros' }, { title: 'Lógica em VBA' }, { title: 'Botões e segurança de macros' }] },
-    { id: 'm4', title: 'Dashboards executivos', hours: 16, status: 'planned',
-      goal: 'Definir indicadores e layout, criar interatividade com segmentações e garantir desempenho e manutenção.',
-      lessons: [{ title: 'Indicadores e layout' }, { title: 'Interatividade com segmentações' }, { title: 'Desempenho e manutenção' }] },
-    { id: 'm5', title: 'Projeto: painel de ponta a ponta', hours: 18, status: 'planned',
-      goal: 'Construir um painel da fonte ao dashboard, documentá-lo e apresentá-lo.',
-      lessons: [{ title: 'Da fonte ao painel' }, { title: 'Documentação' }, { title: 'Apresentação e avaliação' }] }
+    ...MODULOS
   ],
   exam: [
     { prompt: 'Qual é a função do Power Query no Excel?', options: ['Criar gráficos animados', 'Conectar, transformar e combinar dados com etapas repetíveis, sem alterar a origem', 'Gravar macros em VBA', 'Proteger planilhas com senha'], correct: 1,

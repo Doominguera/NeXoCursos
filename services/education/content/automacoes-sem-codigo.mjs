@@ -1,9 +1,10 @@
 import { welcome } from './intro.mjs';
 import { MATERIALS as M } from './materials.mjs';
+import MODULOS from './modulos/automacoes-sem-codigo.mjs';
 
 export default {
   slug: 'automacoes-sem-codigo',
-  version: 1,
+  version: 2,
   title: 'Automações Sem Código (No-Code)',
   hours: 80,
   presentation: 'Curso para tirar da rotina as tarefas que se repetem toda semana, sem escrever código. Você aprende a mapear processos, decidir o que vale automatizar, ligar formulários, planilhas, e-mail e chat, tratar dados e falhas, usar IA dentro dos fluxos e colocar uma automação documentada em uso real.',
@@ -124,18 +125,7 @@ export default {
       ],
       materials: [M.powerAutomate, M.lgpd]
     },
-    { id: 'm2', title: 'Gatilhos e ações', hours: 16, status: 'planned',
-      goal: 'Construir fluxos com eventos, gatilhos e passos, conectando formulários, planilhas, e-mail e chat.',
-      lessons: [{ title: 'Eventos, gatilhos e passos' }, { title: 'Formulários e planilhas conectados' }, { title: 'Notificações por e-mail e chat' }] },
-    { id: 'm3', title: 'Lógica e dados', hours: 16, status: 'planned',
-      goal: 'Usar condições e caminhos, transformar dados entre ferramentas e tratar falhas.',
-      lessons: [{ title: 'Condições e caminhos' }, { title: 'Transformando dados entre ferramentas' }, { title: 'Tratamento de falhas' }] },
-    { id: 'm4', title: 'IA dentro dos fluxos', hours: 16, status: 'planned',
-      goal: 'Classificar e resumir com IA dentro de uma automação, com revisão humana e controle de limites e custos.',
-      lessons: [{ title: 'Classificar e resumir com IA' }, { title: 'Revisão humana no meio do fluxo' }, { title: 'Limites e custos' }] },
-    { id: 'm5', title: 'Projeto: automação em produção', hours: 18, status: 'planned',
-      goal: 'Colocar uma automação em uso real, documentada e monitorada, e apresentar o projeto.',
-      lessons: [{ title: 'Documentação do fluxo' }, { title: 'Monitoramento e ajustes' }, { title: 'Apresentação do projeto e avaliação' }] }
+    ...MODULOS
   ],
   exam: [
     { prompt: 'Em uma automação, o que é o gatilho?', options: ['O último passo do fluxo', 'O evento que inicia o fluxo', 'A planilha onde os dados ficam', 'A pessoa responsável pelo fluxo'], correct: 1,

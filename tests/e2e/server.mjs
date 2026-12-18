@@ -45,7 +45,7 @@ function certificate() {
 
 // mode 'homologacao' reproduz o ambiente publicado: Pix simulado aprovado só pela gestão, webhook recusado.
 export async function start({ mode = 'test' } = {}) {
-  const { DB, sql, identity, offer } = database();
+  const { DB, sql, identity, offer, unfinish } = database();
   const admin = await identity('admin');
   const student = await identity('student');
   offer();
@@ -73,7 +73,8 @@ export async function start({ mode = 'test' } = {}) {
       let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > 32768) { res.writeHead(413).end(); return; }
+        // Limite só para proteger o processo de testes; cada rota da API aplica o próprio limite de tamanho.
+        if (size > 524288) { res.writeHead(413).end(); return; }
         chunks.push(chunk);
       }
       const request = new Request(url, {
@@ -92,7 +93,7 @@ export async function start({ mode = 'test' } = {}) {
   await once(server, 'listening');
   origin = 'https://127.0.0.1:' + server.address().port;
   return {
-    origin, admin, student, sql, offer, identity, DB, outbox, lastCode, env,
+    origin, admin, student, sql, offer, identity, DB, outbox, lastCode, env, unfinish,
     // Recursos internos do processo de testes. Nenhum endpoint de simulação adicional.
     async signal(ref, change = {}, signed = true) {
       const charge = pix.charges.get(ref);
