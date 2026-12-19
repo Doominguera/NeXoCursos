@@ -56,18 +56,20 @@ export async function passPercent(db) {
 
 // ---------- Progresso ----------
 async function progressRows(db, userId, slug) {
-  const [lessons, activities, quizzes, position, attempts, certificate] = await Promise.all([
+  const [lessons, activities, quizzes, position, positions, attempts, certificate] = await Promise.all([
     db.prepare('SELECT lesson_id FROM learning_lessons WHERE user_id=? AND slug=?').bind(userId, slug).all(),
     db.prepare('SELECT module_id FROM learning_activities WHERE user_id=? AND slug=?').bind(userId, slug).all(),
     db.prepare('SELECT module_id, MAX(correct) AS best, total, count(*) AS tries FROM learning_quizzes WHERE user_id=? AND slug=? GROUP BY module_id, total').bind(userId, slug).all(),
     db.prepare('SELECT lesson_id, seconds FROM learning_position WHERE user_id=? AND slug=?').bind(userId, slug).first(),
+    db.prepare('SELECT lesson_id, seconds FROM lesson_positions WHERE user_id=? AND slug=?').bind(userId, slug).all(),
     db.prepare('SELECT id, correct, percent, pass_percent AS passPercent, passed, created_at AS at, unixepoch() AS now FROM exam_attempts WHERE user_id=? AND slug=? ORDER BY created_at, rowid').bind(userId, slug).all(),
     db.prepare('SELECT id, code, issued_at AS issuedAt FROM course_certificates WHERE user_id=? AND slug=? AND revoked_at IS NULL').bind(userId, slug).first()
   ]);
   return {
     lessons: new Set(lessons.results.map(r => r.lesson_id)), activities: new Set(activities.results.map(r => r.module_id)),
     quizzes: Object.fromEntries(quizzes.results.map(r => [r.module_id, { best: r.best, total: r.total, tries: r.tries }])),
-    position: position?.lesson_id ?? null, positionSeconds: position?.seconds ?? 0, attempts: attempts.results, certificate
+    position: position?.lesson_id ?? null, positionSeconds: position?.seconds ?? 0, attempts: attempts.results, certificate,
+    positions: Object.fromEntries(positions.results.map(r => [r.lesson_id, r.seconds]))
   };
 }
 
@@ -104,7 +106,9 @@ function publicModule(m, rows) {
     ...out,
     lessons: m.lessons.map(l => ({ id: l.id, title: l.title, minutes: l.minutes, objective: l.objective, intro: l.intro, explanation: l.explanation,
       examples: l.examples, application: l.application, exercise: l.exercise, summary: l.summary, done: rows.lessons.has(l.id),
-      description: l.description ?? null, video: l.video?.url ? { url: l.video.url, seconds: l.video.seconds ?? null } : null,
+      description: l.description ?? null, video: l.video?.url ? { url: l.video.url, seconds: l.video.seconds ?? null,
+        // Legenda sincronizada (WebVTT) associada no editor: só endereço próprio do site ou https.
+        captions: typeof l.video.captions === 'string' && /^(https:\/\/|\/(?!\/))/.test(l.video.captions) ? l.video.captions : null } : null,
       transcript: Array.isArray(l.transcript) ? l.transcript : [], free: l.free === true, materials: l.materials ?? [] })),
     activity: { ...m.activity, done: rows.activities.has(m.id) },
     quiz: { questions: m.quiz.map(q => ({ prompt: q.prompt, options: q.options, ...(q.support ? { support: q.support } : {}) })), result: rows.quizzes[m.id] ?? null,
@@ -132,7 +136,7 @@ export async function overview(db, env, userId, slug) {
     course: { slug, version: course.version, title: course.title, hours: course.hours, presentation: course.presentation, objectives: course.objectives,
       audience: course.audience, prerequisites: course.prerequisites, competencies: course.competencies, complete: complete(course) },
     modules: course.modules.map(m => publicModule(m, rows)),
-    progress: sum, resume: rows.position, resumeSeconds: rows.positionSeconds, exam: examState(course, rows, sum, pass),
+    progress: sum, resume: rows.position, resumeSeconds: rows.positionSeconds, positions: rows.positions, exam: examState(course, rows, sum, pass),
     certificate: rows.certificate,
     profile: { name: profile.name, cpfMasked: profile.cpf ? cpfMask(profile.cpf) : null, ready: profile.nameReady && profile.cpfReady }
   };
@@ -176,8 +180,13 @@ export async function markLesson(db, env, userId, slug, lessonId, done) {
 export async function savePosition(db, env, userId, slug, lessonId, seconds) {
   const course = await courseContent(env, slug);
   if (!course || !lessonOf(course, lessonId) || !Number.isInteger(seconds) || seconds < 0 || seconds > 86400 || !await enrolled(db, userId, slug)) return null;
-  await db.prepare(`INSERT INTO learning_position(user_id,slug,lesson_id,seconds) VALUES (?,?,?,?)
-    ON CONFLICT(user_id,slug) DO UPDATE SET lesson_id=excluded.lesson_id, seconds=excluded.seconds, updated_at=unixepoch()`).bind(userId, slug, lessonId, seconds).run();
+  // Aula em que o aluno parou (por curso) e o instante do vídeo de cada aula (por aula), na mesma operação.
+  await db.batch([
+    db.prepare(`INSERT INTO learning_position(user_id,slug,lesson_id,seconds) VALUES (?,?,?,?)
+      ON CONFLICT(user_id,slug) DO UPDATE SET lesson_id=excluded.lesson_id, seconds=excluded.seconds, updated_at=unixepoch()`).bind(userId, slug, lessonId, seconds),
+    db.prepare(`INSERT INTO lesson_positions(user_id,slug,lesson_id,seconds) VALUES (?,?,?,?)
+      ON CONFLICT(user_id,slug,lesson_id) DO UPDATE SET seconds=excluded.seconds, updated_at=unixepoch()`).bind(userId, slug, lessonId, seconds)
+  ]);
   return { ok: true };
 }
 

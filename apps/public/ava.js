@@ -1172,7 +1172,30 @@
     video.addEventListener('pause', () => playing(false));
     video.addEventListener('ended', () => playing(false));
     if (onTime) video.addEventListener('timeupdate', () => onTime(video.currentTime, video));
-    box.append(video, marks);
+    // Controles da aula em vídeo: velocidade (lembrada neste navegador), legendas e tela cheia, todos pelo teclado.
+    const speeds = [0.75, 1, 1.25, 1.5, 1.75, 2];
+    const saved = Number(store.get('nexo-velocidade'));
+    const speed = el('select', { class: 'speed-select', 'aria-label': 'Velocidade do vídeo' }, speeds.map(v => el('option', { value: String(v), text: v.toLocaleString('pt-BR') + '×', selected: v === (speeds.includes(saved) ? saved : 1) })));
+    const applySpeed = () => { video.playbackRate = Number(speed.value); video.defaultPlaybackRate = Number(speed.value); };
+    speed.addEventListener('change', () => { applySpeed(); store.set('nexo-velocidade', speed.value); });
+    video.addEventListener('loadedmetadata', applySpeed);
+    applySpeed();
+    const track = () => video.textTracks?.[0];
+    const captions = lesson.video.captions ? el('button', { type: 'button', class: 'media-btn', 'aria-pressed': 'true' }, icon('captions', 'icon sm'), 'Legendas') : null;
+    captions?.addEventListener('click', () => {
+      const on = captions.getAttribute('aria-pressed') !== 'true';
+      if (track()) track().mode = on ? 'showing' : 'hidden';
+      captions.setAttribute('aria-pressed', String(on));
+    });
+    const full = el('button', { type: 'button', class: 'media-btn' }, icon('maximize', 'icon sm'), 'Tela cheia');
+    full.addEventListener('click', () => {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else (box.requestFullscreen?.() ?? video.webkitEnterFullscreen?.())?.catch?.(() => video.webkitEnterFullscreen?.());
+    });
+    box.addEventListener('fullscreenchange', () => { full.lastChild.textContent = document.fullscreenElement === box ? 'Sair da tela cheia' : 'Tela cheia'; });
+    const bar = el('div', { class: 'media-bar' }, el('label', { class: 'speed' }, el('span', { text: 'Velocidade' }), speed), captions, full);
+    box.append(video, marks, bar);
+    box.speed = speed;
     box.video = video;
     box.getTime = () => video.currentTime || 0;
     box.seek = s => { video.currentTime = s; void video.play().catch(() => {}); video.focus(); };

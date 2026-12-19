@@ -153,7 +153,7 @@
     if (!position || position.sent === position.seconds) return;
     const p = position;
     p.sent = p.seconds;
-    if (data && slug === p.slug) { data.resume = p.lessonId; data.resumeSeconds = p.seconds; }
+    if (data && slug === p.slug) { data.resume = p.lessonId; data.resumeSeconds = p.seconds; (data.positions ??= {})[p.lessonId] = p.seconds; }
     api('study/' + p.slug + '/position', { lessonId: p.lessonId, seconds: p.seconds }, keepalive).catch(() => { p.sent = null; });
   }
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendPosition(true); });
@@ -193,7 +193,8 @@
 
   function lessonView(item, tabsRef) {
     const l = item.module.lessons[item.index], m = item.module;
-    const start = seekTo || (data.resume === l.id ? data.resumeSeconds || 0 : 0);
+    // Retomada por aula: o instante salvo desta aula (em qualquer dispositivo); sem ele, a última posição do curso.
+    const start = seekTo || data.positions?.[l.id] || (data.resume === l.id ? data.resumeSeconds || 0 : 0);
     seekTo = 0;
     const mediaBox = ui().lessonMedia({ slug, lesson: l, courseTitle: data.course.title, start,
       onTime: (t, video) => {

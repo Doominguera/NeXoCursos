@@ -35,6 +35,7 @@ Meta do pedido: pelo menos 40 horas efetivas de vídeo por curso, com aulas de 7
 - Total do catálogo: **2.000 videoaulas e 400 horas**. Com o máximo de 16 minutos seriam no mínimo 150 por curso.
 - Cada aula de texto dos módulos de conteúdo se desdobra em 10 videoaulas (uma ideia por vídeo).
 - Quadro completo por curso e módulo: `plano-de-horas.csv` (60 linhas, com a contagem de aulas prontas).
+- Relação por curso, módulo e aula de texto, com roteiro, vídeo, legenda, transcrição, revisão, aprovação da voz e publicação: `relacao-das-aulas.csv` (170 linhas).
 - Desdobramento do primeiro módulo de Excel Básico em 30 videoaulas: `aulas/excel-basico/m1-plano.md`.
 
 A duração só entra na conta depois de medida no arquivo final com `ffprobe`. Vídeo sem narração, sem validação ou

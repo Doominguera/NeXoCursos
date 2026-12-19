@@ -807,3 +807,13 @@ body.app .transcript-tools input { padding-left: 36px !important; }
 @media (max-width: 900px) { .plan-stats, .plan-lists { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .plan-first li, .plan-next li { grid-template-columns: minmax(0, 1fr); } }
 .plan-notes { margin: 0; padding-left: 1.1em; color: #f5b942; font-size: .84rem; }
+
+/* Controles da aula em vídeo: velocidade, legendas e tela cheia */
+.media-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; background: #121215; border-top: 1px solid var(--line); }
+.media-bar .speed { display: inline-flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.media-bar select { min-height: 34px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel); color: #fff; font: inherit; font-size: .84rem; }
+.media-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel); color: #fff; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.media-btn[aria-pressed="false"] { color: var(--muted); }
+.media-btn:last-child { margin-left: auto; }
+.lesson-media:fullscreen { display: flex; flex-direction: column; justify-content: center; background: #000; border: 0; border-radius: 0; }
+.lesson-media:fullscreen video { flex: 1; max-height: calc(100vh - 56px); aspect-ratio: auto; }
