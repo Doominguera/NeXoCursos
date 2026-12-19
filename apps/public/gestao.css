@@ -908,3 +908,10 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .av-form .av-kind label { flex-direction: row; align-items: center; gap: 8px; }
 .av-form .av-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .av-form .av-actions p { margin: 0; }
+/* Avaliações feitas em outra plataforma (19/12/2026) */
+.rv-import { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line, #24425f); }
+.rv-import .rv-attest { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 600; }
+.rv-import .rv-attest input { margin-top: 3px; width: auto; }
+.rv-csv { margin: 14px 0 20px; }
+.rv-csv summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.rv-csv code { font-size: .82rem; overflow-wrap: anywhere; }

@@ -866,6 +866,8 @@ body.has-cart .mobile-cta { display: none !important; }
 .rv-text { margin: 0; color: var(--soft); line-height: 1.55; overflow-wrap: anywhere; max-width: none; }
 .rv-text.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
 .rv-read { align-self: flex-start; min-height: 32px; margin-top: -4px; padding: 6px 0; border: 0; background: none; color: var(--teal); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.rv-origin { margin: 10px 0 0; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+.rv-note { grid-column: 1 / -1; justify-self: center; max-width: 72ch; margin: 14px auto 0; color: var(--muted); font-size: .88rem; text-align: center; }
 .rv-course { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); color: var(--teal); font-size: .9rem; font-weight: 650; text-decoration: none; }
 .rv-course:hover { text-decoration: underline; }
 .rv-read:focus-visible, .rv-course:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }

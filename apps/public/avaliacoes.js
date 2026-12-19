@@ -1,7 +1,8 @@
-// NeXo Cursos — "Avaliações dos alunos": uma única seção, ligada só às avaliações autênticas de alunos matriculados,
-// aprovadas na moderação e com autorização de publicação (GET /api/v1/reviews). Não há perfis, retratos, relatos,
-// médias ou contagens de teste: sem avaliações publicadas, a seção mostra apenas uma mensagem curta.
-// A média e a distribuição aparecem a partir do mínimo de avaliações informado pela API; a contagem é sempre a real.
+// NeXo Cursos — "Avaliações dos alunos": uma única seção, ligada só às avaliações autênticas (GET /api/v1/reviews):
+// as de alunos matriculados, aprovadas na moderação e com autorização de publicação, e as que os alunos fizeram em outra
+// plataforma, registradas pela equipe com o texto, a nota e a data originais e a autorização (com a origem indicada no
+// cartão). Não há perfis, retratos, relatos, médias ou contagens de teste: sem avaliações publicadas, a seção mostra
+// apenas uma mensagem curta. A média e a distribuição aparecem a partir do mínimo de avaliações informado pela API.
 (() => {
   const roots = [...document.querySelectorAll('[data-reviews]')];
   if (!roots.length) return;
@@ -54,9 +55,11 @@
       el('header', { class: 'rv-head' },
         el('span', { class: 'rv-avatar', 'aria-hidden': 'true', text: initials(r.name) }),
         el('div', { class: 'rv-who' }, el('strong', { text: r.name }),
-          el('span', { text: 'Aluno matriculado' + (date ? ' · ' + date.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }) : '') })),
+          el('span', { text: (r.origin === 'importada' ? 'Aluno' : 'Aluno matriculado') + (date ? ' · ' + date.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }) : '') })),
         stars(r.rating)),
       text, more,
+      // Origem discreta das avaliações feitas em outra plataforma de ensino.
+      r.origin === 'importada' ? el('p', { class: 'rv-origin', text: 'Avaliação feita em ' + r.platform + ' e trazida para a NeXo com autorização.' }) : null,
       withCourse && r.course ? el('a', { class: 'rv-course', href: courseUrl(r.slug), text: r.course }) : null);
   };
   // "Ler mais" só aparece quando o relato não cabe no cartão; o texto completo continua na página.
@@ -78,6 +81,10 @@
   // Uma única ação para abrir a lista completa: linha própria, centralizada em relação à grade.
   const seeAll = href => el('p', { class: 'rv-all' }, el('a', { class: 'btn btn-line', href, text: 'Ver todas as avaliações' }));
   const empty = text => el('p', { class: 'rv-empty', text });
+  // Com avaliações trazidas de outra plataforma na lista, uma linha explica a origem indicada nos cartões e o texto
+  // de abertura deixa de dizer que todas são de alunos matriculados na NeXo.
+  const originNote = data => data?.imported ? el('p', { class: 'rv-note', text: 'Algumas avaliações foram feitas por alunos na plataforma de ensino anterior e trazidas para a NeXo com autorização; a origem aparece no cartão.' }) : null;
+  const lead = document.querySelector('[data-reviews-lead]');
   const has = data => Boolean(data && Array.isArray(data.items) && data.items.length);
 
   // Página inicial: até três relatos, de cursos diferentes quando houver.
@@ -86,7 +93,8 @@
     const picks = [], seen = new Set();
     for (const r of data.items) { if (picks.length < 3 && !seen.has(r.slug)) { picks.push(r); seen.add(r.slug); } }
     for (const r of data.items) { if (picks.length < 3 && !picks.includes(r)) picks.push(r); }
-    root.replaceChildren(...[data.enough ? average(data, 'Média de ' + count(data.count) + ' de alunos matriculados') : null,
+    if (lead && data.imported) lead.textContent = 'Relatos de alunos publicados com autorização: os feitos na NeXo, após moderação, e os da plataforma de ensino anterior, com a origem indicada.';
+    root.replaceChildren(...[data.enough ? average(data, 'Média de ' + count(data.count) + (data.imported ? ' de alunos' : ' de alunos matriculados')) : null,
       grid(picks, true), seeAll('/avaliacoes')].filter(Boolean));
   }
 
@@ -96,14 +104,16 @@
     root.replaceChildren(
       data.enough ? average(data, 'Média de ' + count(data.count) + ' deste curso') : el('p', { class: 'rv-avg', text: count(data.count) + (data.count === 1 ? ' publicada' : ' publicadas') + ' deste curso' }),
       grid(data.items.slice(0, 3), false),
+      ...[originNote(data)].filter(Boolean),
       seeAll('/avaliacoes?curso=' + encodeURIComponent(slug)));
-    // Dados estruturados só com avaliações reais publicadas e a partir do mínimo exigido para a média.
-    if (data.enough && slug) {
+    // Dados estruturados só com as avaliações feitas na NeXo (as trazidas de outra plataforma não entram) e a partir do
+    // mínimo exigido para a média.
+    if (data.structured && slug) {
       const title = document.getElementById('course-title')?.textContent;
       const ld = el('script', { type: 'application/ld+json' });
       ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Course', name: title, url: location.origin + courseUrl(slug),
         provider: { '@type': 'EducationalOrganization', name: 'NeXo Cursos' },
-        aggregateRating: { '@type': 'AggregateRating', ratingValue: data.average, reviewCount: data.count, bestRating: 5, worstRating: 1 } });
+        aggregateRating: { '@type': 'AggregateRating', ratingValue: data.structured.average, reviewCount: data.structured.count, bestRating: 5, worstRating: 1 } });
       document.head.append(ld);
     }
   }
@@ -190,7 +200,7 @@
         el('span', { text: d.stars + (d.stars === 1 ? ' estrela' : ' estrelas') }),
         el('progress', { max: '100', value: String(d.percent), 'aria-hidden': 'true' }),
         el('span', { text: d.percent + '%' }))))) : null;
-    root.replaceChildren(...[overview,
+    root.replaceChildren(...[overview, originNote(data),
       el('div', { class: 'rv-tools', role: 'search', 'aria-label': 'Filtrar avaliações' },
         el('div', {}, el('label', { for: 'rv-curso', text: 'Curso' }), fCourse),
         el('div', {}, el('label', { for: 'rv-nota', text: 'Nota' }), fGrade),

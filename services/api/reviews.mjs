@@ -2,6 +2,7 @@
 // contagens e distribuição são calculadas a partir desses registros. Envio só por aluno matriculado no curso,
 // uma vez por curso. Amostras sintéticas ficam em outra tabela, só para a gestão e nunca em produção.
 import { readBody } from './json-body.mjs';
+import { reviewImportsAdmin } from './review-imports.mjs';
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const SLUG = /^[a-z0-9-]{3,80}$/;
@@ -23,18 +24,29 @@ function summarize(rows) {
 }
 
 // Vitrine: GET /api/v1/reviews[?curso=slug]. Avaliações de contas excluídas a pedido do titular saem do site.
+// Entram as avaliações feitas na NeXo (aprovadas na moderação) e as feitas em outra plataforma registradas pela equipe
+// (migração 0052, visíveis), estas com a origem indicada. A média e a contagem do curso somam as duas; os dados
+// estruturados (aggregateRating) usam só as feitas na NeXo, porque avaliações trazidas de outro site não entram neles.
 export async function publicReviews(req, env) {
   if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
   const slug = new URL(req.url).searchParams.get('curso');
   if (slug !== null && !SLUG.test(slug)) return reply({ error: 'Curso inválido' }, 400);
-  const { results } = await env.DB.prepare(`SELECT r.id, r.slug, c.title AS course, r.rating, r.comment, r.display_name AS name, r.created_at AS createdAt
+  const { results } = await env.DB.prepare(`SELECT r.id, r.slug, c.title AS course, r.rating, r.comment, r.display_name AS name, r.created_at AS createdAt,
+      'nexo' AS origin, NULL AS platform
     FROM course_reviews r JOIN catalog_courses c ON c.slug=r.slug
     WHERE r.status='approved' ${slug ? 'AND r.slug=?' : ''}
       AND NOT EXISTS(SELECT 1 FROM account_blocks b WHERE b.user_id=r.user_id AND b.kind='exclusao')
-    ORDER BY r.created_at DESC LIMIT 500`).bind(...(slug ? [slug] : [])).all();
+    UNION ALL
+    SELECT i.id, i.slug, c.title, i.rating, i.comment, i.author_name, unixepoch(i.reviewed_on, '+12 hours'), 'importada', i.source_platform
+    FROM course_review_imports i JOIN catalog_courses c ON c.slug=i.slug
+    WHERE i.hidden=0 ${slug ? 'AND i.slug=?' : ''}
+    ORDER BY createdAt DESC LIMIT 1000`).bind(...(slug ? [slug, slug] : [])).all();
   const summary = summarize(results), enough = summary.count >= MIN_PUBLIC;
+  const native = summarize(results.filter(r => r.origin === 'nexo'));
   return reply({ count: summary.count, written: summary.written, average: enough ? summary.average : null,
     distribution: enough ? summary.distribution : [], minimum: MIN_PUBLIC, enough, verified: true,
+    imported: results.filter(r => r.origin === 'importada').length,
+    structured: native.count >= MIN_PUBLIC ? { count: native.count, average: native.average } : null,
     items: results.filter(r => r.comment).slice(0, 200) });
 }
 
@@ -79,6 +91,8 @@ export async function studentReviews(req, env, user) {
 export async function reviewsAdmin(req, env, user) {
   if (user.role !== 'admin') return reply({ error: 'Acesso negado' }, 403);
   const db = env.DB, url = new URL(req.url), path = url.pathname;
+  // Avaliações feitas em outra plataforma: registro, lista, ocultar e mostrar (services/api/review-imports.mjs).
+  if (path === '/api/v1/admin/reviews/importadas' || path.startsWith('/api/v1/admin/reviews/importadas/')) return reviewImportsAdmin(req, env, user);
   if (path === '/api/v1/admin/reviews' && req.method === 'GET') {
     const status = url.searchParams.get('situacao') ?? 'pending';
     if (!['pending', 'approved', 'rejected'].includes(status)) return reply({ error: 'Situação inválida' }, 400);

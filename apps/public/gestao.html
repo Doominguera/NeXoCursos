@@ -10,11 +10,11 @@
 <link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/base.css?v=219925084a">
-<link rel="stylesheet" href="/atendimento.css?v=b11f245a4f">
+<link rel="stylesheet" href="/atendimento.css?v=81046e1f52">
 <link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
 <link rel="stylesheet" href="/painel.css?v=c1919d1fdb">
 <link rel="stylesheet" href="/admin.css?v=6b76092199">
-<link rel="stylesheet" href="/gestao.css?v=c689db9341">
+<link rel="stylesheet" href="/gestao.css?v=c5b4c9725c">
 <link rel="stylesheet" href="/webbook.css?v=ebfa09a019">
 </head>
 <body class="admin-app adm" data-session="checking" data-sidebar="open" data-drawer="closed">
@@ -286,6 +286,36 @@
 <label class="images-course">Situação <select id="reviewsFilter"><option value="pending">Aguardando moderação</option><option value="approved">Publicadas</option><option value="rejected">Recusadas</option></select></label>
 <p id="reviewsStatus" class="lead" role="status"></p>
 <div class="table-wrap"><table><caption class="sr-only">Avaliações recebidas</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Nota</th><th scope="col">Comentário</th><th scope="col">Denúncias</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead><tbody id="reviewsRows"></tbody></table></div>
+<section id="importadas" class="rv-import" aria-labelledby="impTitle">
+<h3 id="impTitle">Avaliações feitas em outra plataforma</h3>
+<p class="lead">Para as avaliações que os alunos fizeram na plataforma de ensino anterior. Registre cada uma com o texto, a nota e a data como estão no original, o curso correspondente, a origem e como a publicação foi autorizada. No site, elas aparecem nos cursos com a origem indicada no cartão e entram na média e na contagem do curso. Depois de registradas, não podem ser reescritas nem apagadas: só ocultadas, com motivo, ou mostradas de novo. Registrar a mesma avaliação de novo não cria outra.</p>
+<form id="impForm" class="grid-form av-form" novalidate>
+<label>Curso <select id="impCourse" required><option value="">Escolha o curso</option></select></label>
+<label>Nome como deve aparecer <input id="impName" maxlength="60" required autocomplete="off"></label>
+<label>Nota <select id="impRating" required><option value="">Escolha a nota</option><option value="5">5 estrelas</option><option value="4">4 estrelas</option><option value="3">3 estrelas</option><option value="2">2 estrelas</option><option value="1">1 estrela</option></select></label>
+<label>Data original da avaliação <input id="impDate" type="date" required></label>
+<label class="wide">Comentário original (deixe vazio se a avaliação tiver só a nota) <textarea id="impComment" rows="4" maxlength="1200"></textarea></label>
+<label>Plataforma de origem <input id="impSource" maxlength="80" required autocomplete="off" placeholder="Nome da plataforma anterior"></label>
+<label>Referência no registro de origem (opcional) <input id="impRef" maxlength="120" autocomplete="off" placeholder="Ex.: número da linha da planilha"></label>
+<label class="wide">Como a publicação foi autorizada <textarea id="impConsent" rows="2" maxlength="400" required placeholder="Ex.: o aluno autorizou por e-mail; a mensagem está guardada na pasta de autorizações"></textarea></label>
+<label>Data da autorização <input id="impConsentOn" type="date" required></label>
+<label class="wide rv-attest"><input type="checkbox" id="impAttest"> Confirmo que é uma avaliação real de aluno, com o texto, a nota e a data originais, e que há autorização para publicá-la.</label>
+<div class="wide av-actions"><button type="submit" class="btn-primary" id="impSave">Registrar avaliação</button><p id="impStatus" role="status"></p></div>
+</form>
+<details class="rv-csv"><summary>Registrar várias de uma vez (arquivo CSV)</summary>
+<p class="lead">Arquivo .csv com separador ponto e vírgula e a primeira linha com estas colunas: <code>curso;nome;nota;data;comentario;origem;referencia;autorizacao;autorizado_em</code>. Em "curso", use o endereço do curso no catálogo (por exemplo, excel-basico). Datas em AAAA-MM-DD ou DD/MM/AAAA. Textos com ponto e vírgula vão entre aspas.</p>
+<form id="impCsvForm" class="grid-form av-form" novalidate>
+<label class="wide">Arquivo CSV <input id="impFile" type="file" accept=".csv,text/csv"></label>
+<p class="wide" id="impPreview" role="status"></p>
+<label class="wide rv-attest"><input type="checkbox" id="impCsvAttest"> Confirmo que todas as linhas são avaliações reais de alunos, com o texto, a nota e a data originais, e que há autorização para publicá-las.</label>
+<div class="wide av-actions"><button type="submit" class="btn-primary" id="impCsvSave" disabled>Registrar as avaliações do arquivo</button><p id="impCsvStatus" role="status"></p></div>
+<ul class="wide gap-list" id="impCsvErrors"></ul>
+</form>
+</details>
+<div class="panel-head"><h3 class="mc-sub">Registradas</h3><label class="images-course">Mostrar <select id="impFilter"><option value="todas">Todas</option><option value="visiveis">Visíveis no site</option><option value="ocultas">Ocultas</option></select></label></div>
+<p id="impListStatus" class="lead" role="status"></p>
+<div class="table-wrap"><table class="data"><caption class="sr-only">Avaliações feitas em outra plataforma</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Nota</th><th scope="col">Comentário</th><th scope="col">Origem e autorização</th><th scope="col">Situação</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="impRows"></tbody></table></div>
+</section>
 <div id="samplesBox" hidden>
 <h3>Amostras sintéticas (somente homologação)</h3>
 <p class="lead">Conjuntos fictícios, numa tabela separada das avaliações reais, para testes internos da gestão. Não aparecem no site (a vitrine mostra só avaliações reais aprovadas), não entram nos dados estruturados nem nos relatórios e não existem em produção.</p>
@@ -701,6 +731,6 @@
 <div class="editor-actions"><button type="button" id="helpClose">Fechar</button></div></dialog>
 <dialog id="admDialog" class="adm-dialog" aria-labelledby="admDialogTitle"><form method="dialog" id="admDialogForm" novalidate><h2 id="admDialogTitle"></h2><div id="admDialogBody"></div><p class="form-status" id="admDialogStatus" role="status"></p><div class="editor-actions" id="admDialogActions"></div></form></dialog>
 <div class="toast" id="admToast" role="status" aria-live="polite" hidden></div>
-<script src="/sessao.js?v=760feba5da" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=d74bca0042" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=1f7635f604" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=32ccce75e5" defer></script><script src="/automacoes-gestao.js?v=66be140b2c" defer></script><script src="/avisos-gestao.js?v=c29b051192" defer></script><script src="/webbook-leitor.js?v=c27dd7f5f3" defer></script><script src="/webbook-gestao.js?v=a4367bbf13" defer></script><script src="/assinaturas-gestao.js?v=8bd866b1ff" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/tutor-gestao.js?v=104379858e" defer></script><script src="/painel-comercial.js?v=daf0a5e5ca" defer></script><script src="/carrinhos-gestao.js?v=1230b33d4c" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=fddaf448f8" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=881ed0acca" defer></script><script src="/adm-relatorios.js?v=58b328b928" defer></script><script src="/adm-telas.js?v=0c6072d6ec" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
+<script src="/sessao.js?v=760feba5da" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=692563c635" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=1f7635f604" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-importadas-gestao.js?v=d290735875" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=32ccce75e5" defer></script><script src="/automacoes-gestao.js?v=66be140b2c" defer></script><script src="/avisos-gestao.js?v=c29b051192" defer></script><script src="/webbook-leitor.js?v=c27dd7f5f3" defer></script><script src="/webbook-gestao.js?v=a4367bbf13" defer></script><script src="/assinaturas-gestao.js?v=8bd866b1ff" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/tutor-gestao.js?v=104379858e" defer></script><script src="/painel-comercial.js?v=daf0a5e5ca" defer></script><script src="/carrinhos-gestao.js?v=1230b33d4c" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=fddaf448f8" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=881ed0acca" defer></script><script src="/adm-relatorios.js?v=58b328b928" defer></script><script src="/adm-telas.js?v=0c6072d6ec" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
 </body>
 </html>

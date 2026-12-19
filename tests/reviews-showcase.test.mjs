@@ -124,7 +124,10 @@ test('Vitrine: só avaliações reais aprovadas; os relatos aparecem desde a pri
   assert.equal(few.average, null, 'sem o mínimo, a média não é publicada');
   assert.deepEqual(few.distribution, []);
   assert.deepEqual(few.items.map(r => r.id).sort(), [uid('c', 1), uid('c', 2), uid('c', 4)], 'relatos aprovados aparecem; pendente e sem relato ficam fora');
-  assert.deepEqual(Object.keys(few.items[0]).sort(), ['comment', 'course', 'createdAt', 'id', 'name', 'rating', 'slug'], 'só a identificação pública autorizada');
+  // Só a identificação pública autorizada, mais a origem (feita na NeXo ou em outra plataforma, migração 0052).
+  assert.deepEqual(Object.keys(few.items[0]).sort(), ['comment', 'course', 'createdAt', 'id', 'name', 'origin', 'platform', 'rating', 'slug'], 'só a identificação pública autorizada');
+  assert.ok(few.items.every(r => r.origin === 'nexo' && r.platform === null), 'avaliações feitas na NeXo, sem plataforma de origem');
+  assert.equal(few.imported, 0);
   const course = await get('?curso=ia-do-zero-na-pratica');
   assert.deepEqual(course.items.map(r => r.id), [uid('c', 4)], 'o filtro por curso traz só o curso');
   assert.equal(course.count, 1);
