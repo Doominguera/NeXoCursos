@@ -28,7 +28,7 @@ export default {
   modules: [
     welcome({
       title: 'Excel Básico — Domínio da Rotina sem Medo de Errar',
-      tools: 'o Excel instalado no computador (os exemplos usam a versão em português) e os arquivos de prática disponíveis em Downloads',
+      tools: 'o Excel instalado no computador (os exemplos usam a versão em português) e os arquivos de prática, na aba Materiais das aulas',
       goalExample: 'em oito semanas, montar sozinho a planilha de controle de despesas da equipe, com fórmulas conferidas e relatório em PDF.',
       project: 'uma planilha de controle do dia a dia completa, revisada com checklist e entregue em PDF',
       weekly: 6,

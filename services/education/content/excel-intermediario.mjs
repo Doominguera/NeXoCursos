@@ -30,7 +30,7 @@ export default {
   modules: [
     welcome({
       title: 'Excel Intermediário — Análise de Dados e Produtividade Corporativa',
-      tools: 'o Excel instalado no computador (os exemplos usam a versão em português e funções como PROCX, disponíveis nas versões atuais) e as bases de prática disponíveis em Downloads',
+      tools: 'o Excel instalado no computador (os exemplos usam a versão em português e funções como PROCX, disponíveis nas versões atuais) e as bases de prática, na aba Materiais das aulas',
       goalExample: 'em dois meses, transformar a exportação mensal do sistema em um relatório de vendas por região, sem retrabalho manual.',
       project: 'um relatório gerencial de uma página, construído a partir de uma base fictícia de vendas, com análise e conclusões',
       weekly: 6,

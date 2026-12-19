@@ -35,6 +35,8 @@ DICIONARIO = {
     'pdf': 'pˌe dˌe ˈɛfy', 'csv': 'sˌe ˌɛsy vˈe', 'xlsx': 'ʃˌis ˌɛly ˌɛsy ʃˈis', 'microsoft': 'mˌIkrosˈɔfʧy', 'windows': 'wˈiŋdows',
     # Boas-vindas (19/12/2026): leitura do WebBook, sigla do CPF e a rede profissional citada no nome de um curso.
     'webbook': 'wˌɛby bˈuky', 'cpf': 'sˌe pˌe ˈɛfy', 'linkedin': 'lˈiŋkeʤˌiŋ',
+    # Conferência da fala das boas-vindas (19/12/2026): "Power Query" era ouvido como "Power Carry" e "PROCX" como "procs".
+    'power query': 'pˈawer kwˈiɾi', 'procx': 'pɾˈɔk ʃˈis',
 }
 
 UNIDADES = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'catorze',

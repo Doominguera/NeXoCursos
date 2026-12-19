@@ -28,7 +28,7 @@ export default {
   modules: [
     welcome({
       title: 'Excel Avançado — Automação, Modelagem e Dashboards Executivos',
-      tools: 'o Excel para Windows em versão atual (o Power Query faz parte da guia Dados; macros e VBA exigem a versão para computador) e os arquivos de prática disponíveis em Downloads',
+      tools: 'o Excel para Windows em versão atual (o Power Query faz parte da guia Dados; macros e VBA exigem a versão para computador) e os arquivos de prática, na aba Materiais das aulas',
       goalExample: 'em três meses, substituir o fechamento manual mensal por uma consulta que atualiza o painel de vendas com um clique.',
       project: 'um painel executivo de ponta a ponta, da fonte de dados ao dashboard documentado',
       weekly: 7,
