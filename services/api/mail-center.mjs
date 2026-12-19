@@ -8,6 +8,7 @@ import { readBody } from './json-body.mjs';
 import { mask, transport, mailMode } from './mail.mjs';
 import { letter, forBrowser } from './signature.mjs';
 import { TEMPLATE_SENDER, senderFor, fromFor, senderProfiles, sendersAdmin } from './senders.mjs';
+import { CAMPAIGN, limits, usage, quotaState, waitFor } from './mail-quota.mjs';
 import { cartVariables } from '../finance/carts.mjs';
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -163,7 +164,14 @@ export async function dispatch(env, { limit = 8, campaignId = null, userId = nul
   } catch { return done; }
   if (!due.length) return done;
   if (mailMode(env) === 'none') return { ...done, pendente: due.length, indisponivel: true };
+  // Cota do provedor: perto do limite, campanhas esperam a renovação e a cota restante fica para os avisos da conta.
+  let quota = quotaState(limits(env, mailMode(env)), await usage(db));
   for (const m of due) {
+    if (CAMPAIGN.has(m.template) && quota.campaignsPaused) {
+      await db.prepare("UPDATE mail_messages SET next_at=?, reason='cota do dia reservada para os avisos da conta', updated_at=unixepoch() WHERE id=?")
+        .bind(quota.resetsAt + 60, m.id).run();
+      done.pendente++; continue;
+    }
     const ctx = await variables(env, m);
     if (ctx.skip) {
       await db.prepare("UPDATE mail_messages SET status='ignorado', reason=?, destination=?, updated_at=unixepoch() WHERE id=?").bind(ctx.skip, mask(m.email), m.id).run();
@@ -171,12 +179,22 @@ export async function dispatch(env, { limit = 8, campaignId = null, userId = nul
     }
     const msg = await compose(env, m.template, ctx.vars, ctx.draft);
     const r = await transport(env, { to: m.email, ...msg });
+    const wait = r.status === 'sent' ? null : waitFor(r.errorCode, quota);
+    if (wait) {
+      // Cota esgotada ou limite por segundo: a mensagem volta à fila sem gastar tentativa.
+      await db.prepare("UPDATE mail_messages SET status='pendente', reason=?, destination=?, provider=?, error_code=?, next_at=?, updated_at=unixepoch() WHERE id=?")
+        .bind(wait.reason, mask(m.email), r.mode, r.errorCode, wait.until, m.id).run();
+      done.pendente++;
+      if (r.errorCode !== 'E_RESEND_RATE_LIMIT') quota = { ...quota, campaignsPaused: true };
+      continue;
+    }
     const attempts = m.attempts + 1;
     const status = r.status === 'sent' ? 'aceito' : (r.restricted || attempts >= 3) ? 'falhou' : 'pendente';
     await db.prepare(`UPDATE mail_messages SET status=?, reason=?, destination=?, provider=?, provider_id=?, error_code=?, attempts=?,
       next_at=unixepoch()+?, updated_at=unixepoch() WHERE id=?`).bind(status, r.restricted ? 'destinatário fora da lista verificada' : status === 'aceito' ? null : 'falha do provedor',
       mask(m.email), r.mode, r.providerId, r.errorCode, attempts, 300 * attempts, m.id).run();
     done[status]++;
+    if (status === 'aceito') quota = quotaState(quota, { day: quota.used.day + 1, month: quota.used.month + 1 });
   }
   return done;
 }
@@ -225,7 +243,8 @@ export async function mailAdmin(req, env, user) {
     const rows = (await db.prepare('SELECT key,subject,body,version,updated_at AS updatedAt FROM mail_templates').all()).results;
     const versions = (await db.prepare('SELECT key,version,changed_at AS changedAt FROM mail_template_versions ORDER BY key, version DESC').all()).results;
     const profiles = await senderProfiles(env);
-    return reply({ provider: mailMode(env), site: site(env), testTo: (await testRecipients(env)).map(mask), templates: KEYS.map(key => {
+    const quota = quotaState(limits(env, mailMode(env)), await usage(db));
+    return reply({ provider: mailMode(env), site: site(env), quota, testTo: (await testRecipients(env)).map(mask), templates: KEYS.map(key => {
       const r = rows.find(x => x.key === key), t = TEMPLATES[key], p = profiles[TEMPLATE_SENDER[key]];
       return { key, name: t.name, group: t.group, vars: t.vars, required: t.required, note: t.note || '', legal: t.legal || '',
         sender: { key: p.key, sector: p.sector, name: p.name, email: p.email, confirmed: p.confirmed },

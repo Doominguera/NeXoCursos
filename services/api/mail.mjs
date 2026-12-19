@@ -5,6 +5,7 @@
 // com o símbolo da NeXo como imagem inline e a resposta indo para o e-mail que aparece na assinatura.
 import { SUPPORT, letter } from './signature.mjs';
 import { senderFor, fromFor } from './senders.mjs';
+import { resendCode } from './mail-quota.mjs';
 export { SUPPORT };
 const ADDRESS = /^[^\s@<>()"',;:]{1,64}@[a-z0-9.-]{3,253}$/i;
 
@@ -71,7 +72,7 @@ export async function transport(env, { to, subject, text, html = null, attachmen
       const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY,
         'Content-Type': 'application/json' }, body: JSON.stringify(payload(rich)) });
       const data = await r.json().catch(() => ({}));
-      return r.ok && typeof data.id === 'string' ? { id: data.id } : { code: 'E_RESEND_' + (r.status === 429 ? 'RATE_LIMIT' : r.status >= 500 ? 'SERVER' : 'REJECTED') };
+      return r.ok && typeof data.id === 'string' ? { id: data.id } : { code: resendCode(r.status, typeof data.name === 'string' ? data.name : '') };
     };
     try {
       let out = await post(true);

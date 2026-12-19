@@ -880,3 +880,4 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm #wbRows td:nth-child(5) { white-space: normal; min-width: 220px; }
 .adm .wb-page { max-width: 820px; }
 .adm .wb-page table, .adm .wb-page td { white-space: normal; }
+.adm #mtProvider[data-kind="error"] { color: var(--warn); }

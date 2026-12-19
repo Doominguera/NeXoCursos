@@ -50,7 +50,13 @@
   let tpl = null, current = null;
   async function loadTemplates(keep) {
     try { tpl = await api('templates'); } catch (e) { say('mtStatus', e.message, 'error'); return; }
-    say('mtProvider', 'Envio por: ' + (PROVIDER[tpl.provider] || tpl.provider) + '. Destinatários de teste autorizados: ' + (tpl.testTo.join(', ') || 'nenhum') + '.');
+    const q = tpl.quota, n = v => Number(v || 0).toLocaleString('pt-BR');
+    const usage = !q ? '' : q.daily ? ' Hoje: ' + n(q.used.day) + ' de ' + n(q.daily) + ' (' + q.dayPercent + '%)' + (q.monthly ? '; no mês: ' + n(q.used.month) + ' de ' + n(q.monthly) + ' (' + q.monthPercent + '%)' : '') +
+      '. A cota diária renova às ' + new Date(q.resetsAt * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.' +
+      (q.campaignsPaused ? ' Recados, ofertas e lembretes aguardam a renovação: a cota restante fica para os avisos da conta.' : '')
+      : ' Aceitos hoje: ' + n(q.used.day) + '; no mês: ' + n(q.used.month) + ' (sem limite configurado).';
+    say('mtProvider', 'Envio por: ' + (PROVIDER[tpl.provider] || tpl.provider) + '.' + usage + ' Destinatários de teste autorizados: ' + (tpl.testTo.join(', ') || 'nenhum') + '.',
+      q && (q.alert || q.campaignsPaused) ? 'error' : '');
     $('mtList').replaceChildren(...tpl.templates.map(t => {
       const b = el('button', null, 'mt-item'); b.type = 'button'; b.dataset.key = t.key;
       b.append(el('strong', t.name), el('span', t.group === 'conta' ? 'Aviso da conta' : 'Campanha', 'tag'), el('span', t.subject, 'muted small'));
