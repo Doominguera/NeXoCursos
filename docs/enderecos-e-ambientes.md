@@ -12,6 +12,14 @@ A esteira (`infrastructure/cloudflare/staging.py bootstrap`) criou a homologaç�
 congelado com `wrangler d1 export/execute` e conferindo que cada identificador antigo existe na cópia. Nada foi gravado
 nos recursos congelados.
 
+O domínio comercial continua aberto com a versão congelada, então o banco congelado ainda recebe registros. Em 18/12, às
+22h11 (Brasília), foi cadastrada uma senha para o aluno de teste da esteira no site congelado (nexocursos.net.br ou o
+endereço antigo `homologacao.nexo-cursos-homologacao.pages.dev`, que usam o mesmo banco).
+Na publicação seguinte, a conferência de identificadores parou a esteira (`account_credentials` sem essa linha na
+homologação). A linha foi copiada do banco congelado para o da homologação (só inclusão, mesmo identificador, nada
+alterado no congelado) e a publicação foi refeita. Se a conferência parar de novo, há registro novo no domínio comercial:
+confira de quem é antes de copiar. Dados de clientes reais não devem ser copiados para a homologação.
+
 ## Endereços-alvo
 
 | Área | Endereço | Observação |
