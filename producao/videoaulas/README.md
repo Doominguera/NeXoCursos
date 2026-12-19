@@ -1,9 +1,16 @@
 # Produção das videoaulas da NeXo Cursos
 
-Estado em 19/12/2026: **1 videoaula produzida e validada** (Excel Básico · Módulo 1 · Aula 1, versão 2, 8:23.30),
-ainda não publicada na Área do Aluno (falta a hospedagem com acesso por matrícula). As boas-vindas dos dez cursos
-são as próximas da fila (prioridade do pedido de 19/12/2026). Roteiro, planejamento ou arquivo incompleto não conta
-como aula pronta.
+Estado em 19/12/2026: **21 videoaulas produzidas e validadas**, ainda não publicadas na Área do Aluno (falta a
+hospedagem com acesso por matrícula):
+
+- **Boas-vindas dos dez cursos** (prioridade do pedido de 19/12/2026): 20 vídeos, dois por curso ("Como este curso
+  funciona" e "Seu objetivo e seu plano de estudos"), de 5:08 a 5:37, em 1920×1080, H.264 e AAC, 282 MB no total
+  (13,3 a 15,0 MB cada). A conferência da fala (Whisper) achou de 0 a 10 diferenças em cerca de 800 palavras por
+  vídeo, todas de grafia ou de homófonos ("seção"/"sessão", "por que"/"porque"); nenhuma palavra trocada na narração.
+- **Excel Básico · Módulo 1 · Aula 1** (versão 2, 8:23.30).
+
+Roteiro, planejamento ou arquivo incompleto não conta como aula pronta. Os vídeos ficam fora do repositório, que é
+público.
 
 ## 1. Regra de 19/12/2026
 

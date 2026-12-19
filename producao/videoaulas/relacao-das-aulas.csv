@@ -1,6 +1,6 @@
 ﻿curso;modulo;aula_de_texto;titulo;minutos_da_aula;videoaulas_previstas;roteiros_prontos;videos_produzidos;legendas;transcricoes;revisados_tecnicamente;voz_aprovada_pelo_titular;publicados
-ia-do-zero-na-pratica;m0;m0-l1;Como este curso funciona;8;1;0;0;0;0;0;—;0
-ia-do-zero-na-pratica;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;0;0;0;0;0;—;0
+ia-do-zero-na-pratica;m0;m0-l1;Como este curso funciona;8;1;1;1;1;1;1;aprovada (19/12/2026);0
+ia-do-zero-na-pratica;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;1;1;1;1;1;aprovada (19/12/2026);0
 ia-do-zero-na-pratica;m1;m1-l1;O que os modelos fazem e o que não fazem;8;3;0;0;0;0;0;—;0
 ia-do-zero-na-pratica;m1;m1-l2;Riscos: erros, vieses e dados sensíveis;8;3;0;0;0;0;0;—;0
 ia-do-zero-na-pratica;m1;m1-l3;Escolhendo a ferramenta certa;7;2;0;0;0;0;0;—;0
@@ -16,8 +16,8 @@ ia-do-zero-na-pratica;m4;m4-l3;Quando não usar IA;8;3;0;0;0;0;0;—;0
 ia-do-zero-na-pratica;m5;m5-l1;Mapa das suas tarefas;7;4;0;0;0;0;0;—;0
 ia-do-zero-na-pratica;m5;m5-l2;Biblioteca pessoal de instruções;7;4;0;0;0;0;0;—;0
 ia-do-zero-na-pratica;m5;m5-l3;Apresentação do projeto e avaliação;7;3;0;0;0;0;0;—;0
-automacoes-sem-codigo;m0;m0-l1;Como este curso funciona;8;1;0;0;0;0;0;—;0
-automacoes-sem-codigo;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;0;0;0;0;0;—;0
+automacoes-sem-codigo;m0;m0-l1;Como este curso funciona;8;1;1;1;1;1;1;aprovada (19/12/2026);0
+automacoes-sem-codigo;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;1;1;1;1;1;aprovada (19/12/2026);0
 automacoes-sem-codigo;m1;m1-l1;Mapeando um processo;7;6;0;0;0;0;0;—;0
 automacoes-sem-codigo;m1;m1-l2;O que vale automatizar;7;5;0;0;0;0;0;—;0
 automacoes-sem-codigo;m1;m1-l3;Custos, riscos e manutenção;7;5;0;0;0;0;0;—;0
@@ -33,8 +33,8 @@ automacoes-sem-codigo;m4;m4-l3;Limites e custos;9;7;0;0;0;0;0;—;0
 automacoes-sem-codigo;m5;m5-l1;Documentação do fluxo;8;8;0;0;0;0;0;—;0
 automacoes-sem-codigo;m5;m5-l2;Monitoramento e ajustes;7;8;0;0;0;0;0;—;0
 automacoes-sem-codigo;m5;m5-l3;Apresentação do projeto e avaliação;7;8;0;0;0;0;0;—;0
-assistente-de-trabalho;m0;m0-l1;Como este curso funciona;8;1;0;0;0;0;0;—;0
-assistente-de-trabalho;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;0;0;0;0;0;—;0
+assistente-de-trabalho;m0;m0-l1;Como este curso funciona;8;1;1;1;1;1;1;aprovada (19/12/2026);0
+assistente-de-trabalho;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;1;1;1;1;1;aprovada (19/12/2026);0
 assistente-de-trabalho;m1;m1-l1;Por que configurar um assistente;7;6;0;0;0;0;0;—;0
 assistente-de-trabalho;m1;m1-l2;Escopo e limites;7;5;0;0;0;0;0;—;0
 assistente-de-trabalho;m1;m1-l3;Casos de uso da sua função;6;5;0;0;0;0;0;—;0
@@ -50,8 +50,8 @@ assistente-de-trabalho;m4;m4-l3;Medindo tempo economizado;7;7;0;0;0;0;0;—;0
 assistente-de-trabalho;m5;m5-l1;Configuração final;7;8;0;0;0;0;0;—;0
 assistente-de-trabalho;m5;m5-l2;Manual de uso para a equipe;8;8;0;0;0;0;0;—;0
 assistente-de-trabalho;m5;m5-l3;Apresentação do projeto e avaliação;7;8;0;0;0;0;0;—;0
-rota-de-transicao-de-carreira;m0;m0-l1;Como este curso funciona;8;1;0;0;0;0;0;—;0
-rota-de-transicao-de-carreira;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;0;0;0;0;0;—;0
+rota-de-transicao-de-carreira;m0;m0-l1;Como este curso funciona;8;1;1;1;1;1;1;aprovada (19/12/2026);0
+rota-de-transicao-de-carreira;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;1;1;1;1;1;aprovada (19/12/2026);0
 rota-de-transicao-de-carreira;m1;m1-l1;Inventário de experiências;6;3;0;0;0;0;0;—;0
 rota-de-transicao-de-carreira;m1;m1-l2;Competências transferíveis;5;3;0;0;0;0;0;—;0
 rota-de-transicao-de-carreira;m1;m1-l3;Motivos e restrições;7;2;0;0;0;0;0;—;0
@@ -67,8 +67,8 @@ rota-de-transicao-de-carreira;m4;m4-l3;Entrevistas de transição;7;3;0;0;0;0;0;
 rota-de-transicao-de-carreira;m5;m5-l1;Metas e marcos;8;4;0;0;0;0;0;—;0
 rota-de-transicao-de-carreira;m5;m5-l2;Acompanhamento semanal;8;4;0;0;0;0;0;—;0
 rota-de-transicao-de-carreira;m5;m5-l3;Apresentação do plano e avaliação;7;3;0;0;0;0;0;—;0
-curriculo-linkedin-entrevistas-ia;m0;m0-l1;Como este curso funciona;8;1;0;0;0;0;0;—;0
-curriculo-linkedin-entrevistas-ia;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;0;0;0;0;0;—;0
+curriculo-linkedin-entrevistas-ia;m0;m0-l1;Como este curso funciona;8;1;1;1;1;1;1;aprovada (19/12/2026);0
+curriculo-linkedin-entrevistas-ia;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;1;1;1;1;1;aprovada (19/12/2026);0
 curriculo-linkedin-entrevistas-ia;m1;m1-l1;Triagem e palavras-chave;7;3;0;0;0;0;0;—;0
 curriculo-linkedin-entrevistas-ia;m1;m1-l2;Leitura de uma vaga;6;3;0;0;0;0;0;—;0
 curriculo-linkedin-entrevistas-ia;m1;m1-l3;Erros comuns;6;2;0;0;0;0;0;—;0
@@ -84,8 +84,8 @@ curriculo-linkedin-entrevistas-ia;m4;m4-l3;Negociação e próximos passos;8;3;0
 curriculo-linkedin-entrevistas-ia;m5;m5-l1;Escolha de três vagas;7;4;0;0;0;0;0;—;0
 curriculo-linkedin-entrevistas-ia;m5;m5-l2;Materiais adaptados;8;4;0;0;0;0;0;—;0
 curriculo-linkedin-entrevistas-ia;m5;m5-l3;Simulação de entrevista e avaliação;7;3;0;0;0;0;0;—;0
-promocao-e-comunicacao-executiva;m0;m0-l1;Como este curso funciona;8;1;0;0;0;0;0;—;0
-promocao-e-comunicacao-executiva;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;0;0;0;0;0;—;0
+promocao-e-comunicacao-executiva;m0;m0-l1;Como este curso funciona;8;1;1;1;1;1;1;aprovada (19/12/2026);0
+promocao-e-comunicacao-executiva;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;1;1;1;1;1;aprovada (19/12/2026);0
 promocao-e-comunicacao-executiva;m1;m1-l1;Critérios explícitos e implícitos;6;6;0;0;0;0;0;—;0
 promocao-e-comunicacao-executiva;m1;m1-l2;Patrocinadores e visibilidade;7;5;0;0;0;0;0;—;0
 promocao-e-comunicacao-executiva;m1;m1-l3;Seu momento atual;6;5;0;0;0;0;0;—;0
@@ -101,8 +101,8 @@ promocao-e-comunicacao-executiva;m4;m4-l3;Pedir e receber feedback;8;7;0;0;0;0;0
 promocao-e-comunicacao-executiva;m5;m5-l1;Dossiê de resultados;8;8;0;0;0;0;0;—;0
 promocao-e-comunicacao-executiva;m5;m5-l2;Roteiro da conversa;8;8;0;0;0;0;0;—;0
 promocao-e-comunicacao-executiva;m5;m5-l3;Simulação e avaliação;7;8;0;0;0;0;0;—;0
-de-clt-a-prestador-de-servicos;m0;m0-l1;Como este curso funciona;8;1;0;0;0;0;0;—;0
-de-clt-a-prestador-de-servicos;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;0;0;0;0;0;—;0
+de-clt-a-prestador-de-servicos;m0;m0-l1;Como este curso funciona;8;1;1;1;1;1;1;aprovada (19/12/2026);0
+de-clt-a-prestador-de-servicos;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;1;1;1;1;1;aprovada (19/12/2026);0
 de-clt-a-prestador-de-servicos;m1;m1-l1;CLT x prestação de serviços;9;6;0;0;0;0;0;—;0
 de-clt-a-prestador-de-servicos;m1;m1-l2;Reserva e custos fixos;7;5;0;0;0;0;0;—;0
 de-clt-a-prestador-de-servicos;m1;m1-l3;Riscos e proteções;7;5;0;0;0;0;0;—;0
@@ -118,8 +118,8 @@ de-clt-a-prestador-de-servicos;m4;m4-l3;Relacionamento e indicações;8;7;0;0;0;
 de-clt-a-prestador-de-servicos;m5;m5-l1;Oferta e preço definidos;8;8;0;0;0;0;0;—;0
 de-clt-a-prestador-de-servicos;m5;m5-l2;Proposta modelo;8;8;0;0;0;0;0;—;0
 de-clt-a-prestador-de-servicos;m5;m5-l3;Apresentação do plano e avaliação;8;8;0;0;0;0;0;—;0
-excel-basico;m0;m0-l1;Como este curso funciona;8;1;0;0;0;0;0;—;0
-excel-basico;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;0;0;0;0;0;—;0
+excel-basico;m0;m0-l1;Como este curso funciona;8;1;1;1;1;1;1;aprovada (19/12/2026);0
+excel-basico;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;1;1;1;1;1;aprovada (19/12/2026);0
 excel-basico;m1;m1-l1;Interface e navegação;7;3;1;1;1;1;1;aprovada (19/12/2026);0
 excel-basico;m1;m1-l2;Digitação e formatação de dados;7;3;0;0;0;0;0;—;0
 excel-basico;m1;m1-l3;Salvar, abrir e organizar arquivos;7;2;0;0;0;0;0;—;0
@@ -135,8 +135,8 @@ excel-basico;m4;m4-l3;Impressão e PDF;7;3;0;0;0;0;0;—;0
 excel-basico;m5;m5-l1;Planilha de controle completa;7;4;0;0;0;0;0;—;0
 excel-basico;m5;m5-l2;Revisão com checklist;8;4;0;0;0;0;0;—;0
 excel-basico;m5;m5-l3;Entrega e avaliação;7;3;0;0;0;0;0;—;0
-excel-intermediario;m0;m0-l1;Como este curso funciona;8;1;0;0;0;0;0;—;0
-excel-intermediario;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;0;0;0;0;0;—;0
+excel-intermediario;m0;m0-l1;Como este curso funciona;8;1;1;1;1;1;1;aprovada (19/12/2026);0
+excel-intermediario;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;1;1;1;1;1;aprovada (19/12/2026);0
 excel-intermediario;m1;m1-l1;Limpeza e padronização;6;6;0;0;0;0;0;—;0
 excel-intermediario;m1;m1-l2;Tabelas estruturadas;6;5;0;0;0;0;0;—;0
 excel-intermediario;m1;m1-l3;Texto e datas;7;5;0;0;0;0;0;—;0
@@ -152,8 +152,8 @@ excel-intermediario;m4;m4-l3;Relatório de uma página;7;7;0;0;0;0;0;—;0
 excel-intermediario;m5;m5-l1;Base real fictícia de vendas;7;8;0;0;0;0;0;—;0
 excel-intermediario;m5;m5-l2;Análise e conclusões;7;8;0;0;0;0;0;—;0
 excel-intermediario;m5;m5-l3;Entrega e avaliação;6;8;0;0;0;0;0;—;0
-excel-avancado;m0;m0-l1;Como este curso funciona;8;1;0;0;0;0;0;—;0
-excel-avancado;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;0;0;0;0;0;—;0
+excel-avancado;m0;m0-l1;Como este curso funciona;8;1;1;1;1;1;1;aprovada (19/12/2026);0
+excel-avancado;m0;m0-l2;Seu objetivo e seu plano de estudos;9;1;1;1;1;1;1;aprovada (19/12/2026);0
 excel-avancado;m1;m1-l1;Importar e combinar fontes;8;8;0;0;0;0;0;—;0
 excel-avancado;m1;m1-l2;Transformações repetíveis;7;8;0;0;0;0;0;—;0
 excel-avancado;m1;m1-l3;Atualização automática;7;8;0;0;0;0;0;—;0
