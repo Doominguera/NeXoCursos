@@ -2,6 +2,7 @@
 // anotações por aula e instante, busca nos cursos e trilhas publicadas. Tudo pertence à conta autenticada:
 // cada consulta filtra pelo aluno da sessão e cada gravação confere a matrícula e a aula no conteúdo vigente.
 import { readBody } from './json-body.mjs';
+import { status as planStatus, previewRoute as planPreview, apply as planApply, adjust as planAdjust, close as planClose } from '../education/schedule.mjs';
 import { courseContent } from '../education/content/store.mjs';
 import { enrolled, enrolledSlugs } from '../education/study.mjs';
 
@@ -163,7 +164,9 @@ async function plansRoute(req, env, user, id, action) {
   }
   const f = await planFields(env, user, body);
   if (f.error) return json({ error: f.error }, 400);
-  await db.prepare(`UPDATE study_plans SET day=?, start_minute=?, minutes=?, kind=?, slug=?, item_id=?, title=?, updated_at=unixepoch() WHERE id=? AND user_id=?`)
+  // Sessão do plano editada à mão passa a ser do aluno: o plano não a refaz nem a apaga num ajuste.
+  await db.prepare(`UPDATE study_plans SET day=?, start_minute=?, minutes=?, kind=?, slug=?, item_id=?, title=?, schedule_id=NULL, plan_key=NULL,
+    updated_at=unixepoch() WHERE id=? AND user_id=?`)
     .bind(f.day, f.start, f.minutes, f.kind, f.slug, f.itemId, f.title, id, user.id).run();
   return json({ ok: true });
 }
@@ -318,12 +321,30 @@ async function pathsRoute(env, user) {
   return json({ items });
 }
 
+// Minuto do dia em Brasília, para começar o plano hoje só se o horário escolhido ainda não passou.
+const nowMinute = () => { const d = new Date(Date.now() + BR_OFFSET); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+async function planRoute(req, env, user, action) {
+  const reply = r => r.error ? json({ error: r.error }, r.status || 400) : json(r);
+  if (!action && req.method === 'GET') return json(await planStatus(env, user, today(), nowMinute()));
+  if (req.method !== 'POST') return json({ error: 'Método não permitido' }, 405);
+  const body = await input(req, 4096) ?? {};
+  if (action === 'previa') return reply(await planPreview(env, user, body, today(), nowMinute()));
+  if (action === 'encerrar') return reply(await planClose(env, user));
+  // Criar, trocar a disponibilidade ou aprovar o ajuste só com a confirmação do aluno.
+  if (body.confirm !== true) return json({ error: 'Confira a previsão e confirme para mudar a agenda.' }, 409);
+  if (action === 'ajuste') return reply(await planAdjust(env, user, today(), nowMinute()));
+  return reply(await planApply(env, user, body, today(), nowMinute()));
+}
+
 export async function workspace(req, env, user) {
   if (user.role !== 'student') return json({ error: 'Acesso negado' }, 403);
   const url = new URL(req.url), path = url.pathname;
   if (path === '/api/v1/workspace') return req.method === 'GET' ? overviewWeek(env, user, url) : json({ error: 'Método não permitido' }, 405);
   if (path === '/api/v1/workspace/search') return req.method === 'GET' ? search(env, user, url) : json({ error: 'Método não permitido' }, 405);
   if (path === '/api/v1/paths') return req.method === 'GET' ? pathsRoute(env, user) : json({ error: 'Método não permitido' }, 405);
+  // Plano de estudos inteligente (prioridade 15).
+  const plano = path.match(/^\/api\/v1\/workspace\/plano(?:\/(previa|ajuste|encerrar))?$/);
+  if (plano) return planRoute(req, env, user, plano[1]);
   const notes = path.match(/^\/api\/v1\/notes(?:\/([0-9a-f-]{36})(?:\/(delete))?)?$/);
   if (notes) return notesRoute(req, env, user, notes[1], notes[2]);
   if (req.method !== 'POST') return json({ error: 'Método não permitido' }, 405);

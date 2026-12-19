@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/app.css?v=f10bba98ee">
 <link rel="stylesheet" href="/atendimento.css?v=ecf7d9206e">
 <link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
-<link rel="stylesheet" href="/ava.css?v=d7fa7098bf">
+<link rel="stylesheet" href="/ava.css?v=9bc58359b3">
 </head>
 <body class="app aluno" data-session="off" data-sidebar="open" data-drawer="closed">
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
@@ -90,6 +90,7 @@
           </div>
           <div>
             <div class="section-head"><h2>Na agenda</h2><button class="round-btn" type="button" data-action="new-plan" aria-label="Agendar estudo"><svg class="icon sm"><use href="/assets/icons/app.svg#plus"/></svg></button></div>
+            <p class="plan-reminder" id="planReminder" role="status" hidden></p>
             <div class="card agenda-card" id="homeAgenda"></div>
           </div>
         </div>
@@ -128,6 +129,7 @@
           <p class="lead" id="agendaSummary"></p>
           <div class="hero-actions"><button class="btn btn-primary" type="button" data-action="new-plan"><svg class="icon sm"><use href="/assets/icons/app.svg#plus"/></svg>Agendar estudo</button><button class="btn btn-dark" type="button" data-action="edit-goal"><svg class="icon sm"><use href="/assets/icons/app.svg#sliders"/></svg>Editar meta</button></div>
         </div>
+        <section class="card plan-card" id="smartPlan" aria-labelledby="smartPlanTitle"></section>
         <div class="card week-card" id="weekCard"></div>
         <div class="day-detail" id="dayDetail"></div>
       </section>
@@ -280,7 +282,7 @@
 <script src="/sessao.js?v=763fe8c190" defer></script>
 <script src="/capas-imagens.js?v=ea50703308" defer></script>
 <script src="/capas.js?v=ace611ee9d" defer></script>
-<script src="/ava.js?v=69ba11a8c1" defer></script>
+<script src="/ava.js?v=8ddeb4f3af" defer></script>
 <script src="/estudo.js?v=6834503760" defer></script>
 <script src="/comunicacao.js?v=6bd1f606a2" defer></script>
 <script src="/atendimento.js?v=75446aa717" defer></script>

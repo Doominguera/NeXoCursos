@@ -765,3 +765,45 @@ body.app .transcript-tools input { padding-left: 36px !important; }
   .mat-item { grid-template-columns: 40px minmax(0, 1fr); }
   .mat-item .btn { grid-column: 1 / -1; justify-self: start; }
 }
+
+/* ---------- Plano de estudos inteligente ---------- */
+.plan-card { padding: clamp(16px, 2.4vw, 24px); margin: 0 0 18px; display: grid; gap: 16px; }
+.plan-head h2 { margin: 0; font-size: 1.2rem; font-weight: 800; }
+.plan-head p { margin: 4px 0 0; }
+.plan-form { display: grid; gap: 14px; }
+.plan-form fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.plan-form legend { font-size: .8rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; padding: 0; }
+.plan-check { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px 4px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel-2); }
+.plan-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.plan-days .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.plan-order { margin: -6px 0 0; font-size: .8rem; }
+.plan-row { display: flex; flex-wrap: wrap; gap: 12px 18px; }
+.plan-field { display: grid; gap: 6px; min-width: 180px; }
+.plan-field label { font-size: .8rem; font-weight: 700; color: var(--muted); }
+.plan-field select, .plan-field input { min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel); color: #fff; font: inherit; color-scheme: dark; }
+.plan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.plan-preview { display: grid; gap: 10px; }
+.plan-preview:empty { display: none; }
+.plan-forecast, .plan-stats p { display: grid; gap: 2px; margin: 0; }
+.plan-forecast span, .plan-stats span { color: var(--muted); font-size: .78rem; font-weight: 700; }
+.plan-forecast strong { font-family: var(--poster); font-weight: 400; font-size: clamp(1.8rem, 3.4vw, 2.4rem); letter-spacing: .01em; line-height: 1; text-transform: uppercase; color: var(--accent); }
+.plan-forecast small, .plan-stats small { color: var(--muted); font-size: .76rem; }
+.plan-stats { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px 22px; }
+.plan-stats strong { font-size: 1.05rem; font-weight: 800; }
+.plan-stats p:first-child strong { font-family: var(--poster); font-weight: 400; font-size: 1.9rem; line-height: 1; text-transform: uppercase; color: var(--accent); }
+.plan-alert { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(245, 185, 66, .5); background: rgba(245, 185, 66, .08); }
+.plan-alert > .icon { color: #f5b942; margin-top: 2px; }
+.plan-alert p { margin: 4px 0 10px; color: var(--soft); font-size: .88rem; }
+.plan-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.plan-lists h3 { margin: 0 0 8px; font-size: .9rem; }
+.plan-first, .plan-next { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.plan-first li, .plan-next li { display: grid; grid-template-columns: 116px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); font-size: .86rem; }
+.plan-first li { grid-template-columns: 116px minmax(0, 1fr); }
+.plan-first time, .plan-next time { color: var(--accent); font-weight: 700; font-size: .78rem; }
+.plan-next small { color: var(--muted); }
+.plan-reminder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: .86rem; }
+.plan-reminder[data-tone="warn"] { border-color: rgba(245, 185, 66, .5); }
+.plan-reminder a { margin-left: auto; font-weight: 700; color: var(--accent); }
+@media (max-width: 900px) { .plan-stats, .plan-lists { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .plan-first li, .plan-next li { grid-template-columns: minmax(0, 1fr); } }
+.plan-notes { margin: 0; padding-left: 1.1em; color: #f5b942; font-size: .84rem; }

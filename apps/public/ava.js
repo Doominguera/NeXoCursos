@@ -121,7 +121,7 @@
     on: false, epoch: 0, me: null,
     ws: null, wsLoading: null,
     fav: new Set(),
-    paths: null, pathsLoading: null, evolution: null, library: null, libraryLoading: null,
+    paths: null, pathsLoading: null, evolution: null, library: null, libraryLoading: null, plan: null, planDraft: null,
     study: new Map(),
     lib: { filter: 'todos', sort: 'recentes', layout: 'grid', q: '' },
     agenda: { day: null, data: null },
@@ -338,10 +338,10 @@
   }
   function renderView() {
     const v = S.route.view;
-    if (v === 'inicio') renderHome();
+    if (v === 'inicio') { renderHome(); void renderPlanReminder(); }
     else if (v === 'cursos') { applyLibrary(); renderSaved(); renderMini(); }
     else if (v === 'trilhas') void renderPaths();
-    else if (v === 'agenda') void renderAgenda();
+    else if (v === 'agenda') { void renderAgenda(); void renderSmartPlan(); }
     else if (v === 'anotacoes') void renderNotes();
     else if (v === 'exercicios') void renderExercises();
     else if (v === 'certificados') renderCertificates();
@@ -1649,6 +1649,155 @@
       : el('p', { class: 'muted', text: 'Nenhuma avaliação final realizada até agora. As notas das avaliações aparecem aqui.' }));
   }
 
+  // ---------- Plano de estudos inteligente (prioridade 15) ----------
+  const DOW = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+  const DOW_LONG = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+  const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const fullDate = d => new Date(d + 'T12:00:00Z').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const shortDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+  const hours = min => min >= 60 ? (Math.round(min / 6) / 10).toLocaleString('pt-BR') + ' h' : min + ' min';
+  async function loadPlan() { S.plan = await api('workspace/plano'); return S.plan; }
+  async function renderPlanReminder() {
+    const box = $('planReminder');
+    if (!box) return;
+    let d;
+    try { d = await loadPlan(); } catch { box.hidden = true; return; }
+    if (S.route.view !== 'inicio' || !d.plan) { box.hidden = true; return; }
+    const p = d.plan, t = p.sessions.today;
+    box.replaceChildren(icon(p.missed.sessions ? 'alert' : 'calendar', 'icon sm'),
+      el('span', { text: p.missed.sessions ? 'Seu plano tem ' + p.missed.sessions + (p.missed.sessions === 1 ? ' sessão atrasada' : ' sessões atrasadas') + '. Veja a nova previsão.'
+        : t.length ? 'Hoje no seu plano: ' + t.length + (t.length === 1 ? ' sessão' : ' sessões') + ' (' + t.reduce((a, b) => a + b.minutes, 0) + ' min), a partir das ' + hm(t[0].start) + '.'
+          : p.sessions.next[0] ? 'Próxima sessão do plano: ' + shortDay(p.sessions.next[0].day) + ', ' + hm(p.sessions.next[0].start) + '.' : 'Plano em dia.' }),
+      el('a', { href: '#agenda', text: p.missed.sessions ? 'Ver o ajuste' : 'Ver o plano' }));
+    box.dataset.tone = p.missed.sessions ? 'warn' : '';
+    box.hidden = false;
+  }
+  function planForm(d, current) {
+    const draft = S.planDraft ?? { courses: current?.courses.map(c => c.slug) ?? d.options.map(o => o.slug).slice(0, 1), weekdays: current?.weekdays ?? [0, 1, 2, 3, 4],
+      minutesPerDay: current?.minutesPerDay ?? 30, startMinute: current?.startMinute ?? 19 * 60 };
+    S.planDraft = draft;
+    const courses = el('fieldset', { class: 'plan-courses' }, el('legend', { text: 'Cursos, na ordem em que você quer estudar' }),
+      ...d.options.map(o => {
+        const id = 'pc-' + o.slug;
+        const box = el('input', { type: 'checkbox', id, checked: draft.courses.includes(o.slug) });
+        box.addEventListener('change', () => { draft.courses = box.checked ? [...draft.courses, o.slug] : draft.courses.filter(x => x !== o.slug); drawOrder(); });
+        return el('div', { class: 'plan-check' }, box, el('label', { for: id, text: o.title }));
+      }));
+    const order = el('p', { class: 'plan-order muted' });
+    const drawOrder = () => { order.textContent = draft.courses.length ? 'Ordem: ' + draft.courses.map((s, i) => (i + 1) + '. ' + (d.options.find(o => o.slug === s)?.title ?? s)).join('  ') : 'Escolha pelo menos um curso.'; };
+    drawOrder();
+    const days = el('fieldset', { class: 'plan-days' }, el('legend', { text: 'Dias em que você pode estudar' }),
+      ...DOW.map((label, i) => {
+        const b = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(draft.weekdays.includes(i)), 'aria-label': DOW_LONG[i], text: label });
+        b.addEventListener('click', () => { draft.weekdays = draft.weekdays.includes(i) ? draft.weekdays.filter(x => x !== i) : [...draft.weekdays, i].sort(); b.setAttribute('aria-pressed', String(draft.weekdays.includes(i))); });
+        return b;
+      }));
+    const minutes = el('select', { id: 'planMinutes' }, [15, 20, 30, 45, 60, 90, 120, 180, 240].map(m => el('option', { value: String(m), text: m < 60 ? m + ' minutos' : hours(m) + ' por dia', selected: m === draft.minutesPerDay })));
+    minutes.addEventListener('change', () => { draft.minutesPerDay = Number(minutes.value); });
+    const start = el('input', { type: 'time', id: 'planStart', value: hm(draft.startMinute), step: '900', required: true });
+    start.addEventListener('change', () => { const [h, m] = start.value.split(':').map(Number); if (Number.isInteger(h) && Number.isInteger(m)) draft.startMinute = h * 60 + m; });
+    const status = el('p', { class: 'form-status', role: 'status' });
+    const result = el('div', { class: 'plan-preview', 'aria-live': 'polite' });
+    const see = el('button', { type: 'submit', class: 'btn btn-primary' }, icon('calendar', 'icon sm'), 'Ver previsão');
+    const form = el('form', { class: 'plan-form', noValidate: true }, courses, order, days,
+      el('div', { class: 'plan-row' }, el('div', { class: 'plan-field' }, el('label', { for: 'planMinutes', text: 'Tempo por dia' }), minutes),
+        el('div', { class: 'plan-field' }, el('label', { for: 'planStart', text: 'Horário de início' }), start)),
+      el('div', { class: 'plan-actions' }, see, current ? el('button', { type: 'button', class: 'btn btn-ghost', text: 'Cancelar', onclick: () => { S.planDraft = null; void renderSmartPlan(); } }) : null),
+      status, result);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      see.disabled = true; status.textContent = 'Calculando a previsão…'; result.replaceChildren();
+      try {
+        const p = await api('workspace/plano/previa', draft);
+        status.textContent = '';
+        const apply = el('button', { type: 'button', class: 'btn btn-primary' }, icon('check', 'icon sm'), current ? 'Trocar o plano na agenda' : 'Aplicar o plano na agenda');
+        apply.addEventListener('click', async () => {
+          apply.disabled = true;
+          try {
+            await api('workspace/plano', { ...draft, confirm: true });
+            S.planDraft = null; S.agenda.data = null;
+            toast(current ? 'Plano atualizado. As sessões feitas e as que você editou foram mantidas.' : 'Plano aplicado na sua agenda.');
+            await Promise.all([renderSmartPlan(), renderAgenda(true)]);
+          } catch (error) { status.textContent = error.message; apply.disabled = false; }
+        });
+        result.replaceChildren(
+          el('p', { class: 'plan-forecast' }, el('span', { text: 'Previsão de conclusão' }), el('strong', { text: fullDate(p.forecastOn) }),
+            el('small', { text: p.estimated ? 'Previsão estimada' : 'Previsão pelas durações cadastradas' })),
+          el('p', { class: 'muted', text: p.blocks + ' sessões em ' + p.sessions + ' dias · ' + hours(p.totalMinutes) + ' de estudo no total. Ordem do plano: '
+            + p.courses.map((c, i) => (i + 1) + '. ' + c.title).join(', ') + '.' }),
+          p.notes?.length ? el('ul', { class: 'plan-notes' }, p.notes.map(n => el('li', { text: n }))) : null,
+          el('ol', { class: 'plan-first' }, p.first.map(b => el('li', {}, el('time', { text: shortDay(b.day) + ' · ' + hm(b.start) }), el('span', { text: b.title + ' · ' + b.minutes + ' min' })))),
+          el('p', { class: 'cert-foot' }, icon('info', 'icon sm'), el('span', { text: 'As aulas usam a duração cadastrada; a atividade prática usa o restante da carga horária do módulo; exercícios e revisões têm 15 minutos estimados. O plano não marca nada no horário dos compromissos que você já tem.' })),
+          el('div', { class: 'plan-actions' }, apply));
+      } catch (error) { status.textContent = error.message; }
+      finally { see.disabled = false; }
+    });
+    return form;
+  }
+  async function renderSmartPlan() {
+    const box = $('smartPlan'), epoch = S.epoch;
+    if (!box) return;
+    if (!S.plan) box.replaceChildren(el('div', { class: 'skeleton' }));
+    let d;
+    try { d = await loadPlan(); } catch (error) {
+      if (epoch === S.epoch) box.replaceChildren(el('p', { class: 'notice err', role: 'status' }, icon('alert'), el('span', { text: 'Não foi possível carregar o plano de estudos. ' + error.message })));
+      return;
+    }
+    if (epoch !== S.epoch || S.route.view !== 'agenda') return;
+    const head = (title, sub) => el('div', { class: 'plan-head' }, el('div', {}, el('h2', { id: 'smartPlanTitle', text: title }), sub ? el('p', { class: 'muted', text: sub }) : null));
+    if (!d.options.length) { box.replaceChildren(head('Plano de estudos', 'Quando você tiver um curso, o plano monta as sessões na sua agenda.')); return; }
+    const p = d.plan;
+    if (!p) {
+      box.replaceChildren(head('Monte seu plano de estudos', 'Escolha os cursos, os dias e o tempo por dia. O plano distribui aulas, atividades, exercícios e revisões na sua agenda e mostra a previsão de conclusão.'),
+        S.planDraft ? planForm(d, null) : el('div', { class: 'plan-actions' }, el('button', { type: 'button', class: 'btn btn-primary', onclick: () => { S.planDraft = null; box.replaceChildren(head('Monte seu plano de estudos'), planForm(d, null)); } }, icon('plus', 'icon sm'), 'Montar meu plano')));
+      return;
+    }
+    if (S.planDraft) { box.replaceChildren(head('Mudar a disponibilidade', 'A nova previsão aparece antes de qualquer mudança na agenda.'), planForm(d, p)); return; }
+    const pct = p.sessions.total ? Math.round(p.sessions.done * 100 / p.sessions.total) : 0;
+    const nodes = [head('Seu plano de estudos', p.courses.map(c => c.title).join(' · ')),
+      el('div', { class: 'plan-stats' },
+        el('p', {}, el('span', { text: 'Previsão de conclusão' }), el('strong', { text: fullDate(p.forecastOn) }), el('small', { text: p.estimated ? 'estimada' : 'pelas durações cadastradas' })),
+        el('p', {}, el('span', { text: 'Disponibilidade' }), el('strong', { text: p.weekdays.map(i => DOW[i]).join(', ') }), el('small', { text: p.minutesPerDay + ' min por dia, a partir das ' + hm(p.startMinute) })),
+        el('p', {}, el('span', { text: 'Sessões feitas' }), el('strong', { text: p.sessions.done + ' de ' + p.sessions.total }), progressBar(pct, pct === 100, 'Sessões feitas do plano')))];
+    if (p.missed.sessions) {
+      const ok = el('button', { type: 'button', class: 'btn btn-primary' }, icon('check', 'icon sm'), 'Aprovar o novo cronograma');
+      const msg = el('p', { class: 'form-status', role: 'status' });
+      ok.addEventListener('click', async () => {
+        ok.disabled = true;
+        try {
+          const r = await api('workspace/plano/ajuste', { confirm: true });
+          S.agenda.data = null;
+          toast('Cronograma ajustado. Nova previsão: ' + fullDate(r.forecastOn) + '.');
+          await Promise.all([renderSmartPlan(), renderAgenda(true)]);
+        } catch (error) { msg.textContent = error.message; ok.disabled = false; }
+      });
+      nodes.push(el('div', { class: 'plan-alert', role: 'group', 'aria-label': 'Ajuste do plano' },
+        icon('alert', 'icon sm'),
+        el('div', {}, el('strong', { text: 'Você perdeu ' + p.missed.sessions + (p.missed.sessions === 1 ? ' sessão' : ' sessões') + ' (' + p.missed.minutes + ' min).' }),
+          el('p', { text: p.suggestion ? 'Se remarcarmos o que ficou para trás a partir de hoje, a nova previsão é ' + fullDate(p.suggestion.forecastOn) + ' (antes: ' + fullDate(p.forecastOn) + '). Nada que você concluiu volta para a agenda, e as sessões que você editou ficam como estão.' : 'Não foi possível calcular a nova previsão agora.' }),
+          el('div', { class: 'plan-actions' }, p.suggestion ? ok : null), msg)));
+    }
+    const list = (items, label) => items.length ? el('div', {}, el('h3', { text: label }), el('ul', { class: 'plan-next' }, items.map(b => el('li', {},
+      el('time', { text: (b.day ? shortDay(b.day) + ' · ' : '') + hm(b.start) }), el('span', { text: b.title }), el('small', { text: b.minutes + ' min' }))))) : null;
+    nodes.push(el('div', { class: 'plan-lists' }, list(p.sessions.today, 'Hoje'), list(p.sessions.next.filter(b => !p.sessions.today.some(t => t.id === b.id)).slice(0, 4), 'Próximas sessões')));
+    nodes.push(el('div', { class: 'plan-actions' },
+      el('button', { type: 'button', class: 'btn btn-dark', onclick: () => { S.planDraft = { courses: p.courses.map(c => c.slug), weekdays: p.weekdays, minutesPerDay: p.minutesPerDay, startMinute: p.startMinute }; void renderSmartPlan(); } }, icon('sliders', 'icon sm'), 'Mudar disponibilidade'),
+      el('button', { type: 'button', class: 'btn btn-ghost', onclick: event => {
+        // Confirmação no próprio cartão: diz o que sai e o que fica antes de encerrar.
+        const bar = event.currentTarget.parentElement;
+        const yes = el('button', { type: 'button', class: 'btn btn-primary', text: 'Encerrar o plano' });
+        yes.addEventListener('click', async () => {
+          yes.disabled = true;
+          try { await api('workspace/plano/encerrar', {}); S.agenda.data = null; toast('Plano encerrado.'); await Promise.all([renderSmartPlan(), renderAgenda(true)]); }
+          catch (error) { toast(error.message); yes.disabled = false; }
+        });
+        bar.replaceChildren(el('p', { class: 'muted', text: 'As sessões futuras ainda não feitas saem da agenda; as feitas e as que você editou ficam.' }), yes,
+          el('button', { type: 'button', class: 'btn btn-ghost', text: 'Manter o plano', onclick: () => void renderSmartPlan() }));
+        yes.focus();
+      } }, 'Encerrar plano')));
+    box.replaceChildren(...nodes.filter(Boolean));
+  }
+
   // ---------- Biblioteca de materiais (prioridade 13) ----------
   // A lista vem do servidor só com os cursos de matrícula ativa; cada download é conferido de novo no servidor.
   function loadLibrary(fresh = false) {
@@ -1899,7 +2048,7 @@
   }
   function clear() {
     S.epoch++;
-    S.on = false; S.me = null; S.ws = null; S.paths = null; S.evolution = null; S.library = null; S.libraryLoading = null; S.agenda = { day: null, data: null }; S.pending = 0;
+    S.on = false; S.me = null; S.ws = null; S.paths = null; S.evolution = null; S.library = null; S.libraryLoading = null; S.plan = null; S.planDraft = null; S.agenda = { day: null, data: null }; S.pending = 0;
     S.study.clear(); S.fav.clear();
     for (const id of ['nextLesson', 'goalRing', 'goalDays', 'homeCourses', 'homeAgenda', 'pathsView', 'weekCard', 'dayDetail', 'notesView', 'exercisesView',
       'certStats', 'certProgress', 'savedLessons', 'favLessonList', 'libFilters']) $(id)?.replaceChildren();
