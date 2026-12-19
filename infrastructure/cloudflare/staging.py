@@ -938,7 +938,7 @@ def check_reports(admin, student):
     api('admin/reports', 403, cookie=student)
     api('admin/reports/preview', 403, {'table': 'pedidos'}, student)
     central = api('admin/reports', cookie=admin)
-    require(len(central['reports']) == 14 and len(central['tables']) == 21 and len(central['templates']) == 12,
+    require(len(central['reports']) == 14 and len(central['tables']) == 21 and len(central['templates']) == 13,
             'Central de Relatórios incompleta')
     rows = 0
     for table in central['tables']:
