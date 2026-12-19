@@ -5,34 +5,34 @@
 // Nenhum código de acesso, senha ou link de recuperação é gravado: o registro guarda modelo, destino mascarado e
 // situação. "aceito" quer dizer aceito pelo provedor, não recebimento confirmado na caixa do aluno.
 import { readBody } from './json-body.mjs';
-import { mask, transport, mailMode, SUPPORT } from './mail.mjs';
+import { mask, transport, mailMode } from './mail.mjs';
+import { letter, forBrowser } from './signature.mjs';
+import { TEMPLATE_SENDER, senderFor, fromFor, senderProfiles, sendersAdmin } from './senders.mjs';
 import { cartVariables } from '../finance/carts.mjs';
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
-const SIGN = '\n\nEquipe NeXo Cursos';
-const HELP = SIGN + '\nDúvidas: ' + SUPPORT;
+const OPTIN = 'Você recebe esta mensagem porque aceitou receber ofertas da NeXo Cursos.\nPara cancelar a qualquer momento: {{descadastro}}';
 // Modelos: grupo (conta = avisos necessários; campanha = recados e ofertas), variáveis aceitas, variáveis
-// obrigatórias no texto e o rodapé fixo (protegido, acrescentado pelo servidor e não editável).
+// obrigatórias no texto, o setor que assina e os textos fixos (protegidos, acrescentados pelo servidor): "note" vem
+// logo depois do texto editável e antes da assinatura; "legal" (descadastro) vem depois da assinatura.
 export const TEMPLATES = Object.freeze({
   cadastro: { name: 'Confirmação de cadastro', group: 'conta', vars: ['nome', 'codigo', 'site'], required: ['codigo'],
-    footer: '\n\nEle vale por 10 minutos e só pode ser usado uma vez. Não compartilhe este código: a equipe da NeXo nunca pede códigos.' +
-      '\n\nSe você não pediu este cadastro, ignore esta mensagem.' + SIGN },
+    note: 'Ele vale por 10 minutos e só pode ser usado uma vez. Não compartilhe este código: a equipe da NeXo nunca pede códigos.' +
+      '\n\nSe você não pediu este cadastro, ignore esta mensagem.' },
   codigo: { name: 'Código de acesso', group: 'conta', vars: ['nome', 'codigo', 'site'], required: ['codigo'],
-    footer: '\n\nEle vale por 10 minutos e só pode ser usado uma vez. Não compartilhe este código com ninguém: a equipe da NeXo nunca pede códigos.' +
-      '\n\nSe você não tentou entrar, ignore esta mensagem e, por segurança, troque sua senha em {{site}}/recuperar-senha.' + SIGN },
+    note: 'Ele vale por 10 minutos e só pode ser usado uma vez. Não compartilhe este código com ninguém: a equipe da NeXo nunca pede códigos.' +
+      '\n\nSe você não tentou entrar, ignore esta mensagem e, por segurança, troque sua senha em {{site}}/recuperar-senha.' },
   senha: { name: 'Recuperação de senha', group: 'conta', vars: ['nome', 'link', 'site'], required: ['link'],
-    footer: '\n\nO link vale por 30 minutos e só pode ser usado uma vez. Se não foi você, ignore esta mensagem; sua senha continua a mesma.' + SIGN },
-  pagamento: { name: 'Confirmação de pagamento', group: 'conta', vars: ['nome', 'pedido', 'valor', 'cursos', 'site'], required: [], footer: HELP },
-  liberacao: { name: 'Liberação do curso', group: 'conta', vars: ['nome', 'cursos', 'link', 'site'], required: [], footer: HELP },
-  certificado: { name: 'Emissão de certificado', group: 'conta', vars: ['nome', 'curso', 'codigo_certificado', 'link', 'site'], required: [], footer: HELP },
+    note: 'O link vale por 30 minutos e só pode ser usado uma vez. Se não foi você, ignore esta mensagem; sua senha continua a mesma.' },
+  pagamento: { name: 'Confirmação de pagamento', group: 'conta', vars: ['nome', 'pedido', 'valor', 'cursos', 'site'], required: [] },
+  liberacao: { name: 'Liberação do curso', group: 'conta', vars: ['nome', 'cursos', 'link', 'site'], required: [] },
+  certificado: { name: 'Emissão de certificado', group: 'conta', vars: ['nome', 'curso', 'codigo_certificado', 'link', 'site'], required: [] },
   recado: { name: 'Recado da equipe', group: 'campanha', vars: ['nome', 'curso', 'site'], required: [],
-    footer: SIGN + '\n\nPara não receber mais recados da equipe por e-mail: {{descadastro}}' },
-  oferta: { name: 'Ofertas e promoções', group: 'campanha', vars: ['nome', 'curso', 'link', 'site'], required: [],
-    footer: '\n\nVocê recebe esta mensagem porque aceitou receber ofertas da NeXo Cursos.\nPara cancelar a qualquer momento: {{descadastro}}' },
+    legal: 'Para não receber mais recados da equipe por e-mail: {{descadastro}}' },
+  oferta: { name: 'Ofertas e promoções', group: 'campanha', vars: ['nome', 'curso', 'link', 'site'], required: [], legal: OPTIN },
   // Prioridade 09: sai sozinho (rotina agendada) quando um carrinho passa do prazo de inatividade; uma vez por carrinho.
   carrinho: { name: 'Lembrete de carrinho', group: 'campanha', vars: ['nome', 'cursos', 'valor', 'oferta', 'validade', 'link', 'site'], required: ['link'],
-    footer: '\n\nSe você já concluiu a compra ou não quer mais estes cursos, ignore esta mensagem: não enviaremos outro lembrete deste carrinho.' + SIGN +
-      '\n\nVocê recebe esta mensagem porque aceitou receber ofertas da NeXo Cursos.\nPara cancelar a qualquer momento: {{descadastro}}' }
+    note: 'Se você já concluiu a compra ou não quer mais estes cursos, ignore esta mensagem: não enviaremos outro lembrete deste carrinho.', legal: OPTIN }
 });
 const KEYS = Object.keys(TEMPLATES);
 const PLACE = /\{\{\s*([a-z_]+)\s*\}\}/g;
@@ -60,13 +60,21 @@ async function stored(env, key) {
   try { return await env.DB.prepare('SELECT key,subject,body,version,updated_at AS updatedAt FROM mail_templates WHERE key=?').bind(key).first(); }
   catch { return null; }
 }
-// Mensagem pronta: texto editável (do banco ou da prévia) + rodapé fixo. Variáveis desconhecidas ficam vazias.
-export async function compose(env, key, vars = {}, draft = null) {
+// Mensagem pronta: texto editável (do banco ou da prévia) + texto fixo, a assinatura do setor do modelo uma única
+// vez e, depois dela, os avisos obrigatórios. Devolve texto simples, HTML, a imagem inline, o endereço de resposta e
+// a conta de envio. Na prévia, o perfil do setor aparece mesmo antes da confirmação (a tela avisa o que vale hoje).
+// Variáveis desconhecidas ficam vazias.
+export async function compose(env, key, vars = {}, draft = null, { preview = false, intro = '' } = {}) {
   const t = TEMPLATES[key], row = draft || await stored(env, key);
   if (!t || !row) return null;
   const all = { site: site(env), ...vars };
-  return { subject: fill(row.subject, all).replace(/\s+/g, ' ').trim().slice(0, 160), text: fill(row.body + t.footer, all) };
+  const subject = fill(row.subject, all).replace(/\s+/g, ' ').trim().slice(0, 160);
+  const body = (intro ? intro + '\n\n' : '') + fill(row.body + (t.note ? '\n\n' + t.note : ''), all);
+  const profile = await senderFor(env, TEMPLATE_SENDER[key], { preview });
+  return { ...letter({ subject, body, legal: fill(t.legal || '', all), profile }), from: fromFor(env, profile), profile };
 }
+// Quem assina, para as telas: setor, nome, e-mail e se o perfil já vale nos envios.
+const signer = p => ({ key: p.key, sector: p.sector, name: p.name, email: p.email, role: p.role, confirmed: p.confirmed, fallback: p.fallback });
 
 // Registro de uma mensagem enviada na hora (códigos e senha): só modelo, destino mascarado e resultado.
 export async function logSent(env, key, userId, to, result) {
@@ -162,7 +170,7 @@ export async function dispatch(env, { limit = 8, campaignId = null, userId = nul
       done.ignorado++; continue;
     }
     const msg = await compose(env, m.template, ctx.vars, ctx.draft);
-    const r = await transport(env, { to: m.email, subject: msg.subject, text: msg.text });
+    const r = await transport(env, { to: m.email, ...msg });
     const attempts = m.attempts + 1;
     const status = r.status === 'sent' ? 'aceito' : (r.restricted || attempts >= 3) ? 'falhou' : 'pendente';
     await db.prepare(`UPDATE mail_messages SET status=?, reason=?, destination=?, provider=?, provider_id=?, error_code=?, attempts=?,
@@ -216,10 +224,12 @@ export async function mailAdmin(req, env, user) {
   if (req.method === 'GET' && path === 'templates') {
     const rows = (await db.prepare('SELECT key,subject,body,version,updated_at AS updatedAt FROM mail_templates').all()).results;
     const versions = (await db.prepare('SELECT key,version,changed_at AS changedAt FROM mail_template_versions ORDER BY key, version DESC').all()).results;
+    const profiles = await senderProfiles(env);
     return reply({ provider: mailMode(env), site: site(env), testTo: (await testRecipients(env)).map(mask), templates: KEYS.map(key => {
-      const r = rows.find(x => x.key === key), t = TEMPLATES[key];
-      return { key, name: t.name, group: t.group, vars: t.vars, required: t.required, footer: t.footer, subject: r?.subject, body: r?.body, version: r?.version,
-        updatedAt: r?.updatedAt, history: versions.filter(v => v.key === key).slice(0, 10) };
+      const r = rows.find(x => x.key === key), t = TEMPLATES[key], p = profiles[TEMPLATE_SENDER[key]];
+      return { key, name: t.name, group: t.group, vars: t.vars, required: t.required, note: t.note || '', legal: t.legal || '',
+        sender: { key: p.key, sector: p.sector, name: p.name, email: p.email, confirmed: p.confirmed },
+        subject: r?.subject, body: r?.body, version: r?.version, updatedAt: r?.updatedAt, history: versions.filter(v => v.key === key).slice(0, 10) };
     }) });
   }
   const save = path.match(/^templates\/([a-z]+)$/);
@@ -256,11 +266,16 @@ export async function mailAdmin(req, env, user) {
     const slug = /^[a-z0-9-]{3,80}$/.test(b.curso || '') ? b.curso : null;
     const curso = slug ? (await db.prepare('SELECT title FROM catalog_courses WHERE slug=?').bind(slug).first())?.title : null;
     const vars = { ...SAMPLE, ...(curso ? { curso, cursos: curso } : {}), link: site(env) + '/exemplo', descadastro: site(env) + '/descadastro#exemplo' };
-    const msg = await compose(env, b.key, vars, draft);
-    if (path === 'previa') return reply({ subject: msg.subject, text: msg.text });
+    if (path === 'previa') {
+      // Prévia: o perfil do setor do modelo e o que vale hoje nos envios (perfil sem confirmação cede ao Atendimento).
+      const msg = await compose(env, b.key, vars, draft, { preview: true }), live = await senderFor(env, TEMPLATE_SENDER[b.key]);
+      return reply({ subject: msg.subject, text: msg.text, html: forBrowser(msg.html), sender: signer(msg.profile), live: signer(live) });
+    }
     const to = String(b.to || '').trim().toLowerCase(), allowedTo = await testRecipients(env);
     if (!allowedTo.includes(to)) return reply({ error: 'Envie o teste só para um destinatário autorizado (equipe ou lista de testes).' }, 403);
-    const r = await transport(env, { to, subject: '[TESTE] ' + msg.subject, text: 'Mensagem de teste com dados de exemplo.\n\n' + msg.text });
+    // O teste segue as mesmas regras do envio real (inclusive o perfil que vale hoje), com o aviso de dados de exemplo.
+    const msg = await compose(env, b.key, vars, draft, { intro: 'Mensagem de teste com dados de exemplo.' });
+    const r = await transport(env, { to, ...msg, subject: '[TESTE] ' + msg.subject });
     const status = r.status === 'sent' ? 'aceito' : r.status === 'failed' ? 'falhou' : 'indisponivel';
     await db.batch([db.prepare(`INSERT INTO mail_messages(id,template,user_id,test,destination,status,reason,provider,provider_id,error_code,attempts)
       VALUES (?,?,?,1,?,?,?,?,?,?,1)`).bind(crypto.randomUUID(), b.key, user.id, mask(to), status, r.restricted ? 'destinatário fora da lista verificada' : null,
@@ -345,6 +360,10 @@ export async function mailAdmin(req, env, user) {
     return reply({ status: 'ok', batch: sent });
   }
   if (req.method === 'POST' && path === 'fila') return reply({ batch: await dispatch(env, { limit: 8 }) });
+  if (path === 'remetentes' || path.startsWith('remetentes/') || path === 'assinatura') {
+    const handled = await sendersAdmin(req, env, user, path, TEMPLATES);
+    if (handled) return handled;
+  }
   return reply({ error: 'Não encontrado' }, 404);
 }
 

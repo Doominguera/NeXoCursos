@@ -269,7 +269,7 @@ async function resend(env, user, personId, origin) {
   const person = await env.DB.prepare("SELECT u.email, c.display_name AS name FROM users u LEFT JOIN account_credentials c ON c.user_id=u.id WHERE u.id=? AND u.role='student'").bind(personId).first();
   if (!person) return json({ error: 'Aluno não encontrado' }, 404);
   if (!mailReady(env)) return json({ error: 'Envio de e-mail não configurado neste ambiente: nenhuma mensagem foi enviada.', dependency: 'email' }, 503);
-  const sent = await sendMail(env, { to: person.email, subject: 'Seu acesso à NeXo Cursos', kind: 'notice',
+  const sent = await sendMail(env, { to: person.email, subject: 'Seu acesso à NeXo Cursos', kind: 'notice', sender: 'acesso',
     text: 'Olá' + (person.name ? ', ' + person.name.split(' ')[0] : '') + '!\n\nSeus cursos estão na Área do Aluno da NeXo Cursos.\n\nPara entrar, acesse ' + origin + '/entrar com este e-mail e a sua senha. Enviaremos um código de confirmação a cada entrada.\n\nSe esqueceu a senha, use "Esqueci minha senha" na mesma página.' });
   await audit(env.DB, user.id, sent ? 'access.resend' : 'access.resend_failed', personId).run();
   return sent ? json({ ok: true }) : json({ error: 'O provedor de e-mail não confirmou o envio. Tente de novo mais tarde.', dependency: 'email' }, 502);
@@ -372,9 +372,9 @@ async function receipt(env, user, id) {
   if (!o) return json({ error: 'Pedido não encontrado' }, 404);
   if (o.status !== 'confirmed') return json({ error: 'O comprovante só existe para pedidos pagos.' }, 409);
   if (!mailReady(env)) return json({ error: 'Envio de e-mail não configurado neste ambiente: o comprovante não foi enviado.', dependency: 'email' }, 503);
-  const sent = await sendMail(env, { to: o.email, subject: 'Comprovante do pedido ' + o.reference + ' — NeXo Cursos', kind: 'notice',
+  const sent = await sendMail(env, { to: o.email, subject: 'Comprovante do pedido ' + o.reference + ' — NeXo Cursos', kind: 'notice', sender: 'financeiro',
     text: 'Pagamento confirmado.\n\nPedido: ' + o.reference + '\nValor pago: R$ ' + money(o.amountCents) + '\nData: ' + new Date(o.paidAt * 1000).toLocaleDateString('pt-BR') +
-      '\n\nSeus cursos estão na Área do Aluno. Dúvidas: suporteNeXo@outlook.com.' });
+      '\n\nSeus cursos estão na Área do Aluno. Para dúvidas sobre o pagamento, responda a este e-mail.' });
   await audit(env.DB, user.id, sent ? 'receipt.resend' : 'receipt.resend_failed', id).run();
   return sent ? json({ ok: true }) : json({ error: 'O provedor de e-mail não confirmou o envio.', dependency: 'email' }, 502);
 }

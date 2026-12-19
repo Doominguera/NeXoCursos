@@ -1,6 +1,7 @@
-// Administração › Atendimento › Modelos de e-mail e Recados e ofertas (prioridade 02). Edita os oito modelos com
-// variáveis, prévia e teste para destinatário autorizado; cria recados e ofertas por aluno, curso, turma ou todos,
-// mostrando a quantidade antes de confirmar; acompanha campanhas e o registro de envios (sem conteúdo das mensagens).
+// Administração › Atendimento › Modelos de e-mail e Recados e ofertas (prioridade 02). Edita os nove modelos com
+// variáveis, prévia (HTML no computador e no celular e texto simples, com a assinatura do setor) e teste para
+// destinatário autorizado; cria recados e ofertas por aluno, curso, turma ou todos, mostrando a quantidade antes de
+// confirmar; acompanha campanhas e o registro de envios (sem conteúdo das mensagens).
 (() => {
   const $ = id => document.getElementById(id);
   const tplPanel = document.querySelector('.admin-panel[data-panel="atendimento/emails"]');
@@ -21,6 +22,29 @@
   }
   const fillSelect = (sel, items, empty) => sel.replaceChildren(...(empty ? [Object.assign(el('option', empty), { value: '' })] : []),
     ...items.map(([value, label]) => Object.assign(el('option', label), { value })));
+  // Quem assina: o perfil do setor e, se ele ainda aguarda confirmação, o perfil que vale hoje nos envios.
+  const signerText = (p, live) => 'Assinatura: ' + p.name + ' · ' + p.email + ' (' + p.sector + ').' +
+    (live && live.key !== p.key ? ' Setor aguardando confirmação: hoje os envios saem com ' + live.name + ' · ' + live.email + '.' : '');
+  // Prévia do e-mail: HTML num quadro isolado (sem scripts), nas larguras de computador e celular, e o texto simples.
+  function showPreview(prefix, p) {
+    $(prefix + 'PrevSubject').textContent = p.subject;
+    $(prefix + 'PrevSigner').textContent = signerText(p.sender, p.live);
+    $(prefix + 'PrevText').textContent = p.text;
+    const frame = $(prefix + 'PrevHtml');
+    frame.onload = () => { try { frame.style.height = (frame.contentDocument.body.scrollHeight + 4) + 'px'; } catch { /* sem acesso ao quadro */ } };
+    frame.srcdoc = p.html.replace('<head>', '<head><base target="_blank">');
+    $(prefix + 'PreviewBox').hidden = false;
+  }
+  for (const box of document.querySelectorAll('.mt-preview')) {
+    for (const b of box.querySelectorAll('.mt-views [data-view]')) b.onclick = () => {
+      for (const x of box.querySelectorAll('.mt-views [data-view]')) x.setAttribute('aria-pressed', String(x === b));
+      const mail = box.querySelector('.mt-mail'), text = box.querySelector('pre');
+      mail.hidden = b.dataset.view === 'texto'; text.hidden = b.dataset.view !== 'texto';
+      mail.dataset.view = b.dataset.view;
+      const frame = mail.querySelector('iframe');
+      if (!mail.hidden) requestAnimationFrame(() => frame.onload && frame.onload());
+    };
+  }
 
   // ---------- Modelos ----------
   let tpl = null, current = null;
@@ -52,7 +76,11 @@
     $('mtGroup').textContent = (t.group === 'conta' ? 'Aviso necessário à conta: chega mesmo sem aceite de ofertas.' : 'Campanha: respeita as preferências e leva o link de descadastro.') +
       (t.required.length ? ' Obrigatório no texto: ' + t.required.map(v => '{{' + v + '}}').join(', ') + '.' : '') + ' Versão ' + t.version + '.';
     $('mtSubject').value = t.subject; $('mtBody').value = t.body;
-    $('mtFooter').textContent = t.footer.trim();
+    $('mtFooter').textContent = t.note.trim() || 'Nenhum: depois do texto vem a assinatura.';
+    $('mtLegal').textContent = t.legal.trim();
+    $('mtLegalBox').hidden = !t.legal.trim();
+    $('mtSigner').textContent = 'Assinado pelo setor ' + t.sender.sector + ': ' + t.sender.name + ' · ' + t.sender.email +
+      (t.sender.confirmed ? '.' : '. Aguardando confirmação em Atendimento › Assinaturas de e-mail; até lá, os envios saem com a assinatura de Atendimento ao aluno.');
     $('mtVars').replaceChildren(...t.vars.map(v => {
       const b = el('button', '{{' + v + '}}', 'chip'); b.type = 'button';
       b.onclick = () => { const a = $('mtBody'), s = a.selectionStart ?? a.value.length; a.setRangeText('{{' + v + '}}', s, a.selectionEnd ?? s, 'end'); a.focus(); };
@@ -71,7 +99,7 @@
   }
   const draft = () => ({ key: current, subject: $('mtSubject').value, body: $('mtBody').value });
   $('mtPreview').onclick = async () => {
-    try { const p = await api('previa', draft()); $('mtPrevSubject').textContent = p.subject; $('mtPrevText').textContent = p.text; $('mtPreviewBox').hidden = false; say('mtStatus', ''); }
+    try { showPreview('mt', await api('previa', draft())); say('mtStatus', ''); }
     catch (e) { say('mtStatus', e.message, 'error'); }
   };
   $('mtTest').onclick = async () => {
@@ -115,7 +143,7 @@
   };
   const campaignDraft = () => ({ key: kind(), subject: $('mcSubject').value, body: $('mcBody').value, curso: $('mcAudience').value === 'curso' ? $('mcCourse').value : ($('mcTurma').value || '').split('|')[0] });
   $('mcPreview').onclick = async () => {
-    try { const p = await api('previa', campaignDraft()); $('mcPrevSubject').textContent = p.subject; $('mcPrevText').textContent = p.text; $('mcPreviewBox').hidden = false; }
+    try { showPreview('mc', await api('previa', campaignDraft())); }
     catch (e) { say('mcStatus', e.message, 'error'); }
   };
   $('mcTest').onclick = async () => {

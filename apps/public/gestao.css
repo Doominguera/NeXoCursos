@@ -839,3 +839,31 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .tu-cost p { margin: 4px 0 0; color: var(--soft); font-size: .9rem; }
 .adm .tu-cost p.ok { color: var(--ok); }
 .adm .tu-cost p.muted { color: var(--muted); }
+
+/* Assinaturas de e-mail (19/12/2026): editor do remetente ao lado da prévia em fundo branco, como no Outlook.
+   A prévia nunca corta a assinatura: a tabela encolhe até a largura disponível e o e-mail quebra em qualquer ponto. */
+.adm .ms-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 24px; align-items: start; }
+.adm .ms-editor, .adm .ms-preview { display: grid; gap: 14px; min-width: 0; }
+.adm .ms-preview h3 { margin: 0; }
+.adm .ms-canvas { background: #fff; border-radius: 10px; overflow: hidden; }
+.adm #msFrame { display: block; width: 100%; height: 330px; border: 0; background: #fff; }
+.adm .ms-check { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; line-height: 1.45; }
+.adm .ms-check input { margin-top: 3px; flex: none; }
+.adm .ms-check[hidden] { display: none; }
+.adm .ms-state { margin: 0; font-size: .9rem; }
+.adm .ms-state[data-kind="ok"], .adm .ms-tag[data-kind="ok"] { color: var(--ok); }
+.adm .ms-state[data-kind="wait"], .adm .ms-tag[data-kind="wait"] { color: var(--warn); }
+.adm #msStatus[data-kind="error"], .adm #msCopyStatus[data-kind="error"] { color: #ff8f92; }
+.adm #msStatus[data-kind="ok"], .adm #msCopyStatus[data-kind="ok"] { color: var(--ok); }
+.adm .ms-help p { margin: 8px 0 0; font-size: .9rem; color: var(--soft); }
+.adm .ms-help summary { cursor: pointer; font-weight: 650; }
+.adm .mt-signer { margin: 0; font-size: .9rem; color: var(--soft); overflow-wrap: anywhere; }
+.adm .mt-views { display: flex; flex-wrap: wrap; gap: 6px; }
+.adm .mt-mail { background: #fff; border-radius: 10px; overflow: hidden; }
+.adm .mt-mail[hidden] { display: none; }
+.adm .mt-mail iframe { display: block; width: 100%; height: 560px; border: 0; background: #fff; }
+.adm .mt-mail[data-view="celular"] { max-width: 390px; }
+@media (max-width: 960px) { .adm .ms-layout { grid-template-columns: minmax(0, 1fr); } }
+/* Tabela dos setores: e-mail e situação inteiros numa linha; quem assina e os modelos quebram entre palavras. */
+.adm #msRows td:nth-child(2), .adm #msRows td:last-child { white-space: normal; }
+.adm #msRows td:last-child { min-width: 200px; }

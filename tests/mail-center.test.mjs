@@ -42,16 +42,19 @@ test('Os nove modelos existem (o lembrete de carrinho entrou com a prioridade 09
   assert.deepEqual(r.data.templates.map(t => t.key), ['cadastro', 'codigo', 'senha', 'pagamento', 'liberacao', 'certificado', 'recado', 'oferta', 'carrinho']);
   assert.equal(r.data.templates.find(t => t.key === 'carrinho').group, 'campanha');
   assert.match(problems('carrinho', 'Seu carrinho', 'Olá, {{nome}}. Volte quando quiser.').join(), /precisa conter \{\{link\}\}/);
-  assert.match(TEMPLATES.carrinho.footer, /\{\{descadastro\}\}/);
+  assert.match(TEMPLATES.carrinho.legal, /\{\{descadastro\}\}/);
   assert.ok(r.data.templates.every(t => t.subject && t.body && t.version === 1));
   assert.match(problems('codigo', 'Seu acesso', 'Olá, {{nome}}. Entre agora.').join(), /precisa conter \{\{codigo\}\}/);
   assert.match(problems('senha', 'Nova senha', 'Olá, {{nome}}, troque a senha.').join(), /precisa conter \{\{link\}\}/);
   assert.match(problems('codigo', 'Código {{codigo}}', 'Olá {{nome}} {{codigo}}').join(), /não pode ir no assunto/);
   assert.match(problems('pagamento', 'Pago', 'Olá {{nome}}, {{senha}} confirmado').join(), /desconhecida: \{\{senha\}\}/);
   assert.deepEqual(problems('oferta', 'Promoção', 'Olá, {{nome}}! Veja {{link}}.'), []);
-  // O rodapé de segurança é do servidor: o texto editável não consegue retirá-lo.
-  assert.match(TEMPLATES.codigo.footer, /a equipe da NeXo nunca pede códigos/);
-  assert.match(TEMPLATES.oferta.footer, /\{\{descadastro\}\}/);
+  // O texto de segurança e o descadastro são do servidor: o texto editável não consegue retirá-los.
+  assert.match(TEMPLATES.codigo.note, /a equipe da NeXo nunca pede códigos/);
+  assert.match(TEMPLATES.oferta.legal, /\{\{descadastro\}\}/);
+  // Cada modelo informa o setor que assina (assinaturas de 19/12/2026).
+  assert.deepEqual(Object.fromEntries(r.data.templates.map(t => [t.key, t.sender.key])), { cadastro: 'acesso', codigo: 'acesso', senha: 'acesso',
+    pagamento: 'financeiro', liberacao: 'contato', certificado: 'certificados', recado: 'suporte', oferta: 'comercial', carrinho: 'comercial' });
 });
 
 test('Edição com versão, histórico e restauração; o código de acesso usa o modelo e o registro não guarda o código', async () => {

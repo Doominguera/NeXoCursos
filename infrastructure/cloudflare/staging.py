@@ -629,7 +629,7 @@ def verify_pages(revision):
                         'href="#evolucao"', 'id="evolutionView"', 'href="#materiais"', 'id="libraryView"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
                         'src="/adm-base.js"', 'src="/adm-telas.js"', 'src="/adm-conteudo.js"', 'src="/adm-equipe.js"', 'id="telaVisao"', 'id="telaEquipe"', 'href="/gestao.css"',
                         'src="/planilha.js"', 'src="/adm-relatorios.js"', 'id="telaRelatorios"', 'data-route="relatorios"',
-                        'src="/avaliacoes-ia-gestao.js"', 'data-panel="cursos/previa"', 'src="/emails-gestao.js"', 'data-panel="atendimento/emails"',
+                        'src="/avaliacoes-ia-gestao.js"', 'data-panel="cursos/previa"', 'src="/emails-gestao.js"', 'data-panel="atendimento/emails"', 'src="/assinaturas-gestao.js"', 'data-panel="atendimento/assinaturas"',
                         'data-panel="atendimento/recados"', 'data-panel="certificados/trilhas"', 'src="/evolucao-gestao.js"', 'data-panel="avaliacoes/evolucao"',
                         'src="/biblioteca-gestao.js"', 'data-panel="aulas/biblioteca"', 'src="/carrinhos-gestao.js"', 'data-panel="vendas/carrinhos"',
                         'src="/painel-comercial.js"', 'data-panel="vendas/painel"', 'src="/tutor-gestao.js"', 'data-panel="aulas/tutor"'],

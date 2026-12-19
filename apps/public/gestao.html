@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
 <link rel="stylesheet" href="/painel.css?v=c1919d1fdb">
 <link rel="stylesheet" href="/admin.css?v=6b76092199">
-<link rel="stylesheet" href="/gestao.css?v=599e879a2a">
+<link rel="stylesheet" href="/gestao.css?v=1ec18a5c8e">
 </head>
 <body class="admin-app adm" data-session="checking" data-sidebar="open" data-drawer="closed">
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
@@ -550,12 +550,16 @@
 <div class="field"><label for="mtSubject">Assunto</label><input id="mtSubject" maxlength="160" required></div>
 <div class="field"><label for="mtBody">Texto</label><textarea id="mtBody" rows="10" maxlength="6000" required></textarea></div>
 <div class="mt-vars" id="mtVars" role="group" aria-label="Inserir variável"></div>
-<div class="field"><span class="label">Rodapé fixo (não editável)</span><pre class="mt-footer" id="mtFooter"></pre></div>
+<p class="mt-signer" id="mtSigner"></p>
+<div class="field"><span class="label">Texto fixo antes da assinatura (não editável)</span><pre class="mt-footer" id="mtFooter"></pre></div>
+<div class="field" id="mtLegalBox"><span class="label">Avisos depois da assinatura (não editáveis)</span><pre class="mt-footer" id="mtLegal"></pre></div>
 <div class="mt-actions"><button class="btn" type="button" id="mtPreview">Pré-visualizar</button>
 <span class="mt-to"><label for="mtTo">Enviar teste para</label><select id="mtTo"></select></span><button class="btn" type="button" id="mtTest">Enviar teste</button>
 <button class="btn btn-primary" type="submit">Salvar modelo</button></div>
 <p id="mtStatus" role="status"></p>
-<div class="mt-preview" id="mtPreviewBox" hidden><h4>Prévia com dados de exemplo</h4><p><strong>Assunto:</strong> <span id="mtPrevSubject"></span></p><pre id="mtPrevText"></pre></div>
+<div class="mt-preview" id="mtPreviewBox" hidden><h4>Prévia com dados de exemplo</h4><p><strong>Assunto:</strong> <span id="mtPrevSubject"></span></p><p class="mt-signer" id="mtPrevSigner"></p>
+<div class="mt-views" role="group" aria-label="Formato da prévia"><button type="button" class="chip" data-view="computador" aria-pressed="true">Computador</button><button type="button" class="chip" data-view="celular" aria-pressed="false">Celular</button><button type="button" class="chip" data-view="texto" aria-pressed="false">Texto simples</button></div>
+<div class="mt-mail" data-view="computador"><iframe id="mtPrevHtml" title="Prévia do e-mail em HTML" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div><pre id="mtPrevText" hidden></pre></div>
 <details class="mt-history"><summary>Versões salvas</summary><ol id="mtHistory"></ol></details></form></div>
 </section></section>
 <section class="admin-panel" data-panel="atendimento/recados" aria-labelledby="panelTitle" hidden>
@@ -574,7 +578,9 @@
 <span class="mt-to"><label for="mcTo">Enviar teste para</label><select id="mcTo"></select></span><button class="btn" type="button" id="mcTest">Enviar teste</button>
 <button class="btn btn-primary" type="submit">Revisar e enviar</button></div>
 <p id="mcStatus" role="status"></p>
-<div class="mt-preview" id="mcPreviewBox" hidden><h4>Prévia com dados de exemplo</h4><p><strong>Assunto:</strong> <span id="mcPrevSubject"></span></p><pre id="mcPrevText"></pre></div>
+<div class="mt-preview" id="mcPreviewBox" hidden><h4>Prévia com dados de exemplo</h4><p><strong>Assunto:</strong> <span id="mcPrevSubject"></span></p><p class="mt-signer" id="mcPrevSigner"></p>
+<div class="mt-views" role="group" aria-label="Formato da prévia"><button type="button" class="chip" data-view="computador" aria-pressed="true">Computador</button><button type="button" class="chip" data-view="celular" aria-pressed="false">Celular</button><button type="button" class="chip" data-view="texto" aria-pressed="false">Texto simples</button></div>
+<div class="mt-mail" data-view="computador"><iframe id="mcPrevHtml" title="Prévia do e-mail em HTML" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div><pre id="mcPrevText" hidden></pre></div>
 </form>
 <dialog class="mc-confirm" id="mcConfirm" aria-labelledby="mcConfirmTitle"><form method="dialog"><h3 id="mcConfirmTitle">Confirmar envio</h3><p id="mcConfirmText"></p>
 <div class="mt-actions"><button class="btn" value="cancel">Voltar</button><button class="btn btn-primary" value="ok" id="mcConfirmOk">Enviar agora</button></div></form></dialog>
@@ -583,6 +589,35 @@
 <div class="mc-filters"><span class="mc-filter"><label for="mlStatus">Situação</label> <select id="mlStatus"><option value="">Todas</option><option value="aceito">Aceito</option><option value="pendente">Pendente</option><option value="falhou">Falhou</option><option value="ignorado">Fora do público</option><option value="indisponivel">Sem provedor</option></select></span>
 <span class="mc-filter"><label for="mlTemplate">Modelo</label> <select id="mlTemplate"><option value="">Todos</option></select></span></div>
 <div class="table-wrap"><table class="data"><thead><tr><th scope="col">Quando</th><th scope="col">Modelo</th><th scope="col">Destino</th><th scope="col">Situação</th><th scope="col">Tentativas</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="mlRows"></tbody></table></div>
+</section></section>
+<section class="admin-panel" data-panel="atendimento/assinaturas" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="mailSigners" aria-labelledby="ms-title"><div class="panel-head"><h2 id="ms-title">Assinaturas de e-mail</h2><button class="btn small" type="button" id="msRefresh">Atualizar</button></div>
+<p class="lead">Selecione o setor de envio e confirme o nome e o e-mail que devem aparecer na assinatura.</p>
+<div class="ms-layout">
+<form class="ms-editor" id="msForm" novalidate>
+<div class="field"><label for="msSector">Setor de envio</label><select id="msSector"></select></div>
+<p class="hint" id="msPurpose"></p>
+<div class="field"><label for="msName">Nome da pessoa ou da equipe</label><input id="msName" maxlength="60" required autocomplete="off" placeholder="Digite o nome que vai assinar"></div>
+<div class="field"><label for="msEmail">E-mail do remetente</label><input id="msEmail" type="email" maxlength="120" required autocomplete="off" spellcheck="false" placeholder="nome@nexocursos.net.br" aria-describedby="msEmailHelp"><p class="hint" id="msEmailHelp">É também o endereço que recebe as respostas dos e-mails deste setor.</p></div>
+<div class="field"><label for="msRole">Cargo ou setor <span class="muted">(opcional)</span></label><input id="msRole" maxlength="55" autocomplete="off" placeholder="Ex.: Consultora comercial"></div>
+<label class="ms-check" id="msConfirmLine"><input type="checkbox" id="msConfirmed"> <span>Confirmo que esta caixa existe, recebe respostas e pode aparecer nos e-mails da NeXo</span></label>
+<p class="ms-state" id="msState" role="status"></p>
+<div class="mt-actions"><button class="btn btn-primary" type="submit" id="msSave">Salvar remetente</button></div>
+<p id="msStatus" role="status"></p>
+</form>
+<section class="ms-preview" aria-labelledby="ms-prev-title"><h3 id="ms-prev-title">Prévia da assinatura</h3>
+<div class="ms-canvas"><iframe id="msFrame" title="Prévia da assinatura" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+<label class="ms-check"><input type="checkbox" id="msGreeting" checked> <span>Incluir “Atenciosamente,” na versão do Outlook</span></label>
+<div class="mt-actions"><button class="btn btn-primary" type="button" id="msCopy">Copiar para o Outlook</button><button class="btn" type="button" id="msDownload">Baixar .htm</button><button class="btn" type="button" id="msLogo">Baixar o símbolo</button></div>
+<p id="msCopyStatus" role="status"></p>
+<details class="ms-help"><summary>Como usar no Outlook</summary>
+<p><strong>Novo Outlook e Outlook na Web:</strong> acesse Configurações › Contas › Assinaturas, escolha a conta que corresponde ao remetente e crie uma assinatura.</p>
+<p><strong>Outlook clássico para Windows:</strong> abra uma nova mensagem e selecione Mensagem › Assinatura › Assinaturas › Novo.</p>
+<p>Use o nome do setor para identificar a assinatura, cole com Ctrl + V mantendo a formatação de origem e salve. Se o símbolo não aparecer ao colar, baixe o símbolo e insira a imagem com 34 × 34 pixels. Esta tela altera só a assinatura: o campo De continua sob o controle do Outlook.</p></details>
+</section></div>
+<h3 class="mc-sub">Setores e modelos</h3>
+<p class="muted small">Cada modelo de e-mail é assinado pelo setor indicado. Enquanto um setor aguarda confirmação, os e-mails dele saem com a assinatura de Atendimento ao aluno, que já recebe as respostas.</p>
+<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Setor</th><th scope="col">Quem assina</th><th scope="col">E-mail</th><th scope="col">Situação</th><th scope="col">Modelos</th></tr></thead><tbody id="msRows"></tbody></table></div>
 </section></section>
 <section class="admin-panel" data-panel="atendimento/comunicacao" aria-labelledby="panelTitle" hidden>
 <section id="commDesk" hidden aria-label="Central de comunicação"></section>
@@ -620,6 +655,6 @@
 <div class="editor-actions"><button type="button" id="helpClose">Fechar</button></div></dialog>
 <dialog id="admDialog" class="adm-dialog" aria-labelledby="admDialogTitle"><form method="dialog" id="admDialogForm" novalidate><h2 id="admDialogTitle"></h2><div id="admDialogBody"></div><p class="form-status" id="admDialogStatus" role="status"></p><div class="editor-actions" id="admDialogActions"></div></form></dialog>
 <div class="toast" id="admToast" role="status" aria-live="polite" hidden></div>
-<script src="/sessao.js?v=760feba5da" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=ff921d7322" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=bd47b1f15f" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/tutor-gestao.js?v=104379858e" defer></script><script src="/painel-comercial.js?v=daf0a5e5ca" defer></script><script src="/carrinhos-gestao.js?v=1230b33d4c" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=5b6d5e2d2e" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
+<script src="/sessao.js?v=760feba5da" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=7de7e539f4" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=a19e3c5e55" defer></script><script src="/assinaturas-gestao.js?v=f3c83e7f5b" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/tutor-gestao.js?v=104379858e" defer></script><script src="/painel-comercial.js?v=daf0a5e5ca" defer></script><script src="/carrinhos-gestao.js?v=1230b33d4c" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=5b6d5e2d2e" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
 </body>
 </html>

@@ -1,0 +1,21 @@
+NeXo Cursos • Assinatura por remetente
+
+Integre a assinatura do arquivo assinatura.html ao final de cada mensagem, uma única vez, antes de eventuais avisos obrigatórios e do link de descadastro. Preserve a marca, as cores, a proporção do símbolo e as duas frases do slogan.
+
+Personalize o nome e o e-mail de acordo com o setor responsável por cada disparo. Use o mapeamento de remetentes.json como ponto de partida. Confirme quais endereços estão ativos e autorizados para envio antes de ativar cada perfil.
+
+• Comercial — Dúvidas de compra, carrinhos e ofertas.
+• Financeiro — Pagamentos, cobranças e reembolsos.
+• Suporte — Dúvidas do aluno e orientações de estudo.
+• Institucional — Boas-vindas e comunicação geral.
+• Certificados — Emissão e verificação de certificados.
+• Acesso — Entrada na plataforma e recuperação da conta.
+• Atendimento ao aluno — Contato público exibido no site.
+
+Permita editar, por perfil, o nome de exibição e o e-mail. Se uma pessoa assinar pela equipe, exiba o nome informado por ela. Use sempre os dados do remetente, sem substituir pelo nome do destinatário.
+
+Ao montar o e-mail, selecione o perfil correto e substitua {{nome_remetente}} e {{email_remetente}} no texto e no link mailto. Valide o endereço, escape os valores para HTML e use uma conta ou alias autorizado. Mantenha a assinatura coerente com o endereço de envio e garanta que as respostas cheguem ao setor indicado. Se faltarem dados, solicite a correção do perfil antes de disparar.
+
+Anexe Marca/NeXo.png ao corpo HTML da mensagem como imagem inline do tipo image/png. Use Content-ID <marca-nexo@nexocursos.net.br>, correspondente ao atributo src do modelo. Exiba o símbolo com 34 × 34 px. Na alternativa em texto simples, inclua o nome do remetente, o e-mail, NeXo Cursos, o slogan e https://nexocursos.net.br/.
+
+Antes de ativar, confira na prévia as mensagens de Comercial e Financeiro. Verifique se cada uma contém apenas os contatos do setor escolhido, sem variáveis pendentes. Teste a renderização no Outlook e a resposta para a conta correta.

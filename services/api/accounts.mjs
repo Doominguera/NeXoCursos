@@ -98,8 +98,7 @@ const reserved = (env, email) => !!env.NEXO_ADMIN_EMAIL && email === normalizeEm
 function codeMessage(origin, name, code) {
   return 'Olá' + (name ? ', ' + name : '') + '.\n\nSeu código de acesso à NeXo Cursos é:\n\n' + code +
     '\n\nEle vale por 10 minutos e só pode ser usado uma vez. Não compartilhe este código com ninguém: a equipe da NeXo nunca pede códigos.' +
-    '\n\nSe você não tentou entrar, ignore esta mensagem e, por segurança, troque sua senha em ' + origin + '/recuperar-senha.' +
-    '\n\nEquipe NeXo Cursos';
+    '\n\nSe você não tentou entrar, ignore esta mensagem e, por segurança, troque sua senha em ' + origin + '/recuperar-senha.';
 }
 
 // Código de acesso ou de cadastro pelo modelo editável da Administração (texto fixo de segurança no rodapé); sem o
@@ -107,7 +106,7 @@ function codeMessage(origin, name, code) {
 async function sendCode(env, key, to, user, code, origin) {
   const msg = await compose(env, key, { nome: user.name || 'aluno(a)', codigo: code, site: origin })
     ?? { subject: 'Seu código de acesso à NeXo Cursos', text: codeMessage(origin, user.name, code) };
-  const sent = await deliver(env, { to, subject: msg.subject, text: msg.text, kind: 'code' });
+  const sent = await deliver(env, { ...msg, to, kind: 'code', sender: 'acesso' });
   await logSent(env, key, user.id, to, sent.result);
   return sent;
 }
@@ -159,7 +158,7 @@ async function register(req, env) {
   if (existing && (existing.has_password || existing.role !== 'student')) {
     // Mesma tela de um cadastro novo; o titular recebe um aviso, nunca um código.
     if (existing.role === 'student')
-      await sendMail(env, { to: email, subject: 'Você já tem cadastro na NeXo Cursos', kind: 'notice',
+      await sendMail(env, { to: email, subject: 'Você já tem cadastro na NeXo Cursos', kind: 'notice', sender: 'acesso',
         text: 'Recebemos um pedido de cadastro com este e-mail, que já está em uso.\n\nPara entrar, use ' + origin +
           '/entrar com sua senha. Se esqueceu a senha, crie outra em ' + origin + '/recuperar-senha.\n\nSe não foi você, ignore esta mensagem.' });
     return (await startChallenge(env, origin, null, email, 'register')).response;
@@ -325,10 +324,10 @@ async function forgot(req, env) {
     const msg = await compose(env, 'senha', { nome: name || 'aluno(a)', link: origin + '/redefinir-senha#' + token, site: origin }) ?? {
       subject: 'Redefina sua senha na NeXo Cursos', text: 'Recebemos um pedido para redefinir a senha.\n\nCrie uma nova senha:\n' + origin + '/redefinir-senha#' + token +
         '\n\nO link vale por 30 minutos e só pode ser usado uma vez. Se não foi você, ignore esta mensagem; sua senha continua a mesma.' };
-    const sent = await deliver(env, { to: email, subject: msg.subject, kind: 'reset', text: msg.text });
+    const sent = await deliver(env, { ...msg, to: email, kind: 'reset', sender: 'acesso' });
     await logSent(env, 'senha', account.id, email, sent.result);
   } else if (account?.role === 'student') {
-    await sendMail(env, { to: email, subject: 'Crie sua senha na NeXo Cursos', kind: 'notice',
+    await sendMail(env, { to: email, subject: 'Crie sua senha na NeXo Cursos', kind: 'notice', sender: 'acesso',
       text: 'Recebemos um pedido de nova senha para este e-mail, que ainda não tem senha cadastrada.\n\nPara criar sua senha, use ' +
         origin + '/cadastro com este mesmo e-mail. Depois, confirme o código que enviaremos.\n\nSe não foi você, ignore esta mensagem.' });
   }
