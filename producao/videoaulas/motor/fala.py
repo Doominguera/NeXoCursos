@@ -33,6 +33,8 @@ DICIONARIO = {
     'mouse': 'mˈWzy', 'download': 'dWŋlˈowʤy', 'downloads': 'dWŋlˈowʤys', 'online': 'oŋlˈIny', 'e-mail': 'imˈAʊ', 'link': 'lˈiŋky',
     'mac': 'mˈɛky', 'command': 'komˈɐ̃ŋʤy',
     'pdf': 'pˌe dˌe ˈɛfy', 'csv': 'sˌe ˌɛsy vˈe', 'xlsx': 'ʃˌis ˌɛly ˌɛsy ʃˈis', 'microsoft': 'mˌIkrosˈɔfʧy', 'windows': 'wˈiŋdows',
+    # Boas-vindas (19/12/2026): leitura do WebBook, sigla do CPF e a rede profissional citada no nome de um curso.
+    'webbook': 'wˌɛby bˈuky', 'cpf': 'sˌe pˌe ˈɛfy', 'linkedin': 'lˈiŋkeʤˌiŋ',
 }
 
 UNIDADES = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'catorze',

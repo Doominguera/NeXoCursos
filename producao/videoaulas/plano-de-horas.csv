@@ -1,61 +1,61 @@
-﻿curso;modulo;titulo_do_modulo;aulas_de_texto;horas_do_modulo;horas_de_video_previstas;videoaulas_previstas;minutos_por_videoaula;videoaulas_produzidas;videoaulas_validadas;videoaulas_publicadas;videoaulas_verificadas_no_ar;segundos_de_video_validados
-ia-do-zero-na-pratica;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0;0;0;0;0
-ia-do-zero-na-pratica;m1;Como a IA generativa funciona;3;12;6,0;30;12;0;0;0;0;0
-ia-do-zero-na-pratica;m2;Instruções que funcionam;3;16;8,0;40;12;0;0;0;0;0
-ia-do-zero-na-pratica;m3;IA nas tarefas do dia a dia;3;16;8,0;40;12;0;0;0;0;0
-ia-do-zero-na-pratica;m4;Conferência e uso responsável;3;16;8,0;40;12;0;0;0;0;0
-ia-do-zero-na-pratica;m5;Projeto: sua rotina com IA;3;18;9,0;45;12;0;0;0;0;0
-automacoes-sem-codigo;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0;0;0;0;0
-automacoes-sem-codigo;m1;Pensar em processos;3;12;6,0;30;12;0;0;0;0;0
-automacoes-sem-codigo;m2;Gatilhos e ações;3;16;8,0;40;12;0;0;0;0;0
-automacoes-sem-codigo;m3;Lógica e dados;3;16;8,0;40;12;0;0;0;0;0
-automacoes-sem-codigo;m4;IA dentro dos fluxos;3;16;8,0;40;12;0;0;0;0;0
-automacoes-sem-codigo;m5;Projeto: automação em produção;3;18;9,0;45;12;0;0;0;0;0
-assistente-de-trabalho;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0;0;0;0;0
-assistente-de-trabalho;m1;Do uso avulso ao assistente;3;12;6,0;30;12;0;0;0;0;0
-assistente-de-trabalho;m2;Contexto e instruções;3;16;8,0;40;12;0;0;0;0;0
-assistente-de-trabalho;m3;Documentos de referência;3;16;8,0;40;12;0;0;0;0;0
-assistente-de-trabalho;m4;Qualidade e confiança;3;16;8,0;40;12;0;0;0;0;0
-assistente-de-trabalho;m5;Projeto: seu assistente pronto;3;18;9,0;45;12;0;0;0;0;0
-rota-de-transicao-de-carreira;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0;0;0;0;0
-rota-de-transicao-de-carreira;m1;Ponto de partida;3;12;6,0;30;12;0;0;0;0;0
-rota-de-transicao-de-carreira;m2;Pesquisa de mercado;3;16;8,0;40;12;0;0;0;0;0
-rota-de-transicao-de-carreira;m3;Lacunas e aprendizado;3;16;8,0;40;12;0;0;0;0;0
-rota-de-transicao-de-carreira;m4;Posicionamento;3;16;8,0;40;12;0;0;0;0;0
-rota-de-transicao-de-carreira;m5;Projeto: plano de 90 dias;3;18;9,0;45;12;0;0;0;0;0
-curriculo-linkedin-entrevistas-ia;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0;0;0;0;0
-curriculo-linkedin-entrevistas-ia;m1;O que os recrutadores procuram;3;12;6,0;30;12;0;0;0;0;0
-curriculo-linkedin-entrevistas-ia;m2;Currículo com IA, do seu jeito;3;16;8,0;40;12;0;0;0;0;0
-curriculo-linkedin-entrevistas-ia;m3;Perfil profissional;3;16;8,0;40;12;0;0;0;0;0
-curriculo-linkedin-entrevistas-ia;m4;Entrevistas;3;16;8,0;40;12;0;0;0;0;0
-curriculo-linkedin-entrevistas-ia;m5;Projeto: candidatura completa;3;18;9,0;45;12;0;0;0;0;0
-promocao-e-comunicacao-executiva;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0;0;0;0;0
-promocao-e-comunicacao-executiva;m1;Como promoções acontecem;3;12;6,0;30;12;0;0;0;0;0
-promocao-e-comunicacao-executiva;m2;Resultados que contam;3;16;8,0;40;12;0;0;0;0;0
-promocao-e-comunicacao-executiva;m3;Comunicação executiva;3;16;8,0;40;12;0;0;0;0;0
-promocao-e-comunicacao-executiva;m4;Relações e influência;3;16;8,0;40;12;0;0;0;0;0
-promocao-e-comunicacao-executiva;m5;Projeto: conversa de promoção;3;18;9,0;45;12;0;0;0;0;0
-de-clt-a-prestador-de-servicos;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0;0;0;0;0
-de-clt-a-prestador-de-servicos;m1;Decisão com números;3;12;6,0;30;12;0;0;0;0;0
-de-clt-a-prestador-de-servicos;m2;Oferta de serviço;3;16;8,0;40;12;0;0;0;0;0
-de-clt-a-prestador-de-servicos;m3;Preço e formalização;3;16;8,0;40;12;0;0;0;0;0
-de-clt-a-prestador-de-servicos;m4;Clientes e rotina;3;16;8,0;40;12;0;0;0;0;0
-de-clt-a-prestador-de-servicos;m5;Projeto: plano de transição;3;18;9,0;45;12;0;0;0;0;0
-excel-basico;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0;0;0;0;0
-excel-basico;m1;Primeiros passos;3;12;6,0;30;12;1;1;0;0;503,3
-excel-basico;m2;Tabelas bem feitas;3;16;8,0;40;12;0;0;0;0;0
-excel-basico;m3;Fórmulas essenciais;3;16;8,0;40;12;0;0;0;0;0
-excel-basico;m4;Organizar e apresentar;3;16;8,0;40;12;0;0;0;0;0
-excel-basico;m5;Projeto: controle do dia a dia;3;18;9,0;45;12;0;0;0;0;0
-excel-intermediario;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0;0;0;0;0
-excel-intermediario;m1;Dados prontos para análise;3;12;6,0;30;12;0;0;0;0;0
-excel-intermediario;m2;Funções de busca e lógica;3;16;8,0;40;12;0;0;0;0;0
-excel-intermediario;m3;Tabelas dinâmicas;3;16;8,0;40;12;0;0;0;0;0
-excel-intermediario;m4;Gráficos que respondem;3;16;8,0;40;12;0;0;0;0;0
-excel-intermediario;m5;Projeto: relatório gerencial;3;18;9,0;45;12;0;0;0;0;0
-excel-avancado;m0;Boas-vindas e plano de estudos;2;2;1,0;5;12;0;0;0;0;0
-excel-avancado;m1;Power Query;3;12;6,0;30;12;0;0;0;0;0
-excel-avancado;m2;Modelagem de dados;3;16;8,0;40;12;0;0;0;0;0
-excel-avancado;m3;Macros e VBA;3;16;8,0;40;12;0;0;0;0;0
-excel-avancado;m4;Dashboards executivos;3;16;8,0;40;12;0;0;0;0;0
-excel-avancado;m5;Projeto: painel de ponta a ponta;3;18;9,0;45;12;0;0;0;0;0
+﻿curso;nivel;modulo;titulo_do_modulo;aulas_de_texto;horas_do_modulo;horas_de_video_previstas;videoaulas_previstas;minutos_por_videoaula;horas_de_atividades_avaliacoes_e_leitura;videoaulas_produzidas;videoaulas_validadas;videoaulas_publicadas;videoaulas_verificadas_no_ar;segundos_de_video_validados
+ia-do-zero-na-pratica;Iniciante;m0;Boas-vindas e plano de estudos;2;1;0,28;2;8,5;0,72;0;0;0;0;0,0
+ia-do-zero-na-pratica;Iniciante;m1;Como a IA generativa funciona;3;3;1,00;8;7,5;2,00;0;0;0;0;0,0
+ia-do-zero-na-pratica;Iniciante;m2;Instruções que funcionam;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
+ia-do-zero-na-pratica;Iniciante;m3;IA nas tarefas do dia a dia;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
+ia-do-zero-na-pratica;Iniciante;m4;Conferência e uso responsável;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
+ia-do-zero-na-pratica;Iniciante;m5;Projeto: sua rotina com IA;3;4;1,32;11;7,2;2,68;0;0;0;0;0,0
+automacoes-sem-codigo;Intermediário;m0;Boas-vindas e plano de estudos;2;1;0,28;2;8,5;0,72;0;0;0;0;0,0
+automacoes-sem-codigo;Intermediário;m1;Pensar em processos;3;6;1,98;16;7,4;4,02;0;0;0;0;0,0
+automacoes-sem-codigo;Intermediário;m2;Gatilhos e ações;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+automacoes-sem-codigo;Intermediário;m3;Lógica e dados;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+automacoes-sem-codigo;Intermediário;m4;IA dentro dos fluxos;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+automacoes-sem-codigo;Intermediário;m5;Projeto: automação em produção;3;9;2,98;24;7,5;6,02;0;0;0;0;0,0
+assistente-de-trabalho;Intermediário;m0;Boas-vindas e plano de estudos;2;1;0,28;2;8,5;0,72;0;0;0;0;0,0
+assistente-de-trabalho;Intermediário;m1;Do uso avulso ao assistente;3;6;1,98;16;7,4;4,02;0;0;0;0;0,0
+assistente-de-trabalho;Intermediário;m2;Contexto e instruções;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+assistente-de-trabalho;Intermediário;m3;Documentos de referência;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+assistente-de-trabalho;Intermediário;m4;Qualidade e confiança;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+assistente-de-trabalho;Intermediário;m5;Projeto: seu assistente pronto;3;9;2,98;24;7,5;6,02;0;0;0;0;0,0
+rota-de-transicao-de-carreira;Iniciante;m0;Boas-vindas e plano de estudos;2;1;0,28;2;8,5;0,72;0;0;0;0;0,0
+rota-de-transicao-de-carreira;Iniciante;m1;Ponto de partida;3;3;1,00;8;7,5;2,00;0;0;0;0;0,0
+rota-de-transicao-de-carreira;Iniciante;m2;Pesquisa de mercado;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
+rota-de-transicao-de-carreira;Iniciante;m3;Lacunas e aprendizado;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
+rota-de-transicao-de-carreira;Iniciante;m4;Posicionamento;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
+rota-de-transicao-de-carreira;Iniciante;m5;Projeto: plano de 90 dias;3;4;1,32;11;7,2;2,68;0;0;0;0;0,0
+curriculo-linkedin-entrevistas-ia;Iniciante;m0;Boas-vindas e plano de estudos;2;1;0,28;2;8,5;0,72;0;0;0;0;0,0
+curriculo-linkedin-entrevistas-ia;Iniciante;m1;O que os recrutadores procuram;3;3;1,00;8;7,5;2,00;0;0;0;0;0,0
+curriculo-linkedin-entrevistas-ia;Iniciante;m2;Currículo com IA, do seu jeito;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
+curriculo-linkedin-entrevistas-ia;Iniciante;m3;Perfil profissional;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
+curriculo-linkedin-entrevistas-ia;Iniciante;m4;Entrevistas;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
+curriculo-linkedin-entrevistas-ia;Iniciante;m5;Projeto: candidatura completa;3;4;1,32;11;7,2;2,68;0;0;0;0;0,0
+promocao-e-comunicacao-executiva;Intermediário;m0;Boas-vindas e plano de estudos;2;1;0,28;2;8,5;0,72;0;0;0;0;0,0
+promocao-e-comunicacao-executiva;Intermediário;m1;Como promoções acontecem;3;6;1,98;16;7,4;4,02;0;0;0;0;0,0
+promocao-e-comunicacao-executiva;Intermediário;m2;Resultados que contam;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+promocao-e-comunicacao-executiva;Intermediário;m3;Comunicação executiva;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+promocao-e-comunicacao-executiva;Intermediário;m4;Relações e influência;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+promocao-e-comunicacao-executiva;Intermediário;m5;Projeto: conversa de promoção;3;9;2,98;24;7,5;6,02;0;0;0;0;0,0
+de-clt-a-prestador-de-servicos;Intermediário;m0;Boas-vindas e plano de estudos;2;1;0,28;2;8,5;0,72;0;0;0;0;0,0
+de-clt-a-prestador-de-servicos;Intermediário;m1;Decisão com números;3;6;1,98;16;7,4;4,02;0;0;0;0;0,0
+de-clt-a-prestador-de-servicos;Intermediário;m2;Oferta de serviço;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+de-clt-a-prestador-de-servicos;Intermediário;m3;Preço e formalização;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+de-clt-a-prestador-de-servicos;Intermediário;m4;Clientes e rotina;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+de-clt-a-prestador-de-servicos;Intermediário;m5;Projeto: plano de transição;3;9;2,98;24;7,5;6,02;0;0;0;0;0,0
+excel-basico;Iniciante;m0;Boas-vindas e plano de estudos;2;1;0,28;2;8,5;0,72;0;0;0;0;0,0
+excel-basico;Iniciante;m1;Primeiros passos;3;3;1,00;8;7,5;2,00;1;1;0;0;503,3
+excel-basico;Iniciante;m2;Tabelas bem feitas;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
+excel-basico;Iniciante;m3;Fórmulas essenciais;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
+excel-basico;Iniciante;m4;Organizar e apresentar;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
+excel-basico;Iniciante;m5;Projeto: controle do dia a dia;3;4;1,32;11;7,2;2,68;0;0;0;0;0,0
+excel-intermediario;Intermediário;m0;Boas-vindas e plano de estudos;2;1;0,28;2;8,5;0,72;0;0;0;0;0,0
+excel-intermediario;Intermediário;m1;Dados prontos para análise;3;6;1,98;16;7,4;4,02;0;0;0;0;0,0
+excel-intermediario;Intermediário;m2;Funções de busca e lógica;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+excel-intermediario;Intermediário;m3;Tabelas dinâmicas;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+excel-intermediario;Intermediário;m4;Gráficos que respondem;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
+excel-intermediario;Intermediário;m5;Projeto: relatório gerencial;3;9;2,98;24;7,5;6,02;0;0;0;0;0,0
+excel-avancado;Avançado;m0;Boas-vindas e plano de estudos;2;2;0,28;2;8,5;1,72;0;0;0;0;0,0
+excel-avancado;Avançado;m1;Power Query;3;9;3,03;24;7,6;5,97;0;0;0;0;0,0
+excel-avancado;Avançado;m2;Modelagem de dados;3;12;4,03;32;7,6;7,97;0;0;0;0;0,0
+excel-avancado;Avançado;m3;Macros e VBA;3;12;4,03;32;7,6;7,97;0;0;0;0;0,0
+excel-avancado;Avançado;m4;Dashboards executivos;3;12;4,03;32;7,6;7,97;0;0;0;0;0,0
+excel-avancado;Avançado;m5;Projeto: painel de ponta a ponta;3;13;4,38;35;7,5;8,62;0;0;0;0;0,0

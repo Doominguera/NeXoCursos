@@ -1,42 +1,48 @@
 # Produção das videoaulas da NeXo Cursos
 
-Estado em 18/12/2026: **1 videoaula produzida e validada** (Excel Básico · Módulo 1 · Aula 1, versão 2, 8:23.30),
-ainda não publicada na Área do Aluno (falta a hospedagem com acesso por matrícula). As demais 1.999 estão planejadas,
-não produzidas. Roteiro, planejamento ou arquivo incompleto não conta como aula pronta.
+Estado em 19/12/2026: **1 videoaula produzida e validada** (Excel Básico · Módulo 1 · Aula 1, versão 2, 8:23.30),
+ainda não publicada na Área do Aluno (falta a hospedagem com acesso por matrícula). As boas-vindas dos dez cursos
+são as próximas da fila (prioridade do pedido de 19/12/2026). Roteiro, planejamento ou arquivo incompleto não conta
+como aula pronta.
 
-## 1. Análise do catálogo
+## 1. Regra de 19/12/2026
 
-| Curso | Módulos | Aulas de texto | Carga do curso | Vídeo hoje |
+- Carga horária por nível: **20 horas** nos cursos iniciantes, **40 horas** nos intermediários e **60 horas** no
+  avançado (Excel Avançado).
+- Videoaulas de **5 a 10 minutos**, somando **33% da carga horária** de cada curso. Os outros 67% ficam para as
+  atividades práticas, os questionários, a leitura do WebBook, o projeto e a avaliação final.
+- As 17 aulas de texto de cada curso continuam valendo (agora com 5 a 10 minutos de leitura) e são a base do
+  WebBook e dos roteiros: cada aula de texto se desdobra em uma ou mais videoaulas.
+
+| Curso | Nível | Carga | Vídeo (33%) | Videoaulas previstas |
 | --- | --- | --- | --- | --- |
-| IA do Zero na Prática | 6 | 17 | 80 h | nenhum |
-| Automações Sem Código (No-Code) | 6 | 17 | 80 h | nenhum |
-| Criando seu Próprio Assistente de Trabalho | 6 | 17 | 80 h | nenhum |
-| Rota de Transição de Carreira | 6 | 17 | 80 h | nenhum |
-| Currículo, LinkedIn e Entrevistas com IA | 6 | 17 | 80 h | nenhum |
-| Plano de Promoção e Comunicação Executiva | 6 | 17 | 80 h | nenhum |
-| De CLT a Prestador de Serviços / Consultor | 6 | 17 | 80 h | nenhum |
-| Excel Básico | 6 | 17 | 80 h | 1 aula validada (8 min 23 s), não publicada |
-| Excel Intermediário | 6 | 17 | 80 h | nenhum |
-| Excel Avançado | 6 | 17 | 80 h | nenhum |
+| IA do Zero na Prática | Iniciante | 20 h | 6,6 h | 54 |
+| Rota de Transição de Carreira | Iniciante | 20 h | 6,6 h | 54 |
+| Currículo, LinkedIn e Entrevistas com IA | Iniciante | 20 h | 6,6 h | 54 |
+| Excel Básico | Iniciante | 20 h | 6,6 h | 54 (1 produzida e validada) |
+| Automações Sem Código (No-Code) | Intermediário | 40 h | 13,2 h | 105 |
+| Criando seu Próprio Assistente de Trabalho | Intermediário | 40 h | 13,2 h | 105 |
+| Plano de Promoção e Comunicação Executiva | Intermediário | 40 h | 13,2 h | 105 |
+| De CLT a Prestador de Serviços / Consultor | Intermediário | 40 h | 13,2 h | 105 |
+| Excel Intermediário | Intermediário | 40 h | 13,2 h | 105 |
+| Excel Avançado | Avançado | 60 h | 19,8 h | 157 |
+| **Total** | | **360 h** | **112,2 h** | **898** |
 
-- Os dez cursos têm a mesma estrutura: boas-vindas (2 h), quatro módulos de conteúdo (12 h, 16 h, 16 h, 16 h) e o
-  projeto (18 h). Cada aula de texto traz objetivo, introdução, explicação, exemplos, aplicação, exercício e resumo.
-- Nenhum arquivo de vídeo existe no repositório nem na plataforma. Os vídeos de referência citados no pedido
-  (Excel Básico e Excel Intermediário) **não foram anexados**; por isso não foram assistidos nem usados como padrão de
-  comparação. O padrão visual desta primeira aula segue a marca do site (azul-marinho e turquesa, X em verde-menta,
-  malha geométrica, assinatura "NeXo Cursos — Conhecimento que transforma vidas.").
+O plano anterior previa 2.000 videoaulas e 400 horas de vídeo; o novo reduz o vídeo a cerca de 28% do anterior.
 
 ## 2. Distribuição das horas
 
-Meta do pedido: pelo menos 40 horas efetivas de vídeo por curso, com aulas de 7 a 16 minutos.
-
-- 40 h por curso, distribuídas na proporção da carga de cada módulo: 1 h, 6 h, 8 h, 8 h, 8 h e 9 h.
-- Aula média de 12 minutos (faixa de 7 a 16): 5, 30, 40, 40, 40 e 45 videoaulas por módulo, **200 por curso**.
-- Total do catálogo: **2.000 videoaulas e 400 horas**. Com o máximo de 16 minutos seriam no mínimo 150 por curso.
-- Cada aula de texto dos módulos de conteúdo se desdobra em 10 videoaulas (uma ideia por vídeo).
-- Quadro completo por curso e módulo: `plano-de-horas.csv` (60 linhas, com a contagem de aulas prontas).
-- Relação por curso, módulo e aula de texto, com roteiro, vídeo, legenda, transcrição, revisão, aprovação da voz e publicação: `relacao-das-aulas.csv` (170 linhas).
-- Desdobramento do primeiro módulo de Excel Básico em 30 videoaulas: `aulas/excel-basico/m1-plano.md`.
+- Boas-vindas: um vídeo por aula de texto (como o curso funciona; objetivo e plano), com a duração da própria aula
+  (8 e 9 minutos).
+- O restante dos 33% vai para os módulos de conteúdo na proporção da carga de cada um, com aula média de 7,5 minutos
+  (faixa de 5 a 10). Exemplo, curso de 20 horas: 2, 8, 11, 11, 11 e 11 videoaulas por módulo.
+- Quadro por curso e módulo, com as horas de vídeo e as de atividades, avaliações e leitura: `plano-de-horas.csv`.
+- Relação por aula de texto, com quantas videoaulas cada uma gera e a situação de cada etapa: `relacao-das-aulas.csv`.
+- Os dois arquivos saem de `plano.py`, a partir do conteúdo publicado: `python3 -I producao/videoaulas/plano.py
+  <cursos.json> producao/videoaulas`.
+- Espaço previsto no padrão da primeira aula (1920×1080, cerca de 3,9 MB por minuto): cerca de 26 GB para as 898
+  videoaulas; em 1280×720 com compressão maior, cerca de 10 GB (a confirmar com uma amostra antes da produção em
+  série).
 
 A duração só entra na conta depois de medida no arquivo final com `ffprobe`. Vídeo sem narração, sem validação ou
 inexistente não é contabilizado.
@@ -61,7 +67,7 @@ inexistente não é contabilizado.
    padronizado em duas passagens.
 5. **Arquivos de prática** (`motor/pratica.py`): XLSX com as mesmas planilhas, células e fórmulas do vídeo, cópia
    resolvida, CSV complementar, atividade e gabarito. As fórmulas são recalculadas e conferidas por programa.
-6. **Validação**: `ffprobe` confere duração (7 a 16 min), 1920×1080, 24 fps, H.264 e AAC 48 kHz; o áudio é conferido
+6. **Validação**: `ffprobe` confere duração (5 a 10 min), 1920×1080, 24 fps, H.264 e AAC 48 kHz; o áudio é conferido
    quanto a volume e silêncios; as legendas, quanto a sobreposição e tamanho de linha; quadros do arquivo final são
    extraídos e conferidos.
 
@@ -99,8 +105,8 @@ cada roteiro.
 
 Decisões que dependem do titular:
 
-1. **Aprovar a voz pela escuta** (amostra antes e depois com as seis frases de teste). A produção em série das 199
-   aulas restantes de Excel Básico começa depois dessa aprovação.
+1. **Voz**: aprovada pelo titular em 19/12/2026 ("Tudo o que foi acrescentado até o momento está aprovado"), com a
+   primeira aula. A produção em série segue pelas boas-vindas dos dez cursos.
 2. **Hospedagem dos vídeos com acesso por matrícula.** Conferido na conta em 18/12/2026: R2 não habilitado (exige
    meio de pagamento cadastrado), nenhum KV, Pages com até 20.000 arquivos de 25 MiB. O repositório é público e não
    pode guardar os vídeos. Caminho sem custo: repositório privado de mídia lido pela esteira com token de leitura, e

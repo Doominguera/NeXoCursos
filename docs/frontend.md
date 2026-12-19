@@ -47,7 +47,7 @@ Capas e thumbnails vêm do pacote de artes (`apps/public/assets/images/courses`)
 ## Regras de conteúdo
 
 - Nada de "curso livre", "matrículas abertas", menções a homologação, simulação ou dados de teste nas páginas públicas; nenhum link para a gestão. `tests/public-site.test.mjs` e a publicação (`staging.py`) bloqueiam esses termos.
-- 80 horas é a carga mínima; cada curso mostra a sua carga, soma das horas dos módulos.
+- A carga depende do nível (desde 19/12/2026): 20 horas no iniciante, 40 no intermediário e 60 no avançado; cada curso mostra a sua carga, soma das horas dos módulos, com aulas de 5 a 10 minutos.
 - Preço de referência ("De R$ 219,90") vem da API e só aparece em produção depois de validado na gestão (ver [preço de referência](precos-referencia.md)). As páginas estáticas só trazem os valores aprovados.
 - Avaliações: nunca escritas no HTML; só reais, aprovadas, e com o mínimo de 5 para mostrar notas. Amostras sintéticas só na pré-visualização da gestão, marcadas como tal, e fora dos dados estruturados.
 - Os cursos são de capacitação e desenvolvimento profissional e não conferem diploma nem equivalem a cursos regulados pelo MEC (rodapé, dúvidas e Termos).

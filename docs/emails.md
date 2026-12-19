@@ -2,7 +2,7 @@
 
 ## O que existe
 
-- **Oito modelos** em Administração › Atendimento › Modelos de e-mail: confirmação de cadastro, código de acesso,
+- **Nove modelos** (o lembrete de carrinho entrou com a prioridade 09) em Administração › Atendimento › Modelos de e-mail: confirmação de cadastro, código de acesso,
   recuperação de senha, confirmação de pagamento, liberação do curso, emissão de certificado, recado da equipe e
   ofertas e promoções. Assunto e texto editáveis com variáveis (`{{nome}}`, `{{curso}}`, `{{pedido}}`...), prévia
   com dados de exemplo, envio de teste e histórico de versões com restauração.
@@ -23,6 +23,20 @@
   temporárias voltam à fila (até 3 tentativas, com espera); avisos de pagamento, liberação, certificado e campanhas
   podem ser reenviados pela equipe; códigos e links de senha, não (o aluno pede outro).
 - **Rotina agendada** a cada 15 minutos (gratuita) envia o que ficou pendente.
+
+## Assinaturas por setor (19/12/2026)
+
+- Todo e-mail sai com **texto simples e HTML**, com a assinatura do kit (`producao/assinaturas`) **uma única vez**,
+  inteira, antes dos avisos obrigatórios e do link de descadastro. O símbolo vai anexado como imagem inline
+  (`Content-ID <marca-nexo@nexocursos.net.br>`). O HTML fica bem abaixo do limite em que o Gmail corta mensagens.
+- Setor de cada modelo: Acesso (cadastro, código, senha e avisos de conta), Financeiro (pagamento e comprovante),
+  Institucional (liberação do curso), Certificados, Suporte (recados) e Comercial (ofertas e lembrete de carrinho).
+- Perfis em Atendimento › Assinaturas de e-mail (nome, e-mail e cargo; prévia ao vivo; cópia para o Outlook; `.htm`;
+  símbolo). Perfil sem confirmação da caixa cede lugar ao Atendimento ao aluno (suporteNeXo@outlook.com), que já
+  recebe as respostas. A resposta vai para o e-mail da assinatura; a conta de envio continua sendo `MAIL_FROM`.
+- Os modelos agora mostram o "texto fixo antes da assinatura" e os "avisos depois da assinatura"; a prévia traz o
+  e-mail em HTML (computador e celular) e em texto simples.
+- Detalhes, contas a confirmar e reversão: `producao/assinaturas/LEIA-ME.md`.
 
 ## Provedor e custo
 

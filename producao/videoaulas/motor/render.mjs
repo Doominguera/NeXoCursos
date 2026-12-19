@@ -73,6 +73,6 @@ const v = probe.streams.find(s => s.codec_type === 'video'), a = probe.streams.f
 const report = { arquivo: output, duracao_s: seconds, duracao: `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(2).padStart(5, '0')}`, video: { codec: v.codec_name, perfil: v.profile, largura: v.width, altura: v.height, fps: v.r_frame_rate, quadros: Number(v.nb_frames), pix_fmt: v.pix_fmt },
   audio: { codec: a.codec_name, taxa_hz: Number(a.sample_rate), canais: a.channels }, tamanho_mb: Number((statSync(output).size / 1048576).toFixed(2)), quadros_desenhados: shots,
   tempo_desenho_s: Math.round((drawn - started) / 1000), tempo_codificacao_s: Math.round((Date.now() - drawn) / 1000),
-  dentro_da_faixa_7_a_16_min: seconds >= 420 && seconds <= 960, formato_ok: v.codec_name === 'h264' && v.width === 1920 && v.height === 1080 && v.r_frame_rate === '24/1' && a.codec_name === 'aac' && Number(a.sample_rate) === 48000 };
+  dentro_da_faixa_5_a_10_min: seconds >= 300 && seconds <= 600, formato_ok: v.codec_name === 'h264' && v.width === 1920 && v.height === 1080 && v.r_frame_rate === '24/1' && a.codec_name === 'aac' && Number(a.sample_rate) === 48000 };
 writeFileSync(join(work, 'validacao.json'), JSON.stringify(report, null, 1));
 console.log(JSON.stringify(report, null, 1));

@@ -1,0 +1,387 @@
+{
+ "id": "ia-do-zero-na-pratica-m0-a02",
+ "versao": 1,
+ "curso": "ia-do-zero-na-pratica",
+ "cursoTitulo": "IA do Zero na Prática",
+ "modulo": "m0",
+ "moduloTitulo": "Boas-vindas e plano de estudos",
+ "origem": "m0-l2",
+ "numero": 2,
+ "titulo": "Seu objetivo e seu plano de estudos",
+ "objetivo": "Definir um objetivo concreto para o curso e um plano semanal de estudos compatível com a sua rotina.",
+ "proxima": "O que os modelos fazem e o que não fazem",
+ "referencia": "Regras da plataforma NeXo Cursos em 19/12/2026: carga por nível, aulas de 5 a 10 minutos, avaliação final com mínimo padrão de 70%.",
+ "etapas": [
+  "Objetivo",
+  "Ritmo",
+  "Plano",
+  "Projeto",
+  "Resumo"
+ ],
+ "cenas": [
+  {
+   "id": "abertura",
+   "tipo": "abertura",
+   "etapa": 0,
+   "passos": [
+    {
+     "text": "NeXo Cursos. IA do Zero na Prática. Boas-vindas.",
+     "say": "NeXo Cursos. [I] [A] do Zero na Prática. Boas-vindas."
+    },
+    {
+     "text": "Aula 2: seu objetivo e seu plano de estudos.",
+     "mostra": "titulo"
+    }
+   ]
+  },
+  {
+   "id": "pergunta",
+   "tipo": "frase",
+   "etapa": 0,
+   "frase": "Objetivo claro e horário na agenda",
+   "apoio": "Cursos online funcionam melhor com os dois. Nesta aula, você define cada um",
+   "passos": [
+    {
+     "text": "Cursos online funcionam melhor com duas coisas: um objetivo claro e um horário reservado na agenda.",
+     "ate": 0
+    },
+    {
+     "text": "Nesta aula, você define os dois. E sai com o seu plano de estudos pronto para a primeira semana.",
+     "ate": 1
+    }
+   ]
+  },
+  {
+   "id": "objetivo",
+   "tipo": "lista",
+   "etapa": 0,
+   "titulo": "Um objetivo útil",
+   "itens": [
+    "Diz o que você vai conseguir fazer",
+    "Mostra onde você vai aplicar",
+    "Tem prazo e pode ser conferido por você"
+   ],
+   "passos": [
+    {
+     "text": "Um bom objetivo de estudo descreve o que você vai conseguir fazer e em que situação real vai usar isso.",
+     "ate": 0
+    },
+    {
+     "text": "Primeiro: ele diz o que você vai conseguir fazer, com um verbo de ação.",
+     "ate": 1
+    },
+    {
+     "text": "Segundo: mostra onde você vai aplicar, no seu trabalho ou na sua rotina.",
+     "ate": 2
+    },
+    {
+     "text": "Terceiro: tem um prazo e pode ser conferido por você mesmo, sem depender da opinião de ninguém.",
+     "ate": 3
+    },
+    {
+     "text": "Um objetivo assim cabe em uma frase. E ajuda a decidir o que estudar primeiro e a perceber o seu avanço semana a semana.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "vago-util",
+   "tipo": "perguntas",
+   "etapa": 0,
+   "titulo": "Do vago ao útil",
+   "perguntas": [
+    [
+     "Aprender IA do Zero na Prática",
+     "Vago: não diz o que priorizar nem quando você chegou lá"
+    ],
+    [
+     "Objetivo útil",
+     "Em seis semanas, usar IA para preparar o primeiro rascunho do relatório semanal da equipe, conferindo fatos e números antes de enviar."
+    ]
+   ],
+   "passos": [
+    {
+     "text": "Veja a diferença na prática.",
+     "perg": 0,
+     "resp": 0
+    },
+    {
+     "text": "\"Aprender IA do Zero na Prática\" é um objetivo vago.",
+     "say": "\"Aprender [I] [A] do Zero na Prática\" é um objetivo vago.",
+     "perg": 1,
+     "resp": 0
+    },
+    {
+     "text": "Ele não ajuda a decidir o que priorizar, nem a perceber o seu progresso.",
+     "perg": 1,
+     "resp": 1
+    },
+    {
+     "text": "Um objetivo útil seria: em seis semanas, usar IA para preparar o primeiro rascunho do relatório semanal da equipe, conferindo fatos e números antes de enviar.",
+     "say": "Um objetivo útil seria: em seis semanas, usar [I] [A] para preparar o primeiro rascunho do relatório semanal da equipe, conferindo fatos e números antes de enviar.",
+     "perg": 2,
+     "resp": 2
+    }
+   ]
+  },
+  {
+   "id": "ritmo",
+   "tipo": "lista",
+   "etapa": 1,
+   "titulo": "Seu ritmo",
+   "itens": [
+    "6 horas por semana",
+    "Cerca de 3 semanas para as 20 horas",
+    "Blocos de 40 a 60 minutos, várias vezes por semana"
+   ],
+   "passos": [
+    {
+     "text": "Agora, o ritmo. Com 20 horas de carga horária, quanto tempo leva?",
+     "ate": 0
+    },
+    {
+     "text": "Com 6 horas por semana,",
+     "ate": 1
+    },
+    {
+     "text": "você conclui em cerca de 3 semanas.",
+     "ate": 2
+    },
+    {
+     "text": "Blocos curtos e frequentes, de quarenta a sessenta minutos, rendem mais do que uma sessão longa no fim de semana, porque a revisão acontece enquanto o conteúdo ainda está fresco.",
+     "ate": 3
+    },
+    {
+     "text": "Se a sua semana tiver menos tempo livre, ajuste o ritmo: com metade das horas, o curso leva o dobro de semanas. E tudo bem. O que faz diferença é manter a frequência.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "plano",
+   "tipo": "lista",
+   "etapa": 2,
+   "titulo": "Um plano semanal possível",
+   "itens": [
+    "Segunda e quarta, das 19h às 20h: duas ou três aulas",
+    "Sábado, das 9h às 10h: atividade e questionário",
+    "Semana apertada: resumo e exercício da aula"
+   ],
+   "passos": [
+    {
+     "text": "Um exemplo de plano semanal.",
+     "ate": 0
+    },
+    {
+     "text": "Segunda e quarta, das sete às oito da noite: duas ou três aulas por sessão, com os exercícios.",
+     "ate": 1
+    },
+    {
+     "text": "Sábado, das nove às dez da manhã: a atividade e o questionário do módulo.",
+     "ate": 2
+    },
+    {
+     "text": "E um combinado para quando a semana apertar: estudar só o resumo e o exercício da aula. Assim, você não perde o ritmo.",
+     "ate": 3
+    },
+    {
+     "text": "As demais horas ficam para o WebBook, as leituras complementares e o projeto.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "agenda-nexo",
+   "tipo": "lista",
+   "etapa": 2,
+   "titulo": "A Agenda da área do aluno ajuda",
+   "itens": [
+    "Escolha os dias, o tempo por dia e o horário",
+    "Confira a previsão de conclusão antes de aplicar",
+    "As sessões entram na agenda, com lembrete no Início",
+    "Perdeu sessões? O plano propõe um ajuste"
+   ],
+   "passos": [
+    {
+     "text": "Para montar esse plano, use a Agenda da área do aluno, no botão Montar meu plano.",
+     "ate": 0
+    },
+    {
+     "text": "Você escolhe os dias da semana, o tempo por dia e o horário de início.",
+     "ate": 1
+    },
+    {
+     "text": "Antes de aplicar, a tela mostra a previsão de conclusão do curso com esse ritmo. Se a data não servir, ajuste os dias ou o tempo.",
+     "ate": 2
+    },
+    {
+     "text": "Ao aplicar, as sessões entram na sua agenda, e o Início da área do aluno lembra a sessão do dia.",
+     "ate": 3
+    },
+    {
+     "text": "E, se você perder algumas sessões, o plano propõe um ajuste. Você confere e aprova, sem precisar refazer tudo.",
+     "ate": 4
+    }
+   ]
+  },
+  {
+   "id": "agenda",
+   "tipo": "frase",
+   "etapa": 2,
+   "frase": "Reserve os horários como compromissos",
+   "apoio": "Coloque na agenda as próximas duas semanas e avise quem divide a rotina com você",
+   "passos": [
+    {
+     "text": "O passo mais importante: reserve esses horários na agenda, como compromissos.",
+     "ate": 0
+    },
+    {
+     "text": "Faça isso agora para as próximas duas semanas. E, se possível, avise quem divide a rotina com você.",
+     "ate": 1
+    },
+    {
+     "text": "Trate esse horário com o mesmo cuidado de uma reunião de trabalho: se precisar mudar, remarque, em vez de cancelar.",
+     "ate": 1
+    }
+   ]
+  },
+  {
+   "id": "acompanhar",
+   "tipo": "lista",
+   "etapa": 2,
+   "titulo": "Acompanhe o seu avanço",
+   "itens": [
+    "Meta semanal no Início",
+    "Progresso do curso a cada aula concluída",
+    "Evolução: pontos, níveis e conquistas"
+   ],
+   "passos": [
+    {
+     "text": "Ver o próprio avanço ajuda a manter o ritmo. A área do aluno mostra isso de três formas.",
+     "ate": 0
+    },
+    {
+     "text": "No Início, a meta semanal mostra quantos dias você já estudou nesta semana.",
+     "ate": 1
+    },
+    {
+     "text": "No curso, o progresso sobe a cada aula concluída, assistida ou lida no WebBook.",
+     "ate": 2
+    },
+    {
+     "text": "E, em Evolução, você acompanha pontos, níveis e conquistas ao longo dos cursos.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "projeto",
+   "tipo": "frase",
+   "etapa": 3,
+   "frase": "O destino: o projeto final",
+   "apoio": "A sua rotina com IA: um mapa das suas tarefas e uma biblioteca pessoal de instruções testadas",
+   "passos": [
+    {
+     "text": "O projeto final do curso é a sua rotina com IA: um mapa das suas tarefas e uma biblioteca pessoal de instruções testadas.",
+     "say": "O projeto final do curso é a sua rotina com [I] [A]: um mapa das suas tarefas e uma biblioteca pessoal de instruções testadas.",
+     "ate": 1
+    },
+    {
+     "text": "Ter esse destino em mente ajuda a escolher exemplos do seu próprio trabalho desde as primeiras aulas.",
+     "ate": 1
+    },
+    {
+     "text": "Ao longo do curso, anote situações reais em que você poderá aplicar o que aprender.",
+     "ate": 1
+    }
+   ]
+  },
+  {
+   "id": "tarefa",
+   "tipo": "lista",
+   "etapa": 3,
+   "titulo": "Agora é com você",
+   "itens": [
+    "Escreva o objetivo em uma frase, com prazo",
+    "Liste dias e horários da primeira semana",
+    "Preencha o modelo de plano de estudos"
+   ],
+   "passos": [
+    {
+     "text": "Agora é com você.",
+     "ate": 0
+    },
+    {
+     "text": "Escreva o seu objetivo para este curso em uma frase, com prazo.",
+     "ate": 1
+    },
+    {
+     "text": "Liste os dias e horários da sua primeira semana de estudo, com a aula prevista para cada sessão.",
+     "ate": 2
+    },
+    {
+     "text": "E preencha o modelo de plano de estudos, que está na aba Materiais: objetivo, horários e uma data prevista para cada módulo.",
+     "ate": 3
+    },
+    {
+     "text": "Pause o vídeo e faça agora. Leva poucos minutos.",
+     "ate": 3,
+     "pense": 3
+    },
+    {
+     "text": "Para conferir: o objetivo diz o que você vai conseguir fazer, em que situação e até quando? O plano tem dias, horários e uma alternativa para as semanas mais apertadas? Se sim, você está pronto para o primeiro módulo.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "resumo",
+   "tipo": "lista",
+   "etapa": 4,
+   "titulo": "Resumo da aula",
+   "itens": [
+    "Objetivo útil: o que, onde e até quando",
+    "6 horas por semana: cerca de 3 semanas",
+    "Blocos curtos e frequentes, reservados na agenda"
+   ],
+   "passos": [
+    {
+     "text": "Recapitulando.",
+     "ate": 0
+    },
+    {
+     "text": "Um objetivo útil diz o que você vai fazer, onde vai aplicar e até quando.",
+     "ate": 1
+    },
+    {
+     "text": "Com 6 horas por semana, você conclui as 20 horas em cerca de 3 semanas.",
+     "ate": 2
+    },
+    {
+     "text": "E blocos curtos e frequentes, reservados na agenda, sustentam o ritmo até o projeto final.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "encerramento",
+   "tipo": "encerramento",
+   "etapa": 4,
+   "materiais": "Modelo de plano de estudos (planilha): na aba Materiais deste módulo",
+   "passos": [
+    {
+     "text": "O modelo de plano de estudos está na aba Materiais deste módulo. Preencha antes de seguir.",
+     "ate": 0
+    },
+    {
+     "text": "Na próxima aula, começa o primeiro módulo: o que os modelos fazem e o que não fazem.",
+     "ate": 1
+    },
+    {
+     "text": "Bons estudos. NeXo Cursos — Conhecimento que transforma vidas.",
+     "ate": 2
+    }
+   ]
+  }
+ ]
+}
