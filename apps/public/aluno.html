@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e0e10">
+<meta name="theme-color" content="#050b12">
 <meta name="robots" content="noindex,nofollow">
 <title>Área do Aluno | NeXo Cursos</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/base.css?v=219925084a">
-<link rel="stylesheet" href="/app.css?v=8c286e0c87">
+<link rel="stylesheet" href="/app.css?v=09555b67d0">
 <link rel="stylesheet" href="/atendimento.css?v=b11f245a4f">
 <link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
-<link rel="stylesheet" href="/ava.css?v=80592c2fd4">
+<link rel="stylesheet" href="/ava.css?v=e4cb8dbf9f">
 <link rel="stylesheet" href="/webbook.css?v=ebfa09a019">
 </head>
 <body class="app aluno" data-session="off" data-sidebar="open" data-drawer="closed">
@@ -34,6 +34,7 @@
       <a href="#webbook" data-nav="webbook" title="WebBook"><svg class="icon side-icon"><use href="/assets/icons/app.svg#book-open"/></svg><span class="label">WebBook</span></a>
       <a href="#evolucao" data-nav="evolucao" title="Evolução"><svg class="icon side-icon"><use href="/assets/icons/app.svg#chart"/></svg><span class="label">Evolução</span></a>
       <a href="#favoritos" data-nav="favoritos" title="Favoritos"><svg class="icon side-icon"><use href="/assets/icons/app.svg#heart"/></svg><span class="label">Favoritos</span></a>
+      <a href="#loja" data-nav="loja" title="Comprar cursos"><svg class="icon side-icon"><use href="/assets/icons/app.svg#cart"/></svg><span class="label">Comprar cursos</span></a>
     </nav>
     <div class="side-foot">
       <a href="#suporte" data-nav="suporte" title="Ajuda e suporte"><svg class="icon"><use href="/assets/icons/app.svg#help"/></svg><span class="label">Ajuda e suporte</span></a>
@@ -42,7 +43,7 @@
         <button class="account-btn" id="accountBtn" type="button" aria-expanded="false" aria-controls="accountMenu"><span class="avatar" id="accountAvatar" aria-hidden="true">NX</span><span class="who"><strong id="accountName">Minha conta</strong><small>Minha conta</small></span><svg class="icon"><use href="/assets/icons/app.svg#chevron-down"/></svg></button>
         <div class="account-menu" id="accountMenu" hidden>
           <a href="#conta"><svg class="icon"><use href="/assets/icons/app.svg#user"/></svg>Meus dados</a>
-          <a href="#compras"><svg class="icon"><use href="/assets/icons/app.svg#bag"/></svg>Compras</a>
+          <a href="#compras"><svg class="icon"><use href="/assets/icons/app.svg#receipt"/></svg>Minhas compras</a>
           <a href="#mensagens"><svg class="icon"><use href="/assets/icons/app.svg#messages"/></svg>Mensagens</a>
           <button type="button" id="studentLogout" class="danger"><svg class="icon"><use href="/assets/icons/app.svg#logout"/></svg>Sair</button>
         </div>
@@ -189,11 +190,10 @@
               <p id="profileStatus" class="form-status" role="status"></p>
             </form>
           </section>
-          <section id="compras" class="card" aria-labelledby="comprasTitulo">
-            <h2 id="comprasTitulo">Minhas compras</h2>
-            <p id="purchaseStatus" class="muted">Nenhuma compra registrada.</p>
-            <ul id="purchaseList" class="purchases"></ul>
-            <p><a class="link-more" href="/cursos">Conheça outros cursos <svg class="icon sm"><use href="/assets/icons/app.svg#arrow-up-right"/></svg></a></p>
+          <section class="card account-links" aria-labelledby="contaComprasTitulo">
+            <h2 id="contaComprasTitulo">Compras e pagamentos</h2>
+            <p class="muted">Os seus pedidos, com a capa de cada curso e a situação do Pix, ficam em Minhas compras. Para estudar outro curso, compre aqui mesmo na Área do Aluno.</p>
+            <div class="actions-row"><a class="btn btn-dark" href="#compras"><svg class="icon sm"><use href="/assets/icons/app.svg#receipt"/></svg>Minhas compras</a><a class="btn btn-primary" href="#loja"><svg class="icon sm"><use href="/assets/icons/app.svg#cart"/></svg>Comprar cursos</a></div>
           </section>
         </div>
         <section id="qaCheckout" class="qa-checkout" hidden aria-labelledby="pixTitle">
@@ -216,6 +216,50 @@
           <p id="qaResult" role="status"></p>
         </section>
         <a href="#qaCheckout" id="qaLink" hidden>Pagamento de teste</a>
+      </section>
+
+      <section id="loja" class="view app-only" data-view="loja" aria-labelledby="lojaTitulo">
+        <div class="shop-head">
+          <div class="shop-intro">
+            <h1 class="display" id="lojaTitulo">Comprar cursos</h1>
+            <p>Escolha um curso ou junte até três em um combo e pague com Pix aqui mesmo. Assim que o banco confirma o pagamento, o curso entra na sua biblioteca.</p>
+          </div>
+          <div class="shop-art" id="shopArt"></div>
+        </div>
+        <p class="shop-sim" id="shopSim" role="note" hidden>Ambiente de homologação: o Pix gerado aqui é simulado e não deve ser pago. A aprovação de teste é feita pela equipe na Administração.</p>
+        <div class="shop-layout">
+          <div class="shop-main">
+            <section class="shop-sec" id="shopCombos" aria-labelledby="shopCombosTitle" hidden>
+              <div class="shop-sec-head"><h2 id="shopCombosTitle">Combos</h2><p class="muted" id="shopCombosNote"></p></div>
+              <div class="shop-combos" id="shopComboList"></div>
+            </section>
+            <section class="shop-sec" aria-labelledby="shopCoursesTitle">
+              <div class="shop-sec-head"><h2 id="shopCoursesTitle">Cursos</h2><div class="chips" id="shopFilters" role="group" aria-label="Filtrar cursos por área"></div></div>
+              <p class="muted" id="shopStatus" role="status">Carregando os cursos…</p>
+              <ul class="shop-grid" id="shopList" aria-label="Cursos disponíveis para compra"></ul>
+            </section>
+          </div>
+          <aside class="card shop-cart" id="shopCart" aria-labelledby="shopCartTitle">
+            <h2 id="shopCartTitle">Sua compra</h2>
+            <p class="muted" id="shopEmpty">Escolha um curso para ver o valor. Com dois ou três cursos, o desconto do combo entra sozinho.</p>
+            <ul class="shop-picked" id="shopPicked" aria-label="Cursos escolhidos"></ul>
+            <dl class="shop-lines" id="shopLines" hidden></dl>
+            <p class="shop-total" id="shopTotal" hidden><span>Total no Pix</span><strong id="shopTotalValue"></strong></p>
+            <form class="shop-coupon" id="shopCoupon" novalidate hidden>
+              <label for="shopCouponCode">Cupom de desconto (opcional)</label>
+              <div class="shop-row"><input id="shopCouponCode" name="cupom" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn btn-ghost sm" type="submit" id="shopCouponApply">Aplicar</button></div>
+            </form>
+            <button class="btn btn-primary wide" type="button" id="shopPay" disabled><svg class="icon sm"><use href="/assets/icons/app.svg#scan"/></svg>Gerar Pix</button>
+            <p class="form-status" id="shopCartStatus" role="status"></p>
+          </aside>
+        </div>
+        <a class="shop-bar" id="shopBar" href="#shopCart" hidden><span id="shopBarText"></span><strong>Ver resumo e pagar</strong></a>
+      </section>
+
+      <section id="compras" class="view app-only" data-view="compras" aria-labelledby="comprasTitulo">
+        <div class="view-head"><div><h1 class="display" id="comprasTitulo">Minhas compras</h1><p>Pedidos feitos no site e aqui na Área do Aluno, com a situação de cada pagamento.</p></div><a class="btn btn-primary" href="#loja"><svg class="icon sm"><use href="/assets/icons/app.svg#cart"/></svg>Comprar cursos</a></div>
+        <p id="purchaseStatus" class="muted" role="status">Nenhuma compra registrada.</p>
+        <ul id="purchaseList" class="orders" aria-label="Pedidos"></ul>
       </section>
 
       <section id="mensagens" class="view app-only" data-view="mensagens" aria-labelledby="mensagensTitulo">
@@ -258,6 +302,35 @@
     <div class="dialog-actions"><button type="submit" class="btn btn-primary" value="send" id="reviewSend">Enviar avaliação</button><button type="button" class="btn btn-ghost" id="reviewCancel">Cancelar</button></div>
   </form>
 </dialog>
+<dialog id="pixDialog" class="app-dialog pix-dialog" aria-labelledby="pixDialogTitle">
+  <div class="dialog-body">
+    <div class="pix-head"><h2 id="pixDialogTitle">Pague com Pix</h2><button class="icon-btn" type="button" id="pixClose" aria-label="Fechar"><svg class="icon"><use href="/assets/icons/app.svg#x"/></svg></button></div>
+    <p class="pix-what" id="pixWhat"></p>
+    <p class="pix-sim" id="pixSim" hidden>Ambiente de homologação: este Pix é simulado. Não pague este código; a aprovação de teste é feita pela equipe na Administração.</p>
+    <div class="pix-pay" id="pixPay" hidden>
+      <img id="pixQr" alt="QR Code do Pix deste pedido" width="220" height="220">
+      <div class="pix-side">
+        <p class="pix-amount"><span>Valor</span><strong id="pixAmount"></strong></p>
+        <label for="pixCode">Pix Copia e Cola</label>
+        <div class="shop-row"><input id="pixCode" readonly><button class="btn btn-dark sm" type="button" id="pixCopy">Copiar código</button></div>
+        <p class="muted" id="pixExpiry"></p>
+        <ol class="pix-steps">
+          <li>Abra o app do seu banco e escolha pagar com Pix.</li>
+          <li>Leia o QR Code ou cole o código copiado.</li>
+          <li>Confirme o pagamento. A matrícula é liberada sozinha, sem enviar comprovante.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="pix-done" id="pixDone" hidden>
+      <div class="pix-done-art" id="pixDoneArt"></div>
+      <h3 id="pixDoneTitle" tabindex="-1">Pagamento confirmado</h3>
+      <p id="pixDoneText"></p>
+      <div class="dialog-actions"><button type="button" class="btn btn-ghost" id="pixDoneClose">Fechar</button><a class="btn btn-primary" id="pixStart" href="#cursos">Começar agora</a></div>
+    </div>
+    <p class="pix-status" id="pixStatus" role="status" aria-live="polite"></p>
+    <div class="dialog-actions" id="pixFoot"><button type="button" class="btn btn-ghost" id="pixLater">Pagar depois</button><button type="button" class="btn btn-dark" id="pixCheck">Já paguei, verificar agora</button></div>
+  </div>
+</dialog>
 <dialog id="planDialog" class="app-dialog" aria-labelledby="planTitle">
   <form id="planForm" novalidate>
     <h2 id="planTitle">Agendar estudo</h2>
@@ -289,10 +362,11 @@
 <script src="/sessao.js?v=760feba5da" defer></script>
 <script src="/capas-imagens.js?v=ea50703308" defer></script>
 <script src="/capas.js?v=ace611ee9d" defer></script>
-<script src="/webbook-leitor.js?v=700ea09e79" defer></script><script src="/ava.js?v=086131111b" defer></script>
+<script src="/webbook-leitor.js?v=700ea09e79" defer></script><script src="/ava-imagens.js?v=0d904d989a" defer></script><script src="/ava.js?v=74bea340d9" defer></script>
 <script src="/estudo.js?v=4e25a3159e" defer></script>
 <script src="/comunicacao.js?v=6bd1f606a2" defer></script>
 <script src="/atendimento.js?v=d74bca0042" defer></script>
-<script src="/student.js?v=14afeded6f" defer></script>
+<script src="/loja.js?v=7d8256f60c" defer></script>
+<script src="/student.js?v=c7dc171fc6" defer></script>
 </body>
 </html>

@@ -54,8 +54,7 @@ function lock() {
   session++;
   clearCheckout();
   $('myCertificates').replaceChildren();
-  $('purchaseList').replaceChildren();
-  $('purchaseStatus').textContent = 'Nenhuma compra registrada.';
+  globalThis.nexoShop?.clear();
   $('certificateStatus').textContent = 'Entre para consultar os seus certificados.';
   $('myEnrollments').replaceChildren();
   $('lesson').replaceChildren();
@@ -77,7 +76,7 @@ const imagesReady = () => catalogReady ??= fetch('/api/v1/catalog', { cache: 'no
 globalThis.nexoCatalog = catalog;
 
 // Título do pôster em duas linhas (Bebas Neue), a segunda na cor da área do curso.
-const ACCENT = { 'Inteligência artificial': '#ff7a52', Carreira: '#8fb8ff', Excel: '#4fe0a6' };
+const ACCENT = { 'Inteligência artificial': '#2fd3df', Carreira: '#ffae4a', Excel: '#5ddaa3' };
 function posterTitle(name, category, id) {
   const short = name.split(' — ')[0].replace(/\s*\(.*?\)\s*/g, ' ').trim();
   const words = short.split(/\s+/);
@@ -85,7 +84,7 @@ function posterTitle(name, category, id) {
   const h3 = element('h3', ''); h3.className = 'poster-title'; h3.id = id;
   h3.append(words.slice(0, cut).join(' '));
   if (words.length > 1) { h3.append(' '); h3.append(element('em', words.slice(cut).join(' '))); }
-  h3.style.setProperty('--poster-accent', ACCENT[category] || '#ff7a52');
+  h3.style.setProperty('--poster-accent', ACCENT[category] || '#2fd3df');
   h3.setAttribute('aria-label', name);
   return h3;
 }
@@ -509,21 +508,6 @@ async function certificates(epoch) {
   }
 }
 
-async function purchases(epoch) {
-  try {
-    const { items } = await api('pix/orders');
-    if (epoch !== session) return;
-    const label = { confirmed: 'Pago', pending: 'Aguardando pagamento', cancelled: 'Cancelado ou vencido' };
-    $('purchaseStatus').textContent = items.length ? '' : 'Nenhuma compra registrada.';
-    $('purchaseList').replaceChildren(...items.map(o => {
-      const li = element('li', o.title + ' · ' + money(o.amountCents) + (o.coupon ? ' · cupom ' + o.coupon : '') + ' · ' + label[o.status] +
-        ' · ' + new Date(o.createdAt * 1000).toLocaleDateString('pt-BR') + ' ');
-      if (o.status === 'pending') li.append(Object.assign(element('a', 'Retomar pagamento'), { href: '/checkout?versao=' + encodeURIComponent(o.versionId) }));
-      return li;
-    }));
-  } catch { if (epoch === session) $('purchaseStatus').textContent = 'Histórico de compras indisponível no momento.'; }
-}
-
 async function refresh() {
   const epoch = ++session;
   const me = await api('me');
@@ -537,7 +521,8 @@ async function refresh() {
   globalThis.nexoSupport?.start(me, lock);
   $('supportLogin').hidden = !!globalThis.nexoSupport;
   void certificates(epoch);
-  void purchases(epoch);
+  // Minhas compras e Comprar cursos ficam em loja.js.
+  void globalThis.nexoShop?.start();
   void profile(epoch);
   globalThis.nexoAva?.start(me);
   globalThis.nexoStudy?.start();
@@ -622,6 +607,10 @@ async function start() {
 window.NEXO_SESSION.on(state => { if (state.role !== 'student' && document.body.dataset.session === 'on') { lock(); if (!state.leaving) toLogin(); } });
 start();
 
+// Compra confirmada (na Área do Aluno, ou no site em outra aba): a biblioteca recarrega com as matrículas novas.
+addEventListener('nexo:compra', () => { if (document.body.dataset.session === 'on') { void enrollments(session); void globalThis.nexoMail?.update(); } });
+// Sessão encerrada durante uma consulta da loja: volta para a entrada, como nas outras telas.
+addEventListener('nexo:sem-sessao', () => { if (document.body.dataset.session === 'on') { lock(); toLogin(); } });
 // O ambiente de estudo avisa quando o progresso ou os certificados mudam.
 addEventListener('nexo:progresso', () => { if (document.body.dataset.session === 'on') void enrollments(session); });
 addEventListener('nexo:certificados', () => { if (document.body.dataset.session === 'on') { void certificates(session); void profile(session); } });

@@ -236,7 +236,8 @@
 
   // ---------- Rotas ----------
   const TITLES = { inicio: 'Início', cursos: 'Cursos', favoritos: 'Favoritos', trilhas: 'Trilhas', agenda: 'Agenda', anotacoes: 'Anotações', exercicios: 'Exercícios',
-    certificados: 'Certificados', evolucao: 'Evolução', materiais: 'Biblioteca de materiais', webbook: 'WebBook', conta: 'Minha conta', mensagens: 'Mensagens', suporte: 'Ajuda e suporte', player: 'Sala de aula' };
+    certificados: 'Certificados', evolucao: 'Evolução', materiais: 'Biblioteca de materiais', webbook: 'WebBook', conta: 'Minha conta', mensagens: 'Mensagens', suporte: 'Ajuda e suporte', player: 'Sala de aula',
+    loja: 'Comprar cursos', compras: 'Minhas compras' };
   const HOME = { label: 'Início', href: '#inicio', home: true };
   const SLUG = /^[a-z0-9-]{3,80}$/, ITEM = /^[a-z0-9-]{1,40}$/;
   function parseHash() {
@@ -263,7 +264,10 @@
       // #webbook (lista), #webbook/<curso> (livro) e #webbook/<curso>/<capítulo>.
       case 'webbook': return { view: 'webbook', slug: SLUG.test(a ?? '') ? a : null, chapter: SLUG.test(a ?? '') && ITEM.test(b ?? '') ? b : null };
       case 'conta': return { view: 'conta' };
-      case 'dados': case 'compras': case 'qaCheckout': return { view: 'conta', anchor: head };
+      case 'dados': case 'qaCheckout': return { view: 'conta', anchor: head };
+      // Minhas compras é uma tela própria (sem os dados pessoais de Minha conta); #loja/<curso> já abre com o curso escolhido.
+      case 'compras': return { view: 'compras' };
+      case 'loja': return { view: 'loja', slug: SLUG.test(a ?? '') ? a : null };
       case 'mensagens': return { view: 'mensagens' };
       case 'suporte': return { view: 'suporte' };
       default: return null;
@@ -337,6 +341,7 @@
       case 'inicio': return [];
       case 'cursos': return [HOME, { label: r.lib === 'favoritos' ? 'Favoritos' : 'Biblioteca de cursos' }];
       case 'conta': return [HOME, { label: 'Minha conta' }];
+      case 'compras': return [HOME, { label: 'Minha conta', href: '#conta' }, { label: 'Minhas compras' }];
       default: return [HOME, { label: TITLES[r.view] }];
     }
   }
@@ -352,6 +357,7 @@
     else if (v === 'evolucao') void renderEvolution();
     else if (v === 'materiais') void renderLibrary();
     else if (v === 'webbook') void renderWebbook();
+    else if (v === 'loja' || v === 'compras') void globalThis.nexoShop?.render(v);
   }
   addEventListener('hashchange', route);
 

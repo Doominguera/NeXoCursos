@@ -162,8 +162,7 @@ export const formatGrade = tenths => (tenths / 10).toLocaleString('pt-BR', { min
 export function drawCertificate(data) {
   const c = new Canvas(), cx = W / 2;
   c.rect(0, 0, W, H, PAPER);
-  // Marca-d'água discreta: o símbolo da NeXo em contorno, quase transparente.
-  c.push('q', '/GW gs').logo(cx - 150, H / 2 - 165, 300, { watermark: true }).push('Q');
+  // Sem marca-d'água atrás do texto (pedido de 19/12/2026: o símbolo ficava por cima das letras do nome e do curso).
   // Molduras: azul-marinho por fora, filete duplo dourado por dentro e ornamentos nos cantos.
   c.strokeRect(16, 16, W - 32, H - 32, NAVY, 3);
   c.strokeRect(25, 25, W - 50, H - 50, GOLD, 1.3);

@@ -325,3 +325,21 @@ test('Gestão consulta pedidos por situação e período, com cursos, cupom e ma
   assert.deepEqual([done.size, done.amountCents, done.enrolled, done.courses.length], [3, 4490, 3, 3]);
   assert.equal((await s.admin('admin/orders?dias=7&situacao=pending')).data.items.length, 1);
 });
+
+test('Minhas compras: o pedido do combo traz o nome do combo e a capa de cada curso, sem dados pessoais', async () => {
+  const s = await setup();
+  const combo = await s.buy(['excel-basico', 'excel-intermediario', 'excel-avancado'], { preset: 'excel-completo' });
+  assert.equal(combo.status, 200);
+  const single = await s.buy(['ia-do-zero-na-pratica']);
+  assert.equal(single.status, 200);
+  const { data } = await s.student('pix/orders');
+  const byId = Object.fromEntries(data.items.map(o => [o.orderId, o]));
+  const c = byId[combo.data.orderId], one = byId[single.data.orderId];
+  assert.deepEqual([c.preset, c.comboTitle], ['excel-completo', 'Combo Excel Completo']);
+  assert.deepEqual(c.courses.map(x => [x.slug, x.cover]), [['excel-basico', 'excel-basico'], ['excel-intermediario', 'excel-intermediario'], ['excel-avancado', 'excel-avancado']]);
+  assert.ok(c.courses.every(x => x.hours > 0));
+  assert.deepEqual([one.preset, one.comboTitle, one.courses.length, one.courses[0].cover], [null, null, 1, 'ia-do-zero-na-pratica']);
+  // A lista é do próprio aluno e não traz e-mail, nome, CPF nem referência do pagamento.
+  const text = JSON.stringify(data);
+  for (const key of ['email', 'cpf', 'name', 'reference', 'copyPaste']) assert.ok(!text.includes('"' + key + '"'), key);
+});

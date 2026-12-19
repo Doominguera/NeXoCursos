@@ -105,7 +105,7 @@
       svg.append(el('path', { d: line(pp), fill: 'none', stroke: '#8b8b94', 'stroke-width': 1.5, 'stroke-dasharray': '4 4', 'vector-effect': 'non-scaling-stroke' }));
       svg.append(el('path', { d: line(pc) + ` L${x(n - 1)} ${y(0)} L${x(0)} ${y(0)} Z`, fill: 'url(#gArea)', stroke: 'none' }));
       svg.append(el('path', { d: line(pc), fill: 'none', stroke: '#2fd3df', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
-      const cursor = el('line', { x1: 0, x2: 0, y1: T, y2: H - B, stroke: '#ff7a52', 'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke', visibility: 'hidden' });
+      const cursor = el('line', { x1: 0, x2: 0, y1: T, y2: H - B, stroke: '#2fd3df', 'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke', visibility: 'hidden' });
       const dot = el('circle', { r: 4.5, fill: '#fff', stroke: '#2fd3df', 'stroke-width': 2, visibility: 'hidden' });
       svg.append(cursor, dot);
       let focus = -1;

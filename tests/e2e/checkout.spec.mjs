@@ -59,7 +59,12 @@ test.describe('Jornada de compra', () => {
     await expect(page.locator('#step-done')).toHaveAttribute('aria-current', 'step');
     await page.getByRole('link', { name: 'Ver meus cursos agora' }).click();
     await expect(page.locator('#myEnrollments')).toContainText('Planilhas para o trabalho');
-    await expect(page.locator('#purchaseList')).toContainText('R$ 17,91 · cupom BOASVINDAS · Pago');
+    // Minhas compras é uma tela própria da Área do Aluno, sem os dados pessoais de Minha conta.
+    await page.goto(app.origin + '/aluno#compras');
+    const order = page.locator('#purchaseList .order').first();
+    await expect(order).toContainText('R$ 17,91 · cupom BOASVINDAS');
+    await expect(order.locator('.badge')).toHaveText('Pago');
+    await expect(page.locator('#compras')).not.toContainText('CPF');
     await page.goto(app.origin + '/checkout?versao=' + versionOf(app));
     await expect(page.getByRole('heading', { name: 'Você já está matriculado' })).toBeVisible();
   });
