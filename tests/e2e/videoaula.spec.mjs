@@ -1,8 +1,7 @@
 // Prioridade 11 no reprodutor: aula com vídeo, legenda e transcrição associadas pelo conteúdo publicado; velocidade
 // lembrada, legendas que ligam e desligam, tela cheia e retomada da última posição por aluno e por aula, inclusive em
-// outro dispositivo. O vídeo do teste é gerado na hora (12 s, WebM) e entregue pela rota interceptada.
+// outro dispositivo. O vídeo do teste (12 s, WebM, em tests/fixtures) é entregue pela rota interceptada.
 import { randomUUID, createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test, expect, enter } from './fixture.mjs';
 import { COURSES } from '../../services/education/content/index.mjs';
@@ -19,13 +18,13 @@ function enroll(app, userId, slug) {
 }
 const VTT = 'WEBVTT\n\n00:00.000 --> 00:05.000\nPrimeira legenda da aula de teste.\n\n00:05.000 --> 00:12.000\nSegunda legenda da aula de teste.\n';
 
-test('Videoaula: velocidade lembrada, legendas, tela cheia e retomada por aula em outro dispositivo', async ({ page, app, browser, browserName }, info) => {
+test('Videoaula: velocidade lembrada, legendas, tela cheia e retomada por aula em outro dispositivo', async ({ page, app, browser, browserName }) => {
   test.skip(browserName === 'webkit', 'O WebKit do Playwright no Linux não reproduz WebM; o reprodutor é o mesmo elemento de vídeo nativo.');
   test.setTimeout(90000);
-  const file = info.outputPath('aula.webm');
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=15', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=mono', '-t', '12',
-    '-c:v', 'libvpx', '-b:v', '120k', '-c:a', 'libopus', '-shortest', file]);
-  const video = readFileSync(file);
+  // Vídeo de teste versionado (12 s, 160×90, WebM, 72 KB), para a CI não depender do ffmpeg. Gerado com:
+  // ffmpeg -f lavfi -i testsrc=size=160x90:rate=10 -f lavfi -i anullsrc=r=48000:cl=mono -t 12 -c:v libvpx -b:v 40k
+  //   -c:a libopus -b:a 16k -shortest -fflags +bitexact tests/fixtures/aula-teste.webm
+  const video = readFileSync(new URL('../fixtures/aula-teste.webm', import.meta.url));
   // Conteúdo publicado pela Administração: a aula 1 do módulo 2 passa a ter vídeo, legenda e transcrição.
   const course = structuredClone(COURSES['excel-basico']);
   const lesson = course.modules[1].lessons[0];
