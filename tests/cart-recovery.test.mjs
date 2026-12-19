@@ -371,6 +371,8 @@ test('Migração 0041 é reversível: guarda carrinhos e lembretes, devolve a ce
   s.age(s.student, 2);
   await s.run();
   const before = s.sql.prepare("SELECT count(*) AS n FROM mail_messages WHERE template<>'carrinho'").get().n;
+  // Reversão na ordem inversa: a 0047 (jornada do aluno) reconstrói as mesmas tabelas de e-mail e sai antes.
+  s.sql.exec(readFileSync('database/rollback/0047_mail_journeys.down.sql', 'utf8'));
   s.sql.exec(readFileSync('database/rollback/0041_cart_recovery.down.sql', 'utf8'));
   const names = s.sql.prepare("SELECT name FROM sqlite_master WHERE type='table' AND (name LIKE 'cart%')").all().map(r => r.name).sort();
   assert.deepEqual(names, ['cart_links_0041', 'cart_reminders_0041', 'cart_settings_0041', 'carts_0041']);
@@ -381,6 +383,7 @@ test('Migração 0041 é reversível: guarda carrinhos e lembretes, devolve a ce
     ['cadastro', 'certificado', 'codigo', 'liberacao', 'oferta', 'pagamento', 'recado', 'senha']);
   assert.deepEqual(s.sql.prepare('PRAGMA foreign_key_check').all(), []);
   s.sql.exec(readFileSync('database/migrations/0041_cart_recovery.sql', 'utf8'));
+  s.sql.exec(readFileSync('database/migrations/0047_mail_journeys.sql', 'utf8'));
   s.sql.exec("INSERT INTO carts SELECT * FROM carts_0041");
   assert.equal((await s.call('/api/v1/carrinho', undefined, s.student.cookie)).data.items[0], 'excel-basico');
 });

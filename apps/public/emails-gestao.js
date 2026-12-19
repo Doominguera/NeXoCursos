@@ -11,7 +11,10 @@
   const say = (id, text, kind) => { $(id).textContent = text; $(id).dataset.kind = kind || ''; };
   const when = ts => new Date(ts * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   const PROVIDER = { cloudflare: 'Cloudflare Email Sending', resend: 'Resend', outbox: 'caixa simulada dos testes', none: 'nenhum provedor configurado' };
-  const STATUS = { aceito: 'Aceito pelo provedor', pendente: 'Pendente', falhou: 'Falhou', ignorado: 'Fora do público', indisponivel: 'Sem provedor' };
+  // "Aceito" é o aceite do provedor; entregue, devolvido e reclamação chegam pelo retorno do provedor, quando configurado.
+  const STATUS = { pendente: 'Na fila', enviando: 'Enviando', aceito: 'Aceito pelo provedor', entregue: 'Entregue', devolvido: 'Devolvido',
+    reclamacao: 'Reclamação', falhou: 'Falhou', ignorado: 'Não enviado', indisponivel: 'Sem provedor' };
+  const GROUP = { conta: 'Aviso da conta', campanha: 'Campanha', estudo: 'Lembrete de estudo' };
   const CAMPAIGN = { rascunho: 'Rascunho', enviando: 'Enviando', concluida: 'Concluída', cancelada: 'Cancelada' };
   async function api(path, body) {
     const r = await fetch('/api/v1/admin/mail/' + path, { credentials: 'same-origin', cache: 'no-store',
@@ -59,7 +62,7 @@
       q && (q.alert || q.campaignsPaused) ? 'error' : '');
     $('mtList').replaceChildren(...tpl.templates.map(t => {
       const b = el('button', null, 'mt-item'); b.type = 'button'; b.dataset.key = t.key;
-      b.append(el('strong', t.name), el('span', t.group === 'conta' ? 'Aviso da conta' : 'Campanha', 'tag'), el('span', t.subject, 'muted small'));
+      b.append(el('strong', t.name), el('span', GROUP[t.group] || 'Campanha', 'tag'), el('span', t.subject, 'muted small'));
       b.setAttribute('aria-pressed', String(current === t.key));
       b.onclick = () => open(t.key);
       const li = el('li'); li.append(b); return li;
@@ -181,7 +184,9 @@
     return r;
   }
   async function loadCampaigns() {
-    const [c, l] = await Promise.all([api('campanhas').catch(() => ({ campaigns: [] })), api('registro?' + new URLSearchParams({ ...($('mlStatus').value ? { situacao: $('mlStatus').value } : {}), ...($('mlTemplate').value ? { modelo: $('mlTemplate').value } : {}) })).catch(() => ({ messages: [] }))]);
+    const filters = { situacao: $('mlStatus').value, modelo: $('mlTemplate').value, desde: $('mlFrom').value, ate: $('mlTo').value };
+    const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v));
+    const [c, l] = await Promise.all([api('campanhas').catch(() => ({ campaigns: [] })), api('registro?' + query).catch(() => ({ messages: [] }))]);
     $('mcRows').replaceChildren(...c.campaigns.map(x => {
       const tr = el('tr');
       const td = (t, cls) => { const d = el('td', t, cls); tr.append(d); return d; };
@@ -207,7 +212,7 @@
     }));
     if (!l.messages.length) { const tr = el('tr'); const td = el('td', 'Nenhum envio registrado com estes filtros.'); td.colSpan = 6; tr.append(td); $('mlRows').replaceChildren(tr); }
   }
-  $('mlStatus').onchange = loadCampaigns; $('mlTemplate').onchange = loadCampaigns;
+  $('mlStatus').onchange = loadCampaigns; $('mlTemplate').onchange = loadCampaigns; $('mlFrom').onchange = loadCampaigns; $('mlTo').onchange = loadCampaigns;
   $('mcRefresh').onclick = loadCampaigns;
   let readyTpl = false, readyCam = false;
   async function showTemplates() { if (readyTpl) return; readyTpl = true; await loadTemplates(); if (tpl) open(tpl.templates[0].key); }

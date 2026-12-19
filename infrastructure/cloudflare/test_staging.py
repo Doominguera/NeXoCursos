@@ -737,5 +737,43 @@ class WebbookSendersTests(unittest.TestCase):
                 staging.verify_webbook_and_senders('local')
 
 
+class MailAutomationsTests(unittest.TestCase):
+    """Conferência só de leitura das automações de e-mail e do retorno do provedor (19/12/2026)."""
+
+    def responses(self, webhook=False, keys=None):
+        keys = keys or staging.JOURNEY_KEYS + ['carrinho']
+        data = {'automations': [{'key': k, 'name': k, 'active': False} for k in keys], 'webhook': {'configured': webhook}}
+        templates = {'templates': [{'key': k} for k in ['cadastro', 'codigo', 'senha', 'pagamento', 'liberacao', 'certificado', 'recado', 'oferta', 'carrinho'] + staging.JOURNEY_KEYS]}
+        def api(path, status=200, body=None, cookie=None, method=None):
+            self.assertIsNone(body, 'só leituras na Administração')
+            return {'admin/mail/automacoes': data, 'admin/mail/templates': templates, 'admin/mail/bloqueios': {'blocked': []}}.get(path.split('?')[0], {'messages': []})
+        return api
+
+    def run_check(self, webhook, code):
+        calls, posts = [], []
+        local = lambda _, sql, *args: calls.append(sql) or ([{'id': 'u'}] if sql.startswith('SELECT') else [])
+        http = lambda url, headers, body=None, method=None: posts.append((url, dict(headers), body, method)) or (code, {}, b'{}')
+        with patch.object(staging, 'query', side_effect=local), patch.object(staging, 'api', side_effect=self.responses(webhook)), \
+                patch.object(staging, 'http', side_effect=http), patch('builtins.print') as out:
+            staging.verify_mail_automations('local')
+        return calls, posts, out.call_args[0][0]
+
+    def test_read_only_and_webhook_without_secret(self):
+        calls, posts, text = self.run_check(False, 503)
+        self.assertIn('ligadas: nenhuma', text)
+        self.assertIn('aguardando o segredo (503)', text)
+        self.assertEqual(len(posts), 1)
+        url, headers, _, method = posts[0]
+        self.assertTrue(url.endswith('/api/v1/mail/eventos') and method == 'POST')
+        self.assertNotIn('Origin', headers, 'chamada servidor a servidor, como a do provedor')
+        self.assertFalse(any(c.startswith(('UPDATE mail_', 'INSERT INTO mail_')) for c in calls), 'nada é alterado')
+        self.assertEqual(len([c for c in calls if c.startswith('UPDATE sessions')]), 1)
+
+    def test_configured_webhook_must_refuse_unsigned_event(self):
+        self.assertIn('configurado (sem assinatura: 401)', self.run_check(True, 401)[2])
+        with self.assertRaisesRegex(RuntimeError, 'Retorno do provedor de e-mail'):
+            self.run_check(True, 200)
+
+
 if __name__ == '__main__':
     unittest.main()

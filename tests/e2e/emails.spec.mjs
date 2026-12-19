@@ -11,7 +11,7 @@ test('Modelo de e-mail: edição com variáveis, prévia, teste para a equipe e 
   await enter(page, app, 'gestao#atendimento/emails', app.admin);
   const panel = page.locator('.admin-panel[data-panel="atendimento/emails"]');
   await expect(panel).toBeVisible();
-  await expect(page.locator('#mtList .mt-item')).toHaveCount(9);
+  await expect(page.locator('#mtList .mt-item')).toHaveCount(14);
   await expect(page.locator('#mtProvider')).toContainText('caixa simulada dos testes');
   await page.locator('#mtList .mt-item').filter({ hasText: 'Código de acesso' }).click();
   await expect(page.locator('#mtName')).toHaveText('Código de acesso');
@@ -73,8 +73,8 @@ test('Recado para os alunos de um curso: contagem, confirmação, registro e des
   const visitor = await page.context().browser().newPage({ ignoreHTTPSErrors: true });
   await visitor.goto(app.origin + '/descadastro#' + token);
   await expect(visitor).toHaveURL(app.origin + '/descadastro');
-  await visitor.getByRole('button', { name: 'Não quero receber recados da equipe' }).click();
-  await expect(visitor.locator('#unsubStatus')).toContainText('Pronto: você não receberá mais recados da equipe por e-mail.');
+  await visitor.getByRole('button', { name: 'Não quero receber recados nem lembretes de estudo' }).click();
+  await expect(visitor.locator('#unsubStatus')).toContainText('Pronto: você não receberá mais recados da equipe nem lembretes de estudo por e-mail.');
   expect(app.sql.prepare('SELECT notes, offers FROM mail_optout WHERE user_id=?').get(app.student.id)).toEqual({ notes: 0, offers: 1 });
   await visitor.close();
   await panel.getByRole('button', { name: 'Contar destinatários' }).click();
@@ -85,7 +85,7 @@ for (const width of [360, 768, 1440]) {
   test(`Central de e-mails em ${width} px: sem rolagem lateral`, async ({ page, app }) => {
     await page.setViewportSize({ width, height: 900 });
     await enter(page, app, 'gestao#atendimento/emails', app.admin);
-    await expect(page.locator('#mtList .mt-item')).toHaveCount(9);
+    await expect(page.locator('#mtList .mt-item')).toHaveCount(14);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.goto(app.origin + '/gestao#atendimento/recados');
     await expect(page.locator('#mcForm')).toBeVisible();

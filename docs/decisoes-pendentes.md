@@ -84,6 +84,24 @@ O Código de Defesa do Consumidor (art. 49) garante 7 dias de arrependimento nas
 - **O que falta:** razão social, CNPJ e endereço físico (Decreto nº 7.962/2013), o encarregado de dados (LGPD, art. 41), o prazo de acesso, a política de reembolso após os 7 dias e o prazo de resposta do atendimento.
 - **Pronto:** Termos de Uso com 24 cláusulas na página /termos e a minuta em PDF com as pendências destacadas para o advogado.
 
+### 9. Envio de e-mails pelo Resend e caixas dos setores (19/12/2026)
+
+- **O que falta:** autorizar (a) a conta gratuita no Resend e os registros DNS de verificação do domínio
+  (DKIM, SPF e MX do subdomínio de envio), (b) o Cloudflare Email Routing em `nexocursos.net.br` para as respostas
+  chegarem às caixas dos setores e (c) os segredos `RESEND_API_KEY` e `RESEND_WEBHOOK_SECRET` no Worker da homologação.
+- **Pronto:** envio pelo Resend com chave de idempotência, lista de testes na homologação, cota com reserva para os
+  avisos da conta, retorno do provedor por webhook assinado, endereços bloqueados e as cinco automações da jornada
+  (desligadas até a equipe ligar). Roteiro de ativação e reversão em `docs/emails.md`.
+
+### 10. Conteúdo pago no repositório público (19/12/2026)
+
+- **O que falta:** decidir como proteger aulas, questionários e gabaritos, hoje no repositório público
+  (`services/education/content`). Opções: tornar o repositório privado (os testes automatizados passam a consumir a
+  cota gratuita de minutos do GitHub Actions) ou mover o conteúdo para um repositório privado lido pela esteira com um
+  token restrito. As cópias públicas já feitas continuam existindo: as questões e os gabaritos expostos devem ser
+  substituídos antes da abertura das vendas.
+- **Pronto:** o servidor já nega o conteúdo e o WebBook a quem não tem matrícula; vídeos ficam fora do repositório.
+
 ## Resolvido nesta etapa
 
 ### Comprovação automática do plano gratuito

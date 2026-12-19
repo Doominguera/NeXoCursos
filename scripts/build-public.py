@@ -803,7 +803,7 @@ page('descadastro', 'Descadastro de e-mails | NeXo Cursos', 'Escolha quais e-mai
 <p id="unsubIntro">Use o link que veio no e-mail da NeXo Cursos.</p>
 <div class="unsub-actions" id="unsubActions" hidden>
 <button class="btn btn-solid" type="button" data-tipo="ofertas">Não quero receber ofertas</button>
-<button class="btn btn-line" type="button" data-tipo="recados">Não quero receber recados da equipe</button>
+<button class="btn btn-line" type="button" data-tipo="recados">Não quero receber recados nem lembretes de estudo</button>
 <button class="btn btn-line" type="button" data-tipo="tudo">Não quero receber nenhum dos dois</button>
 </div>
 <p id="unsubStatus" role="status"></p>

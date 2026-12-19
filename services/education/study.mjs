@@ -163,6 +163,35 @@ export async function myCourses(db, env, userId) {
   return items;
 }
 
+// Fatos de um curso do aluno para a jornada por e-mail (services/api/mail-journeys.mjs): aulas concluídas, conclusão
+// do conteúdo, aprovação e certificado, a última atividade de estudo, a próxima aula e quando o aluno passou dos
+// marcos (75% das aulas e conclusão do conteúdo), calculados pelos horários gravados de cada etapa.
+export async function journeyFacts(db, env, userId, slug) {
+  const course = await courseContent(env, slug);
+  if (!course || !await enrolled(db, userId, slug)) return null;
+  const rows = await progressRows(db, userId, slug), sum = summary(course, rows);
+  // Duas uniões de três (o D1 aceita até cinco termos por nível de SELECT composto).
+  const marks = (await db.prepare(`SELECT k, id, at FROM (SELECT 'l' AS k, lesson_id AS id, completed_at AS at FROM learning_lessons WHERE user_id=?1 AND slug=?2
+      UNION ALL SELECT 'a', module_id, completed_at FROM learning_activities WHERE user_id=?1 AND slug=?2
+      UNION ALL SELECT 'q', module_id, min(created_at) FROM learning_quizzes WHERE user_id=?1 AND slug=?2 GROUP BY module_id)
+    UNION ALL SELECT k, id, at FROM (SELECT 'p' AS k, lesson_id AS id, updated_at AS at FROM learning_position WHERE user_id=?1 AND slug=?2
+      UNION ALL SELECT 'p', lesson_id, updated_at FROM lesson_positions WHERE user_id=?1 AND slug=?2
+      UNION ALL SELECT 'e', id, created_at FROM exam_attempts WHERE user_id=?1 AND slug=?2)`).bind(userId, slug).all()).results;
+  const ordered = course.modules.filter(m => m.status === 'developed').flatMap(m => m.lessons);
+  const inCourse = new Set(course.modules.flatMap(m => m.lessons.map(l => l.id)));
+  const lessonTimes = marks.filter(r => r.k === 'l' && inCourse.has(r.id)).map(r => r.at).sort((a, b) => a - b);
+  const need75 = Math.ceil(sum.total * 0.75);
+  const concluded = complete(course) && sum.developedDone;
+  const required = concluded ? [...lessonTimes, ...marks.filter(r => (r.k === 'a' || r.k === 'q') && course.modules.some(m => m.id === r.id)).map(r => r.at)] : [];
+  const next = ordered.find(l => !rows.lessons.has(l.id)) ?? null;
+  return { slug, title: course.title, total: sum.total, done: sum.lessonsDone, percent: sum.percent, concluded,
+    concludedAt: concluded && required.length ? Math.max(...required) : null,
+    crossed75At: sum.total && lessonTimes.length >= need75 ? lessonTimes[need75 - 1] : null,
+    lastActivity: marks.length ? Math.max(...marks.map(r => r.at)) : null,
+    next: next ? { id: next.id, title: next.title } : null,
+    approved: rows.attempts.some(a => a.passed === 1), certificate: rows.certificate ? { code: rows.certificate.code } : null };
+}
+
 const lessonOf = (course, id) => course.modules.filter(m => m.status === 'developed').flatMap(m => m.lessons).find(l => l.id === id);
 const moduleOf = (course, id) => course.modules.find(m => m.id === id && m.status === 'developed');
 

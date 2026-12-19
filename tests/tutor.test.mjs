@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import worker from '../services/api/worker.mjs';
 import { database } from './support/database.mjs';
 import { COURSES } from '../services/education/content/index.mjs';
-import { passages, contentAnswer, neuronsFor } from '../services/education/tutor.mjs';
+import { passages, contentAnswer, neuronsFor, dailyNeurons } from '../services/education/tutor.mjs';
 
 const SITE = 'https://nexo.example.test';
 function setup(extra = {}) {
@@ -180,6 +180,18 @@ test('Modelo de linguagem (provedor simulado): só com autorização; falha do p
   assert.match(down.data.note, /a aula continua disponível/);
   assert.match(text(down), /Barra de Fórmulas/);
   assert.equal((await s.call('/api/v1/study/excel-basico', undefined, aluno.cookie)).status, 200);
+  // Margem diária da conta: com o consumo de hoje perto do limite, a resposta sai pelos trechos do curso, sem chamar o modelo.
+  fake.run = async (model, input) => { prompts.push({ model, input }); return { response: 'Resposta do modelo.' }; };
+  const before = prompts.length;
+  const day = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  s.sql.prepare("INSERT INTO tutor_events(id, user_id, slug, lesson_id, mode, provider, outcome, day, input_chars, output_chars, neurons) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+    .run(crypto.randomUUID(), aluno.id, 'excel-basico', lesson.id, 'explicar', 'workers-ai', 'respondido', day, 1, 1, 7990);
+  const capped = await s.call('/api/v1/tutor', { slug: 'excel-basico', lessonId: lesson.id, mode: 'explicar', question: 'O que é a Barra de Fórmulas?' }, aluno.cookie);
+  assert.deepEqual([capped.status, capped.data.provider, prompts.length], [200, 'conteudo', before]);
+  assert.match(capped.data.note, /cota diária do assistente de linguagem chegou ao limite/);
+  assert.match(text(capped), /Barra de Fórmulas/);
+  assert.equal(dailyNeurons({}), 8000);
+  assert.equal(dailyNeurons({ TUTOR_DAILY_NEURONS: '50000' }), 10000, 'nunca acima da franquia gratuita');
   // Sem a autorização registrada no ambiente, o modelo não é usado nem pode ser escolhido pela gestão.
   const s2 = setup({ AI: fake });
   const admin = await s2.identity('admin');

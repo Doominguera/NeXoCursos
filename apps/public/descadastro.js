@@ -6,8 +6,8 @@
   if (!box) return;
   const token = /^#([a-f0-9]{64})$/.exec(location.hash)?.[1];
   if (token) history.replaceState(null, '', location.pathname);
-  const done = { ofertas: 'Pronto: você não receberá mais ofertas por e-mail.', recados: 'Pronto: você não receberá mais recados da equipe por e-mail.',
-    tudo: 'Pronto: você não receberá mais ofertas nem recados por e-mail.' };
+  const done = { ofertas: 'Pronto: você não receberá mais ofertas por e-mail.', recados: 'Pronto: você não receberá mais recados da equipe nem lembretes de estudo por e-mail.',
+    tudo: 'Pronto: você não receberá mais ofertas, recados nem lembretes de estudo por e-mail.' };
   if (!token) { box.dataset.state = 'missing'; $('unsubIntro').textContent = 'Este endereço precisa do link completo que veio no e-mail. Abra o link de descadastro da mensagem recebida.'; return; }
   box.dataset.state = 'ready';
   $('unsubIntro').textContent = 'O que você quer deixar de receber?';

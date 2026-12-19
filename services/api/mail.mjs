@@ -28,6 +28,25 @@ export function mask(email) {
   return (local.length > 2 ? local.slice(0, 2) : local.slice(0, 1)) + '•••@' + domain;
 }
 
+// Destinatários autorizados para testes e para a homologação: a equipe e os endereços de MAIL_TEST_TO.
+export async function testList(env) {
+  let team = [];
+  try { team = (await env.DB.prepare("SELECT email FROM users WHERE role='admin' ORDER BY email").all()).results.map(r => String(r.email).toLowerCase()); }
+  catch { team = []; }
+  const extra = String(env.MAIL_TEST_TO || '').split(',').map(s => s.trim().toLowerCase()).filter(s => /^[^\s@]+@[^\s@]+$/.test(s));
+  return [...new Set([...team, ...extra])];
+}
+// Endereço com devolução definitiva ou reclamação de spam (retorno do provedor): não recebe nada até a equipe liberar.
+async function suppressed(env, to) {
+  try { return !!await env.DB.prepare('SELECT 1 AS ok FROM mail_suppressions WHERE email=? AND released_at IS NULL').bind(String(to).toLowerCase()).first(); }
+  catch { return false; }
+}
+// Motivo legível de uma recusa do destinatário, para o histórico.
+export function refusal(errorCode) {
+  return { E_RECIPIENT_SUPPRESSED: 'endereço bloqueado por devolução ou reclamação', E_RECIPIENT_TEST_LIST: 'homologação: destinatário fora da lista de testes',
+    E_RECIPIENT_PLAN_RESTRICTED: 'destinatário fora da lista verificada' }[errorCode] ?? null;
+}
+
 // Código de erro do provedor, quando existe (ex.: E_RECIPIENT_PLAN_RESTRICTED). Só letras maiúsculas e sublinhado.
 const providerCode = error => typeof error?.code === 'string' && /^E_[A-Z_]{1,46}$/.test(error.code) ? error.code : null;
 // No plano gratuito da Cloudflare, o envio só alcança os endereços de destino verificados na conta.
@@ -38,10 +57,16 @@ const RESTRICTED = 'E_RECIPIENT_PLAN_RESTRICTED';
 // html, attachments, replyTo e from vêm de letter() + fromFor(); sem eles, vale o texto simples com resposta ao
 // contato público. Se o provedor recusar a versão com HTML por um motivo que não é o destinatário, a mensagem segue
 // uma vez só em texto (que também leva a assinatura inteira) e o registro guarda o motivo (E_HTML_...).
-export async function transport(env, { to, subject, text, html = null, attachments = [], replyTo = SUPPORT, from = null }) {
+// idempotencyKey (Resend): a mesma chave em todas as tentativas da mesma mensagem; o provedor não repete o envio.
+// Fora da produção (e dos testes automatizados, que simulam o provedor), o Resend só envia para a equipe e para
+// MAIL_TEST_TO; endereços bloqueados não recebem nada.
+export async function transport(env, { to, subject, text, html = null, attachments = [], replyTo = SUPPORT, from = null, idempotencyKey = null }) {
   const mode = mailMode(env);
   const sender = from || env.MAIL_FROM;
   let status = 'unavailable', providerId = null, errorCode = null;
+  if (mode !== 'none' && await suppressed(env, to)) return { status: 'failed', mode, providerId, errorCode: 'E_RECIPIENT_SUPPRESSED', restricted: true };
+  if (mode === 'resend' && !['production', 'test'].includes(env.NEXO_ENV) && !(await testList(env)).includes(String(to).toLowerCase()))
+    return { status: 'failed', mode, providerId, errorCode: 'E_RECIPIENT_TEST_LIST', restricted: true };
   if (mode === 'outbox') {
     await env.DB.prepare('INSERT INTO mail_simulated(id,to_email,subject,body,html,reply_to,from_email) VALUES (?,?,?,?,?,?,?)')
       .bind(crypto.randomUUID(), to, subject, text, html, replyTo, sender || null).run();
@@ -68,9 +93,10 @@ export async function transport(env, { to, subject, text, html = null, attachmen
     const payload = rich => ({ from: 'NeXo Cursos <' + sender + '>', to: [to], subject, text, reply_to: replyTo,
       ...(rich && html ? { html, ...(attachments.length ? { attachments: attachments.map(a => ({ content: a.content, filename: a.filename,
         content_type: a.type, ...(a.contentId ? { content_id: a.contentId } : {}) })) } : {}) } : {}) });
+    const key = typeof idempotencyKey === 'string' && /^[A-Za-z0-9:_-]{1,240}$/.test(idempotencyKey) ? idempotencyKey : null;
     const post = async rich => {
       const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY,
-        'Content-Type': 'application/json' }, body: JSON.stringify(payload(rich)) });
+        'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': rich ? key : key + ':texto' } : {}) }, body: JSON.stringify(payload(rich)) });
       const data = await r.json().catch(() => ({}));
       return r.ok && typeof data.id === 'string' ? { id: data.id } : { code: resendCode(r.status, typeof data.name === 'string' ? data.name : '') };
     };
@@ -84,7 +110,7 @@ export async function transport(env, { to, subject, text, html = null, attachmen
       else { status = 'failed'; errorCode = out.code; }
     } catch { status = 'failed'; errorCode = 'E_RESEND_NETWORK'; }
   }
-  return { status, mode, providerId, errorCode, restricted: errorCode === RESTRICTED };
+  return { status, mode, providerId, errorCode, restricted: errorCode === RESTRICTED || (errorCode || '').startsWith('E_RECIPIENT_') };
 }
 
 // Mensagem assinada para um envio avulso (avisos da conta): o texto recebe a assinatura do setor informado.

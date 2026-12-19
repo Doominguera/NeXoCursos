@@ -5,14 +5,16 @@
 // Nenhum código de acesso, senha ou link de recuperação é gravado: o registro guarda modelo, destino mascarado e
 // situação. "aceito" quer dizer aceito pelo provedor, não recebimento confirmado na caixa do aluno.
 import { readBody } from './json-body.mjs';
-import { mask, transport, mailMode } from './mail.mjs';
+import { mask, transport, mailMode, testList, refusal } from './mail.mjs';
 import { letter, forBrowser } from './signature.mjs';
 import { TEMPLATE_SENDER, senderFor, fromFor, senderProfiles, sendersAdmin } from './senders.mjs';
 import { CAMPAIGN, limits, usage, quotaState, waitFor } from './mail-quota.mjs';
 import { cartVariables } from '../finance/carts.mjs';
+import { JOURNEYS, automations, setAutomation, journeyVariables } from './mail-journeys.mjs';
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const OPTIN = 'Você recebe esta mensagem porque aceitou receber ofertas da NeXo Cursos.\nPara cancelar a qualquer momento: {{descadastro}}';
+const STUDY = 'Você recebe este lembrete porque os avisos de estudo estão ligados na sua conta.\nPara não receber mais lembretes de estudo e recados da equipe por e-mail: {{descadastro}}';
 // Modelos: grupo (conta = avisos necessários; campanha = recados e ofertas), variáveis aceitas, variáveis
 // obrigatórias no texto, o setor que assina e os textos fixos (protegidos, acrescentados pelo servidor): "note" vem
 // logo depois do texto editável e antes da assinatura; "legal" (descadastro) vem depois da assinatura.
@@ -33,13 +35,23 @@ export const TEMPLATES = Object.freeze({
   oferta: { name: 'Ofertas e promoções', group: 'campanha', vars: ['nome', 'curso', 'link', 'site'], required: [], legal: OPTIN },
   // Prioridade 09: sai sozinho (rotina agendada) quando um carrinho passa do prazo de inatividade; uma vez por carrinho.
   carrinho: { name: 'Lembrete de carrinho', group: 'campanha', vars: ['nome', 'cursos', 'valor', 'oferta', 'validade', 'link', 'site'], required: ['link'],
-    note: 'Se você já concluiu a compra ou não quer mais estes cursos, ignore esta mensagem: não enviaremos outro lembrete deste carrinho.', legal: OPTIN }
+    note: 'Se você já concluiu a compra ou não quer mais estes cursos, ignore esta mensagem: não enviaremos outro lembrete deste carrinho.', legal: OPTIN },
+  // Jornada do aluno (services/api/mail-journeys.mjs): saem sozinhas pela rotina agendada quando a automação está ligada.
+  boasvindas: { name: 'Boas-vindas', group: 'conta', vars: ['nome', 'link', 'site'], required: ['link'] },
+  retomar: { name: 'Retomar estudos', group: 'estudo', vars: ['nome', 'curso', 'aula', 'dias', 'link', 'site'], required: ['link'], legal: STUDY },
+  incentivo: { name: 'Incentivo à conclusão', group: 'estudo', vars: ['nome', 'curso', 'percentual', 'aula', 'link', 'site'], required: ['link'], legal: STUDY },
+  conclusao: { name: 'Conclusão do curso', group: 'estudo', vars: ['nome', 'curso', 'proximo_passo', 'link', 'site'], required: ['link'], legal: STUDY },
+  avaliacao: { name: 'Pedido de avaliação', group: 'estudo', vars: ['nome', 'curso', 'link', 'site'], required: ['link'], legal: STUDY }
 });
 const KEYS = Object.keys(TEMPLATES);
+export const STATUSES = ['pendente', 'enviando', 'aceito', 'entregue', 'devolvido', 'reclamacao', 'falhou', 'indisponivel', 'ignorado'];
+// Identificador de um endereço bloqueado nas telas (o e-mail não sai do servidor por inteiro).
+const digest = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('nexo-bloqueio:' + text)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const PLACE = /\{\{\s*([a-z_]+)\s*\}\}/g;
 // Exemplo para prévias e testes (nunca um código ou link real).
 const SAMPLE = { nome: 'Maria Silva', codigo: '000000', pedido: 'NX-EXEMPLO', valor: 'R$ 19,90', cursos: 'Excel Básico', curso: 'Excel Básico',
-  codigo_certificado: 'EXEMPLO-0000', validade: '20/12/2026 às 18:00', oferta: '' };
+  codigo_certificado: 'EXEMPLO-0000', validade: '20/12/2026 às 18:00', oferta: '', aula: 'a aula Fórmulas essenciais', dias: '7', percentual: '75%',
+  proximo_passo: 'A avaliação final já está liberada na área do aluno: são dez questões, corrigidas na hora.' };
 
 export function fill(text, vars) {
   return String(text).replace(PLACE, (_, k) => (vars[k] ?? '') + '');
@@ -81,9 +93,10 @@ const signer = p => ({ key: p.key, sector: p.sector, name: p.name, email: p.emai
 export async function logSent(env, key, userId, to, result) {
   const status = result.status === 'sent' ? 'aceito' : result.status === 'failed' ? 'falhou' : 'indisponivel';
   try {
-    await env.DB.prepare(`INSERT INTO mail_messages(id,template,user_id,destination,status,reason,provider,provider_id,error_code,attempts)
-      VALUES (?,?,?,?,?,?,?,?,?,1)`).bind(crypto.randomUUID(), key, userId ?? null, mask(to), status,
-      result.restricted ? 'destinatário fora da lista verificada' : null, result.mode, result.providerId, result.errorCode).run();
+    await env.DB.prepare(`INSERT INTO mail_messages(id,template,user_id,destination,status,reason,provider,provider_id,error_code,attempts,sent_at)
+      VALUES (?,?,?,?,?,?,?,?,?,1,?)`).bind(crypto.randomUUID(), key, userId ?? null, mask(to), status,
+      result.restricted ? refusal(result.errorCode) ?? 'destinatário fora da lista verificada' : null, result.mode, result.providerId, result.errorCode,
+      status === 'aceito' ? Math.floor(Date.now() / 1000) : null).run();
   } catch { /* o registro nunca impede o envio */ }
 }
 
@@ -148,15 +161,28 @@ async function variables(env, m) {
       descadastro: await optoutLink(env, m.user_id) } };
   }
   if (m.template === 'carrinho') return cartVariables(env, m, { nome, site: site(env) });
+  if (JOURNEYS[m.template]) {
+    if (TEMPLATES[m.template].group === 'estudo') { const why = await allowed(db, 'recado', m.user_id); if (why) return { skip: why }; }
+    else if ((await db.prepare('SELECT blocked FROM comm_contacts WHERE user_id=?').bind(m.user_id).first())?.blocked) return { skip: 'contato bloqueado' };
+    return journeyVariables(env, m, { nome, descadastro: () => optoutLink(env, m.user_id) });
+  }
   return { skip: 'modelo só enviado na hora' };
 }
 
-// Envia até "limit" mensagens pendentes (por campanha, por aluno ou geral). Falha temporária volta à fila com
-// espera crescente, até 3 tentativas; destinatário fora do plano do provedor não é tentado de novo.
+// Envia até "limit" mensagens pendentes (por campanha, por aluno ou geral). Cada mensagem é reservada ("enviando")
+// antes da chamada ao provedor: duas rotinas ao mesmo tempo não enviam a mesma mensagem, e uma reserva antiga (rotina
+// interrompida) volta à fila em 10 minutos. A chave de idempotência do Resend é a da mensagem na fila: a mesma em
+// todas as tentativas quando o conteúdo não muda; mensagens com link de descadastro ou de carrinho geram um link novo
+// a cada tentativa, e a chave acompanha a tentativa. Falha temporária volta à fila com espera crescente, até 3
+// tentativas; destinatário recusado (bloqueado, fora da lista de testes ou do plano do provedor) não é tentado de novo.
+const FRESH_LINKS = new Set(['recado', 'oferta', 'carrinho', 'retomar', 'incentivo', 'conclusao', 'avaliacao']);
+const QUOTA = new Set(['E_RESEND_DAILY_QUOTA', 'E_RESEND_MONTHLY_QUOTA']);
+export const idempotencyKey = m => 'nexo-' + m.id + (FRESH_LINKS.has(m.template) ? '-t' + (m.attempts + 1) : '');
 export async function dispatch(env, { limit = 8, campaignId = null, userId = null, template = null } = {}) {
   const db = env.DB, done = { aceito: 0, falhou: 0, ignorado: 0, pendente: 0 };
   let due;
   try {
+    await db.prepare("UPDATE mail_messages SET status='pendente', updated_at=unixepoch() WHERE status='enviando' AND updated_at < unixepoch() - 600").run();
     due = (await db.prepare(`SELECT m.id, m.template, m.user_id, m.ref, m.campaign_id, m.attempts, u.email FROM mail_messages m
       JOIN users u ON u.id=m.user_id WHERE m.status='pendente' AND m.test=0 AND m.next_at<=unixepoch()
       AND (?1 IS NULL OR m.campaign_id=?1) AND (?2 IS NULL OR m.user_id=?2) AND (?4 IS NULL OR m.template=?4) ORDER BY m.created_at LIMIT ?3`)
@@ -172,27 +198,30 @@ export async function dispatch(env, { limit = 8, campaignId = null, userId = nul
         .bind(quota.resetsAt + 60, m.id).run();
       done.pendente++; continue;
     }
+    const claim = await db.prepare("UPDATE mail_messages SET status='enviando', updated_at=unixepoch() WHERE id=? AND status='pendente'").bind(m.id).run();
+    if (!claim.meta?.changes) continue;
     const ctx = await variables(env, m);
     if (ctx.skip) {
       await db.prepare("UPDATE mail_messages SET status='ignorado', reason=?, destination=?, updated_at=unixepoch() WHERE id=?").bind(ctx.skip, mask(m.email), m.id).run();
       done.ignorado++; continue;
     }
     const msg = await compose(env, m.template, ctx.vars, ctx.draft);
-    const r = await transport(env, { to: m.email, ...msg });
+    const r = await transport(env, { to: m.email, ...msg, idempotencyKey: idempotencyKey(m) });
     const wait = r.status === 'sent' ? null : waitFor(r.errorCode, quota);
     if (wait) {
-      // Cota esgotada ou limite por segundo: a mensagem volta à fila sem gastar tentativa.
+      // Cota esgotada, limite por segundo ou a mesma mensagem ainda em envio: volta à fila sem gastar tentativa.
       await db.prepare("UPDATE mail_messages SET status='pendente', reason=?, destination=?, provider=?, error_code=?, next_at=?, updated_at=unixepoch() WHERE id=?")
         .bind(wait.reason, mask(m.email), r.mode, r.errorCode, wait.until, m.id).run();
       done.pendente++;
-      if (r.errorCode !== 'E_RESEND_RATE_LIMIT') quota = { ...quota, campaignsPaused: true };
+      if (QUOTA.has(r.errorCode)) quota = { ...quota, campaignsPaused: true };
       continue;
     }
     const attempts = m.attempts + 1;
     const status = r.status === 'sent' ? 'aceito' : (r.restricted || attempts >= 3) ? 'falhou' : 'pendente';
+    const reason = status === 'aceito' ? null : r.restricted ? refusal(r.errorCode) ?? 'destinatário recusado pelo provedor' : 'falha do provedor';
     await db.prepare(`UPDATE mail_messages SET status=?, reason=?, destination=?, provider=?, provider_id=?, error_code=?, attempts=?,
-      next_at=unixepoch()+?, updated_at=unixepoch() WHERE id=?`).bind(status, r.restricted ? 'destinatário fora da lista verificada' : status === 'aceito' ? null : 'falha do provedor',
-      mask(m.email), r.mode, r.providerId, r.errorCode, attempts, 300 * attempts, m.id).run();
+      next_at=unixepoch()+?, sent_at=CASE WHEN ?='aceito' THEN unixepoch() ELSE sent_at END, updated_at=unixepoch() WHERE id=?`)
+      .bind(status, reason, mask(m.email), r.mode, r.providerId, r.errorCode, attempts, 300 * attempts, status, m.id).run();
     done[status]++;
     if (status === 'aceito') quota = quotaState(quota, { day: quota.used.day + 1, month: quota.used.month + 1 });
   }
@@ -229,11 +258,7 @@ function campaignProblems(b) {
   return problems(b.kind, b.subject, b.body)[0] || null;
 }
 // Destinatários autorizados para testes: a equipe e os endereços de MAIL_TEST_TO.
-export async function testRecipients(env) {
-  const team = (await env.DB.prepare("SELECT email FROM users WHERE role='admin' ORDER BY email").all()).results.map(r => r.email);
-  const extra = String(env.MAIL_TEST_TO || '').split(',').map(s => s.trim().toLowerCase()).filter(s => /^[^\s@]+@[^\s@]+$/.test(s));
-  return [...new Set([...team, ...extra])];
-}
+export const testRecipients = env => testList(env);
 const audit = (db, user, action, entity) => db.prepare('INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,?,?)').bind(crypto.randomUUID(), user.id, action, entity);
 
 export async function mailAdmin(req, env, user) {
@@ -361,11 +386,52 @@ export async function mailAdmin(req, env, user) {
     return reply({ status: left ? 'enviando' : 'concluida', pending: left, batch: sent });
   }
   if (req.method === 'GET' && path === 'registro') {
+    // Filtros: situação, modelo e período (datas de Brasília, inclusivas). "aceito" é o aceite do provedor; entregue,
+    // devolvido e reclamação chegam pelo retorno do provedor (webhooks), quando configurado.
     const status = url.searchParams.get('situacao'), tpl = url.searchParams.get('modelo');
+    const day = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? Math.floor(Date.parse(v + 'T00:00:00-03:00') / 1000) : null;
+    const from = day(url.searchParams.get('desde')), to = day(url.searchParams.get('ate'));
     const rows = (await db.prepare(`SELECT id, template, destination, status, reason, provider, attempts, test, campaign_id AS campaignId, created_at AS createdAt,
-      updated_at AS updatedAt FROM mail_messages WHERE (?1 IS NULL OR status=?1) AND (?2 IS NULL OR template=?2) ORDER BY created_at DESC, rowid DESC LIMIT 100`)
-      .bind(['pendente', 'aceito', 'falhou', 'indisponivel', 'ignorado'].includes(status) ? status : null, KEYS.includes(tpl) ? tpl : null).all()).results;
+      updated_at AS updatedAt, sent_at AS sentAt, event_at AS eventAt FROM mail_messages WHERE (?1 IS NULL OR status=?1) AND (?2 IS NULL OR template=?2)
+      AND (?3 IS NULL OR created_at >= ?3) AND (?4 IS NULL OR created_at < ?4 + 86400) ORDER BY created_at DESC, rowid DESC LIMIT 100`)
+      .bind(STATUSES.includes(status) ? status : null, KEYS.includes(tpl) ? tpl : null, Number.isFinite(from) ? from : null, Number.isFinite(to) ? to : null).all()).results;
     return reply({ messages: rows });
+  }
+  // Automações da jornada do aluno: situação, quando valem e o que saiu nos últimos 30 dias.
+  if (req.method === 'GET' && path === 'automacoes') {
+    const state = await automations(db);
+    const counts = (await db.prepare(`SELECT template, status, count(*) AS n FROM mail_messages WHERE test=0 AND created_at >= unixepoch() - 30*86400
+      AND template IN ('boasvindas','retomar','incentivo','conclusao','avaliacao','carrinho') GROUP BY template, status`).all()).results;
+    let cart = null;
+    try { cart = await db.prepare('SELECT reminders FROM cart_settings WHERE id=1').first(); } catch { cart = null; }
+    return reply({ provider: mailMode(env), sandboxed: env.NEXO_ENV !== 'production' && mailMode(env) !== 'outbox',
+      webhook: { configured: /^whsec_/.test(env.RESEND_WEBHOOK_SECRET || ''), url: site(env) + '/api/v1/mail/eventos' },
+      automations: [...Object.entries(JOURNEYS).map(([key, j]) => ({ key, name: j.name, when: j.when, group: j.group, ...state[key],
+      sender: TEMPLATE_SENDER[key], last30: Object.fromEntries(counts.filter(c => c.template === key).map(c => [c.status, c.n])) })),
+      { key: 'carrinho', name: 'Lembrete de carrinho', when: 'Depois do prazo de inatividade do carrinho, uma vez por versão do carrinho.', group: 'campanha',
+        active: !!cart?.reminders, managedIn: 'Vendas › Carrinhos e lembretes', sender: TEMPLATE_SENDER.carrinho,
+        last30: Object.fromEntries(counts.filter(c => c.template === 'carrinho').map(c => [c.status, c.n])) }] });
+  }
+  const toggle = path.match(/^automacoes\/([a-z]+)$/);
+  if (req.method === 'POST' && toggle && JOURNEYS[toggle[1]]) {
+    const b = await body();
+    if (!b || typeof b.ativa !== 'boolean') return reply({ error: 'Informe se a automação fica ligada.' }, 400);
+    return reply({ status: 'ok', automation: await setAutomation(db, user, toggle[1], b.ativa) });
+  }
+  // Endereços bloqueados por devolução definitiva ou reclamação: lista (mascarada) e liberação pela equipe.
+  if (req.method === 'GET' && path === 'bloqueios') {
+    const rows = (await db.prepare(`SELECT email, reason, created_at AS createdAt FROM mail_suppressions WHERE released_at IS NULL ORDER BY created_at DESC LIMIT 100`).all()).results;
+    return reply({ blocked: await Promise.all(rows.map(async r => ({ id: await digest(r.email), destination: mask(r.email), reason: r.reason, createdAt: r.createdAt }))) });
+  }
+  const release = path.match(/^bloqueios\/([a-f0-9]{64})\/liberar$/);
+  if (req.method === 'POST' && release) {
+    const rows = (await db.prepare('SELECT email FROM mail_suppressions WHERE released_at IS NULL').all()).results;
+    let hit = null;
+    for (const r of rows) if (await digest(r.email) === release[1]) { hit = r.email; break; }
+    if (!hit) return reply({ error: 'Endereço não encontrado ou já liberado.' }, 404);
+    await db.batch([db.prepare('UPDATE mail_suppressions SET released_at=unixepoch(), released_by=? WHERE email=? AND released_at IS NULL').bind(user.id, hit),
+      audit(db, user, 'mail.suppression.release', release[1].slice(0, 16))]);
+    return reply({ status: 'ok' });
   }
   const retry = path.match(/^registro\/([0-9a-f-]{36})\/reenviar$/);
   if (req.method === 'POST' && retry) {

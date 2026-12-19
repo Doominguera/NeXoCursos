@@ -635,7 +635,7 @@ def verify_pages(revision):
                         'href="#evolucao"', 'id="evolutionView"', 'href="#materiais"', 'id="libraryView"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
                         'src="/adm-base.js"', 'src="/adm-telas.js"', 'src="/adm-conteudo.js"', 'src="/adm-equipe.js"', 'id="telaVisao"', 'id="telaEquipe"', 'href="/gestao.css"',
                         'src="/planilha.js"', 'src="/adm-relatorios.js"', 'id="telaRelatorios"', 'data-route="relatorios"',
-                        'src="/avaliacoes-ia-gestao.js"', 'data-panel="cursos/previa"', 'src="/emails-gestao.js"', 'data-panel="atendimento/emails"', 'src="/assinaturas-gestao.js"', 'data-panel="atendimento/assinaturas"',
+                        'src="/avaliacoes-ia-gestao.js"', 'data-panel="cursos/previa"', 'src="/emails-gestao.js"', 'data-panel="atendimento/emails"', 'src="/assinaturas-gestao.js"', 'data-panel="atendimento/assinaturas"', 'src="/automacoes-gestao.js"', 'data-panel="atendimento/automacoes"',
                         'data-panel="atendimento/recados"', 'data-panel="certificados/trilhas"', 'src="/evolucao-gestao.js"', 'data-panel="avaliacoes/evolucao"',
                         'src="/biblioteca-gestao.js"', 'data-panel="aulas/biblioteca"', 'src="/carrinhos-gestao.js"', 'data-panel="vendas/carrinhos"',
                         'src="/painel-comercial.js"', 'data-panel="vendas/painel"', 'src="/tutor-gestao.js"', 'data-panel="aulas/tutor"'],
@@ -1471,6 +1471,38 @@ def verify_tutor(db_id):
         query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', uid)
 
 
+JOURNEY_KEYS = ['boasvindas', 'retomar', 'incentivo', 'conclusao', 'avaliacao']
+
+
+def verify_mail_automations(db_id):
+    """Automação de e-mails (roteiro de 19/12/2026) no ambiente publicado, só em leitura: as cinco automações da
+    jornada e o lembrete de carrinho aparecem na Administração com a situação de cada uma; os modelos novos existem; o
+    histórico aceita o filtro de período e as situações novas; a lista de endereços bloqueados responde; e o retorno
+    do provedor (POST /api/v1/mail/eventos, servidor a servidor) passa pelo site e é recusado sem assinatura (401) ou,
+    sem o segredo configurado, responde 503. Nenhuma automação é ligada e nada é enviado aqui."""
+    staff = query(db_id, "SELECT id FROM users WHERE email=? AND role='admin'", ADMIN_EMAIL)
+    if not staff:
+        print('Aviso: conta administrativa ausente; automações de e-mail não conferidas')
+        return
+    admin = session_for(db_id, staff[0]['id'])
+    try:
+        data = api('admin/mail/automacoes', cookie=admin)
+        keys = [a['key'] for a in data['automations']]
+        require(keys == JOURNEY_KEYS + ['carrinho'], 'Automações de e-mail divergentes')
+        templates = [t['key'] for t in api('admin/mail/templates', cookie=admin)['templates']]
+        require(templates[-5:] == JOURNEY_KEYS, 'Modelos das automações ausentes')
+        api('admin/mail/registro?situacao=entregue&desde=2026-12-01&ate=2026-12-31', cookie=admin)
+        blocked = api('admin/mail/bloqueios', cookie=admin)['blocked']
+        on = [a['name'] for a in data['automations'] if a['active']]
+        webhook = data['webhook']['configured']
+    finally:
+        end_session(db_id, admin)
+    code, _, _ = http(SITE + '/api/v1/mail/eventos', {'Cache-Control': 'no-cache'}, {'type': 'email.delivered', 'data': {}}, 'POST')
+    require(code == (401 if webhook else 503), 'Retorno do provedor de e-mail com resposta inesperada: HTTP ' + str(code))
+    print('Automações de e-mail: cinco da jornada e o lembrete de carrinho; ligadas: ' + (', '.join(on) or 'nenhuma') +
+          '; endereços bloqueados: ' + str(len(blocked)) + '; retorno do provedor ' + ('configurado (sem assinatura: 401)' if webhook else 'aguardando o segredo (503)'))
+
+
 def verify_webbook_and_senders(db_id):
     """WebBook e assinaturas por setor (pedido de 19/12/2026) no ambiente publicado, só em leitura: o aluno de teste vê
     o livro dos seus cursos (6 capítulos, 17 seções e 23 figuras) e não vê o de curso sem matrícula; a equipe vê a
@@ -1603,6 +1635,7 @@ def main():
         verify_cart(db_id)
         verify_tutor(db_id)
         verify_webbook_and_senders(db_id)
+        verify_mail_automations(db_id)
     elif mode in ('verify', 'verify-upgrade', 'verify-communications'):
         require(applied == MIGRATIONS, 'Migrações incompletas')
         require(not query(db_id, 'PRAGMA foreign_key_check'), 'Falha de integridade referencial')

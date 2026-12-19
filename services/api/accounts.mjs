@@ -88,7 +88,7 @@ const clientIp = req => (req.headers.get('CF-Connecting-IP') || 'local').slice(0
 // Na homologação, o plano gratuito só entrega para endereços verificados na conta do provedor: a recusa é
 // explicada a quem está testando. Em produção a resposta é sempre a genérica.
 const unavailable = (env, reason) => env?.NEXO_ENV === 'homologacao' && reason === 'restricted'
-  ? reply({ error: 'Homologação: este e-mail ainda não está entre os destinatários verificados, por isso o código não pode ser enviado. Use um e-mail verificado ou inclua este endereço em Email Service → Destinatários, na Cloudflare.', code: 'mail_restricted' }, 503)
+  ? reply({ error: 'Homologação: este e-mail ainda não está entre os destinatários verificados, por isso o código não pode ser enviado. Use um e-mail da equipe ou da lista de testes (MAIL_TEST_TO); no envio pela Cloudflare, o endereço também precisa estar em Email Service → Destinatários.', code: 'mail_restricted' }, 503)
   : reply({ error: 'Não conseguimos enviar o e-mail com o código agora. Tente novamente em alguns minutos ou fale com o suporte.', code: 'mail_unavailable' }, 503);
 const restart = (message = 'Este código não vale mais. Entre novamente para receber outro.') =>
   reply({ error: message, restart: true }, 400, [clearChallenge]);

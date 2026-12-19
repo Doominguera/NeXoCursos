@@ -11,8 +11,11 @@ const KEYS = Object.keys(PROFILES);
 // Setor de cada modelo (finalidades do kit): acesso para códigos e senha, financeiro para pagamentos, institucional
 // para a liberação (boas-vindas ao curso), certificados, suporte para recados de estudo e comercial para ofertas e
 // carrinhos. Avisos avulsos da conta usam o setor indicado em cada chamada.
+// Jornada do aluno: boas-vindas, conclusão e pedido de avaliação pelo contato institucional; lembretes de estudo
+// (retomar e incentivo) pelo suporte, que atende as dúvidas sobre as aulas.
 export const TEMPLATE_SENDER = Object.freeze({ cadastro: 'acesso', codigo: 'acesso', senha: 'acesso', pagamento: 'financeiro', liberacao: 'contato',
-  certificado: 'certificados', recado: 'suporte', oferta: 'comercial', carrinho: 'comercial' });
+  certificado: 'certificados', recado: 'suporte', oferta: 'comercial', carrinho: 'comercial',
+  boasvindas: 'contato', retomar: 'suporte', incentivo: 'suporte', conclusao: 'contato', avaliacao: 'contato' });
 
 const base = key => ({ key, sector: PROFILES[key].sector, purpose: PROFILES[key].purpose, name: PROFILES[key].name, email: PROFILES[key].email,
   role: '', confirmed: key === FALLBACK, version: 0, updatedAt: null, confirmedAt: null });

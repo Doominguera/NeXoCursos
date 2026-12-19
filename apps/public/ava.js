@@ -251,6 +251,8 @@
       // #cursos/novos/<curso>,<curso>: cursos recém-liberados por uma compra, em destaque no topo da lista.
       case 'cursos': return { view: 'cursos', lib: 'todos', fresh: a === 'novos' && b ? b.split(',').filter(s => SLUG.test(s)).slice(0, 10) : [] };
       case 'favoritos': return { view: 'cursos', lib: 'favoritos', nav: 'favoritos' };
+      // #avaliar/<curso>: link do e-mail de pedido de avaliação; a lista de cursos abre o formulário (student.js).
+      case 'avaliar': return { view: 'cursos', lib: 'todos', fresh: [] };
       case 'trilhas': return { view: 'trilhas', slug: SLUG.test(a ?? '') ? a : null };
       case 'agenda': return { view: 'agenda', day: validDay(a) ? a : null };
       case 'anotacoes': return { view: 'anotacoes', slug: SLUG.test(a ?? '') ? a : null, lesson: SLUG.test(a ?? '') && ITEM.test(b ?? '') ? b : null };

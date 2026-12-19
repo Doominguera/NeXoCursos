@@ -62,7 +62,7 @@ export function welcome({ title, tools, goalExample, project, weekly, materials,
     ],
     activity: {
       title: 'Plano de estudos pessoal',
-      instructions: 'Baixe o modelo de plano de estudos (botão Downloads deste módulo), preencha com o seu objetivo, os horários reservados e as datas previstas para concluir cada módulo e guarde junto aos seus materiais do curso.',
+      instructions: 'Baixe o modelo de plano de estudos na aba Materiais da aula, preencha com o seu objetivo, os horários reservados e as datas previstas para concluir cada módulo e guarde junto aos seus materiais do curso.',
       deliverable: 'Plano de estudos preenchido, com objetivo, horários semanais e datas por módulo.',
       checklist: ['Escrevi o objetivo do curso em uma frase, com prazo', 'Reservei os horários de estudo na agenda', 'Defini uma data prevista para cada módulo', 'Conferi meu nome completo e o CPF em Meus dados']
     },

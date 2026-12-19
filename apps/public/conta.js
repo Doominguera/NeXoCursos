@@ -59,7 +59,7 @@
 
   // Destino depois da entrada: só caminhos internos conhecidos. A permissão de cada área é conferida no servidor.
   const cart = window.NEXO_CART;
-  const SAFE_NEXT = /^\/(?:checkout\?(?:versao=[A-Za-z0-9-]{1,100}(?:&curso=[a-z0-9-]{3,80})?|itens=[a-z0-9-]{3,80}(?:,[a-z0-9-]{3,80}){0,2}(?:&combo=[a-z0-9-]{3,80})?)|(?:aluno|student)(?:\?qa=1)?(?:#(?:[A-Za-z0-9-]{1,60}|(?:curso|webbook)\/[a-z0-9-]{3,80}(?:\/[a-z0-9-]{1,40})?|cursos\/novos\/[a-z0-9-]{3,80}(?:,[a-z0-9-]{3,80}){0,9}))?|gestao(?:#[A-Za-z0-9-]{1,40}(?:\/[A-Za-z0-9-]{1,80}){0,2}(?:\?[a-z]{1,12}=[A-Za-z0-9-]{1,80})?)?|carrinho|combos|favoritos|cursos(?:\/[a-z0-9-]{3,80})?)?$/;
+  const SAFE_NEXT = /^\/(?:checkout\?(?:versao=[A-Za-z0-9-]{1,100}(?:&curso=[a-z0-9-]{3,80})?|itens=[a-z0-9-]{3,80}(?:,[a-z0-9-]{3,80}){0,2}(?:&combo=[a-z0-9-]{3,80})?)|(?:aluno|student)(?:\?qa=1)?(?:#(?:[A-Za-z0-9-]{1,60}|(?:curso|webbook|avaliar)\/[a-z0-9-]{3,80}(?:\/[a-z0-9-]{1,40})?|cursos\/novos\/[a-z0-9-]{3,80}(?:,[a-z0-9-]{3,80}){0,9}))?|gestao(?:#[A-Za-z0-9-]{1,40}(?:\/[A-Za-z0-9-]{1,80}){0,2}(?:\?[a-z]{1,12}=[A-Za-z0-9-]{1,80})?)?|carrinho|combos|favoritos|cursos(?:\/[a-z0-9-]{3,80})?)?$/;
   const cartNext = () => (cart && cart.get().items.length ? cart.checkoutUrl() : '');
   const askedNext = () => { const n = new URLSearchParams(location.search).get('next') || ''; return SAFE_NEXT.test(n) ? n : ''; };
   function destination(role) {

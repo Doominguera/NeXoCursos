@@ -247,6 +247,16 @@ async function enrollments(epoch) {
   }
   globalThis.nexoCourses = { enrollments: list, study: study.items || [], passPercent: study.passPercent ?? 70, perWindow: study.perWindow ?? 3 };
   globalThis.dispatchEvent(new CustomEvent('nexo:cursos'));
+  reviewFromLink();
+}
+// Link do e-mail "Pedido de avaliação" (#avaliar/<curso>): abre o formulário de avaliação do curso matriculado.
+function reviewFromLink() {
+  const m = location.hash.match(/^#avaliar\/([a-z0-9-]{3,80})$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search + '#cursos');
+  const card = [...document.querySelectorAll('#myEnrollments li[data-slug]')].find(li => li.dataset.slug === m[1]);
+  const button = card && [...card.querySelectorAll('button')].find(b => b.textContent === 'Avaliar curso');
+  if (card && button) openReview(m[1], card.dataset.title, button);
 }
 // Meus dados: nome completo e CPF para o certificado. O CPF salvo aparece só mascarado.
 function cpfInput(value) {

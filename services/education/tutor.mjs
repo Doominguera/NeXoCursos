@@ -184,6 +184,10 @@ export async function settingsOf(db, slug) {
   } catch { return { enabled: false, dailyLimit: 20, provider: 'conteudo' }; }
 }
 const aiReady = env => !!(env.AI && typeof env.AI.run === 'function' && env.TUTOR_AI_AUTHORIZED === 'sim');
+// Margem diária da conta para o modelo (roteiro das alternativas gratuitas, 19/12/2026): a franquia gratuita do Workers
+// AI é de 10.000 neurônios por dia para a conta inteira; o Tutor usa no máximo TUTOR_DAILY_NEURONS (padrão 8.000,
+// nunca acima da franquia). Perto do limite, a resposta sai pela consulta ao conteúdo, com a origem dos trechos.
+export const dailyNeurons = env => { const n = Number(env.TUTOR_DAILY_NEURONS); return Number.isFinite(n) && n > 0 ? Math.min(n, MODEL.freePerDay) : 8000; };
 
 async function log(db, user, slug, lessonId, mode, provider, outcome, inChars = 0, outChars = 0, neurons = 0) {
   await db.prepare(`INSERT INTO tutor_events(id, user_id, slug, lesson_id, mode, provider, outcome, day, input_chars, output_chars, neurons) VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
@@ -241,7 +245,12 @@ export async function tutorRoute(req, env, user) {
   const progress = ['revisar', 'exercicios'].includes(mode) ? await progressOf(db, user.id, slug, course) : null;
   const base = contentAnswer(course, slug, mode, { question, lessonId, progress });
   let provider = 'conteudo', outcome = base.outcome, blocks = base.blocks, note = null, inChars = question.length, outChars = 0, neurons = 0;
-  if (s.provider === 'workers-ai' && aiReady(env) && base.outcome === 'respondido' && base.context.length) {
+  const spent = s.provider === 'workers-ai' && aiReady(env) ? (await db.prepare("SELECT coalesce(sum(neurons), 0) AS n FROM tutor_events WHERE day = ? AND provider = 'workers-ai'")
+    .bind(today()).first()).n : 0;
+  const estimate = neuronsFor(base.context.join(' ').length + question.length + 1500, 1600);
+  if (s.provider === 'workers-ai' && aiReady(env) && base.outcome === 'respondido' && base.context.length && spent + estimate > dailyNeurons(env)) {
+    note = 'A cota diária do assistente de linguagem chegou ao limite. Abaixo estão os trechos do curso sobre o assunto, com a aula de origem; o assistente volta amanhã.';
+  } else if (s.provider === 'workers-ai' && aiReady(env) && base.outcome === 'respondido' && base.context.length) {
     try {
       const ai = await modelAnswer(env, course, base, question, mode);
       provider = 'workers-ai'; blocks = [{ type: 'p', text: ai.text }]; inChars = ai.inChars; outChars = ai.outChars; neurons = neuronsFor(ai.inChars, ai.outChars);

@@ -114,7 +114,7 @@ test('Provedores: HTML, texto, símbolo inline e resposta vão juntos; recusa do
   const real = globalThis.fetch, sent = [];
   globalThis.fetch = async (url, init) => { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ id: 're-1' }), { status: 200 }); };
   try {
-    const out = await transport({ MAIL_FROM: 'acesso@nexocursos.net.br', RESEND_API_KEY: 're_' + 'x'.repeat(20), MAIL_PROVIDER: 'resend' }, { to: 'aluno@example.org', ...m });
+    const out = await transport({ NEXO_ENV: 'test', MAIL_FROM: 'acesso@nexocursos.net.br', RESEND_API_KEY: 're_' + 'x'.repeat(20), MAIL_PROVIDER: 'resend' }, { to: 'aluno@example.org', ...m });
     assert.equal(out.status, 'sent');
   } finally { globalThis.fetch = real; }
   assert.equal(sent[0].from, 'NeXo Cursos <acesso@nexocursos.net.br>');

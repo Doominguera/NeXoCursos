@@ -34,9 +34,10 @@ export default {async fetch(request,env){
  if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(request);
  if(!url.pathname.startsWith('/api/v1/'))return new Response('Not found',{status:404});
  if(!['GET','POST'].includes(request.method))return new Response('Method not allowed',{status:405});
- const callback=url.pathname==='/api/v1/pix/webhook/pix';
+ // Chamadas de provedores (servidor a servidor, sem Origin): o retorno do Pix e o retorno do provedor de e-mail.
+ const callback=url.pathname==='/api/v1/pix/webhook/pix'||url.pathname==='/api/v1/mail/eventos';
  if(callback && (request.method!=='POST'||['Origin','Cookie','Authorization'].some(h=>request.headers.has(h))))return new Response('Forbidden',{status:403});
- // O callback é autenticado no Worker pela identidade mTLS do provedor.
+ // O retorno do Pix é autenticado no Worker pela identidade mTLS do provedor; o do e-mail, pela assinatura do webhook.
  if(!callback&&request.method!=='GET'&&request.headers.get('Origin')!==url.origin)return new Response('Forbidden',{status:403});
  if(!env.NEXO_API)return Response.json({error:'Backend indisponível'},{status:503,headers:{'Cache-Control':'no-store'}});
  return env.NEXO_API.fetch(request);

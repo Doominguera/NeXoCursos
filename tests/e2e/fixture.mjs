@@ -31,6 +31,9 @@ export async function enter(page, app, path, who) {
   await page.getByLabel('Código de confirmação').fill(app.lastCode(who.email));
   await page.getByRole('button', { name: 'Confirmar e entrar' }).click();
   await page.waitForURL(url => url.pathname === '/' + path.split(/[?#]/)[0]);
+  // Área do aluno e Administração: espera a sessão ser aberta na página (as primeiras leituras da conta terminam antes
+  // de o teste navegar para outra página; no Firefox, navegar no meio delas interrompe a carga com NS_BINDING_ABORTED).
+  if (/^(?:aluno|gestao)\b/.test(path)) await expect(page.locator('body')).toHaveAttribute('data-session', 'on');
 }
 export const button = (page, name) => page.getByRole('button', { name, exact: true });
 // Administração (10 telas): os painéis da versão anterior viraram seções das telas novas. openPanel aceita os nomes

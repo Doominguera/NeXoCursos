@@ -21,6 +21,8 @@ import { courseMedia, courseImagesAdmin } from './course-images.mjs';
 import { publicReviews, studentReviews, reviewsAdmin } from './reviews.mjs';
 import { publicPreview, previewAdmin } from './reviews-preview.mjs';
 import { mailAdmin, unsubscribe, dispatch } from './mail-center.mjs';
+import { scanJourneys } from './mail-journeys.mjs';
+import { mailEvents } from './mail-events.mjs';
 import { webbookRoute, webbookAdmin } from './webbook-routes.mjs';
 import { revokeTrail, reissueTrail } from '../education/trail-certificates.mjs';
 import { evolutionRoute, evolutionAdmin } from './evolution-routes.mjs';
@@ -47,6 +49,8 @@ export default {
     try { await reconcilePending(env, 5); } catch { /* a próxima rodada tenta de novo */ }
     // Carrinhos que passaram do prazo de inatividade: decisão do lembrete (prioridade 09), enviada pela fila abaixo.
     try { await scanCarts(env, { limit: 5 }); } catch { /* a próxima rodada tenta de novo */ }
+    // Jornada do aluno por e-mail (automações ligadas na Administração): poucos cursos por rodada, retomando de onde parou.
+    try { await scanJourneys(env, { limit: 2 }); } catch { /* a próxima rodada tenta de novo */ }
     try { await dispatch(env, { limit: 20 }); } catch { /* a fila continua pendente para a próxima rodada */ }
     return due;
   },
@@ -76,6 +80,7 @@ export default {
       if (pathname === '/api/v1/combos') return await publicCombos(req, env);
       if (pathname === '/api/v1/pix/webhook/pix') return await pixWebhook(req, env);
       if (pathname === '/api/v1/mail/descadastro') return await unsubscribe(req, env);
+      if (pathname === '/api/v1/mail/eventos') return await mailEvents(req, env);
       // Retomada do carrinho pelo link do lembrete: devolve só a seleção conferida; não entra na conta.
       if (pathname === '/api/v1/carrinho/retomar') return await redeem(req, env);
       const token = req.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43,128})$/)?.[1] ||

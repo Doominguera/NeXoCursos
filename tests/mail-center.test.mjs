@@ -35,11 +35,15 @@ function course(s, slug = 'excel-basico') {
 }
 const enroll = (s, user, v) => s.sql.prepare('INSERT INTO enrollments(id,user_id,version_id) VALUES (?,?,?)').run(randomUUID(), user.id, v);
 
-test('Os nove modelos existem (o lembrete de carrinho entrou com a prioridade 09), aceitam só as variáveis previstas e protegem os campos de acesso', async () => {
+test('Os quatorze modelos existem (carrinho na prioridade 09 e as cinco automações da jornada em 19/12), aceitam só as variáveis previstas e protegem os campos de acesso', async () => {
   const s = await setup();
   const r = await s.call('/api/v1/admin/mail/templates');
   assert.equal(r.status, 200);
-  assert.deepEqual(r.data.templates.map(t => t.key), ['cadastro', 'codigo', 'senha', 'pagamento', 'liberacao', 'certificado', 'recado', 'oferta', 'carrinho']);
+  assert.deepEqual(r.data.templates.map(t => t.key), ['cadastro', 'codigo', 'senha', 'pagamento', 'liberacao', 'certificado', 'recado', 'oferta', 'carrinho',
+    'boasvindas', 'retomar', 'incentivo', 'conclusao', 'avaliacao']);
+  assert.deepEqual(r.data.templates.filter(t => t.group === 'estudo').map(t => [t.key, t.sender.key]),
+    [['retomar', 'suporte'], ['incentivo', 'suporte'], ['conclusao', 'contato'], ['avaliacao', 'contato']]);
+  for (const t of r.data.templates) assert.ok(t.subject && t.body && t.version >= 1, 'texto inicial de ' + t.key);
   assert.equal(r.data.templates.find(t => t.key === 'carrinho').group, 'campanha');
   assert.match(problems('carrinho', 'Seu carrinho', 'Olá, {{nome}}. Volte quando quiser.').join(), /precisa conter \{\{link\}\}/);
   assert.match(TEMPLATES.carrinho.legal, /\{\{descadastro\}\}/);
@@ -54,7 +58,8 @@ test('Os nove modelos existem (o lembrete de carrinho entrou com a prioridade 09
   assert.match(TEMPLATES.oferta.legal, /\{\{descadastro\}\}/);
   // Cada modelo informa o setor que assina (assinaturas de 19/12/2026).
   assert.deepEqual(Object.fromEntries(r.data.templates.map(t => [t.key, t.sender.key])), { cadastro: 'acesso', codigo: 'acesso', senha: 'acesso',
-    pagamento: 'financeiro', liberacao: 'contato', certificado: 'certificados', recado: 'suporte', oferta: 'comercial', carrinho: 'comercial' });
+    pagamento: 'financeiro', liberacao: 'contato', certificado: 'certificados', recado: 'suporte', oferta: 'comercial', carrinho: 'comercial',
+    boasvindas: 'contato', retomar: 'suporte', incentivo: 'suporte', conclusao: 'contato', avaliacao: 'contato' });
 });
 
 test('Edição com versão, histórico e restauração; o código de acesso usa o modelo e o registro não guarda o código', async () => {
