@@ -82,6 +82,8 @@ const RULES = [
   ['POST', r('orders\\/[0-9a-f-]{36}\\/refund'), 'vendas', 'criar'],
   // Carrinhos e lembretes (prioridade 09): consulta com Vendas; regras e rodada manual com Vendas › editar.
   ['GET', r('carrinhos'), 'vendas', 'consultar'],
+  // Painel comercial (prioridade 20): dez indicadores com faturamento, só com Vendas.
+  ['GET', r('comercial(?:\\.csv)?'), 'vendas', 'consultar'],
   ['POST', r('carrinhos\\/(?:configuracao|processar)'), 'vendas', 'editar'],
   ['POST', r('(?:orders\\/[0-9a-f-]{36}\\/receipt|refunds\\/[0-9a-f-]{36}\\/cancel|pix\\/.*)'), 'vendas', 'editar'],
   // Atendimento e comunicação

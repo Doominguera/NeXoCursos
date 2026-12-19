@@ -79,11 +79,20 @@
       pay ? el('span', { class: 'pay', text: 'à vista no Pix' }) : null,
       hint && c.comboEligible && tier3() ? el('span', { class: 'combo-hint', text: 'ou 3 cursos por ' + brl(tier3().priceCents) + ' no combo' }) : null);
   };
-  // Funil próprio: só { evento, curso }, sem cookie nem identificador; respeita "Não rastrear" e GPC.
+  // Funil próprio: só { evento, curso, canal }, sem cookie nem identificador; respeita "Não rastrear" e GPC.
+  // Visualizações (curso, finalização e combos) contam uma vez por curso em cada sessão do navegador: recarregar a
+  // página ou voltar a ela não soma de novo (prioridade 20, exclusão de eventos repetidos).
+  const ONCE = ['view', 'checkout_view', 'combo_view'], sent = new Set();
+  const seen = key => { try { const list = JSON.parse(sessionStorage.getItem('nexo-funil') || '[]'); if (list.includes(key)) return true;
+    sessionStorage.setItem('nexo-funil', JSON.stringify([...list, key].slice(-200))); } catch { /* sem armazenamento: vale a página */ } return false; };
   const track = (event, slug) => {
     if (!slug || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
+    const key = event + ':' + slug;
+    if (ONCE.includes(event) && (sent.has(key) || seen(key))) return;
+    sent.add(key);
+    const canal = window.NEXO_ORIGIN?.()?.canal;
     fetch('/api/v1/funnel', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event, slug }) }).catch(() => {});
+      body: JSON.stringify({ event, slug, ...(canal ? { canal } : {}) }) }).catch(() => {});
   };
   window.NEXO_TRACK = track;
   // "Comprar": coloca o curso no carrinho e o visitante continua exatamente onde estava (mesma página, rolagem,

@@ -22,6 +22,7 @@ test('Carrinho na conta: montado num dispositivo, recuperado no outro; ao sair, 
   await enter(phone, app, 'aluno', app.student);
   await phone.goto(app.origin + '/carrinho');
   await expect(phone.locator('#cart-restore')).toContainText('Recuperamos o carrinho salvo na sua conta');
+  await expect(phone.locator('#cart-restore')).not.toContainText('null');
   await expect(phone.locator('#cart-summary .cart-items li')).toHaveCount(2);
   await expect(phone.locator('#cart-summary .cart-total strong')).toHaveText('R$ 34,90');
   expect(await items(phone)).toEqual(['ia-do-zero-na-pratica', 'excel-basico']);
@@ -60,14 +61,18 @@ test('Link do lembrete: abre sem login em outro dispositivo, mostra o que mudou 
   const token = mail[0].body.match(/\/carrinho#retomar=([a-f0-9]{64})/)[1];
   // O preço de um curso mudou depois do envio.
   const version = app.sql.prepare("SELECT version_id AS v FROM catalog_courses WHERE slug='excel-intermediario'").get().v;
+  // Preço publicado pela gestão (catálogo e oferta Pix mudam juntos).
   app.sql.prepare('UPDATE pix_offers SET price_cents=2490 WHERE version_id=?').run(version);
+  app.sql.prepare("UPDATE catalog_courses SET price_cents=2490, promo_cents=NULL WHERE slug='excel-intermediario'").run();
   // Dispositivo sem sessão: a seleção volta, o token sai da barra de endereço e a mudança aparece antes do pagamento.
   await page.goto(app.origin + '/carrinho#retomar=' + token);
   const box = page.locator('#cart-restore');
   await expect(box).toContainText('Seleção recuperada');
+  await expect(box).not.toContainText('null');
   await expect(box).toContainText('O valor de Excel Intermediário — Análise de Dados e Produtividade Corporativa mudou de R$ 19,90 para R$ 24,90.');
   await expect(page).toHaveURL(app.origin + '/carrinho');
   expect(await items(page)).toEqual(['excel-basico', 'excel-intermediario']);
+  await expect(page.locator('#cart-summary .cart-items')).toContainText('R$ 24,90');
   await expect(page.locator('#cart-summary .cart-total strong')).toHaveText('R$ 34,90');
   await shot(page, 'computador-carrinho-retomado-pelo-link');
   await page.locator('#cart-summary').getByRole('link', { name: 'Finalizar compra' }).click();

@@ -30,6 +30,7 @@ import { guard, auditStaff } from './permissions.mjs';
 import { adminRoutes } from './admin.mjs';
 import { reportsAdmin } from './reports.mjs';
 import { cartRoute, redeem, adminCarts, scanCarts } from '../finance/carts.mjs';
+import { commercialAdmin } from './commercial.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -134,6 +135,7 @@ async function route(req, env, user, token, pathname) {
         return await ordersAdmin(req, env, user);
       if (pathname === '/api/v1/admin/funnel') return await funnelAdmin(req, env, user);
       if (pathname === '/api/v1/admin/carrinhos' || pathname.startsWith('/api/v1/admin/carrinhos/')) return await adminCarts(req, env, user);
+      if (pathname === '/api/v1/admin/comercial' || pathname === '/api/v1/admin/comercial.csv') return await commercialAdmin(req, env);
       if (pathname.startsWith('/api/v1/admin/combos')) return await combosAdmin(req, env, user);
       if (pathname === '/api/v1/admin/sales' || pathname === '/api/v1/admin/sales.csv') return await salesAdmin(req, env, user);
       if (pathname === '/api/v1/admin/reviews/previa' || pathname.startsWith('/api/v1/admin/reviews/previa/')) return await previewAdmin(req, env, user);

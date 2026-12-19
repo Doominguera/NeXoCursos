@@ -808,3 +808,27 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .lb-history li { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); overflow-wrap: anywhere; }
 .adm dialog.adm-dialog label { display: grid; gap: 6px; margin: 10px 0 4px; font-weight: 600; }
 .adm dialog.adm-dialog input[type="text"], .adm dialog.adm-dialog input[type="file"] { width: 100%; }
+
+/* Painel comercial (prioridade 20): filtros em linha, cartões com o número em Bebas Neue, comparação e definição. */
+.adm .cm-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; margin: 14px 0 6px; }
+.adm .cm-filters label { display: grid; gap: 6px; }
+.adm .cm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.adm .cm-meta { color: var(--muted); font-size: .86rem; margin: 4px 0 14px; }
+.adm .cm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.adm .cm-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.adm .cm-card h3 { margin: 0; font-size: .92rem; font-weight: 700; color: var(--soft); }
+.adm .cm-value { font-family: var(--poster); font-size: 2.6rem; line-height: 1; letter-spacing: .01em; color: #fff; margin: 4px 0 0; overflow-wrap: anywhere; }
+.adm .cm-card[data-state="sem_dados"] .cm-value, .adm .cm-card[data-state="nao_aplicavel"] .cm-value { font-family: var(--body); font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--muted); }
+.adm .cm-lead { margin: 0; color: var(--soft); font-size: .88rem; }
+.adm .cm-compare { margin: 0; font-size: .82rem; color: var(--faint); }
+.adm .cm-compare b { font-weight: 700; }
+.adm .cm-compare b[data-tone="good"] { color: var(--ok); }
+.adm .cm-compare b[data-tone="bad"] { color: #ff8f92; }
+.adm .cm-card details { margin-top: auto; border-top: 1px solid var(--line); padding-top: 8px; }
+.adm .cm-card summary { cursor: pointer; color: var(--accent-2); font-weight: 600; font-size: .86rem; }
+.adm .cm-card dl { margin: 8px 0 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: .84rem; }
+.adm .cm-card dt { color: var(--muted); }
+.adm .cm-card dd { margin: 0; color: var(--soft); text-align: right; }
+.adm .cm-card .cm-def { margin: 8px 0 0; font-size: .82rem; color: var(--muted); }
+.adm .cm-card .cm-def strong { color: var(--soft); }
+.adm .cm > .hint { margin-top: 16px; }

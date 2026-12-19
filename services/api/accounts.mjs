@@ -132,6 +132,14 @@ async function startChallenge(env, origin, user, email, purpose) {
   return { response: reply({ status: 'code', destination: mask(email), resendIn: CODE.resendAfter, expiresIn: CODE.seconds }, 202, [challengeCookie(id)]) };
 }
 
+// Origem informada pelo navegador no cadastro: canal da lista e, se houver, fonte e campanha curtas (sem endereço completo).
+export const CHANNELS = ['direto', 'busca', 'redes_sociais', 'email', 'anuncios', 'campanha', 'outros_sites'];
+function originOf(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o) || !CHANNELS.includes(o.canal)) return null;
+  const short = v => typeof v === 'string' && /^[\w.\-+ ]{1,60}$/.test(v.trim()) ? v.trim() : null;
+  return { channel: o.canal, source: short(o.fonte), campaign: short(o.campanha) };
+}
+
 async function register(req, env) {
   if (!mailReady(env)) return unavailable(env);
   const { data, error } = await input(req);
@@ -158,8 +166,12 @@ async function register(req, env) {
   }
   const salt = random(16), passwordHash = await derive(data.password, salt);
   const id = existing?.id ?? crypto.randomUUID();
+  const from = originOf(data.origem);
   await env.DB.batch([
     ...(existing ? [] : [env.DB.prepare("INSERT INTO users(id,email,role) VALUES (?,?,'student')").bind(id, email)]),
+    // Canal da primeira visita (prioridade 20): só o canal, a fonte e a campanha, nunca o endereço completo.
+    ...(from ? [env.DB.prepare('INSERT INTO account_origins(user_id,channel,source,campaign) VALUES (?,?,?,?) ON CONFLICT(user_id) DO NOTHING')
+      .bind(id, from.channel, from.source, from.campaign)] : []),
     env.DB.prepare(`INSERT INTO account_credentials(user_id,display_name,password_hash,salt,iterations,terms_accepted_at)
       VALUES (?,?,?,?,?,unixepoch())`).bind(id, name, passwordHash, salt, ITERATIONS),
     env.DB.prepare('INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,?,?)')

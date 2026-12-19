@@ -631,7 +631,8 @@ def verify_pages(revision):
                         'src="/planilha.js"', 'src="/adm-relatorios.js"', 'id="telaRelatorios"', 'data-route="relatorios"',
                         'src="/avaliacoes-ia-gestao.js"', 'data-panel="cursos/previa"', 'src="/emails-gestao.js"', 'data-panel="atendimento/emails"',
                         'data-panel="atendimento/recados"', 'data-panel="certificados/trilhas"', 'src="/evolucao-gestao.js"', 'data-panel="avaliacoes/evolucao"',
-                        'src="/biblioteca-gestao.js"', 'data-panel="aulas/biblioteca"', 'src="/carrinhos-gestao.js"', 'data-panel="vendas/carrinhos"'],
+                        'src="/biblioteca-gestao.js"', 'data-panel="aulas/biblioteca"', 'src="/carrinhos-gestao.js"', 'data-panel="vendas/carrinhos"',
+                        'src="/painel-comercial.js"', 'data-panel="vendas/painel"'],
              '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"', 'data-ia-reviews', 'src="/avaliacoes-ia.js"'],
@@ -1301,10 +1302,29 @@ def seed_demo(db_id):
                 'Vitrine de avaliações divergente das avaliações reais aprovadas')
         print('Amostras sintéticas de avaliações isoladas:', samples['total'], '(fora da vitrine pública, que mostra', public['count'], 'reais)')
         seed_review_preview(db_id, admin)
+        verify_commercial(db_id, admin)
     finally:
         query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', admin_id)
         # O administrador temporário do preparo deixa de ser administrador (histórico preservado).
         retire_staff(db_id, admin_id, admin_email)
+
+
+def verify_commercial(db_id, admin):
+    """Painel comercial (prioridade 20): o aluno de teste e a persona de verificação ficam fora dos indicadores (as demais
+    contas de teste usam endereços reservados, como .invalid); o painel responde com os dez indicadores definidos e o
+    CSV sai com os mesmos indicadores. Só a situação de cada um vai para o registro (nenhum valor)."""
+    query(db_id, "INSERT INTO analytics_exclusions(user_id, reason) SELECT id, 'conta de teste da homologação' FROM users WHERE email IN (?, ?) "
+                 'ON CONFLICT(user_id) DO NOTHING', TEST_STUDENT, VERIFY_PERSONA)
+    panel = api('admin/comercial', cookie=admin)
+    items = panel['indicators']
+    require(len(items) == 10 and all(i['source'] and i['formula'] and i['criteria'] for i in items), 'Painel comercial incompleto')
+    code, _, raw = http(SITE + '/api/v1/admin/comercial.csv', {'Cookie': admin, 'Cache-Control': 'no-cache'})
+    require(code == 200 and raw.startswith('\ufeffIndicador;Valor'.encode()) and all(i['title'].encode() in raw for i in items), 'CSV do painel comercial divergente')
+    states = {}
+    for i in items:
+        states[i['status']] = states.get(i['status'], 0) + 1
+    print('Painel comercial: 10 indicadores com fonte, fórmula e critérios; CSV com os mesmos indicadores; situação:',
+          ', '.join(str(n) + ' ' + {'ok': 'com dados', 'sem_dados': 'sem dados', 'nao_aplicavel': 'não se aplica'}[k] for k, n in sorted(states.items())))
 
 
 MATERIALS = Path('content/materiais')

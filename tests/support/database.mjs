@@ -33,7 +33,9 @@ export function database() {
       bind: (...values) => prepare(query, values),
       first: () => stmt.get(...args) ?? null,
       all: () => ({ results: stmt.all(...args) }),
-      run: () => ({ meta: { changes: Number(stmt.run(...args).changes) } })
+      // Como no D1, uma consulta de leitura em batch() também devolve as linhas (results).
+      run: () => /^\s*(?:SELECT|WITH)\b/i.test(query) ? { results: stmt.all(...args), meta: { changes: 0 } }
+        : { meta: { changes: Number(stmt.run(...args).changes) } }
     };
   }
   // As operações do batch são síncronas, sem intercalação de transações no mesmo handle.

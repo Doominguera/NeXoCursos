@@ -37,6 +37,35 @@
   addEventListener('pageshow', event => { if (event.persisted) refresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && pending) refresh(); });
 
+  // Canal da primeira visita (prioridade 20): só o canal, a fonte (site de origem ou utm_source) e a campanha, guardados
+  // neste navegador por até 30 dias; vão no cadastro e nas contagens do funil. Nada de endereço completo, cookie ou
+  // identificador. Quem pede "Não rastrear" (ou GPC) fica sem registro de origem.
+  const ORIGIN_KEY = 'nexo-origem', ORIGIN_MS = 30 * 864e5;
+  function firstTouch() {
+    if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return null;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(ORIGIN_KEY) || 'null'); } catch { saved = null; }
+    if (saved && saved.em > Date.now() - ORIGIN_MS && typeof saved.canal === 'string') return saved;
+    const q = new URLSearchParams(location.search), utm = k => (q.get('utm_' + k) || '').trim().slice(0, 60);
+    let ref = '';
+    try { const r = document.referrer ? new URL(document.referrer) : null; if (r && r.host !== location.host) ref = r.hostname.replace(/^www\./, ''); } catch { ref = ''; }
+    // Navegação interna sem origem guardada (por exemplo, depois de limpar os dados) não vira "acesso direto".
+    if (!ref && document.referrer && !q.toString().includes('utm_')) return null;
+    const source = utm('source'), medium = utm('medium').toLowerCase(), campaign = utm('campaign');
+    let canal;
+    if (source || medium || campaign) canal = medium === 'email' ? 'email' : /cpc|ppc|paid|ads|display|patrocinad/.test(medium) ? 'anuncios' : /social/.test(medium) ? 'redes_sociais' : 'campanha';
+    else if (!ref) canal = 'direto';
+    else if (/(^|\.)(mail\.google|outlook\.live|outlook\.office|mail\.yahoo)\./.test(ref)) canal = 'email';
+    else if (/(^|\.)(google|bing|duckduckgo|yahoo|ecosia|yandex|baidu|brave)\./.test(ref)) canal = 'busca';
+    else if (/(^|\.)(facebook|instagram|linkedin|twitter|youtube|tiktok|whatsapp|pinterest|threads|telegram|reddit)\.|^(t\.co|x\.com|wa\.me|lnkd\.in|fb\.me)$/.test(ref)) canal = 'redes_sociais';
+    else canal = 'outros_sites';
+    const touch = { canal, fonte: source || ref || null, campanha: campaign || null, em: Date.now() };
+    try { localStorage.setItem(ORIGIN_KEY, JSON.stringify(touch)); } catch { /* sem armazenamento: vale só nesta página */ }
+    return touch;
+  }
+  const touch = firstTouch();
+  window.NEXO_ORIGIN = () => touch ? { canal: touch.canal, ...(touch.fonte ? { fonte: touch.fonte } : {}), ...(touch.campanha ? { campanha: touch.campanha } : {}) } : null;
+
   window.NEXO_SESSION = {
     get: () => load(false), refresh, logout,
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },

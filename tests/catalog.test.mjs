@@ -110,7 +110,10 @@ test('Funil de inscrição: contagem agregada por dia e ambiente, sem identifica
   assert.equal((await hit({ event: 'view', slug: 'excel-basico', user: 'x' })).status, 400);
   const rows = s.sql.prepare('SELECT * FROM funnel_daily').all();
   assert.deepEqual(rows.map(r => [r.env, r.slug, r.event, r.n]).sort(), [['test', 'excel-basico', 'enroll_click', 1], ['test', 'excel-basico', 'view', 2]]);
-  assert.deepEqual(Object.keys(rows[0]).sort(), ['day', 'env', 'event', 'n', 'slug']);
+  // Só dimensões agregadas: dia, ambiente, curso, evento e o canal de origem da visita (prioridade 20, uma categoria
+  // como "busca" ou "acesso direto"; sem canal informado, "desconhecida"). Nenhum identificador de pessoa ou de sessão.
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['channel', 'day', 'env', 'event', 'n', 'slug']);
+  assert.ok(rows.every(r => r.channel === 'desconhecida'));
   assert.equal((await s.student('admin/funnel')).status, 403);
   assert.equal((await s.admin('admin/funnel?dias=5')).status, 400);
   const report = await s.admin('admin/funnel?dias=30');

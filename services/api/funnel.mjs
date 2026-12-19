@@ -1,22 +1,26 @@
 // Funil de inscrição com mecanismo próprio e compatível com a privacidade: o navegador envia só
-// { evento, curso }; o servidor soma +1 no dia. Pedidos, cupons, pagamentos e matrículas vêm das
+// { evento, curso, canal }; o servidor soma +1 no dia. Pedidos, cupons, pagamentos e matrículas vêm das
 // tabelas financeiras, sem rastrear pessoas. Cada ambiente tem os seus números.
 import { readBody } from './json-body.mjs';
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const EVENTS = ['view', 'enroll_click', 'checkout_view', 'cart_add', 'cart_remove', 'combo_view'];
+// Canal da visita (prioridade 20), calculado no navegador a partir da página de origem e dos parâmetros utm_.
+const CHANNELS = ['direto', 'busca', 'redes_sociais', 'email', 'anuncios', 'campanha', 'outros_sites'];
 const envOf = env => ['homologacao', 'production'].includes(env.NEXO_ENV) ? env.NEXO_ENV : 'test';
-const day = (offset = 0) => new Date(Date.now() - offset * 864e5).toISOString().slice(0, 10);
+// Dia pelo horário de Brasília (UTC−3), o mesmo dos relatórios e do painel comercial.
+const day = (offset = 0) => new Date(Date.now() - 3 * 3600e3 - offset * 864e5).toISOString().slice(0, 10);
 
 export async function funnelEvent(req, env) {
   if (req.method !== 'POST') return reply({ error: 'Método não permitido' }, 405);
   let body;
   try { body = JSON.parse(await readBody(req, 256)); } catch { return reply({ error: 'Dados inválidos' }, 400); }
-  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).sort().join() !== 'event,slug' ||
-      !EVENTS.includes(body.event) || typeof body.slug !== 'string' || !/^[a-z0-9-]{3,80}$/.test(body.slug))
+  const keys = body && typeof body === 'object' && !Array.isArray(body) ? Object.keys(body).sort().join() : '';
+  if (!['event,slug', 'canal,event,slug'].includes(keys) || !EVENTS.includes(body.event) || typeof body.slug !== 'string' ||
+      !/^[a-z0-9-]{3,80}$/.test(body.slug) || (keys.startsWith('canal') && !CHANNELS.includes(body.canal)))
     return reply({ error: 'Dados inválidos' }, 400);
-  await env.DB.prepare(`INSERT INTO funnel_daily(day,env,slug,event,n) SELECT ?,?,slug,?,1 FROM catalog_courses WHERE slug=?
-    ON CONFLICT(day,env,slug,event) DO UPDATE SET n=n+1`).bind(day(), envOf(env), body.event, body.slug).run();
+  await env.DB.prepare(`INSERT INTO funnel_daily(day,env,slug,event,channel,n) SELECT ?,?,slug,?,?,1 FROM catalog_courses WHERE slug=?
+    ON CONFLICT(day,env,slug,event,channel) DO UPDATE SET n=n+1`).bind(day(), envOf(env), body.event, body.canal || 'desconhecida', body.slug).run();
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 }
 

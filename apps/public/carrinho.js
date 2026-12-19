@@ -138,14 +138,14 @@
     if (lost.length) list.push('Sem espaço no pedido para: ' + lost.map(s => catalog?.get(s)?.title || s).join(', ') + ' (limite de ' + MAX + ' cursos).');
     const head = error ? 'Não foi possível recuperar a seleção' : title || (restored ? 'Recuperamos o carrinho salvo na sua conta' : merged ? 'Juntamos este carrinho com o salvo na sua conta' : 'O que mudou no seu carrinho');
     box.dataset.kind = error ? 'warn' : 'ok';
-    box.replaceChildren(el('h2', { text: head }),
+    box.replaceChildren(...[el('h2', { text: head }),
       error ? el('p', { text: error }) : null,
       !error && list.length ? el('ul', {}, ...list.map(t => el('li', { text: t }))) : null,
       !error && !list.length && title ? el('p', { text: 'Nada mudou desde o lembrete: cursos e valores continuam os mesmos.' }) : null,
       coupon ? el('p', { class: coupon.valid ? 'ok' : 'muted', text: coupon.valid ? 'O cupom ' + coupon.code + ' será conferido e aplicado na finalização da compra.' : '' }) : null,
       pixPending ? el('p', { class: 'warn', text: 'Já existe um Pix gerado para estes cursos e ainda válido. Ao finalizar, retomamos o mesmo pedido, sem gerar outra cobrança.' }) : null,
       pixPending && resume?.length ? el('a', { class: 'btn btn-solid', href: '/checkout?itens=' + resume.join(','), text: 'Retomar o pedido com Pix' }) : null,
-      !error ? el('p', { class: 'muted', text: 'Os valores abaixo são os de agora e são conferidos de novo no pagamento.' }) : null);
+      !error ? el('p', { class: 'muted', text: 'Os valores abaixo são os de agora e são conferidos de novo no pagamento.' }) : null].filter(Boolean));
     for (const p of box.querySelectorAll('p:empty')) p.remove();
     box.hidden = false;
   }

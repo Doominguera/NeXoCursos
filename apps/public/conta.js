@@ -206,7 +206,8 @@
         const action = form.dataset.action;
         if (action === 'register' || action === 'login') {
           const body = action === 'register'
-            ? { name: value('name'), email: value('email').trim(), password: value('password'), acceptTerms: form.elements.acceptTerms.checked }
+            ? { name: value('name'), email: value('email').trim(), password: value('password'), acceptTerms: form.elements.acceptTerms.checked,
+              ...(window.NEXO_ORIGIN?.() ? { origem: window.NEXO_ORIGIN() } : {}) }
             : { email: value('email').trim(), password: value('password') };
           const r = await call(action, body);
           if (r.status === 202 && r.data.status === 'code') { say(''); showCode(r.data); return; }

@@ -31,7 +31,7 @@ const SCREENS = {
   trilhas: { title: 'Trilhas de aprendizagem', kicker: 'Editor de trilhas', res: 'cursos', crumb: 'Trilhas', art: 'trilha', tabs: [['', 'Trilhas']] },
   avaliacoes: { title: 'Avaliações e exercícios', kicker: 'Avaliações', res: 'avaliacoes', crumb: 'Avaliações', art: 'exercicio', tabs: [['', 'Exercícios e avaliação final'], ['evolucao', 'Pontos, níveis e conquistas']] },
   vendas: { title: 'Vendas e pedidos', kicker: 'Financeiro', res: 'vendas', crumb: 'Vendas',
-    tabs: [['', 'Pedidos'], ['pix', 'Pix e conciliação'], ['modalidades', 'Modalidades'], ['funil', 'Funil'], ['carrinhos', 'Carrinhos e lembretes'], ['financeiro', 'Financeiro'], ['simulador', 'Simulador']] },
+    tabs: [['', 'Pedidos'], ['painel', 'Painel comercial'], ['pix', 'Pix e conciliação'], ['modalidades', 'Modalidades'], ['funil', 'Funil'], ['carrinhos', 'Carrinhos e lembretes'], ['financeiro', 'Financeiro'], ['simulador', 'Simulador']] },
   certificados: { title: 'Certificados', kicker: 'Emissão e validação', res: 'certificados', art: 'conquistas', tabs: [['', 'Fila de emissão'], ['emitidos', 'Emitidos e revogados'], ['trilhas', 'Certificados de trilha']] },
   atendimento: { title: 'Central de atendimento', kicker: 'Suporte ao aluno', res: 'atendimento', crumb: 'Atendimento',
     tabs: [['', 'Chamados'], ['fila', 'Fila e prazos'], ['comunicacao', 'Comunicação'], ['emails', 'Modelos de e-mail'], ['recados', 'Recados e ofertas']] },
