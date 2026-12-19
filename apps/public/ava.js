@@ -121,7 +121,7 @@
     on: false, epoch: 0, me: null,
     ws: null, wsLoading: null,
     fav: new Set(),
-    paths: null, pathsLoading: null, evolution: null,
+    paths: null, pathsLoading: null, evolution: null, library: null, libraryLoading: null,
     study: new Map(),
     lib: { filter: 'todos', sort: 'recentes', layout: 'grid', q: '' },
     agenda: { day: null, data: null },
@@ -236,7 +236,7 @@
 
   // ---------- Rotas ----------
   const TITLES = { inicio: 'Início', cursos: 'Cursos', favoritos: 'Favoritos', trilhas: 'Trilhas', agenda: 'Agenda', anotacoes: 'Anotações', exercicios: 'Exercícios',
-    certificados: 'Certificados', evolucao: 'Evolução', conta: 'Minha conta', mensagens: 'Mensagens', suporte: 'Ajuda e suporte', player: 'Sala de aula' };
+    certificados: 'Certificados', evolucao: 'Evolução', materiais: 'Biblioteca de materiais', conta: 'Minha conta', mensagens: 'Mensagens', suporte: 'Ajuda e suporte', player: 'Sala de aula' };
   const HOME = { label: 'Início', href: '#inicio', home: true };
   const SLUG = /^[a-z0-9-]{3,80}$/, ITEM = /^[a-z0-9-]{1,40}$/;
   function parseHash() {
@@ -257,6 +257,7 @@
       case 'exercicios': return { view: 'exercicios', slug: SLUG.test(a ?? '') ? a : null, module: SLUG.test(a ?? '') && ITEM.test(b ?? '') ? b : null };
       case 'certificados': return { view: 'certificados' };
       case 'evolucao': return { view: 'evolucao' };
+      case 'materiais': return { view: 'materiais', slug: SLUG.test(a ?? '') ? a : null };
       case 'conta': return { view: 'conta' };
       case 'dados': case 'compras': case 'qaCheckout': return { view: 'conta', anchor: head };
       case 'mensagens': return { view: 'mensagens' };
@@ -345,6 +346,7 @@
     else if (v === 'exercicios') void renderExercises();
     else if (v === 'certificados') renderCertificates();
     else if (v === 'evolucao') void renderEvolution();
+    else if (v === 'materiais') void renderLibrary();
   }
   addEventListener('hashchange', route);
 
@@ -1216,6 +1218,15 @@
         return el('li', { class: 'download' }, el('span', { class: 'file-ico', 'aria-hidden': 'true' }, icon(d.mime === 'text/csv' ? 'spreadsheet' : 'file')),
           el('span', {}, el('strong', { text: d.label }), el('small', { text: ext(d.name) + ' · ' + kb(d.content) + ' · ' + d.name })), b);
       }))];
+    const fromLibrary = el('div', { class: 'lesson-library' });
+    loadLibrary().then(d => {
+      const mine = d.items.filter(i => i.slug === slug && i.moduleId === m.id && (!i.lessonId || i.lessonId === lesson?.id));
+      if (!mine.length) return;
+      fromLibrary.replaceChildren(el('h2', { class: 'panel-sub', text: 'Da biblioteca de materiais' }),
+        el('ul', { class: 'mat-list compact' }, mine.map(x => materialRow(x, { showCourse: false }))),
+        el('a', { class: 'link-more', href: '#materiais/' + slug }, 'Ver todos os materiais do curso', icon('chevron-right', 'icon sm')));
+    }).catch(() => {});
+    out.push(fromLibrary);
     if (links.length) out.push(el('h2', { class: 'panel-sub', text: 'Materiais complementares' }),
       el('p', { class: 'muted small', text: 'Conteúdos de acesso gratuito, publicados pelos próprios autores. A NeXo indica o link e não reproduz o material; ele abre no site do autor.' }),
       el('ul', { class: 'study-materials' }, links.map(x => el('li', {},
@@ -1638,6 +1649,79 @@
       : el('p', { class: 'muted', text: 'Nenhuma avaliação final realizada até agora. As notas das avaliações aparecem aqui.' }));
   }
 
+  // ---------- Biblioteca de materiais (prioridade 13) ----------
+  // A lista vem do servidor só com os cursos de matrícula ativa; cada download é conferido de novo no servidor.
+  function loadLibrary(fresh = false) {
+    if (S.library && !fresh) return Promise.resolve(S.library);
+    if (!S.libraryLoading) S.libraryLoading = api('biblioteca').then(d => (S.library = d)).finally(() => { S.libraryLoading = null; });
+    return S.libraryLoading;
+  }
+  const fileSize = n => n >= 1048576 ? (n / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const FORMAT_ICON = { XLSX: 'spreadsheet', CSV: 'spreadsheet', DOCX: 'file', PDF: 'file', PPTX: 'template', TXT: 'file' };
+  function materialRow(m, { showCourse = true } = {}) {
+    const where = [showCourse ? m.course : null, m.module, m.lesson ? 'Aula: ' + m.lesson : null].filter(Boolean).join(' · ');
+    return el('li', { class: 'mat-item' },
+      el('span', { class: 'file-ico', 'aria-hidden': 'true' }, icon(FORMAT_ICON[m.format] || 'file')),
+      el('div', { class: 'mat-body' },
+        el('p', { class: 'mat-kind', text: m.kindLabel }),
+        el('h3', { text: m.title }),
+        el('p', { class: 'mat-desc', text: m.description }),
+        el('p', { class: 'mat-meta', text: [where, m.format + ' · ' + fileSize(m.size), 'Versão ' + m.version].filter(Boolean).join(' · ') })),
+      el('a', { class: 'btn btn-dark sm', href: m.url, download: '', 'aria-label': 'Baixar ' + m.title + ' (' + m.format + ', ' + fileSize(m.size) + ')' }, icon('download', 'icon sm'), 'Baixar'));
+  }
+  async function renderLibrary() {
+    const list = $('libraryView'), epoch = S.epoch;
+    if (!S.library) list.replaceChildren(el('li', { class: 'skeleton' }));
+    let d;
+    try { d = await loadLibrary(true); } catch (error) {
+      if (epoch === S.epoch) list.replaceChildren(el('li', { class: 'notice err', role: 'status' }, icon('alert'), el('span', { text: 'Não foi possível carregar a biblioteca. ' + error.message }),
+        el('button', { type: 'button', class: 'btn btn-ghost sm', text: 'Tentar de novo', onclick: () => renderLibrary() })));
+      return;
+    }
+    if (epoch !== S.epoch || S.route.view !== 'materiais') return;
+    const course = $('matCourse'), module = $('matModule'), lesson = $('matLesson'), format = $('matFormat'), kind = $('matKind'), q = $('matQ');
+    const fill = (sel, items, all) => { const keep = sel.value; sel.replaceChildren(el('option', { value: '', text: all }), ...items.map(([v, t]) => el('option', { value: v, text: t }))); sel.value = items.some(([v]) => v === keep) ? keep : ''; };
+    fill(course, d.courses.map(c => [c.slug, c.title]), 'Todos os cursos');
+    if (S.route.slug && d.courses.some(c => c.slug === S.route.slug) && !course.dataset.touched) course.value = S.route.slug;
+    fill(format, [...new Set(d.items.map(i => i.format))].sort().map(f => [f, f]), 'Todos os formatos');
+    fill(kind, [...new Map(d.items.map(i => [i.kind, i.kindLabel]))].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')), 'Todos os tipos');
+    const fold = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const syncModules = () => {
+      const c = d.courses.find(x => x.slug === course.value);
+      fill(module, c ? c.modules.map(m => [m.id, m.title]) : [], 'Todos os módulos');
+      module.disabled = !c;
+      const m = c?.modules.find(x => x.id === module.value);
+      fill(lesson, m ? m.lessons.map(l => [l.id, l.title]) : [], 'Todas as aulas');
+      lesson.disabled = !m;
+    };
+    const apply = () => {
+      const words = fold(q.value.trim()).split(/\s+/).filter(Boolean);
+      const shown = d.items.filter(i => (!course.value || i.slug === course.value) && (!module.value || i.moduleId === module.value)
+        && (!lesson.value || i.lessonId === lesson.value || (i.moduleId === module.value && !i.lessonId)) && (!format.value || i.format === format.value)
+        && (!kind.value || i.kind === kind.value) && words.every(w => fold(i.title + ' ' + i.description + ' ' + i.kindLabel).includes(w)));
+      $('matCount').textContent = !d.items.length ? '' : shown.length === d.items.length ? d.items.length + (d.items.length === 1 ? ' material' : ' materiais') + ' nos seus cursos.'
+        : shown.length + ' de ' + d.items.length + ' materiais com estes filtros.';
+      if (!d.items.length) {
+        list.replaceChildren(el('li', { class: 'empty' }, el('strong', { text: 'Nenhum material disponível ainda' }),
+          el('span', { text: 'Os materiais aparecem aqui quando você tem matrícula ativa em um curso.' }), el('a', { class: 'btn btn-primary', href: '/cursos', text: 'Conheça os cursos' })));
+        return;
+      }
+      list.replaceChildren(...(shown.length ? shown.map(m => materialRow(m)) : [el('li', { class: 'empty' }, el('strong', { text: 'Nenhum material com estes filtros' }),
+        el('button', { type: 'button', class: 'btn btn-ghost sm', text: 'Limpar filtros', onclick: () => { $('matFilters').reset(); course.dataset.touched = '1'; syncModules(); apply(); } }))]));
+    };
+    syncModules();
+    if (!$('matFilters').dataset.bound) {
+      $('matFilters').dataset.bound = '1';
+      course.addEventListener('change', () => { course.dataset.touched = '1'; module.value = ''; lesson.value = ''; syncModules(); apply(); });
+      module.addEventListener('change', () => { lesson.value = ''; syncModules(); apply(); });
+      for (const x of [lesson, format, kind]) x.addEventListener('change', apply);
+      q.addEventListener('input', apply);
+      $('matFilters').addEventListener('submit', event => event.preventDefault());
+      $('matFilters').addEventListener('reset', () => setTimeout(() => { course.dataset.touched = '1'; syncModules(); apply(); }));
+    }
+    apply();
+  }
+
   // ---------- Evolução: pontos, níveis e conquistas (prioridade 14) ----------
   const ptsLabel = v => v.toLocaleString('pt-BR') + (v === 1 ? ' ponto' : ' pontos');
   const dayBR = s => new Date(s * 1000).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Sao_Paulo' });
@@ -1815,7 +1899,7 @@
   }
   function clear() {
     S.epoch++;
-    S.on = false; S.me = null; S.ws = null; S.paths = null; S.evolution = null; S.agenda = { day: null, data: null }; S.pending = 0;
+    S.on = false; S.me = null; S.ws = null; S.paths = null; S.evolution = null; S.library = null; S.libraryLoading = null; S.agenda = { day: null, data: null }; S.pending = 0;
     S.study.clear(); S.fav.clear();
     for (const id of ['nextLesson', 'goalRing', 'goalDays', 'homeCourses', 'homeAgenda', 'pathsView', 'weekCard', 'dayDetail', 'notesView', 'exercisesView',
       'certStats', 'certProgress', 'savedLessons', 'favLessonList', 'libFilters']) $(id)?.replaceChildren();
@@ -1836,7 +1920,7 @@
 
   globalThis.nexoAva = {
     start, clear, toggleFavorite, toggleMark, hasMark, crumbs, topExtra, playing, refresh: refreshWs,
-    ui: { el, icon, api, clock, pad, fold, toast, media, saveFile, noteBody, noteEditor, notesList, lessonMedia, transcriptPanel, materialsPanel, tabs, lessonFrom, shortTitle, popMenu, lessonHref, progressBar }
+    ui: { el, icon, api, clock, pad, fold, toast, media, saveFile, noteBody, noteEditor, notesList, lessonMedia, transcriptPanel, materialsPanel, tabs, lessonFrom, shortTitle, popMenu, lessonHref, progressBar, loadLibrary }
   };
   route();
 })();

@@ -229,6 +229,11 @@
     tabsRef.box = tabs;
     if (openTab) { tabs.select(openTab); openTab = null; }
     // Quantidade de anotações da aula no rótulo da aba, sem abrir a aba.
+    // Materiais da biblioteca do mesmo módulo ou aula entram na contagem da aba quando a lista chega.
+    ui().loadLibrary?.().then(d => {
+      const extra = d.items.filter(i => i.slug === slug && i.moduleId === m.id && (!i.lessonId || i.lessonId === l.id)).length;
+      if (extra) tabs.setLabel('materiais', 'Materiais (' + (downloads + extra) + ')');
+    }).catch(() => {});
     api('notes?curso=' + slug + '&aula=' + l.id).then(r => { notesCount = r.items.length; tabs.setLabel('anotacoes', 'Anotações (' + notesCount + ')'); mediaBox.setMarkers?.(r.items); }).catch(() => {});
     const doneButton = el('button', { type: 'button', class: 'btn btn-dark', disabled: l.done }, icon('check-circle', 'icon sm'), l.done ? 'Aula concluída' : 'Marcar como concluída');
     const status = el('p', { class: 'form-status', role: 'status' });

@@ -626,11 +626,12 @@ def verify_pages(revision):
     links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/aluno"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"',
                    'id="cart-link"', 'id="cart-live"', 'data-cert-doc', 'Comece a aprender hoje', 'como-funciona-notebook-960.webp'],
              '/aluno': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte',
-                        'href="#evolucao"', 'id="evolutionView"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
+                        'href="#evolucao"', 'id="evolutionView"', 'href="#materiais"', 'id="libraryView"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
                         'src="/adm-base.js"', 'src="/adm-telas.js"', 'src="/adm-conteudo.js"', 'src="/adm-equipe.js"', 'id="telaVisao"', 'id="telaEquipe"', 'href="/gestao.css"',
                         'src="/planilha.js"', 'src="/adm-relatorios.js"', 'id="telaRelatorios"', 'data-route="relatorios"',
                         'src="/avaliacoes-ia-gestao.js"', 'data-panel="cursos/previa"', 'src="/emails-gestao.js"', 'data-panel="atendimento/emails"',
-                        'data-panel="atendimento/recados"', 'data-panel="certificados/trilhas"', 'src="/evolucao-gestao.js"', 'data-panel="avaliacoes/evolucao"'],
+                        'data-panel="atendimento/recados"', 'data-panel="certificados/trilhas"', 'src="/evolucao-gestao.js"', 'data-panel="avaliacoes/evolucao"',
+                        'src="/biblioteca-gestao.js"', 'data-panel="aulas/biblioteca"'],
              '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"', 'data-ia-reviews', 'src="/avaliacoes-ia.js"'],
@@ -1299,6 +1300,79 @@ def seed_demo(db_id):
         retire_staff(db_id, admin_id, admin_email)
 
 
+MATERIALS = Path('content/materiais')
+PART = 40960
+
+
+def material_sql(items, existing):
+    """Instruções de carga dos materiais que ainda não estão no banco (chave do arquivo no manifesto). Partes de até
+    40 KB (cada instrução fica abaixo do limite de 100 KB do D1). Nada que já exista é regravado: um material editado,
+    substituído ou retirado pela equipe continua como a equipe deixou."""
+    q = lambda v: 'NULL' if v is None else "'" + str(v).replace("'", "''") + "'"
+    lines = []
+    for it in items:
+        if it['seedKey'] in existing:
+            continue
+        data = (MATERIALS / it['file']).read_bytes()
+        require(len(data) == it['size'] and hashlib.sha256(data).hexdigest() == it['sha256'], 'Material divergente do manifesto: ' + it['file'])
+        parts = [data[i:i + PART] for i in range(0, len(data), PART)]
+        lines.append('INSERT INTO library_materials(id,slug,module_id,lesson_id,kind,title,description,status,version,seed_key) VALUES ('
+                     + ','.join(q(v) for v in (it['id'], it['slug'], it['moduleId'], it['lessonId'], it['kind'], it['title'], it['description']))
+                     + ",'publicado',1," + q(it['seedKey']) + ') ON CONFLICT DO NOTHING;')
+        lines.append('INSERT INTO library_files(material_id,version,file_name,mime,size,sha256,parts,note) VALUES ('
+                     + ','.join((q(it['id']), '1', q(it['fileName']), q(it['mime']), str(it['size']), q(it['sha256']), str(len(parts))))
+                     + ",'Carga inicial da NeXo') ON CONFLICT DO NOTHING;")
+        for n, part in enumerate(parts):
+            lines.append('INSERT INTO library_parts(material_id,version,n,data) VALUES (' + q(it['id']) + ',1,' + str(n) + ",X'" + part.hex() + "') ON CONFLICT DO NOTHING;")
+    return lines
+
+
+def seed_materials(db_id):
+    """Biblioteca de materiais (prioridade 13): carrega os arquivos do manifesto que faltam, confere tamanho, SHA-256 e
+    partes no banco e baixa um material pela API como aluno matriculado; um aluno sem matrícula recebe 403."""
+    manifest = json.loads((MATERIALS / 'manifesto.json').read_text('utf-8'))['items']
+    existing = {r['seed_key'] for r in query(db_id, 'SELECT seed_key FROM library_materials WHERE seed_key IS NOT NULL')}
+    lines = material_sql(manifest, existing)
+    if lines:
+        path = Path(os.environ.get('RUNNER_TEMP', '/tmp')) / 'materiais.sql'
+        path.write_text('\n'.join(lines) + '\n', 'utf-8')
+        try:
+            run_cli('d1', 'execute', DATABASE, '--remote', '--file', str(path), '--yes')
+        finally:
+            path.unlink(missing_ok=True)
+    rows = {r['k']: r for r in query(db_id, '''SELECT m.seed_key AS k, f.sha256 AS sha, f.size AS size, f.parts AS expected,
+        (SELECT count(*) FROM library_parts p WHERE p.material_id=m.id AND p.version=1) AS parts
+        FROM library_materials m JOIN library_files f ON f.material_id=m.id AND f.version=1 WHERE m.seed_key IS NOT NULL''')}
+    for it in manifest:
+        r = rows.get(it['seedKey'])
+        require(r and r['sha'] == it['sha256'] and r['size'] == it['size'] and r['parts'] == r['expected'], 'Material incompleto no banco: ' + it['file'])
+    print('Biblioteca de materiais conferida no banco:', len(manifest), 'arquivos de', len({i['slug'] for i in manifest}), 'cursos',
+          '(carga nova de ' + str(len(manifest) - len(existing & {i['seedKey'] for i in manifest})) + ')' if lines else '(já carregada; nada regravado)')
+    found = query(db_id, 'SELECT id FROM users WHERE email=?', TEST_STUDENT)
+    persona = query(db_id, 'SELECT id FROM users WHERE email=?', VERIFY_PERSONA)
+    if not found or not persona:
+        print('Aviso: conta de teste ausente; download pela API não conferido')
+        return
+    pupil, outsider = session_for(db_id, found[0]['id']), session_for(db_id, persona[0]['id'])
+    try:
+        mine = api('biblioteca', cookie=pupil)['items']
+        require(mine and {m['slug'] for m in mine} <= set(TEST_COURSES), 'Biblioteca do aluno de teste fora dos cursos matriculados')
+        first = mine[0]
+        code, headers, raw = http(SITE + first['url'], {'Cookie': pupil, 'Cache-Control': 'no-cache'})
+        expected = next(i for i in manifest if i['id'] == first['id'])
+        require(code == 200 and hashlib.sha256(raw).hexdigest() == expected['sha256'] and 'attachment' in headers.get('content-disposition', ''),
+                'Download do material não confere com o arquivo publicado')
+        code, _, _ = http(SITE + first['url'], {'Cookie': outsider, 'Cache-Control': 'no-cache'})
+        require(code == 403, 'Aluno sem matrícula conseguiu baixar material exclusivo')
+        code, _, _ = http(SITE + first['url'], {'Cache-Control': 'no-cache'})
+        require(code == 401, 'Visitante sem sessão conseguiu acessar material exclusivo')
+        print('Download conferido pela API: aluno matriculado recebe o mesmo arquivo (SHA-256);', len(mine), 'materiais visíveis para ele;',
+              'aluno sem matrícula recebe 403 e visitante, 401')
+    finally:
+        for uid in (found[0]['id'], persona[0]['id']):
+            query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', uid)
+
+
 PREVIEW_DIR = Path('data/avaliacoes-ia')
 
 
@@ -1380,6 +1454,7 @@ def main():
         require(applied == MIGRATIONS, 'Migrações incompletas')
         seed_demo(db_id)
         verify_learning(db_id)
+        seed_materials(db_id)
     elif mode in ('verify', 'verify-upgrade', 'verify-communications'):
         require(applied == MIGRATIONS, 'Migrações incompletas')
         require(not query(db_id, 'PRAGMA foreign_key_check'), 'Falha de integridade referencial')

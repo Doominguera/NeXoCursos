@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
 <link rel="stylesheet" href="/painel.css?v=c1919d1fdb">
 <link rel="stylesheet" href="/admin.css?v=6b76092199">
-<link rel="stylesheet" href="/gestao.css?v=cce5f10f43">
+<link rel="stylesheet" href="/gestao.css?v=5dce95d3b7">
 </head>
 <body class="admin-app adm" data-session="checking" data-sidebar="open" data-drawer="closed">
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
@@ -344,6 +344,29 @@
 
 <!-- 06 Avaliações e exercícios -->
 <section class="admin-panel" data-panel="avaliacoes" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAvaliacoes"></div></section>
+<section class="admin-panel" data-panel="aulas/biblioteca" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="libraryAdmin" aria-labelledby="lb-title">
+<div class="panel-head"><h2 id="lb-title">Biblioteca de materiais</h2><button class="btn small" type="button" id="lbRefresh">Atualizar</button></div>
+<p class="lead">Materiais exclusivos para quem tem matrícula ativa no curso, conferida no servidor a cada download. Um material novo entra em revisão; publique depois de conferir o arquivo. Substituir cria uma nova versão e mantém as anteriores no histórico. Gabaritos da avaliação final não entram na biblioteca.</p>
+<p id="lbStatus" class="lead" role="status"></p>
+<details class="lb-new" id="lbNewBox"><summary>Cadastrar material</summary>
+<form id="lbForm" class="grid-form lb-form" novalidate>
+<div class="lb-field"><label for="lbCourse">Curso do material</label><select id="lbCourse" name="slug" required></select></div>
+<div class="lb-field"><label for="lbModule">Módulo do material</label><select id="lbModule" name="moduleId"><option value="">Curso inteiro</option></select></div>
+<div class="lb-field"><label for="lbLesson">Aula do material</label><select id="lbLesson" name="lessonId" disabled><option value="">Módulo inteiro</option></select></div>
+<div class="lb-field"><label for="lbKind">Tipo de material</label><select id="lbKind" name="kind" required></select></div>
+<div class="lb-field lb-wide"><label for="lbTitle">Nome do material</label><input id="lbTitle" name="title" type="text" minlength="3" maxlength="120" required></div>
+<div class="lb-field lb-wide"><label for="lbDescription">Descrição do material</label><textarea id="lbDescription" name="description" minlength="10" maxlength="600" rows="3" required></textarea></div>
+<div class="lb-field lb-wide"><label for="lbFile">Arquivo do material (XLSX, DOCX, PPTX, PDF, CSV ou TXT, até 4 MB)</label><input id="lbFile" name="file" type="file" accept=".xlsx,.docx,.pptx,.pdf,.csv,.txt" required></div>
+<div class="mt-actions lb-wide"><button type="submit" id="lbSave">Cadastrar em revisão</button></div>
+</form></details>
+<div class="grid-form lb-filters">
+<div class="lb-field"><label for="lbFilterCourse">Filtrar por curso</label><select id="lbFilterCourse"><option value="">Todos os cursos</option></select></div>
+<div class="lb-field"><label for="lbFilterStatus">Situação</label><select id="lbFilterStatus"><option value="">Todas</option><option value="publicado">Publicado</option><option value="revisao">Em revisão</option><option value="retirado">Retirado</option></select></div>
+</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Materiais da biblioteca"><table><caption class="sr-only">Materiais da biblioteca</caption><thead><tr><th scope="col">Material</th><th scope="col">Curso e módulo</th><th scope="col">Arquivo</th><th scope="col">Situação</th><th scope="col">Downloads</th><th scope="col">Ações</th></tr></thead><tbody id="lbRows"></tbody></table></div>
+</section>
+</section>
 <section class="admin-panel" data-panel="avaliacoes/evolucao" aria-labelledby="panelTitle" hidden>
 <section class="panel" id="evolutionAdmin" aria-labelledby="ev-title">
 <div class="panel-head"><h2 id="ev-title">Pontos, níveis e conquistas</h2><button class="btn small" type="button" id="evRefresh">Atualizar</button></div>
@@ -546,6 +569,6 @@
 <div class="editor-actions"><button type="button" id="helpClose">Fechar</button></div></dialog>
 <dialog id="admDialog" class="adm-dialog" aria-labelledby="admDialogTitle"><form method="dialog" id="admDialogForm" novalidate><h2 id="admDialogTitle"></h2><div id="admDialogBody"></div><p class="form-status" id="admDialogStatus" role="status"></p><div class="editor-actions" id="admDialogActions"></div></form></dialog>
 <div class="toast" id="admToast" role="status" aria-live="polite" hidden></div>
-<script src="/sessao.js?v=763fe8c190" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=07e6ab8c96" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=bd47b1f15f" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=5b6d5e2d2e" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
+<script src="/sessao.js?v=763fe8c190" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=6a4c26dc99" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=bd47b1f15f" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=5b6d5e2d2e" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
 </body>
 </html>

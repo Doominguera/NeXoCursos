@@ -734,3 +734,34 @@ body.app .transcript-tools input { padding-left: 36px !important; }
   .evo-medal .icon { width: 20px; height: 20px; }
 }
 .evo-history .btn { margin-top: 10px; }
+
+/* ---------- Biblioteca de materiais ---------- */
+.mat-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 10px 12px; align-items: end; margin: 0 0 14px; }
+.mat-filters .mat-search { grid-column: 1 / -1; max-width: 560px; }
+.mat-field { display: grid; gap: 6px; min-width: 0; }
+.mat-field label { font-size: .78rem; font-weight: 700; color: var(--muted); }
+.mat-filters select, .mat-filters input { width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel); color: #fff; font: inherit; font-size: .88rem; }
+.mat-filters select:disabled { opacity: .5; }
+.mat-search { position: relative; }
+.mat-search .icon { position: absolute; left: 11px; bottom: 12px; color: var(--muted); }
+.mat-filters .mat-search input { padding-left: 36px; }
+.mat-count { margin: 0 0 12px; color: var(--muted); font-size: .84rem; }
+.mat-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.mat-item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-l); background: var(--panel); border: 1px solid var(--line); }
+.mat-item .file-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: rgba(255, 94, 48, .12); color: var(--accent); }
+.mat-body { display: grid; gap: 3px; min-width: 0; }
+.mat-body h3 { margin: 0; font-size: .98rem; font-weight: 800; }
+.mat-kind { margin: 0; color: var(--accent); font-size: .74rem; font-weight: 700; }
+.mat-desc { margin: 0; color: var(--soft); font-size: .86rem; }
+.mat-meta { margin: 2px 0 0; color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+.mat-list .empty { display: grid; justify-items: start; gap: 8px; padding: 22px; border-radius: var(--r-l); background: var(--panel); border: 1px dashed var(--line-2); }
+.mat-list.compact .mat-item { padding: 10px 12px; grid-template-columns: 36px minmax(0, 1fr) auto; }
+.mat-list.compact .file-ico { width: 36px; height: 36px; }
+.mat-list.compact .mat-desc { display: none; }
+.lesson-library .link-more { display: inline-flex; margin-top: 10px; }
+@media (max-width: 1100px) { .mat-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .mat-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mat-item { grid-template-columns: 40px minmax(0, 1fr); }
+  .mat-item .btn { grid-column: 1 / -1; justify-self: start; }
+}

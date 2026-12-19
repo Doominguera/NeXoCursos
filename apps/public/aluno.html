@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/app.css?v=f10bba98ee">
 <link rel="stylesheet" href="/atendimento.css?v=ecf7d9206e">
 <link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
-<link rel="stylesheet" href="/ava.css?v=e1d7d51edf">
+<link rel="stylesheet" href="/ava.css?v=d7fa7098bf">
 </head>
 <body class="app aluno" data-session="off" data-sidebar="open" data-drawer="closed">
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
@@ -29,6 +29,7 @@
       <a href="#anotacoes" data-nav="anotacoes" title="Anotações"><svg class="icon side-icon"><use href="/assets/icons/app.svg#note"/></svg><span class="label">Anotações</span></a>
       <a href="#exercicios" data-nav="exercicios" title="Exercícios"><svg class="icon side-icon"><use href="/assets/icons/app.svg#checklist"/></svg><span class="label">Exercícios</span></a>
       <a href="#certificados" data-nav="certificados" title="Certificados"><img class="side-icon" src="/assets/icons/certificado.svg" alt="" width="20" height="20"><span class="label">Certificados</span></a>
+      <a href="#materiais" data-nav="materiais" title="Biblioteca de materiais"><svg class="icon side-icon"><use href="/assets/icons/app.svg#book"/></svg><span class="label">Materiais</span></a>
       <a href="#evolucao" data-nav="evolucao" title="Evolução"><svg class="icon side-icon"><use href="/assets/icons/app.svg#chart"/></svg><span class="label">Evolução</span></a>
       <a href="#favoritos" data-nav="favoritos" title="Favoritos"><svg class="icon side-icon"><use href="/assets/icons/app.svg#heart"/></svg><span class="label">Favoritos</span></a>
     </nav>
@@ -149,6 +150,21 @@
         <p class="cert-foot" id="certRule"><svg class="icon sm"><use href="/assets/icons/app.svg#info"/></svg><span>Para receber o certificado, conclua a carga horária do curso e alcance o aproveitamento mínimo na avaliação final.</span></p>
       </section>
 
+      <section id="materiais" class="view app-only" data-view="materiais" aria-labelledby="matTitulo">
+        <div class="view-head"><div><h1 class="display" id="matTitulo">Biblioteca de materiais</h1><p>Planilhas, modelos, checklists, prompts e exercícios dos seus cursos. Também ficam na aula correspondente, na aba Materiais.</p></div></div>
+        <form class="mat-filters" id="matFilters" role="search" aria-label="Filtrar materiais" novalidate>
+          <div class="mat-search"><label class="sr-only" for="matQ">Pesquisar materiais</label><svg class="icon sm" aria-hidden="true"><use href="/assets/icons/app.svg#search"/></svg><input type="search" id="matQ" placeholder="Pesquisar por título ou descrição" maxlength="80" autocomplete="off"></div>
+          <div class="mat-field"><label for="matCourse">Curso</label><select id="matCourse"><option value="">Todos os cursos</option></select></div>
+          <div class="mat-field"><label for="matModule">Módulo</label><select id="matModule" disabled><option value="">Todos os módulos</option></select></div>
+          <div class="mat-field"><label for="matLesson">Aula</label><select id="matLesson" disabled><option value="">Todas as aulas</option></select></div>
+          <div class="mat-field"><label for="matFormat">Tipo de arquivo</label><select id="matFormat"><option value="">Todos os formatos</option></select></div>
+          <div class="mat-field"><label for="matKind">Tipo de material</label><select id="matKind"><option value="">Todos os tipos</option></select></div>
+          <button class="btn btn-ghost sm" type="reset" id="matClear">Limpar filtros</button>
+        </form>
+        <p class="mat-count" id="matCount" role="status"></p>
+        <ul class="mat-list" id="libraryView" aria-label="Materiais"></ul>
+      </section>
+
       <section id="evolucao" class="view app-only" data-view="evolucao" aria-labelledby="evoTitulo"><div id="evolutionView"></div></section>
 
       <section id="conta" class="view app-only" data-view="conta" aria-labelledby="contaTitulo">
@@ -264,8 +280,8 @@
 <script src="/sessao.js?v=763fe8c190" defer></script>
 <script src="/capas-imagens.js?v=ea50703308" defer></script>
 <script src="/capas.js?v=ace611ee9d" defer></script>
-<script src="/ava.js?v=411c6677a3" defer></script>
-<script src="/estudo.js?v=79f55963c1" defer></script>
+<script src="/ava.js?v=69ba11a8c1" defer></script>
+<script src="/estudo.js?v=6834503760" defer></script>
 <script src="/comunicacao.js?v=6bd1f606a2" defer></script>
 <script src="/atendimento.js?v=75446aa717" defer></script>
 <script src="/student.js?v=95531d5c2f" defer></script>

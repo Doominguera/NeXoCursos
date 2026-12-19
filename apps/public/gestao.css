@@ -792,3 +792,19 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm #mailCampaigns, .adm #mailTemplates { min-width: 0; max-width: 100%; }
 .adm #mailCampaigns .table-wrap { max-width: 100%; position: relative; }
 .adm #mailCampaigns .mc-form, .adm #mailCampaigns .mc-grid > * { min-width: 0; }
+
+/* Biblioteca de materiais (Aulas › Biblioteca de materiais) */
+.adm .lb-new { margin: 8px 0 18px; border: 1px solid var(--line-2); border-radius: 12px; padding: 12px 14px; }
+.adm .lb-new > summary { cursor: pointer; font-weight: 700; }
+.adm .lb-new[open] > summary { margin-bottom: 12px; }
+.adm .lb-form { align-items: start; }
+.adm .lb-form .lb-wide { grid-column: 1 / -1; }
+.adm .lb-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.adm .lb-field select, .adm .lb-field input:not([type=file]), .adm .lb-field textarea { width: 100%; }
+.adm .lb-form textarea { width: 100%; font: inherit; }
+.adm .lb-filters { max-width: 640px; }
+.adm .lb-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 220px; }
+.adm .lb-history { display: grid; gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; }
+.adm .lb-history li { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); overflow-wrap: anywhere; }
+.adm dialog.adm-dialog label { display: grid; gap: 6px; margin: 10px 0 4px; font-weight: 600; }
+.adm dialog.adm-dialog input[type="text"], .adm dialog.adm-dialog input[type="file"] { width: 100%; }

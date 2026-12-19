@@ -27,7 +27,7 @@ const SCREENS = {
     tabs: [['', 'Alunos e matrículas'], ['contas', 'Contas e sessões'], ['matriculas', 'Matrículas e atividades']] },
   cursos: { title: 'Catálogo de cursos', kicker: 'Gestão de conteúdo', res: 'cursos', crumb: 'Cursos',
     tabs: [['', 'Catálogo'], ['pagina', 'Página e oferta'], ['imagens', 'Imagens'], ['combos', 'Combos'], ['cupons', 'Cupons e preços'], ['opinioes', 'Avaliações dos alunos'], ['previa', 'Prévia de avaliações (IA)']] },
-  aulas: { title: 'Editor de aula', kicker: 'Gestão de conteúdo', res: 'aulas', crumb: 'Aulas', tabs: [['', 'Editor de aula'], ['situacao', 'Situação dos cursos']] },
+  aulas: { title: 'Editor de aula', kicker: 'Gestão de conteúdo', res: 'aulas', crumb: 'Aulas', tabs: [['', 'Editor de aula'], ['situacao', 'Situação dos cursos'], ['biblioteca', 'Biblioteca de materiais']] },
   trilhas: { title: 'Trilhas de aprendizagem', kicker: 'Editor de trilhas', res: 'cursos', crumb: 'Trilhas', art: 'trilha', tabs: [['', 'Trilhas']] },
   avaliacoes: { title: 'Avaliações e exercícios', kicker: 'Avaliações', res: 'avaliacoes', crumb: 'Avaliações', art: 'exercicio', tabs: [['', 'Exercícios e avaliação final'], ['evolucao', 'Pontos, níveis e conquistas']] },
   vendas: { title: 'Vendas e pedidos', kicker: 'Financeiro', res: 'vendas', crumb: 'Vendas',

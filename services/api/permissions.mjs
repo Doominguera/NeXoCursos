@@ -62,6 +62,12 @@ const RULES = [
   ['POST', r('content\\/[a-z0-9-]{3,80}\\/assessments\\/publish'), 'avaliacoes', 'publicar'],
   ['POST', r('content\\/[a-z0-9-]{3,80}\\/assessments(?:\\/discard)?'), 'avaliacoes', 'editar'],
   ['POST', r('learning\\/settings'), 'avaliacoes', 'editar'],
+  // Biblioteca de materiais (prioridade 13): recurso "Aulas e materiais".
+  ['GET', r('biblioteca(?:\\/[0-9a-f-]{36}\\/arquivo)?'), 'aulas', 'consultar'],
+  ['POST', r('biblioteca'), 'aulas', 'criar'],
+  ['POST', r('biblioteca\\/[0-9a-f-]{36}(?:\\/(?:substituir|revisao))?'), 'aulas', 'editar'],
+  ['POST', r('biblioteca\\/[0-9a-f-]{36}\\/publicar'), 'aulas', 'publicar'],
+  ['POST', r('biblioteca\\/[0-9a-f-]{36}\\/retirar'), 'aulas', 'excluir'],
   // Pontos, níveis e conquistas (prioridade 14): regras na tela Avaliações.
   ['GET', r('evolution'), 'avaliacoes', 'consultar'],
   ['POST', r('evolution\\/settings'), 'avaliacoes', 'editar'],
