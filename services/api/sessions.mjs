@@ -24,13 +24,15 @@ export async function openSession(db, userId, role) {
   };
 }
 
-// Sessão válida: não revogada, dentro do prazo por inatividade e do prazo final. A permissão vem sempre do banco.
+// Sessão válida: não revogada, dentro do prazo por inatividade e do prazo final, de conta não bloqueada pela equipe.
+// A permissão vem sempre do banco.
 export async function currentUser(db, token) {
   const digest = await hash(token);
   const user = await db.prepare(`SELECT u.id,u.role,u.email,c.display_name AS name,s.expires_at,s.absolute_at,unixepoch() AS now FROM sessions s
     JOIN users u ON u.id=s.user_id LEFT JOIN account_credentials c ON c.user_id=u.id
     WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>unixepoch()
-    AND (s.absolute_at IS NULL OR s.absolute_at>unixepoch())`).bind(digest).first();
+    AND (s.absolute_at IS NULL OR s.absolute_at>unixepoch())
+    AND NOT EXISTS(SELECT 1 FROM account_blocks b WHERE b.user_id=s.user_id)`).bind(digest).first();
   if (!user) return null;
   const life = LIFETIME[user.role] ?? LIFETIME.student;
   if (user.absolute_at && user.expires_at - user.now < life.idle - RENEW_AFTER)

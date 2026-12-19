@@ -149,10 +149,10 @@
         'aria-label': (picked ? 'Remover da compra: ' : 'Adicionar à compra: ') + c.title,
         onclick: () => toggle(c.slug) }, icon(picked ? 'check' : 'plus'), picked ? 'Na sua compra' : 'Adicionar');
     }
-    const meta = [c.level, c.hours ? c.hours + ' horas' : null, 'Certificado digital'].filter(Boolean).join(' · ');
+    // A área do curso vai no texto do cartão: a arte da capa já tem o título impresso e nada fica por cima dela.
+    const meta = [c.category, c.level, c.hours ? c.hours + ' horas' : null].filter(Boolean).join(' · ');
     return el('li', { class: 'shop-card' + (picked ? ' picked' : ''), 'data-slug': c.slug },
-      el('div', { class: 'shop-cover', 'aria-hidden': 'true' }, cover(c.cover || c.slug, 'thumbnail', '(max-width: 720px) 92vw, 300px'),
-        el('span', { class: 'tag', text: c.category })),
+      el('div', { class: 'shop-cover', 'aria-hidden': 'true' }, cover(c.cover || c.slug, 'thumbnail', '(max-width: 720px) 92vw, 300px')),
       el('div', { class: 'shop-card-body' },
         el('h3', { text: c.title }),
         el('p', { class: 'shop-meta', text: meta }),

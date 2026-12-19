@@ -801,12 +801,16 @@
             el('a', { class: 'btn btn-ghost wide', href: '#curso/' + s.slug, text: 'Abrir o curso' }))
           : el('a', { class: 'btn btn-primary wide', href: s.next ? lessonHref(s.slug, s.next.lessonId) : '#curso/' + s.slug }, icon('play', 'icon sm fill'), s.lessonsDone ? 'Continuar curso' : 'Iniciar curso');
       } else {
-        line = [el('span', { text: 'Confira o programa' })];
-        action = el('a', { class: 'btn btn-dark wide', href: '/cursos/' + s.slug }, 'Conhecer curso', icon('arrow-right', 'icon sm'));
+        // Curso da trilha que o aluno ainda não tem: a compra acontece aqui mesmo, em Comprar cursos.
+        line = [el('a', { class: 'link-more', href: '/cursos/' + s.slug, target: '_blank', rel: 'noopener', 'aria-label': 'Ver o programa de ' + shortTitle(s.title) + ' (abre em nova aba)' }, 'Ver programa', icon('arrow-up-right', 'icon sm'))];
+        action = el('a', { class: 'btn btn-dark wide', href: '#loja/' + s.slug }, icon('cart', 'icon sm'), 'Comprar curso');
       }
+      // Capa 16:9 inteira (a arte do curso com o título impresso), sem recorte do rosto; a carga horária fica no texto
+      // do cartão, no mesmo corpo das outras informações (pedido de 19/12/2026: relógio e número desproporcionais).
       return el('li', { class: 'step-card', 'data-state': st },
-        el('div', { class: 'banner' }, media(s.slug, 'poster', { sizes: '(max-width: 900px) 92vw, 30vw' }), el('span', { class: 'hours' }, icon('clock', 'icon sm'), s.hours + ' h')),
+        el('div', { class: 'banner' }, media(s.slug, 'cover', { sizes: '(max-width: 900px) 92vw, 30vw' })),
         el('h3', { text: shortTitle(s.title) }), el('p', { class: many ? 'step-tag' : 'sr-only', 'data-state': st, text: 'Etapa ' + (i + 1) + ': ' + stateLabel[st] }),
+        el('p', { class: 'step-hours' }, icon('clock', 'icon sm'), s.hours + (s.hours === 1 ? ' hora' : ' horas')),
         el('div', { class: 'step-line' }, line), action);
     }));
     cards.style.setProperty('--steps', String(steps.length));

@@ -306,7 +306,7 @@ test('Certificados: fila mostra quem falta conferir, emissão recusa inelegível
   assert.equal((await s.call(admin, 'admin/certificates/queue')).data.items.length, 0, 'sem duplicidade na fila');
   // Reemissão: novo código com os dados atuais; o anterior fica revogado com a justificativa, na mesma operação.
   assert.equal((await s.call(admin, 'admin/certificates/' + found.data.item.id + '/reissue', { reason: 'abc' })).status, 400);
-  await s.call(admin, 'admin/people/' + ana.id, { name: 'Ana Prado Lima Souza' });
+  assert.equal((await s.call(admin, 'admin/people/' + ana.id, { name: 'Ana Prado Lima Souza', reason: 'Pedido da aluna no chamado' })).status, 200);
   const re = await s.call(admin, 'admin/certificates/' + found.data.item.id + '/reissue', { reason: 'Correção do nome' });
   assert.equal(re.status, 200);
   assert.notEqual(re.data.code, code);
@@ -361,11 +361,16 @@ test('Alunos: nome do certificado editável com auditoria, ordenação, exporta�
   const support = await s.identity('admin', 'atende@example.invalid', 'Thiago Luz', 'atendimento');
   const ana = await s.identity('student', 'ana@example.invalid', 'Ana Martins');
   await s.identity('student', 'bruno@example.invalid', 'Bruno Alves');
-  assert.equal((await s.call(support, 'admin/people/' + ana.id, { name: 'Ana Prado Martins' })).status, 403);
-  assert.equal((await s.call(admin, 'admin/people/' + ana.id, { name: 'A' })).status, 400);
-  assert.deepEqual((await s.call(admin, 'admin/people/' + ana.id, { name: '  Ana   Prado Martins ' })).data, { ok: true, changed: true });
-  const trail = s.sql.prepare("SELECT detail FROM audit_events WHERE action='student.rename'").get();
-  assert.deepEqual(JSON.parse(trail.detail), { before: 'Ana Martins', after: 'Ana Prado Martins' });
+  assert.equal((await s.call(support, 'admin/people/' + ana.id, { name: 'Ana Prado Martins', reason: 'Pedido da aluna' })).status, 403);
+  assert.equal((await s.call(admin, 'admin/people/' + ana.id, { name: 'A', reason: 'Pedido da aluna' })).status, 400);
+  // Toda alteração do cadastro pede o motivo, que fica no histórico junto com o antes e o depois.
+  const noReason = await s.call(admin, 'admin/people/' + ana.id, { name: 'Ana Prado Martins' });
+  assert.deepEqual([noReason.status, noReason.data.field], [400, 'reason']);
+  const renamed = await s.call(admin, 'admin/people/' + ana.id, { name: '  Ana   Prado Martins ', reason: 'Pedido da aluna no chamado' });
+  assert.deepEqual([renamed.status, renamed.data.changed, renamed.data.fields], [200, true, ['name']]);
+  assert.deepEqual((await s.call(admin, 'admin/people/' + ana.id, { name: 'Ana Prado Martins', reason: 'Pedido da aluna no chamado' })).data, { ok: true, changed: false, fields: [] });
+  const trail = s.sql.prepare("SELECT detail FROM audit_events WHERE action='student.update'").get();
+  assert.deepEqual(JSON.parse(trail.detail), { name: { before: 'Ana Martins', after: 'Ana Prado Martins' }, reason: 'Pedido da aluna no chamado' });
   const byName = await s.call(admin, 'admin/people?ordem=nome');
   assert.deepEqual(byName.data.items.map(p => p.name), ['Ana Prado Martins', 'Bruno Alves']);
   const csv = await s.call(support, 'admin/people.csv?q=ana');

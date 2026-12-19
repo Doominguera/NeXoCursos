@@ -319,11 +319,11 @@ body.app .study-objective h2 { margin: 0 0 4px; }
 .step-card .step-tag[data-state="current"] { color: var(--accent); }
 .step-card { display: grid; align-content: start; gap: 10px; padding: 12px; border-radius: var(--r-l); background: var(--panel); border: 1px solid var(--line); }
 .step-card[data-state="current"] { border-color: var(--accent-line); box-shadow: 0 0 0 1px var(--accent-line); }
-.step-card .banner { position: relative; aspect-ratio: 16 / 5.5; border-radius: 10px; overflow: hidden; background: #222; }
-.step-card .banner img, .step-card .banner svg { width: 100%; height: 100%; object-fit: cover; object-position: center 24%; }
-/* O ícone do selo de horas não segue o tamanho da capa. */
-.step-card .banner .hours svg { width: 14px; height: 14px; flex: none; }
-.step-card .banner .hours { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, .7); font-size: .72rem; font-weight: 700; }
+.step-card .banner { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--panel-2); border: 1px solid var(--line); }
+.step-card .banner > img, .step-card .banner > svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Carga horária no texto do cartão: ícone e número no mesmo corpo, alinhados. */
+.step-card .step-hours { display: inline-flex; align-items: center; gap: 7px; margin: 0; color: var(--soft); font-size: .86rem; font-weight: 700; line-height: 1.2; }
+.step-card .step-hours .icon { width: 16px; height: 16px; color: var(--accent); }
 .step-card h3 { font-size: 1.08rem !important; }
 .step-card .step-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: .8rem; color: var(--muted); }
 .step-card .pct { font-weight: 800; color: var(--accent-2); }

@@ -307,7 +307,9 @@ function certificateCode() {
 const sha256 = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
 
 // Emissão: só com o curso completo, a avaliação aprovada e o perfil pronto. Dados congelados no registro.
-export async function issue(db, env, origin, userId, slug) {
+// waiveProgress: emissão pela equipe com justificativa registrada (por exemplo, aulas feitas na plataforma anterior),
+// sem conferir as etapas de estudo; o conteúdo publicado, a aprovação e o nome completo com CPF continuam obrigatórios.
+export async function issue(db, env, origin, userId, slug, { waiveProgress = false } = {}) {
   const course = await courseContent(env, slug);
   if (!course || !complete(course)) return { pending: 'content' };
   const existing = await db.prepare('SELECT id, code FROM course_certificates WHERE user_id=? AND slug=? AND revoked_at IS NULL').bind(userId, slug).first();
@@ -315,8 +317,10 @@ export async function issue(db, env, origin, userId, slug) {
   const attempt = await db.prepare('SELECT id, correct, created_at AS at, content_version AS version FROM exam_attempts WHERE user_id=? AND slug=? AND passed=1')
     .bind(userId, slug).first();
   if (!attempt) return { pending: 'exam' };
-  const rows = await progressRows(db, userId, slug);
-  if (!summary(course, rows).developedDone) return { pending: 'progress' };
+  if (!waiveProgress) {
+    const rows = await progressRows(db, userId, slug);
+    if (!summary(course, rows).developedDone) return { pending: 'progress' };
+  }
   if (await db.prepare('SELECT 1 FROM course_certificates WHERE attempt_id=?').bind(attempt.id).first()) return { pending: 'revoked' };
   const profile = await profileOf(db, userId), name = fullName(profile.name), cpf = cpfDigits(profile.cpf);
   if (!name || !cpf) return { pending: 'profile' };
@@ -348,6 +352,25 @@ export async function issue(db, env, origin, userId, slug) {
     }
   }
   throw Error('Código de certificado indisponível');
+}
+
+// O que falta para o certificado, com o mesmo critério da emissão (todas as aulas, a atividade e o questionário de
+// cada módulo desenvolvido). Usado pela fila de emissão da Administração, em uma única ida ao banco por aluno.
+export async function progressGaps(db, env, userId, slug) {
+  const course = await courseContent(env, slug);
+  if (!course) return null;
+  const [lessons, activities, quizzes] = await db.batch([
+    db.prepare('SELECT lesson_id FROM learning_lessons WHERE user_id=? AND slug=?').bind(userId, slug),
+    db.prepare('SELECT module_id FROM learning_activities WHERE user_id=? AND slug=?').bind(userId, slug),
+    db.prepare('SELECT DISTINCT module_id FROM learning_quizzes WHERE user_id=? AND slug=?').bind(userId, slug)
+  ]);
+  const rows = { lessons: new Set(lessons.results.map(r => r.lesson_id)), activities: new Set(activities.results.map(r => r.module_id)),
+    quizzes: Object.fromEntries(quizzes.results.map(r => [r.module_id, true])) };
+  const sum = summary(course, rows);
+  const missing = course.modules.filter(m => m.status === 'developed').map(m => ({ module: m.title,
+    lessons: m.lessons.filter(l => !rows.lessons.has(l.id)).length, activity: !rows.activities.has(m.id), quiz: !rows.quizzes[m.id] }))
+    .filter(x => x.lessons || x.activity || x.quiz);
+  return { title: course.title, hours: course.hours, complete: complete(course), done: sum.developedDone, lessonsDone: sum.lessonsDone, total: sum.total, missing };
 }
 
 // Reemissão pela equipe: novo documento (novo código) para a mesma aprovação, com os dados atuais do aluno e do curso.

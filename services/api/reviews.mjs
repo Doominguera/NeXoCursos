@@ -22,14 +22,16 @@ function summarize(rows) {
     distribution: distribution.map(d => ({ ...d, percent: count ? Math.round(d.count * 100 / count) : 0 })) };
 }
 
-// Vitrine: GET /api/v1/reviews[?curso=slug]
+// Vitrine: GET /api/v1/reviews[?curso=slug]. Avaliações de contas excluídas a pedido do titular saem do site.
 export async function publicReviews(req, env) {
   if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
   const slug = new URL(req.url).searchParams.get('curso');
   if (slug !== null && !SLUG.test(slug)) return reply({ error: 'Curso inválido' }, 400);
   const { results } = await env.DB.prepare(`SELECT r.id, r.slug, c.title AS course, r.rating, r.comment, r.display_name AS name, r.created_at AS createdAt
     FROM course_reviews r JOIN catalog_courses c ON c.slug=r.slug
-    WHERE r.status='approved' ${slug ? 'AND r.slug=?' : ''} ORDER BY r.created_at DESC LIMIT 500`).bind(...(slug ? [slug] : [])).all();
+    WHERE r.status='approved' ${slug ? 'AND r.slug=?' : ''}
+      AND NOT EXISTS(SELECT 1 FROM account_blocks b WHERE b.user_id=r.user_id AND b.kind='exclusao')
+    ORDER BY r.created_at DESC LIMIT 500`).bind(...(slug ? [slug] : [])).all();
   const summary = summarize(results), enough = summary.count >= MIN_PUBLIC;
   return reply({ count: summary.count, written: summary.written, average: enough ? summary.average : null,
     distribution: enough ? summary.distribution : [], minimum: MIN_PUBLIC, enough, verified: true,

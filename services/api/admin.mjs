@@ -6,8 +6,9 @@
 import { readBody } from './json-body.mjs';
 import { can, staffProfile, RESOURCES, ACTIONS, parsePermissions } from './permissions.mjs';
 import { sendMail, mailReady } from './mail.mjs';
-import { issue, passPercent, reissueCertificate } from '../education/study.mjs';
+import { issue, passPercent, reissueCertificate, progressGaps, fullName, cpfDigits } from '../education/study.mjs';
 import { content } from './admin-content.mjs';
+import { createPerson, updatePerson, blockPerson, unblockPerson, deletePerson, removeEnrollment, personCertificates, staffCertificatePdf } from './admin-people.mjs';
 
 const json = (data, status = 200, extra = {}) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extra } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -149,7 +150,7 @@ async function search(env, user, url) {
 async function peopleList(env, url) {
   const db = env.DB, csv = url.pathname.endsWith('.csv');
   const q = clean(url.searchParams.get('q'), 80).toLowerCase();
-  const status = ['ativos', 'pendentes', 'suspensos'].includes(url.searchParams.get('situacao')) ? url.searchParams.get('situacao') : 'todos';
+  const status = ['ativos', 'pendentes', 'suspensos', 'bloqueados'].includes(url.searchParams.get('situacao')) ? url.searchParams.get('situacao') : 'todos';
   const page = Math.max(1, Math.min(10000, Number(url.searchParams.get('pagina')) || 1)), size = csv ? CSV_MAX : 8;
   const order = { nome: "lower(COALESCE(name, email)), email", cadastro: 'COALESCE(createdAt, 0) DESC, email' }[url.searchParams.get('ordem')] || 'COALESCE(lastAccess, createdAt, 0) DESC, email';
   const like = likeOf(q);
@@ -157,6 +158,7 @@ async function peopleList(env, url) {
       (SELECT COUNT(*) FROM enrollments e WHERE e.user_id=u.id) AS enrollments,
       (SELECT MAX(last_seen_at) FROM sessions s WHERE s.user_id=u.id) AS lastAccess,
       EXISTS(SELECT 1 FROM enrollments e JOIN enrollment_holds h ON h.enrollment_id=e.id WHERE e.user_id=u.id) AS held,
+      (SELECT kind FROM account_blocks b WHERE b.user_id=u.id) AS blockKind,
       EXISTS(SELECT 1 FROM (${PENDING_ACCESS}) p WHERE p.userId=u.id) AS pendingAccess
     FROM users u LEFT JOIN account_credentials c ON c.user_id=u.id WHERE u.role='student'
       ${q ? "AND (lower(u.email) LIKE ?1 ESCAPE '\\' OR lower(COALESCE(c.display_name,'')) LIKE ?1 ESCAPE '\\' OR (?2 <> '' AND upper(replace(u.id,'-','')) LIKE ?2))" : ''}`;
@@ -164,9 +166,11 @@ async function peopleList(env, url) {
   // Um nome como "ana" não pode trazer alunos só porque o identificador deles contém as mesmas letras.
   const digits = q.replace(/^nx-?/, '');
   const args = q ? [like, /^[0-9a-f]{1,6}$/.test(digits) && (digits.length >= 3 || q.startsWith('nx')) ? digits.toUpperCase() + '%' : ''] : [];
-  const state = `CASE WHEN held THEN 'suspenso' WHEN verified IS NULL OR pendingAccess THEN 'pendente' ELSE 'ativo' END`;
-  const counts = await db.prepare(`SELECT COUNT(*) AS todos, SUM(${state}='ativo') AS ativos, SUM(${state}='pendente') AS pendentes, SUM(${state}='suspenso') AS suspensos FROM (${base})`).bind(...args).first();
-  const filter = status === 'todos' ? '' : ` WHERE ${state}='${status.slice(0, -1)}'`;
+  // Conta bloqueada ou excluída pela equipe vem antes das demais situações.
+  const state = `CASE WHEN blockKind='exclusao' THEN 'excluido' WHEN blockKind IS NOT NULL THEN 'bloqueado' WHEN held THEN 'suspenso' WHEN verified IS NULL OR pendingAccess THEN 'pendente' ELSE 'ativo' END`;
+  const counts = await db.prepare(`SELECT COUNT(*) AS todos, SUM(${state}='ativo') AS ativos, SUM(${state}='pendente') AS pendentes, SUM(${state}='suspenso') AS suspensos,
+    SUM(${state} IN ('bloqueado','excluido')) AS bloqueados FROM (${base})`).bind(...args).first();
+  const filter = status === 'todos' ? '' : status === 'bloqueados' ? ` WHERE ${state} IN ('bloqueado','excluido')` : ` WHERE ${state}='${status.slice(0, -1)}'`;
   const { results } = await db.prepare(`SELECT *, ${state} AS status FROM (${base})${filter} ORDER BY ${order} LIMIT ? OFFSET ?`)
     .bind(...args, size, (page - 1) * size).all();
   const total = status === 'todos' ? counts.todos : counts[status] ?? 0;
@@ -180,13 +184,14 @@ async function peopleList(env, url) {
   }
   return json({ items: results.map(r => ({ id: r.id, code: code(r.id), name: r.name || r.email.split('@')[0], email: r.email, enrollments: r.enrollments,
     lastAccess: r.lastAccess, createdAt: r.createdAt, status: r.status })), page, pages: Math.max(1, Math.ceil(total / size)), total,
-    counts: { todos: counts.todos || 0, ativos: counts.ativos || 0, pendentes: counts.pendentes || 0, suspensos: counts.suspensos || 0 } });
+    counts: { todos: counts.todos || 0, ativos: counts.ativos || 0, pendentes: counts.pendentes || 0, suspensos: counts.suspensos || 0, bloqueados: counts.bloqueados || 0 } });
 }
 async function personDetail(env, id) {
   const db = env.DB;
   const person = await db.prepare(`SELECT u.id, u.email, c.display_name AS name, c.created_at AS createdAt, c.email_verified_at AS verified, p.cpf,
-      (SELECT MAX(last_seen_at) FROM sessions s WHERE s.user_id=u.id) AS lastAccess
-    FROM users u LEFT JOIN account_credentials c ON c.user_id=u.id LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.id=? AND u.role='student'`).bind(id).first();
+      (SELECT MAX(last_seen_at) FROM sessions s WHERE s.user_id=u.id) AS lastAccess, b.kind AS blockKind, b.reason AS blockReason, b.blocked_at AS blockedAt
+    FROM users u LEFT JOIN account_credentials c ON c.user_id=u.id LEFT JOIN student_profiles p ON p.user_id=u.id LEFT JOIN account_blocks b ON b.user_id=u.id
+    WHERE u.id=? AND u.role='student'`).bind(id).first();
   if (!person) return json({ error: 'Aluno não encontrado' }, 404);
   const [enrolls, pend, history, orders] = await Promise.all([
     db.prepare(`SELECT e.id, e.version_id AS versionId, c.title AS courseTitle, k.slug, k.title, h.reason AS holdReason, h.held_at AS heldAt,
@@ -211,21 +216,14 @@ async function personDetail(env, id) {
     enrollments.push({ id: e.id, versionId: e.versionId, slug: e.slug, title: e.title || e.courseTitle, percent: total ? Math.floor(e.lessonsDone * 100 / total) : 0,
       lessonsDone: e.lessonsDone, total, certificate: e.certificate, hold: e.holdReason ? { reason: e.holdReason, at: e.heldAt } : null });
   }
+  const certs = await personCertificates(db, id);
+  const approvals = [];
+  for (const a of certs.approvals) approvals.push({ ...a, title: (await courseContent(env, a.slug))?.title ?? a.slug });
   return json({ person: { id: person.id, code: code(person.id), name: person.name || person.email.split('@')[0], email: person.email, createdAt: person.createdAt,
-      verified: !!person.verified, lastAccess: person.lastAccess, cpf: person.cpf ? '***.' + person.cpf.slice(3, 6) + '.' + person.cpf.slice(6, 9) + '-**' : null },
-    enrollments, pending: pend.results, orders: orders.results, history: history.results, mail: mailReady(env) });
-}
-// Nome do aluno (usado no certificado): só o nome de exibição; o e-mail de entrada não muda por aqui.
-async function rename(env, user, personId, body) {
-  const db = env.DB;
-  const name = clean(body?.name, 80).replace(/\s+/g, ' ');
-  if (name.length < 2) return json({ error: 'Informe o nome do aluno (mínimo de 2 caracteres).', field: 'name' }, 400);
-  const row = await db.prepare("SELECT c.display_name AS name FROM users u JOIN account_credentials c ON c.user_id=u.id WHERE u.id=? AND u.role='student'").bind(personId).first();
-  if (!row) return json({ error: 'Este aluno ainda não concluiu o cadastro: o nome é definido por ele ao criar a conta.' }, 409);
-  if (row.name === name) return json({ ok: true, changed: false });
-  await db.batch([db.prepare('UPDATE account_credentials SET display_name=? WHERE user_id=?').bind(name, personId),
-    audit(db, user.id, 'student.rename', personId, { before: row.name, after: name })]);
-  return json({ ok: true, changed: true });
+      verified: !!person.verified, lastAccess: person.lastAccess, cpf: person.cpf ? '***.' + person.cpf.slice(3, 6) + '.' + person.cpf.slice(6, 9) + '-**' : null,
+      hasPassword: !!person.createdAt, block: person.blockKind ? { kind: person.blockKind, reason: person.blockReason, at: person.blockedAt } : null },
+    enrollments, pending: pend.results, orders: orders.results, history: history.results, mail: mailReady(env),
+    certificates: certs.certificates, trailCertificates: certs.trailCertificates, approvals });
 }
 // Libera a matrícula de um item pago (ou cria uma matrícula manual): idempotente, nunca duplica o curso no AVA.
 async function grant(env, user, personId, body) {
@@ -380,43 +378,57 @@ async function receipt(env, user, id) {
 }
 
 // ---------- Certificados ----------
+// Fila de emissão: cada aprovação sem certificado, com o mesmo critério da emissão (antes, a fila contava só as aulas e
+// mostrava como elegível quem ainda não tinha a atividade ou o questionário de um módulo; a emissão então recusava).
+// Contas bloqueadas ou excluídas ficam fora da fila.
 async function certQueue(env) {
   const db = env.DB, pass = await passPercent(db);
-  const { courseContent } = await import('../education/content/store.mjs');
-  const { complete } = await import('../education/content/index.mjs');
   const rows = (await db.prepare(`SELECT a.id AS attemptId, a.user_id AS userId, a.slug, a.correct, a.percent, unixepoch(a.created_at) AS at, u.email, c.display_name AS name, p.cpf
       FROM exam_attempts a JOIN users u ON u.id=a.user_id LEFT JOIN account_credentials c ON c.user_id=a.user_id LEFT JOIN student_profiles p ON p.user_id=a.user_id
       WHERE a.passed=1 AND NOT EXISTS(SELECT 1 FROM course_certificates k WHERE k.attempt_id=a.id)
-        AND NOT EXISTS(SELECT 1 FROM course_certificates k WHERE k.user_id=a.user_id AND k.slug=a.slug AND k.revoked_at IS NULL) ORDER BY a.created_at LIMIT 200`).all()).results;
+        AND NOT EXISTS(SELECT 1 FROM course_certificates k WHERE k.user_id=a.user_id AND k.slug=a.slug AND k.revoked_at IS NULL)
+        AND NOT EXISTS(SELECT 1 FROM account_blocks b WHERE b.user_id=a.user_id) ORDER BY a.created_at LIMIT 100`).all()).results;
   const items = [];
   for (const r of rows) {
-    const course = await courseContent(env, r.slug);
-    const lessons = course ? course.modules.flatMap(m => m.lessons) : [];
-    const done = (await db.prepare('SELECT COUNT(*) AS n FROM learning_lessons WHERE user_id=? AND slug=?').bind(r.userId, r.slug).first()).n;
-    const hours = course?.hours ?? 0, doneHours = lessons.length ? Math.floor(hours * Math.min(done, lessons.length) / lessons.length) : 0;
+    const gaps = await progressGaps(db, env, r.userId, r.slug);
+    const hours = gaps?.hours ?? 0, doneHours = gaps?.total ? Math.floor(hours * Math.min(gaps.lessonsDone, gaps.total) / gaps.total) : 0;
     const reasons = [];
-    if (!course || !complete(course)) reasons.push('Conteúdo incompleto');
-    if (done < lessons.length) reasons.push('Carga incompleta');
+    if (!gaps || !gaps.complete) reasons.push('Conteúdo incompleto');
+    if (gaps && !gaps.done) reasons.push('Carga incompleta');
     if (r.percent < pass) reasons.push('Rever nota');
-    if (!r.name || !/\s/.test(r.name.trim()) || !r.cpf) reasons.push('Dados do aluno');
-    items.push({ attemptId: r.attemptId, userId: r.userId, slug: r.slug, course: course?.title ?? r.slug, name: r.name || r.email, email: r.email,
-      hours, doneHours, grade: r.correct, percent: r.percent, eligible: !reasons.length, reasons });
+    if (!fullName(r.name) || !cpfDigits(r.cpf)) reasons.push('Dados do aluno');
+    items.push({ attemptId: r.attemptId, userId: r.userId, slug: r.slug, course: gaps?.title ?? r.slug, name: r.name || r.email, email: r.email,
+      hours, doneHours, grade: r.correct, percent: r.percent, eligible: !reasons.length, reasons, missing: gaps?.missing ?? [],
+      // Só a carga horária pode ser dispensada pela equipe, com justificativa; os demais requisitos continuam obrigatórios.
+      waivable: reasons.length === 1 && reasons[0] === 'Carga incompleta' });
   }
   const now = Math.floor(Date.now() / 1000);
   const stats = await db.prepare(`SELECT (SELECT COUNT(*) FROM course_certificates WHERE issued_at>?) AS issued, (SELECT COUNT(*) FROM course_certificates WHERE revoked_at>?) AS revoked`)
     .bind(now - 30 * DAY, now - 30 * DAY).first();
   return json({ items, passPercent: pass, stats: { issued30: stats.issued, revoked30: stats.revoked, analysis: items.length, ready: items.filter(i => i.eligible).length } });
 }
+// Emissão pela equipe. Com waive: 'progress' (um aluno por vez, com justificativa e permissão de editar certificados),
+// a carga horária é dispensada: para o aluno que pede o certificado por chamado e comprovou o estudo de outra forma.
 async function certIssue(env, user, body, origin) {
   const list = Array.isArray(body?.attempts) ? body.attempts.filter(a => typeof a === 'string' && UUID.test(a)).slice(0, 50) : [];
   if (!list.length) return json({ error: 'Selecione os alunos elegíveis.' }, 400);
+  const waive = body?.waive === 'progress', reason = clean(body?.reason, 300);
+  if (body?.waive !== undefined && !waive) return json({ error: 'Dados inválidos' }, 400);
+  if (waive) {
+    if (list.length !== 1) return json({ error: 'A emissão com justificativa é feita para um aluno por vez.' }, 400);
+    if (reason.length < 10) return json({ error: 'Escreva a justificativa da emissão (mínimo de 10 caracteres), por exemplo o chamado do aluno e a comprovação do estudo.', field: 'reason' }, 400);
+    if (!can(user.profile, 'certificados', 'editar')) return json({ error: 'Acesso negado para o seu perfil' }, 403);
+  }
   const results = [];
   for (const attemptId of list) {
-    const a = await env.DB.prepare('SELECT user_id AS userId, slug FROM exam_attempts WHERE id=? AND passed=1').bind(attemptId).first();
-    if (!a) { results.push({ attemptId, issued: false, reason: 'Tentativa não encontrada' }); continue; }
-    const r = await issue(env.DB, env, origin, a.userId, a.slug);
-    if (r?.id) { await audit(env.DB, user.id, 'certificate.issue_staff', r.id, { attempt: attemptId }).run(); results.push({ attemptId, issued: true, code: r.code }); }
-    else results.push({ attemptId, issued: false, reason: { content: 'Conteúdo do curso incompleto', exam: 'Avaliação não aprovada', progress: 'Carga horária incompleta',
+    const a = await env.DB.prepare(`SELECT a.user_id AS userId, a.slug FROM exam_attempts a WHERE a.id=? AND a.passed=1
+      AND NOT EXISTS(SELECT 1 FROM account_blocks b WHERE b.user_id=a.user_id)`).bind(attemptId).first();
+    if (!a) { results.push({ attemptId, issued: false, reason: 'Tentativa não encontrada ou conta bloqueada' }); continue; }
+    const r = await issue(env.DB, env, origin, a.userId, a.slug, { waiveProgress: waive });
+    if (r?.id) {
+      await audit(env.DB, user.id, waive ? 'certificate.issue_waiver' : 'certificate.issue_staff', r.id, waive ? { attempt: attemptId, reason } : { attempt: attemptId }).run();
+      results.push({ attemptId, issued: true, code: r.code, id: r.id });
+    } else results.push({ attemptId, issued: false, pending: r?.pending || null, reason: { content: 'Conteúdo do curso incompleto', exam: 'Avaliação não aprovada', progress: 'Carga horária incompleta',
       profile: 'Nome completo ou CPF ausente', revoked: 'Certificado revogado desta tentativa' }[r?.pending] || 'Requisitos não atendidos' });
   }
   return json({ results, issued: results.filter(r => r.issued).length });
@@ -653,7 +665,12 @@ export async function adminRoutes(req, env, user) {
     ['GET', /^dashboard(?:\.csv)?$/, () => dashboard(env, user, url)],
     ['GET', /^search$/, () => search(env, user, url)],
     ['GET', /^people(?:\.csv)?$/, () => peopleList(env, url)],
-    ['POST', /^people\/([0-9a-f-]{36})$/, (m, b) => rename(env, user, m[1], b)],
+    ['POST', /^people$/, (m, b) => createPerson(env, user, b)],
+    ['POST', /^people\/([0-9a-f-]{36})$/, (m, b) => updatePerson(env, user, m[1], b, origin)],
+    ['POST', /^people\/([0-9a-f-]{36})\/bloquear$/, (m, b) => blockPerson(env, user, m[1], b)],
+    ['POST', /^people\/([0-9a-f-]{36})\/desbloquear$/, (m, b) => unblockPerson(env, user, m[1], b)],
+    ['POST', /^people\/([0-9a-f-]{36})\/excluir$/, (m, b) => deletePerson(env, user, m[1], b)],
+    ['POST', /^enrollments\/([0-9a-f-]{36})\/remove$/, (m, b) => removeEnrollment(env, user, m[1], b)],
     ['GET', /^people\/([0-9a-f-]{36})$/, m => personDetail(env, m[1])],
     ['POST', /^people\/([0-9a-f-]{36})\/(?:enrollments|grant)$/, (m, b) => grant(env, user, m[1], b)],
     ['POST', /^people\/([0-9a-f-]{36})\/resend$/, m => resend(env, user, m[1], url.origin)],
@@ -666,6 +683,7 @@ export async function adminRoutes(req, env, user) {
     ['GET', /^certificates\/queue$/, () => certQueue(env)],
     ['GET', /^certificates\/lookup$/, () => certLookup(env, url)],
     ['POST', /^certificates\/issue$/, (m, b) => certIssue(env, user, b, origin)],
+    ['GET', /^certificates\/([0-9a-f-]{36})\/pdf$/, m => staffCertificatePdf(env, user, m[1], url)],
     ['POST', /^certificates\/([0-9a-f-]{36})\/reissue$/, (m, b) => certReissue(env, user, m[1], b, origin)],
     ['GET', /^support\/tickets$/, () => supportList(env, url)],
     ['GET', /^support\/tickets\/([0-9a-f-]{36})$/, m => supportDetail(env, m[1])],

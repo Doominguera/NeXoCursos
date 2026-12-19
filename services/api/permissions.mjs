@@ -6,7 +6,7 @@ const json = (data, status = 200) => Response.json(data, { status, headers: { 'C
 
 export const ACTIONS = ['consultar', 'criar', 'editar', 'publicar', 'excluir'];
 export const RESOURCES = {
-  alunos: { label: 'Alunos e matrículas', actions: ['consultar', 'criar', 'editar'] },
+  alunos: { label: 'Alunos e matrículas', actions: ['consultar', 'criar', 'editar', 'excluir'] },
   cursos: { label: 'Cursos e trilhas', actions: ['consultar', 'criar', 'editar', 'publicar', 'excluir'] },
   aulas: { label: 'Aulas e materiais', actions: ['consultar', 'criar', 'editar', 'publicar', 'excluir'] },
   avaliacoes: { label: 'Avaliações', actions: ['consultar', 'criar', 'editar', 'publicar', 'excluir'] },
@@ -31,6 +31,11 @@ const RULES = [
   ['POST', r('students\\/sessions'), 'alunos', 'editar'],
   ['POST', r('people\\/[0-9a-f-]{36}\\/enrollments'), 'alunos', 'criar'],
   ['POST', r('people\\/[0-9a-f-]{36}(?:\\/(?:resend|grant))?'), 'alunos', 'editar'],
+  // Gestão completa do aluno (19/12/2026): incluir, bloquear e desbloquear; excluir a conta e remover um curso pedem "excluir".
+  ['POST', r('people'), 'alunos', 'criar'],
+  ['POST', r('people\\/[0-9a-f-]{36}\\/(?:bloquear|desbloquear)'), 'alunos', 'editar'],
+  ['POST', r('people\\/[0-9a-f-]{36}\\/excluir'), 'alunos', 'excluir'],
+  ['POST', r('enrollments\\/[0-9a-f-]{36}\\/remove'), 'alunos', 'excluir'],
   ['POST', r('enrollments\\/[0-9a-f-]{36}\\/(?:hold|release)'), 'alunos', 'editar'],
   ['POST', r('learning\\/credits'), 'alunos', 'editar'],
   // Cursos, catálogo, ofertas, imagens, combos, opiniões e trilhas

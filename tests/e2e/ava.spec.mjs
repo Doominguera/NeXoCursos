@@ -257,7 +257,7 @@ test('Exercícios de fixação: uma questão por vez, correção com explicaçã
   await expect(page.getByRole('link', { name: 'Refazer os exercícios' })).toHaveAttribute('href', '#exercicios/excel-basico/m1');
 });
 
-test('Trilha: etapas, "Começar a trilha" abre a próxima aula permitida e curso sem matrícula mostra só o programa', async ({ page, app }) => {
+test('Trilha: etapas, "Começar a trilha" abre a próxima aula permitida e curso sem matrícula leva à compra na própria área', async ({ page, app }) => {
   const who = await app.identity('student', 'trilha@example.invalid', 'Bruno Alves Costa');
   enroll(app, who.id, 'excel-basico');
   await enter(page, app, 'aluno', who);
@@ -267,7 +267,9 @@ test('Trilha: etapas, "Começar a trilha" abre a próxima aula permitida e curso
   const cards = page.locator('.step-card');
   await expect(cards).toHaveCount(3);
   await expect(cards.nth(0)).toHaveAttribute('data-state', 'current');
-  await expect(cards.nth(1).getByRole('link', { name: 'Conhecer curso' })).toHaveAttribute('href', '/cursos/excel-intermediario');
+  // Curso da trilha sem matrícula: a compra é feita na própria área (Comprar cursos) e o programa abre no site.
+  await expect(cards.nth(1).getByRole('link', { name: 'Comprar curso' })).toHaveAttribute('href', '#loja/excel-intermediario');
+  await expect(cards.nth(1).getByRole('link', { name: /^Ver o programa de/ })).toHaveAttribute('href', '/cursos/excel-intermediario');
   await page.getByRole('link', { name: 'Começar a trilha' }).click();
   await expect(page).toHaveURL(/#curso\/excel-basico\/m0-l1$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Como este curso funciona' })).toBeVisible();

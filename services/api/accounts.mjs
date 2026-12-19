@@ -6,6 +6,7 @@ import { readBody } from './json-body.mjs';
 import { sendMail, deliver, mailReady, mask } from './mail.mjs';
 import { openSession, revokeAll, wrongArea } from './sessions.mjs';
 import { compose, logSent } from './mail-center.mjs';
+import { SUPPORT } from './signature.mjs';
 
 const ITERATIONS = 100000; // maior valor relatado como aceito pelo Workers (não documentado oficialmente); OWASP recomenda 600 mil. Ver docs/senhas-e-cpu.md
 const RESET_SECONDS = 1800, WINDOW = 900;
@@ -25,6 +26,10 @@ const CHALLENGE = '__Host-nexo-desafio';
 const challengeCookie = id => CHALLENGE + '=' + id + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + CODE.window;
 const clearChallenge = CHALLENGE + '=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0';
 const challengeOf = req => req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-nexo-desafio=([a-f0-9]{64})(?:;|$)/)?.[1] ?? null;
+
+// Conta bloqueada ou excluída pela equipe (account_blocks): sem entrada e sem sessão.
+const BLOCKED = 'Esta conta está bloqueada. Para entender o motivo ou pedir o desbloqueio, escreva para ' + SUPPORT + '.';
+const accountBlocked = async (db, userId) => !!await db.prepare('SELECT 1 FROM account_blocks WHERE user_id=?').bind(userId).first();
 
 export function normalizeEmail(value) {
   if (typeof value !== 'string') return null;
@@ -201,6 +206,7 @@ async function passwordLogin(req, env) {
   // Só depois da senha correta: a mensagem não revela a quem pertence o e-mail.
   const area = wrongArea(env, req, account.role);
   if (area) return reply({ error: area, area: true }, 403);
+  if (await accountBlocked(env.DB, account.id)) return reply({ error: BLOCKED, blocked: true }, 403);
   if (!mailReady(env)) return unavailable(env);
   if (await exceeded(env.DB, 'code-email', email, 6) || await exceeded(env.DB, 'code-ip', clientIp(req), 20)) return tooMany();
   const started = await startChallenge(env, new URL(req.url).origin, account, email, 'login');
@@ -241,6 +247,8 @@ async function confirmCode(req, env) {
   if (!user) return restart();
   const area = wrongArea(env, req, user.role);
   if (area) return reply({ error: area, area: true }, 403);
+  // Bloqueio feito entre a senha e o código: o código não abre sessão.
+  if (await accountBlocked(env.DB, user.id)) return reply({ error: BLOCKED, blocked: true }, 403, [clearChallenge]);
   const session = await openSession(env.DB, user.id, user.role);
   await env.DB.batch([
     env.DB.prepare('UPDATE account_credentials SET email_verified_at=COALESCE(email_verified_at,unixepoch()),updated_at=unixepoch() WHERE user_id=?').bind(user.id),

@@ -57,7 +57,15 @@
         if (c.revokedAt) state.append(Object.assign(document.createElement('small'), { className: 'cell-note', textContent: c.reason }));
         const action = document.createElement('td');
         const link = Object.assign(document.createElement('a'), { href: '/certificado?id=' + encodeURIComponent(c.id), textContent: 'Ver verificação', target: '_blank', rel: 'noopener' });
-        action.append(link);
+        // PDF do certificado para a equipe (pedido do aluno por chamado): visualizar ou baixar; o download fica no histórico.
+        const pdf = '/api/v1/admin/certificates/' + encodeURIComponent(c.id) + '/pdf';
+        const view = Object.assign(document.createElement('a'), { href: pdf + '?ver=1', textContent: 'Visualizar PDF', target: '_blank', rel: 'noopener' });
+        const save = Object.assign(document.createElement('a'), { href: pdf, textContent: 'Baixar PDF', download: 'certificado-nexo-' + c.code + '.pdf' });
+        view.setAttribute('aria-label', 'Visualizar o PDF do certificado ' + c.code);
+        save.setAttribute('aria-label', 'Baixar o PDF do certificado ' + c.code);
+        const files = Object.assign(document.createElement('span'), { className: 'cert-files' });
+        files.append(view, ' · ', save, ' · ', link);
+        action.append(files);
         if (!c.revokedAt) {
           const form = Object.assign(document.createElement('form'), { className: 'late-form' });
           const reason = Object.assign(document.createElement('input'), { name: 'reason', required: true, minLength: 3, maxLength: 256, placeholder: 'Motivo da revogação' });
@@ -107,7 +115,12 @@
         state.append(c.revokedAt ? badge('Revogado', 'off') : badge('Válido', 'ok'));
         if (c.revokedAt && c.reason) state.append(Object.assign(document.createElement('small'), { className: 'cell-note', textContent: c.reason }));
         const action = document.createElement('td');
-        action.append(Object.assign(document.createElement('a'), { href: '/certificado?codigo=' + encodeURIComponent(c.code), textContent: 'Ver verificação', target: '_blank', rel: 'noopener' }));
+        const pdf = '/api/v1/admin/certificates/' + encodeURIComponent(c.id) + '/pdf';
+        const files = Object.assign(document.createElement('span'), { className: 'cert-files' });
+        files.append(Object.assign(document.createElement('a'), { href: pdf + '?ver=1', textContent: 'Visualizar PDF', target: '_blank', rel: 'noopener' }), ' · ',
+          Object.assign(document.createElement('a'), { href: pdf, textContent: 'Baixar PDF', download: 'certificado-trilha-nexo-' + c.code + '.pdf' }), ' · ',
+          Object.assign(document.createElement('a'), { href: '/certificado?codigo=' + encodeURIComponent(c.code), textContent: 'Ver verificação', target: '_blank', rel: 'noopener' }));
+        action.append(files);
         if (!c.revokedAt && canEdit) {
           for (const [verb, label, text, done] of [
             ['revogar', 'Revogar', 'O certificado da trilha deixa de valer e a consulta pública passa a mostrá-lo como revogado. Os certificados dos cursos continuam válidos.', r => 'Certificado ' + c.code + ' revogado.'],

@@ -13,7 +13,9 @@
     'refund.request': 'Solicitou estorno', 'refund.cancel': 'Cancelou a solicitação de estorno', 'receipt.resend': 'Reenviou o comprovante',
     'certificate.issue_staff': 'Emitiu certificado pela fila', 'certificate.reissue_revoke': 'Revogou certificado para reemissão', 'certificate.reissue': 'Reemitiu certificado',
     'certificate.revoke': 'Revogou certificado', 'support.note': 'Registrou nota interna', 'support.resolve': 'Marcou o chamado como resolvido',
-    'support.reopen': 'Reabriu o chamado', 'support.update': 'Atualizou o chamado'
+    'support.reopen': 'Reabriu o chamado', 'support.update': 'Atualizou o chamado',
+    'student.update': 'Alterou o cadastro do aluno', 'student.block': 'Bloqueou a conta', 'student.unblock': 'Desbloqueou a conta', 'student.delete': 'Excluiu a conta a pedido do titular',
+    'enrollment.remove': 'Removeu um curso da conta', 'certificate.issue_waiver': 'Emitiu certificado com justificativa', 'certificate.download_staff': 'Baixou o PDF de um certificado'
   };
   A.actionText = (action, detail) => ACTION_TEXT[action] || globalThis.nexoAdmTeamText?.(action, detail) || action;
 
@@ -155,7 +157,7 @@
   let catalogCache = null;
   async function catalog() { if (!catalogCache) catalogCache = (await req('admin/catalog')).items; return catalogCache; }
   A.screen('alunos', { el: 'telaAlunos', open: (route, root) => peopleScreen(route, root), clear() { people.data = null; people.key = ''; catalogCache = null; } });
-  const STATUS = { ativo: ['Ativo', 'ok'], pendente: ['Pendente', 'warn'], suspenso: ['Suspenso', 'danger'] };
+  const STATUS = { ativo: ['Ativo', 'ok'], pendente: ['Pendente', 'warn'], suspenso: ['Suspenso', 'danger'], bloqueado: ['Bloqueado', 'danger'], excluido: ['Conta excluída', 'off'] };
   function peopleScreen(route, root) {
     const q = route.query;
     if (q.get('situacao')) people.situacao = q.get('situacao');
@@ -166,7 +168,8 @@
     const central = globalThis.nexoRelatorios?.shortcut('Exportar', () => ({ tables: ['alunos'], date: { preset: 'tudo' }, search: (people.searchInput?.value ?? people.q).trim(), origin: 'Alunos',
       filters: { ativo: { situacao: ['Ativo'] }, pendente: { situacao: ['Pendente'] }, suspenso: { situacao: ['Suspenso'] } }[people.situacao] || {},
       order: people.ordem === 'acesso' ? { by: 'ultimo_acesso', dir: 'desc' } : null }), 'btn');
-    S().actions(central, exp, A.can('alunos', 'criar') ? btn('Nova matrícula', { icon: 'plus', cls: 'btn-primary', on: () => newEnrollment(route.item) }) : null);
+    S().actions(central, exp, A.can('alunos', 'criar') ? btn('Novo aluno', { icon: 'user', on: () => newStudent() }) : null,
+      A.can('alunos', 'criar') ? btn('Nova matrícula', { icon: 'plus', cls: 'btn-primary', on: () => newEnrollment(route.item) }) : null);
     people.exportLink = exp; people.csv = csv;
     if (!root.querySelector('.people-layout') || !people.data) buildPeople(root);
     const key = JSON.stringify([people.q, people.situacao, people.page, people.ordem]);
@@ -194,7 +197,8 @@
       if (seq !== people.seq) return;
       people.data = d; people.key = JSON.stringify([people.q, people.situacao, people.page, people.ordem]);
       A.fill(root.querySelector('.people-chips'), A.chips([{ key: 'todos', label: 'Todos', count: d.counts.todos }, { key: 'ativos', label: 'Ativos', count: d.counts.ativos },
-        { key: 'pendentes', label: 'Pendentes', count: d.counts.pendentes }, { key: 'suspensos', label: 'Suspensos', count: d.counts.suspensos }], people.situacao,
+        { key: 'pendentes', label: 'Pendentes', count: d.counts.pendentes }, { key: 'suspensos', label: 'Suspensos', count: d.counts.suspensos },
+        { key: 'bloqueados', label: 'Bloqueados', count: d.counts.bloqueados ?? 0 }], people.situacao,
         k => { people.situacao = k; people.page = 1; void loadPeople(root); }, 'Situação do cadastro'));
       const rows = d.items.map(p => {
         const [label, kind] = STATUS[p.status];
@@ -230,24 +234,37 @@
     let d;
     try { d = await req('admin/people/' + id); } catch (e) { if (seq === people.dseq) A.fill(box, A.failure(e, () => personDetail(root))); return; }
     if (seq !== people.dseq) return;
-    const p = d.person, edit = A.can('alunos', 'editar'), create = A.can('alunos', 'criar');
+    const p = d.person, deleted = p.block?.kind === 'exclusao', blocked = !!p.block && !deleted;
+    const edit = A.can('alunos', 'editar') && !deleted, create = A.can('alunos', 'criar') && !deleted, remove = A.can('alunos', 'excluir') && !deleted;
     const refresh = async msg => { if (msg) A.toast(msg); await personDetail(root); void loadPeople(root); };
     const head = h('div', { class: 'card-head' }, h('p', { class: 'detail-label' }, 'Cadastro do aluno'), A.menu([
       { label: 'Encerrar sessões em todos os aparelhos', icon: 'logout', hidden: !edit, onClick: async () => {
         if (!await A.dialog({ title: 'Encerrar sessões de ' + p.name + '?', body: [h('p', { class: 'muted', text: 'O aluno precisará entrar de novo com senha e código em todos os aparelhos.' })], confirm: 'Encerrar sessões', danger: true })) return;
         try { const r = await req('admin/students/sessions', { userId: p.id }); A.toast('Sessões encerradas: ' + r.revoked + '.'); } catch (e) { A.toast(e.message, 'error'); }
       } },
-      { label: 'Ver pedidos do aluno', icon: 'receipt', href: '#vendas?q=' + encodeURIComponent(p.email), hidden: !A.can('vendas', 'consultar') }
+      { label: blocked ? 'Desbloquear conta' : 'Bloquear conta', icon: blocked ? 'unlock' : 'ban', hidden: !edit, onClick: () => blocked
+        ? A.reason({ title: 'Desbloquear a conta de ' + p.name + '?', danger: false, confirm: 'Desbloquear conta', label: 'Motivo do desbloqueio',
+          text: 'O aluno volta a entrar com a senha e o código, com os cursos e o progresso como estavam.',
+          onConfirm: async r => { await req('admin/people/' + p.id + '/desbloquear', { reason: r }); await refresh('Conta desbloqueada.'); } })
+        : A.reason({ title: 'Bloquear a conta de ' + p.name + '?', confirm: 'Bloquear conta', label: 'Motivo do bloqueio',
+          text: 'O aluno não consegue entrar (nem com a senha certa) e as sessões abertas são encerradas. Cursos, progresso, pedidos e certificados ficam guardados.',
+          onConfirm: async r => { await req('admin/people/' + p.id + '/bloquear', { reason: r }); await refresh('Conta bloqueada. As sessões abertas foram encerradas.'); } }) },
+      { label: 'Excluir conta', icon: 'trash', hidden: !remove, onClick: () => removeAccount(p, refresh) },
+      { label: 'Ver pedidos do aluno', icon: 'receipt', href: '#vendas?q=' + encodeURIComponent(p.email), hidden: !A.can('vendas', 'consultar') || deleted }
     ], { label: 'Mais ações do cadastro' }));
     const buttons = h('div', { class: 'btn-row' },
-      edit ? btn('Editar cadastro', { icon: 'pencil', on: () => rename(p, refresh) }) : null,
-      edit ? btn('Reenviar acesso', { icon: 'send', on: async ev => {
+      edit ? btn('Editar cadastro', { icon: 'pencil', on: () => editPerson(p, refresh) }) : null,
+      edit && !blocked ? btn('Reenviar acesso', { icon: 'send', on: async ev => {
         const b = ev.currentTarget; b.disabled = true;
         try { await req('admin/people/' + p.id + '/resend', {}); A.toast('Instruções de acesso enviadas para ' + p.email + '.'); }
         catch (e) { A.toast(e.message, 'error'); } finally { b.disabled = false; }
       } }) : null);
     const facts = h('dl', { class: 'facts' }, [['ID do aluno', p.code], ['Cadastro', p.createdAt ? A.date(p.createdAt) : 'Sem senha criada'], ['E-mail', p.verified ? 'Confirmado' : 'Aguardando confirmação'],
-      ['CPF', p.cpf || 'Não informado'], ['Último acesso', p.lastAccess ? when(p.lastAccess) : 'Nenhum']].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
+      ['CPF', p.cpf || 'Não informado'], ['Último acesso', p.lastAccess ? when(p.lastAccess) : 'Nenhum'],
+      ...(p.block ? [['Situação da conta', (deleted ? 'Excluída em ' : 'Bloqueada em ') + A.date(p.block.at) + ' · ' + p.block.reason]] : [])].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
+    const notice = p.block ? h('p', { class: 'enroll-line', role: 'status' }, ic(deleted ? 'trash' : 'ban', 'icon sm'),
+      deleted ? 'Conta excluída a pedido do titular: dados de contato e identificação apagados. Pedidos e certificados seguem registrados.'
+        : 'Conta bloqueada: o aluno não consegue entrar até o desbloqueio.') : null;
     const enrollList = h('div', { class: 'list-plain' });
     for (const e of d.enrollments) {
       const held = !!e.hold;
@@ -256,11 +273,14 @@
           h('small', {}, held ? 'Acesso suspenso: ' + e.hold.reason : e.total ? e.lessonsDone + ' de ' + e.total + ' aulas · ' + e.percent + '%' : 'Sem aulas publicadas'),
           h('span', { class: 'progress', 'aria-hidden': 'true' }, h('span', { style: 'width:' + e.percent + '%' })))),
         e.certificate ? h('p', { class: 'enroll-line' }, ic('award', 'icon sm'), 'Certificado ' + e.certificate) : null,
-        edit ? h('div', {}, held ? btn('Liberar acesso', { icon: 'unlock', cls: 'small', on: async () => {
+        edit ? h('div', { class: 'btn-row' }, held ? btn('Liberar acesso', { icon: 'unlock', cls: 'small', on: async () => {
           try { await req('admin/enrollments/' + e.id + '/release', {}); await refresh('Acesso a ' + e.title + ' liberado. As demais matrículas não mudaram.'); } catch (x) { A.toast(x.message, 'error'); }
         } }) : btn('Suspender acesso', { icon: 'lock', cls: 'small ghost', on: () => A.reason({ title: 'Suspender ' + e.title + '?', min: 3,
           text: 'Só esta matrícula fica suspensa; o aluno continua com acesso aos outros cursos. O progresso é preservado.', confirm: 'Suspender acesso',
-          onConfirm: async r => { await req('admin/enrollments/' + e.id + '/hold', { reason: r }); await refresh('Matrícula suspensa. As demais continuam liberadas.'); } }) })) : null));
+          onConfirm: async r => { await req('admin/enrollments/' + e.id + '/hold', { reason: r }); await refresh('Matrícula suspensa. As demais continuam liberadas.'); } }) }),
+          remove ? btn('Remover curso', { icon: 'trash', cls: 'small ghost danger', on: () => A.reason({ title: 'Remover ' + e.title + ' da conta de ' + p.name + '?', confirm: 'Remover curso', label: 'Motivo da remoção',
+            text: 'O curso sai da Área do Aluno. O progresso fica guardado e volta se o curso for liberado de novo. O pedido e o pagamento continuam registrados; para devolver o valor, use o estorno em Vendas.',
+            onConfirm: async r => { await req('admin/enrollments/' + e.id + '/remove', { reason: r }); await refresh(e.title + ' removido da conta. As demais matrículas não mudaram.'); } }) }) : null) : null));
     }
     for (const pnd of d.pending) {
       enrollList.append(h('div', { class: 'enroll pending' }, h('div', { class: 'mini-course' }, A.thumb(pnd.slug), h('div', {}, h('strong', {}, pnd.title || 'Curso do pedido'),
@@ -275,19 +295,104 @@
         } }) : null));
     }
     if (!d.enrollments.length && !d.pending.length) enrollList.append(A.stateBox('empty', 'Nenhuma matrícula ainda.'));
+    const certBox = studentCertificates(p, d, refresh);
     const hist = h('ul', { class: 'history-list', hidden: true }, d.history.length ? d.history.map(x => h('li', {}, h('span', {}, A.actionText(x.action), h('small', {}, ' · ' + (x.actor || 'Sistema'))),
       h('small', {}, when(x.at)))) : h('li', {}, h('span', { class: 'muted' }, 'Nenhum registro de acesso alterado pela equipe.')));
     const histBtn = h('button', { type: 'button', class: 'link-btn', 'aria-expanded': 'false' }, ic('history', 'icon sm'), 'Ver histórico de acessos', ic('chevron-right', 'icon sm'));
     histBtn.onclick = () => { hist.hidden = !hist.hidden; histBtn.setAttribute('aria-expanded', String(!hist.hidden)); };
     A.fill(box, head, h('div', { class: 'detail-person' }, A.avatar(p.name, 'lg'), h('div', {}, h('h3', { tabindex: '-1', class: 'person-name' }, p.name), h('small', {}, p.email))),
-      buttons, facts, h('div', { class: 'card-head' }, h('h3', {}, 'Matrículas'), create ? h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Nova matrícula para ' + p.name, on: { click: () => newEnrollment(p.id, p) } }, ic('plus')) : null),
-      enrollList, h('div', {}, histBtn, hist));
+      notice, buttons, facts, h('div', { class: 'card-head' }, h('h3', {}, 'Matrículas'), create ? h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Nova matrícula para ' + p.name, on: { click: () => newEnrollment(p.id, p) } }, ic('plus')) : null),
+      enrollList, certBox, h('div', {}, histBtn, hist));
     if (focusAfter) box.querySelector('.person-name')?.focus();
   }
-  function rename(p, refresh) {
-    const input = h('input', { name: 'name', value: p.name, maxLength: 80, required: true, autocomplete: 'off' });
-    return A.dialog({ title: 'Editar cadastro', confirm: 'Salvar nome', body: [A.field('Nome completo (usado no certificado)', input), h('p', { class: 'muted', text: 'O e-mail de entrada não muda por aqui. A alteração fica registrada no histórico.' })],
-      onConfirm: async () => { const r = await req('admin/people/' + p.id, { name: input.value }); await refresh(r.changed ? 'Nome atualizado.' : 'Nada mudou.'); } });
+  // Cadastro completo: nome do certificado, e-mail de entrada e CPF, com o motivo (por exemplo, o pedido do aluno no chamado).
+  function editPerson(p, refresh) {
+    const name = h('input', { name: 'name', value: p.hasPassword ? p.name : '', maxLength: 80, autocomplete: 'off', disabled: !p.hasPassword, placeholder: p.hasPassword ? '' : 'Definido pelo aluno ao criar a conta' });
+    const email = h('input', { name: 'email', type: 'email', value: p.email, maxLength: 254, required: true, autocomplete: 'off', spellcheck: false });
+    const cpf = h('input', { name: 'cpf', inputmode: 'numeric', maxLength: 14, autocomplete: 'off', placeholder: p.cpf || '000.000.000-00' });
+    cpf.addEventListener('input', () => { const d = cpf.value.replace(/\D/g, '').slice(0, 11); cpf.value = d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2'); });
+    const why = h('textarea', { name: 'reason', rows: 2, maxLength: 300, required: true, placeholder: 'Ex.: pedido do aluno no chamado #123' });
+    return A.dialog({ title: 'Editar cadastro de ' + p.name, confirm: 'Salvar alterações', body: [
+      A.field('Nome completo (usado no certificado)', name), A.field('E-mail de entrada', email, 'Ao trocar o e-mail, as sessões abertas são encerradas e o próximo código de entrada vai para o endereço novo.'),
+      A.field('CPF', cpf, p.cpf ? 'CPF atual: ' + p.cpf + '. Deixe em branco para manter.' : 'Usado no certificado.'), A.field('Motivo da alteração', why),
+      h('p', { class: 'muted', text: 'Certificados já emitidos guardam os dados da emissão. Para um documento com os dados novos, use Reemitir em Certificados.' })],
+      onConfirm: async () => {
+        const body = { reason: why.value.trim(), email: email.value.trim() };
+        if (p.hasPassword) body.name = name.value;
+        if (cpf.value.trim()) body.cpf = cpf.value.trim();
+        const r = await req('admin/people/' + p.id, body);
+        const said = { name: 'nome', email: 'e-mail', cpf: 'CPF' };
+        await refresh(!r.changed ? 'Nada mudou.' : 'Cadastro atualizado (' + r.fields.map(f => said[f]).join(', ') + ').' + (r.sessionsEnded ? ' As sessões abertas foram encerradas.' : '') +
+          (r.issued ? ' ' + A.plural(r.issued, 'certificado emitido', 'certificados emitidos') + ' com os dados completos.' : ''));
+      } });
+  }
+  // Exclusão da conta (pedido do titular): confirmação com o e-mail atual; não pode ser desfeita.
+  function removeAccount(p, refresh) {
+    const why = h('textarea', { name: 'reason', rows: 2, maxLength: 300, required: true, placeholder: 'Ex.: pedido do titular no chamado #123 (LGPD)' });
+    const confirm = h('input', { name: 'confirm', type: 'email', autocomplete: 'off', spellcheck: false, placeholder: p.email });
+    return A.dialog({ title: 'Excluir a conta de ' + p.name + '?', confirm: 'Excluir conta definitivamente', danger: true, body: [
+      h('p', { class: 'muted', text: 'Apaga o e-mail, o nome, o CPF e a senha do cadastro e bloqueia a conta para sempre. Pedidos pagos e certificados emitidos continuam registrados (obrigação fiscal e verificação pública). As avaliações publicadas saem do site. Não é possível desfazer.' }),
+      A.field('Motivo da exclusão', why), A.field('Para confirmar, digite o e-mail atual do aluno', confirm)],
+      onConfirm: async () => {
+        await req('admin/people/' + p.id + '/excluir', { reason: why.value.trim(), confirm: confirm.value.trim() });
+        await refresh('Conta excluída. Os dados de contato e de identificação foram apagados.');
+      } });
+  }
+  // Novo aluno: o cadastro nasce com o e-mail (o aluno cria a senha em "Criar conta", com o mesmo e-mail), o CPF e um curso opcionais.
+  async function newStudent() {
+    let courses = [];
+    try { courses = (await catalog()).filter(c => c.versionLink); } catch { courses = []; }
+    const email = h('input', { name: 'email', type: 'email', required: true, maxLength: 254, autocomplete: 'off', spellcheck: false });
+    const cpf = h('input', { name: 'cpf', inputmode: 'numeric', maxLength: 14, autocomplete: 'off', placeholder: '000.000.000-00' });
+    const course = h('select', { name: 'course' }, h('option', { value: '' }, 'Sem curso por enquanto'), courses.map(c => h('option', { value: c.versionLink }, c.title)));
+    const why = h('textarea', { name: 'reason', rows: 2, maxLength: 300, required: true, placeholder: 'Ex.: matrícula combinada com a empresa (contrato 12)' });
+    await A.dialog({ title: 'Novo aluno', confirm: 'Criar cadastro', body: [A.field('E-mail do aluno', email, 'O aluno cria a senha em "Criar conta", com este e-mail, e já encontra o curso liberado.'),
+      A.field('CPF (opcional)', cpf), A.field('Curso (opcional)', course), A.field('Motivo', why)],
+      onConfirm: async () => {
+        const body = { email: email.value.trim(), reason: why.value.trim() };
+        if (cpf.value.trim()) body.cpf = cpf.value.trim();
+        if (course.value) body.versionId = course.value;
+        const r = await req('admin/people', body);
+        A.toast('Cadastro criado' + (r.enrollment ? ' com o curso liberado' : '') + '. Use "Reenviar acesso" para mandar as instruções por e-mail.');
+        people.selected = r.id; people.q = body.email; if (people.searchInput) people.searchInput.value = body.email;
+        go('alunos/' + r.id);
+        void loadPeople(document.getElementById('telaAlunos'));
+      } });
+  }
+  // Certificados no cadastro do aluno: baixar o PDF (pedido por chamado) e emitir o que ainda falta.
+  function studentCertificates(p, d, refresh) {
+    const issueRight = A.can('certificados', 'criar') && p.block?.kind !== 'exclusao' && !p.block;
+    const list = h('div', { class: 'list-plain' });
+    const files = id => [h('a', { class: 'btn small ghost', href: '/api/v1/admin/certificates/' + id + '/pdf?ver=1', target: '_blank', rel: 'noopener' }, ic('eye', 'icon sm'), 'Visualizar'),
+      h('a', { class: 'btn small', href: '/api/v1/admin/certificates/' + id + '/pdf', download: '' }, ic('download', 'icon sm'), 'Baixar PDF')];
+    for (const c of [...(d.certificates || []).map(c => ({ ...c, trail: false })), ...(d.trailCertificates || []).map(c => ({ ...c, trail: true }))]) {
+      list.append(h('div', { class: 'enroll' + (c.revokedAt ? ' held' : '') }, h('div', {}, h('strong', {}, (c.trail ? 'Trilha ' : '') + c.title),
+        h('small', {}, 'Código ' + c.code + ' · emitido em ' + A.date(c.issuedAt) + (c.revokedAt ? ' · revogado' : ''))), h('div', { class: 'btn-row' }, files(c.id))));
+    }
+    for (const a of d.approvals || []) {
+      list.append(h('div', { class: 'enroll pending' }, h('div', {}, h('strong', {}, a.title), h('small', {}, 'Aprovado na avaliação final (' + a.percent + '%) · certificado ainda não emitido')),
+        issueRight ? btn('Emitir certificado', { icon: 'award', cls: 'small btn-primary', on: () => issueFor(a, p, refresh) }) : null));
+    }
+    if (!list.childElementCount) list.append(A.stateBox('empty', 'Nenhum certificado nem aprovação aguardando emissão.'));
+    return h('div', {}, h('div', { class: 'card-head' }, h('h3', {}, 'Certificados')), list);
+  }
+  async function issueFor(a, p, refresh) {
+    try {
+      const r = await req('admin/certificates/issue', { attempts: [a.attemptId] });
+      const one = r.results[0];
+      if (one.issued) { await refresh('Certificado ' + one.code + ' emitido. O aluno recebe o aviso por e-mail.'); return; }
+      if (one.pending === 'progress' && A.can('certificados', 'editar')) {
+        A.reason({ title: 'Emitir o certificado de ' + a.title + ' com justificativa?', danger: false, min: 10, confirm: 'Emitir com justificativa', label: 'Justificativa da emissão',
+          text: p.name + ' foi aprovado na avaliação final, mas ainda não concluiu todas as etapas do curso (aulas, atividades ou questionários). Emita só com a comprovação do estudo (por exemplo, aulas feitas na plataforma anterior); a justificativa fica no histórico.',
+          onConfirm: async reason => {
+            const w = await req('admin/certificates/issue', { attempts: [a.attemptId], waive: 'progress', reason });
+            if (!w.results[0].issued) throw Error(w.results[0].reason);
+            await refresh('Certificado ' + w.results[0].code + ' emitido com justificativa.');
+          } });
+        return;
+      }
+      A.toast('Não emitido: ' + one.reason + (one.pending === 'profile' ? '. Complete o nome e o CPF em Editar cadastro.' : '.'), 'error');
+    } catch (e) { A.toast(e.message, 'error'); }
   }
   async function newEnrollment(personId, person) {
     let courses;
@@ -481,9 +586,10 @@
           box.onchange = () => { box.checked ? certs.selected.add(i.attemptId) : certs.selected.delete(i.attemptId); paint(); };
           const tr = h('tr', { tabindex: '0' }, h('td', { class: 'check' }, box), h('td', {}, h('div', { class: 'who' }, h('span', {}, h('strong', {}, i.name), h('small', {}, i.course)))),
             h('td', {}, i.doneHours + ' / ' + i.hours + ' h'), h('td', { class: 'num' }, grade(i)),
-            h('td', {}, i.eligible ? badge('Elegível', 'ok') : i.reasons.map(r => badge(r, r === 'Rever nota' ? 'warn' : r === 'Dados do aluno' ? 'info' : 'warn'))), h('td', { class: 'row-go' }, ic('chevron-right', 'icon sm')));
-          tr.onclick = () => explain(i);
-          tr.onkeydown = e => { if (e.key === 'Enter') explain(i); };
+            h('td', {}, i.eligible ? badge('Elegível', 'ok') : i.reasons.map(r => badge(r, r === 'Rever nota' ? 'warn' : r === 'Dados do aluno' ? 'info' : 'warn')),
+              i.waivable && A.can('certificados', 'editar') ? h('small', { class: 'cell-note' }, 'Abra para emitir com justificativa') : null), h('td', { class: 'row-go' }, ic('chevron-right', 'icon sm')));
+          tr.onclick = () => explain(i, () => loadCerts(root));
+          tr.onkeydown = e => { if (e.key === 'Enter') explain(i, () => loadCerts(root)); };
           return tr;
         })))) : A.stateBox('empty', d.items.length ? 'Nenhum aluno na fila com estes filtros.' : 'Nenhum aprovado aguardando emissão. Os certificados elegíveis são emitidos automaticamente quando o aluno conclui o curso.'));
       const first = d.items.find(i => certs.selected.has(i.attemptId)) || items[0] || d.items[0];
@@ -519,13 +625,30 @@
         model));
     paint();
   }
-  function explain(i) {
+  // Detalhe da fila: o que falta, módulo a módulo (o mesmo critério da emissão). Quando só a carga horária falta, quem pode
+  // editar certificados emite com justificativa (por exemplo, o aluno que pediu o certificado por chamado e comprovou o estudo).
+  function explain(i, reload) {
+    const parts = m => [m.lessons ? A.plural(m.lessons, 'aula', 'aulas') : null, m.activity ? 'atividade' : null, m.quiz ? 'questionário' : null].filter(Boolean).join(', ');
     const lines = { 'Conteúdo incompleto': 'O curso ainda tem módulos em preparação: o certificado só é emitido com todo o conteúdo publicado.',
-      'Carga incompleta': 'O aluno não concluiu todas as aulas do curso (' + i.doneHours + ' de ' + i.hours + ' horas).', 'Rever nota': 'A nota da tentativa aprovada está abaixo do aproveitamento mínimo vigente.',
-      'Dados do aluno': 'Faltam o nome completo ou o CPF em Meus dados; o aluno precisa completar o cadastro.' };
-    A.dialog({ title: i.name + ' · ' + i.course, confirm: 'Fechar', cancel: 'Voltar', body: [h('dl', { class: 'facts' }, [['E-mail', i.email], ['Carga horária', i.doneHours + ' / ' + i.hours + ' h'], ['Acertos na avaliação final', i.grade + ' de 10 (' + i.percent + '%)']]
+      'Carga incompleta': 'Faltam etapas do curso (' + i.doneHours + ' de ' + i.hours + ' horas em aulas concluídas).', 'Rever nota': 'A nota da tentativa aprovada está abaixo do aproveitamento mínimo vigente.',
+      'Dados do aluno': 'Faltam o nome completo ou o CPF. Complete em Editar cadastro, no cadastro do aluno, ou peça ao aluno em Meus dados.' };
+    const missing = (i.missing || []).length ? h('ul', { class: 'gap-list' }, i.missing.map(m => h('li', {}, h('strong', {}, m.module + ': '), 'falta ' + parts(m)))) : null;
+    const waiver = i.waivable && A.can('certificados', 'editar');
+    const why = waiver ? h('textarea', { name: 'reason', rows: 3, minLength: 10, maxLength: 300, placeholder: 'Ex.: chamado #123 — aulas concluídas na plataforma anterior, comprovante anexado' }) : null;
+    A.dialog({ title: i.name + ' · ' + i.course, confirm: waiver ? 'Emitir com justificativa' : 'Fechar', cancel: 'Voltar', body: [h('dl', { class: 'facts' }, [['E-mail', i.email], ['Carga horária', i.doneHours + ' / ' + i.hours + ' h'], ['Acertos na avaliação final', i.grade + ' de 10 (' + i.percent + '%)']]
       .map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))), i.eligible ? h('p', { class: 'enroll-line' }, ic('check-circle', 'icon sm'), 'Atende a todos os critérios de emissão.')
-      : h('ul', {}, i.reasons.map(r => h('li', {}, h('strong', {}, r + ': '), lines[r] || ''))), A.can('alunos', 'consultar') ? h('p', {}, h('a', { href: '#alunos/' + i.userId }, 'Abrir cadastro do aluno')) : null] });
+      : h('ul', {}, i.reasons.map(r => h('li', {}, h('strong', {}, r + ': '), lines[r] || ''))), missing,
+      waiver ? h('label', { class: 'field' }, h('span', { text: 'Justificativa para emitir sem a carga completa' }), why,
+        h('small', { class: 'muted', text: 'Use só com a comprovação do estudo. O conteúdo publicado, a aprovação e o nome completo com CPF continuam obrigatórios; a justificativa fica no histórico.' })) : null,
+      A.can('alunos', 'consultar') ? h('p', {}, h('a', { href: '#alunos/' + i.userId }, 'Abrir cadastro do aluno')) : null],
+      onConfirm: waiver ? async () => {
+        const reason = why.value.trim();
+        if (reason.length < 10) throw Error('Escreva a justificativa com pelo menos 10 caracteres.');
+        const r = await req('admin/certificates/issue', { attempts: [i.attemptId], waive: 'progress', reason });
+        if (!r.results[0].issued) throw Error(r.results[0].reason);
+        A.toast('Certificado ' + r.results[0].code + ' emitido com justificativa.');
+        reload?.();
+      } : undefined });
   }
   function preview(i) {
     if (!i) return;

@@ -492,7 +492,9 @@
 
   async function route() {
     const match = location.hash.match(ROUTE);
-    if (!match || document.body.dataset.session !== 'on') { show(false); return; }
+    // Saindo da sala de aula: a abertura que ainda estava carregando é cancelada (antes, ela terminava depois e trazia
+    // a sala de aula de volta por cima da tela escolhida, trocando o endereço).
+    if (!match || document.body.dataset.session !== 'on') { epoch++; show(false); return; }
     let [, wanted, itemId, seconds] = match;
     sendPosition();
     show(true);
