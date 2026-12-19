@@ -537,9 +537,9 @@
     }
   }
   async function reload(id, message = '') {
-    const mine = epoch;
+    const mine = epoch, at = location.hash;
     const fresh = await api('study/' + slug);
-    if (mine !== epoch) return;
+    if (mine !== epoch || location.hash !== at) return;
     data = fresh; flash = message;
     if (location.hash !== href(id)) history.replaceState(null, '', href(id));
     await render(id);
@@ -554,13 +554,15 @@
     let [, wanted, itemId, seconds] = match;
     sendPosition();
     show(true);
-    const mine = ++epoch;
+    const mine = ++epoch, at = location.hash;
     try {
       // Avaliação e certificado dependem do estado mais recente no servidor.
       if (slug !== wanted || !data || ['avaliacao', 'certificado'].includes(itemId)) {
         $('player').replaceChildren(el('p', { class: 'muted', role: 'status', text: 'Abrindo o curso…' }));
         const fresh = await api('study/' + wanted);
-        if (mine !== epoch) return;
+        // O endereço pode ter mudado antes do evento hashchange chegar (o aluno foi para outra tela enquanto o curso
+        // abria): sem esta conferência, o replaceState abaixo trocava o endereço novo pelo da sala de aula.
+        if (mine !== epoch || location.hash !== at) return;
         data = fresh; slug = wanted;
       }
       // Endereço antigo de "Materiais e downloads": abre a primeira aula do módulo na aba Materiais.

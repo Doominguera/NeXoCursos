@@ -39,20 +39,17 @@ test.describe('Comprar cursos na Área do Aluno', () => {
     await expect(page).toHaveURL(/#curso\/excel-basico/);
     await expect(page.locator('#player')).toBeVisible();
     // Minhas compras: tela própria, com a capa do curso e sem os dados pessoais de Minha conta.
+    // Sair da sala de aula enquanto o curso ainda abre: o endereço novo fica (antes, a sala de aula voltava por cima).
     await page.goto(app.origin + '/aluno#compras');
+    await expect(page.getByRole('heading', { name: 'Minhas compras', level: 1 })).toBeVisible();
+    await page.waitForTimeout(1500);
+    await expect(page).toHaveURL(/#compras$/);
+    await expect(page.locator('#player')).toBeHidden();
     const order = page.locator('#purchaseList .order').first();
     await expect(order.locator('.badge')).toHaveText('Pago');
     await expect(order.locator('.order-cover img')).toHaveCount(1);
     await expect(order.locator('.order-title')).toContainText('Excel Básico');
-    // Diagnóstico de CI (só dados de teste: títulos, situação e ações dos pedidos, sem e-mail nem CPF).
-    try { await expect(order.getByRole('link', { name: 'Abrir curso' })).toHaveAttribute('href', '#curso/excel-basico'); }
-    catch (error) {
-      console.log('Minhas compras (diagnóstico):', new URL(page.url()).hash, JSON.stringify(await page.locator('#purchaseList').evaluate(list => [...list.children].map(li => ({
-        status: li.dataset.status, text: li.innerText.replace(/\s+/g, ' ').slice(0, 160),
-        actions: [...li.querySelectorAll('a, button')].map(a => a.textContent.trim() + ' ' + (a.getAttribute('href') || '')) }))),
-      JSON.stringify({ dialogs: await page.locator('dialog[open]').evaluateAll(d => d.map(x => x.id)), inert: await page.locator('[inert]').count() })));
-      throw error;
-    }
+    await expect(order.getByRole('link', { name: 'Abrir curso' })).toHaveAttribute('href', '#curso/excel-basico');
     await expect(page.locator('#compras')).not.toContainText('CPF');
     await expect(page.locator('#compras')).not.toContainText(app.student.email);
     await expect(page.locator('#compras #profileForm')).toHaveCount(0);

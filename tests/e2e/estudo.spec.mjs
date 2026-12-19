@@ -267,3 +267,23 @@ test('Administração: situação do conteúdo, aproveitamento mínimo e certifi
   await openPanel(page, 'Certificados');
   await expect(page.locator('#certRows')).toContainText('Nenhum certificado emitido até agora.');
 });
+
+test('Sala de aula: se o endereço muda enquanto o curso abre, a sala de aula não volta por cima da tela nova', async ({ page, app }) => {
+  const who = await app.identity('student', 'corrida@example.invalid', 'Joana Prado Lima');
+  enroll(app, who.id, 'excel-basico');
+  await enter(page, app, 'aluno', who);
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/v1/study/excel-basico', async route => { await held; await route.continue(); });
+  await page.evaluate(() => { location.hash = '#curso/excel-basico'; });
+  await expect(page.locator('#player')).toBeVisible();
+  // O endereço muda antes de o evento hashchange chegar (pushState não o dispara, como no intervalo entre a troca do
+  // endereço e o evento): a abertura que estava carregando não pode trocar o endereço novo pelo da sala de aula.
+  await page.evaluate(() => history.pushState(null, '', '#compras'));
+  release();
+  await page.waitForTimeout(800);
+  await expect(page).toHaveURL(/#compras$/);
+  await page.evaluate(() => dispatchEvent(new HashChangeEvent('hashchange')));
+  await expect(page.getByRole('heading', { name: 'Minhas compras', level: 1 })).toBeVisible();
+  await expect(page.locator('#player')).toBeHidden();
+});
