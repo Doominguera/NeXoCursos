@@ -25,7 +25,6 @@ const shot = async (page, name, target) => {
   await page.setViewportSize(size);
 };
 const overflow = page => page.evaluate(() => document.scrollingElement.scrollWidth - innerWidth);
-const loaded = locator => locator.evaluateAll(imgs => imgs.map(i => i.complete && i.naturalWidth > 0));
 
 test('Aluno: menu WebBook, lista do curso, leitura por capítulo com figuras e seção lida no progresso do curso', async ({ page, app }) => {
   const who = await app.identity('student', 'leitora@example.invalid', 'Clara Nunes');
@@ -52,8 +51,14 @@ test('Aluno: menu WebBook, lista do curso, leitura por capítulo com figuras e s
   const section = page.locator('#wb-m1-l1');
   await expect(section.getByRole('heading', { level: 3, name: 'Interface e navegação' })).toBeVisible();
   await expect(section.locator('.wb-kicker')).toHaveText('Aula 1.1 · 7 min');
-  await section.locator('.wb-figure img').scrollIntoViewIfNeeded();
-  await expect.poll(() => loaded(page.locator('.wb-page .wb-figure img'))).toEqual([true, true, true, true]);
+  // As figuras carregam sob demanda (loading="lazy"): cada uma é conferida ao chegar à tela, como na leitura.
+  const figures = page.locator('.wb-page .wb-figure img');
+  await expect(figures).toHaveCount(4);
+  for (let k = 0; k < 4; k++) {
+    await figures.nth(k).scrollIntoViewIfNeeded();
+    await expect.poll(() => figures.nth(k).evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
+  }
+  await section.scrollIntoViewIfNeeded();
   await expect(section.locator('.wb-figure img')).toHaveAttribute('alt', /Mapa da aula \(Aula 1\.1\), Interface e navegação/);
   await expect(section.locator('.wb-exercise details p')).toBeHidden();
   await section.getByText('Ver orientação').click();
