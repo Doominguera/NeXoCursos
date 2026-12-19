@@ -80,21 +80,25 @@ test('Assinaturas: setor preenche os campos, prévia inteira ao vivo, rascunho p
   expect(axe.violations.filter(v => ['critical', 'serious'].includes(v.impact)).map(v => v.id)).toEqual([]);
 });
 
-test('Outlook: cópia com HTML e texto, .htm inteiro e "Outro remetente" só para copiar', async ({ page, app, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('Outlook: cópia com HTML e texto, .htm inteiro e "Outro remetente" só para copiar', async ({ page, app, context, browserName }) => {
+  // Só o Chromium permite ao teste ler a área de transferência; nos outros, confere-se a cópia ou a seleção para Ctrl + C.
+  const chromium = browserName === 'chromium';
+  if (chromium) await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await enter(page, app, 'gestao#atendimento/assinaturas', app.admin);
   const panel = page.locator('.admin-panel[data-panel="atendimento/assinaturas"]');
   await panel.getByLabel('Setor de envio').selectOption('financeiro');
   await expect(panel.getByLabel('Nome da pessoa ou da equipe')).toHaveValue('Equipe Financeira');
   await panel.getByRole('button', { name: 'Copiar para o Outlook' }).click();
-  await expect(page.locator('#msCopyStatus')).toContainText('Assinatura de Equipe Financeira copiada');
-  const copied = await page.evaluate(async () => {
-    const [item] = await navigator.clipboard.read();
-    return { html: await (await item.getType('text/html')).text(), text: await (await item.getType('text/plain')).text() };
-  });
-  expect(copied.html).toContain('mailto:financeiro@nexocursos.net.br');
-  expect(copied.html).toContain('src="data:image/png;base64,');
-  expect(copied.text).toBe('Atenciosamente,\n\nNeXo Cursos\nConhecimento que transforma. Educação que conecta você ao futuro.\n\nEquipe Financeira\nfinanceiro@nexocursos.net.br\nhttps://nexocursos.net.br/');
+  if (chromium) {
+    await expect(page.locator('#msCopyStatus')).toContainText('Assinatura de Equipe Financeira copiada');
+    const copied = await page.evaluate(async () => {
+      const [item] = await navigator.clipboard.read();
+      return { html: await (await item.getType('text/html')).text(), text: await (await item.getType('text/plain')).text() };
+    });
+    expect(copied.html).toContain('mailto:financeiro@nexocursos.net.br');
+    expect(copied.html).toContain('src="data:image/png;base64,');
+    expect(copied.text).toBe('Atenciosamente,\n\nNeXo Cursos\nConhecimento que transforma. Educação que conecta você ao futuro.\n\nEquipe Financeira\nfinanceiro@nexocursos.net.br\nhttps://nexocursos.net.br/');
+  } else await expect(page.locator('#msCopyStatus')).toHaveText(/Assinatura de Equipe Financeira copiada|A assinatura está selecionada/);
   const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('button', { name: 'Baixar .htm' }).click()]);
   expect(download.suggestedFilename()).toBe('NeXo-financeiro.htm');
   const file = readFileSync(await download.path(), 'utf8');

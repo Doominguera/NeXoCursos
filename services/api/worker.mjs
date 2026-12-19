@@ -21,6 +21,7 @@ import { courseMedia, courseImagesAdmin } from './course-images.mjs';
 import { publicReviews, studentReviews, reviewsAdmin } from './reviews.mjs';
 import { publicPreview, previewAdmin } from './reviews-preview.mjs';
 import { mailAdmin, unsubscribe, dispatch } from './mail-center.mjs';
+import { webbookRoute, webbookAdmin } from './webbook-routes.mjs';
 import { revokeTrail, reissueTrail } from '../education/trail-certificates.mjs';
 import { evolutionRoute, evolutionAdmin } from './evolution-routes.mjs';
 import { libraryRoute, libraryAdmin } from './library-routes.mjs';
@@ -122,6 +123,9 @@ async function route(req, env, user, token, pathname) {
       if (pathname === '/api/v1/admin/settings') return await settingsAdmin(req, env, user);
       if (pathname.startsWith('/api/v1/admin/pix/simulated')) return await simulatedApprovals(req, env, user);
       if (pathname === '/api/v1/profile') return await profileRoute(req, env, user);
+      // WebBook (19/12/2026): livros de leitura dos cursos, para o aluno matriculado e para a validação da equipe.
+      if (pathname === '/api/v1/webbook' || /^\/api\/v1\/webbook\/[a-z0-9-]{3,80}$/.test(pathname)) return await webbookRoute(req, env, user);
+      if (pathname === '/api/v1/admin/webbook' || /^\/api\/v1\/admin\/webbook\/[a-z0-9-]{3,80}$/.test(pathname)) return await webbookAdmin(req, env, user);
       if (pathname === '/api/v1/study' || pathname.startsWith('/api/v1/study/')) return await studyRoute(req, env, user);
       if (pathname === '/api/v1/workspace' || pathname.startsWith('/api/v1/workspace/') || pathname === '/api/v1/paths' ||
         pathname === '/api/v1/notes' || pathname.startsWith('/api/v1/notes/')) return await workspace(req, env, user);

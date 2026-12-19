@@ -236,7 +236,7 @@
 
   // ---------- Rotas ----------
   const TITLES = { inicio: 'Início', cursos: 'Cursos', favoritos: 'Favoritos', trilhas: 'Trilhas', agenda: 'Agenda', anotacoes: 'Anotações', exercicios: 'Exercícios',
-    certificados: 'Certificados', evolucao: 'Evolução', materiais: 'Biblioteca de materiais', conta: 'Minha conta', mensagens: 'Mensagens', suporte: 'Ajuda e suporte', player: 'Sala de aula' };
+    certificados: 'Certificados', evolucao: 'Evolução', materiais: 'Biblioteca de materiais', webbook: 'WebBook', conta: 'Minha conta', mensagens: 'Mensagens', suporte: 'Ajuda e suporte', player: 'Sala de aula' };
   const HOME = { label: 'Início', href: '#inicio', home: true };
   const SLUG = /^[a-z0-9-]{3,80}$/, ITEM = /^[a-z0-9-]{1,40}$/;
   function parseHash() {
@@ -258,6 +258,8 @@
       case 'certificados': return { view: 'certificados' };
       case 'evolucao': return { view: 'evolucao' };
       case 'materiais': return { view: 'materiais', slug: SLUG.test(a ?? '') ? a : null };
+      // #webbook (lista), #webbook/<curso> (livro) e #webbook/<curso>/<capítulo>.
+      case 'webbook': return { view: 'webbook', slug: SLUG.test(a ?? '') ? a : null, chapter: SLUG.test(a ?? '') && ITEM.test(b ?? '') ? b : null };
       case 'conta': return { view: 'conta' };
       case 'dados': case 'compras': case 'qaCheckout': return { view: 'conta', anchor: head };
       case 'mensagens': return { view: 'mensagens' };
@@ -347,8 +349,51 @@
     else if (v === 'certificados') renderCertificates();
     else if (v === 'evolucao') void renderEvolution();
     else if (v === 'materiais') void renderLibrary();
+    else if (v === 'webbook') void renderWebbook();
   }
   addEventListener('hashchange', route);
+
+  // ---------- WebBook (19/12/2026) ----------
+  // Lista dos livros dos cursos do aluno e leitura por capítulo; marcar a seção como lida conclui a aula.
+  const wbCache = new Map();
+  // O livro guardado nesta visita vale enquanto a pessoa está no WebBook; ao sair (sala de aula, por exemplo), as
+  // seções lidas podem mudar, e a próxima abertura busca de novo.
+  addEventListener('hashchange', () => { if (!location.hash.startsWith('#webbook')) wbCache.clear(); });
+  async function renderWebbook() {
+    const epoch = S.epoch, r = S.route, view = $('webbookView'), reader = window.NexoWebbook;
+    if (!reader) return;
+    $('wbStatus').textContent = '';
+    const images = window.NEXO_COURSE_IMAGES || {};
+    try {
+      if (!r.slug) {
+        $('wbTitulo').textContent = 'WebBook'; $('wbIntro').hidden = false;
+        const data = await api('webbook');
+        if (epoch !== S.epoch || S.route.view !== 'webbook' || S.route.slug) return;
+        reader.list(view, data.items, { images, href: slug => '#webbook/' + slug });
+        crumbs([HOME, { label: 'WebBook' }]);
+        return;
+      }
+      let book = wbCache.get(r.slug);
+      if (!book) { book = await api('webbook/' + r.slug); wbCache.set(r.slug, book); }
+      if (epoch !== S.epoch || S.route.view !== 'webbook' || S.route.slug !== r.slug) return;
+      $('wbTitulo').textContent = book.title; $('wbIntro').hidden = true;
+      crumbs([HOME, { label: 'WebBook', href: '#webbook' }, { label: book.title }]);
+      document.title = book.title + ' | WebBook | Área do Aluno | NeXo Cursos';
+      const shown = reader.render(view, book, { chapter: r.chapter, images, chapterHref: id => '#webbook/' + r.slug + '/' + id,
+        classroomHref: lessonId => '#curso/' + r.slug + '/' + lessonId,
+        onRead: async (lessonId, done) => {
+          await api('study/' + r.slug + '/lesson', { lessonId, done });
+          const set = new Set(book.read); if (done) set.add(lessonId); else set.delete(lessonId); book.read = [...set];
+        },
+        onError: e => { $('wbStatus').textContent = e.message; } });
+      if (r.chapter && r.chapter !== shown.chapter) history.replaceState(null, '', '#webbook/' + r.slug + '/' + shown.chapter);
+      if (r.chapter) document.getElementById('wb-chapter-title')?.focus({ preventScroll: true });
+    } catch (e) {
+      if (epoch !== S.epoch) return;
+      view.replaceChildren();
+      $('wbStatus').textContent = e.status === 404 ? (e.data?.state ? e.message : 'Este WebBook não está disponível para a sua conta.') : e.message;
+    }
+  }
 
   // ---------- Dados do espaço de estudo ----------
   async function loadWs() {

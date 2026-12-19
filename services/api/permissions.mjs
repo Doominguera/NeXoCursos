@@ -68,6 +68,9 @@ const RULES = [
   ['POST', r('biblioteca\\/[0-9a-f-]{36}(?:\\/(?:substituir|revisao))?'), 'aulas', 'editar'],
   ['POST', r('biblioteca\\/[0-9a-f-]{36}\\/publicar'), 'aulas', 'publicar'],
   ['POST', r('biblioteca\\/[0-9a-f-]{36}\\/retirar'), 'aulas', 'excluir'],
+  // WebBook dos cursos (19/12/2026): prévia com Aulas › consultar; validar ou pedir ajustes com Aulas › publicar.
+  ['GET', r('webbook(?:\\/[a-z0-9-]{3,80})?'), 'aulas', 'consultar'],
+  ['POST', r('webbook\\/[a-z0-9-]{3,80}'), 'aulas', 'publicar'],
   // NeXo Tutor (prioridade 12): ativação, limites e consumo na tela Aulas.
   ['GET', r('tutor'), 'aulas', 'consultar'],
   ['POST', r('tutor\\/[a-z0-9-]{3,80}'), 'aulas', 'editar'],

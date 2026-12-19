@@ -14,7 +14,8 @@
 <link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
 <link rel="stylesheet" href="/painel.css?v=c1919d1fdb">
 <link rel="stylesheet" href="/admin.css?v=6b76092199">
-<link rel="stylesheet" href="/gestao.css?v=1ec18a5c8e">
+<link rel="stylesheet" href="/gestao.css?v=de7f37f06e">
+<link rel="stylesheet" href="/webbook.css?v=ebfa09a019">
 </head>
 <body class="admin-app adm" data-session="checking" data-sidebar="open" data-drawer="closed">
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
@@ -590,6 +591,19 @@
 <span class="mc-filter"><label for="mlTemplate">Modelo</label> <select id="mlTemplate"><option value="">Todos</option></select></span></div>
 <div class="table-wrap"><table class="data"><thead><tr><th scope="col">Quando</th><th scope="col">Modelo</th><th scope="col">Destino</th><th scope="col">Situação</th><th scope="col">Tentativas</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="mlRows"></tbody></table></div>
 </section></section>
+<section class="admin-panel" data-panel="aulas/webbook" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="webbooks" aria-labelledby="wb-title"><div class="panel-head"><h2 id="wb-title">WebBooks dos cursos</h2><button class="btn small" type="button" id="wbRefresh">Atualizar</button></div>
+<p class="lead">O conteúdo das aulas de cada curso em formato de leitura, com uma figura por aula e por capítulo. Abra o livro, leia e registre o parecer: em produção, o aluno só vê o WebBook validado. Se o conteúdo do curso mudar depois da validação, o livro volta a aguardar.</p>
+<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Curso</th><th scope="col">Livro</th><th scope="col">Leitura</th><th scope="col">Situação</th><th scope="col">Último parecer</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="wbRows"></tbody></table></div>
+<div class="wb-admin" id="wbAdmin" hidden>
+<form class="wb-review-form" id="wbForm" novalidate><h3 id="wbFormTitle">Parecer</h3>
+<fieldset class="mc-kind"><legend>Decisão</legend><label><input type="radio" name="wbStatus" value="validado" checked> Validar o WebBook</label><label><input type="radio" name="wbStatus" value="ajustes"> Pedir ajustes</label></fieldset>
+<div class="field"><label for="wbNote">Observações <span class="muted">(obrigatório para pedir ajustes)</span></label><textarea id="wbNote" rows="3" maxlength="1000"></textarea></div>
+<div class="mt-actions"><button class="btn btn-primary" type="submit">Registrar parecer</button></div>
+<p id="wbFormStatus" role="status"></p></form>
+<div id="wbReader"></div>
+</div>
+</section></section>
 <section class="admin-panel" data-panel="atendimento/assinaturas" aria-labelledby="panelTitle" hidden>
 <section class="panel" id="mailSigners" aria-labelledby="ms-title"><div class="panel-head"><h2 id="ms-title">Assinaturas de e-mail</h2><button class="btn small" type="button" id="msRefresh">Atualizar</button></div>
 <p class="lead">Selecione o setor de envio e confirme o nome e o e-mail que devem aparecer na assinatura.</p>
@@ -655,6 +669,6 @@
 <div class="editor-actions"><button type="button" id="helpClose">Fechar</button></div></dialog>
 <dialog id="admDialog" class="adm-dialog" aria-labelledby="admDialogTitle"><form method="dialog" id="admDialogForm" novalidate><h2 id="admDialogTitle"></h2><div id="admDialogBody"></div><p class="form-status" id="admDialogStatus" role="status"></p><div class="editor-actions" id="admDialogActions"></div></form></dialog>
 <div class="toast" id="admToast" role="status" aria-live="polite" hidden></div>
-<script src="/sessao.js?v=760feba5da" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=7de7e539f4" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=a19e3c5e55" defer></script><script src="/assinaturas-gestao.js?v=f3c83e7f5b" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/tutor-gestao.js?v=104379858e" defer></script><script src="/painel-comercial.js?v=daf0a5e5ca" defer></script><script src="/carrinhos-gestao.js?v=1230b33d4c" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=5b6d5e2d2e" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
+<script src="/sessao.js?v=760feba5da" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=26b4262bff" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=a19e3c5e55" defer></script><script src="/webbook-leitor.js?v=700ea09e79" defer></script><script src="/webbook-gestao.js?v=a4367bbf13" defer></script><script src="/assinaturas-gestao.js?v=8bd866b1ff" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/tutor-gestao.js?v=104379858e" defer></script><script src="/painel-comercial.js?v=daf0a5e5ca" defer></script><script src="/carrinhos-gestao.js?v=1230b33d4c" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=5b6d5e2d2e" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
 </body>
 </html>

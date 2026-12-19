@@ -77,7 +77,10 @@
       if (mine !== seq) return r;
       last = r;
       $('msFrame').srcdoc = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><base target="_blank">' +
-        '<style>html,body{margin:0;background:#fff}body{padding:24px 20px}@media (max-width:420px){body{padding:18px 10px}}</style></head><body>' + r.html + '</body></html>';
+        '<style>html,body{margin:0;background:#fff}body{padding:24px 20px}@media (max-width:420px){body{padding:18px 10px}}' +
+        // Quadro estreito: a assinatura ocupa a largura disponível em vez de passar dela (alguns navegadores ignoram o
+        // limite de largura das tabelas).
+        '@media (max-width:360px){table{width:100%!important}}</style></head><body>' + r.html + '</body></html>';
       return r;
     } catch (e) { if (mine === seq) say('msCopyStatus', e.message, 'error'); return null; }
   }

@@ -110,11 +110,14 @@ export function emailHtml({ subject, body, legal = '', signature }) {
   const font = "'Source Sans 3','Segoe UI',Arial,sans-serif";
   const notes = String(legal || '').trim();
   return '<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-    '<meta name="x-apple-disable-message-reformatting">\n<title>' + esc(subject) + '</title>\n</head>\n<body style="margin:0;padding:0;background-color:#FFFFFF;">\n' +
+    '<meta name="x-apple-disable-message-reformatting">\n<title>' + esc(subject) + '</title>\n' +
+    // Telas com menos de 360 px: a assinatura ocupa a largura da tela em vez de passar dela (programas que ignoram o
+    // limite de largura das tabelas). Nos demais, vale a largura de 320 px do modelo.
+    '<style>@media only screen and (max-width: 360px) { .nx-sign table { width: 100% !important; } }</style>\n</head>\n<body style="margin:0;padding:0;background-color:#FFFFFF;">\n' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;background-color:#FFFFFF;">\n<tr><td style="padding:24px 16px;">\n' +
     '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;max-width:600px;">\n' +
     '<tr><td style="font-family:' + font + ';font-size:16px;line-height:24px;color:#1F2933;">\n' + textToHtml(body) + '\n</td></tr>\n' +
-    '<tr><td style="padding:8px 0 0 0;">\n' + signature + '\n</td></tr>\n' +
+    '<tr><td class="nx-sign" style="padding:8px 0 0 0;">\n' + signature + '\n</td></tr>\n' +
     (notes ? '<tr><td style="padding:20px 0 0 0;font-family:' + font + ';font-size:13px;line-height:19px;color:#5B6675;">\n' + textToHtml(notes, true) + '\n</td></tr>\n' : '') +
     '</table>\n</td></tr>\n</table>\n</body>\n</html>';
 }
