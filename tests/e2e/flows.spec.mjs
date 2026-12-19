@@ -7,7 +7,7 @@ test('Admin entra, cadastra curso e aluno, sai e perde acesso', async ({ page, a
   await expect(page.locator('#management')).toBeVisible();
   await openPanel(page, 'Conteúdo e avaliações');
   await page.locator('#academic summary').click();
-  await page.getByLabel('Título').fill('Comunicação profissional');
+  await page.locator('#academic').getByLabel('Título').fill('Comunicação profissional');
   await button(page, 'Cadastrar rascunho').click();
   await expect(page.locator('#courseList')).toContainText('Comunicação profissional');
   await openPanel(page, 'Alunos');

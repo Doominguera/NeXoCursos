@@ -43,7 +43,7 @@ test('02 • Rascunho persiste na gestão mas não aparece no catálogo publicad
   await openPanel(page, 'Conteúdo e avaliações');
   await page.locator('#academic summary').click();
   const title = 'Desenvolvimento de carreira';
-  await page.getByLabel('Título').fill(title);
+  await page.locator('#academic').getByLabel('Título').fill(title);
   await button(page, 'Cadastrar rascunho').click();
   await expect(page.locator('#courseList')).toContainText(title);
   await page.reload();

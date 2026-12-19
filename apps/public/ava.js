@@ -1473,7 +1473,7 @@
     box.replaceChildren(
       el('div', { class: 'view-head' }, el('div', {}, el('h1', { class: 'display', id: 'notasTitulo', text: slug ? 'Anotações do curso' : 'Anotações' }),
         el('p', { text: items.length ? items.length + (items.length === 1 ? ' anotação' : ' anotações') + (slug ? ' em ' + courseTitle : ' nos seus cursos') : 'Suas anotações ficam ligadas a cada aula e ao instante do vídeo. Só você as vê.' })),
-      exportButton(async () => items, slug || 'todas')),
+      el('div', { class: 'view-head-side' }, exportButton(async () => items, slug || 'todas'), globalThis.NEXO_AVA_IMAGES?.headArt('anote-do-seu-jeito'))),
       el('div', { class: 'notes-tools' }, el('label', { class: 'search-field' }, icon('search', 'icon sm'), search), courseSelect, sortSelect),
       listBox,
       el('div', { class: 'section-head', id: 'trechos' }, el('h2', { text: 'Para rever depois' })),
@@ -1500,7 +1500,8 @@
     const courses = studyItems().filter(c => !onlySlug || c.slug === onlySlug);
     if (!globalThis.nexoCourses) { box.replaceChildren(el('div', { class: 'skeleton' })); return; }
     const head = el('div', { class: 'view-head' }, el('div', {}, el('h1', { class: 'display', id: 'exTitulo', text: 'Exercícios' }),
-      el('p', { text: 'Exercícios de fixação de cada módulo, para treinar com correção na hora, e a avaliação final de cada curso, que vale o certificado.' })));
+      el('p', { text: 'Exercícios de fixação de cada módulo, para treinar com correção na hora, e a avaliação final de cada curso, que vale o certificado.' })),
+      globalThis.NEXO_AVA_IMAGES?.headArt('aprendeu-pratique'));
     if (!courses.length) {
       box.replaceChildren(head, el('div', { class: 'empty' }, el('strong', { text: 'Nenhum exercício disponível' }), el('span', { text: 'Os exercícios aparecem aqui quando você tiver um curso com conteúdo liberado.' }),
         el('a', { class: 'btn btn-primary', href: '/cursos', text: 'Conheça os cursos' })));
@@ -1595,14 +1596,20 @@
       const segs = el('div', { class: 'ex-segments', 'aria-hidden': 'true' }, questions.map((_, j) => el('span', { 'data-state': j === st.i ? 'current' : st.checks[j] ? (st.checks[j].right ? 'right' : 'wrong') : st.answers[j] != null ? 'answered' : '' })));
       segs.style.setProperty('--n', String(questions.length));
       const qid = 'exq-' + st.i;
-      const options = el('ul', { class: 'ex-options' }, st.order[st.i].map((orig, pos) => {
+      // Apoio visual (questoes.js): planilha com as células citadas, barra de fórmulas e valores do enunciado; tipos de
+      // gráfico desenhados ao lado das alternativas quando a questão compara gráficos.
+      const Q = globalThis.NexoQuestoes;
+      const aid = Q?.visual(q, { slug, index: st.i, art: false }) || null;
+      const charts = Q ? q.options.map(o => Q.chartArt(o)) : [];
+      const withCharts = charts.filter(Boolean).length >= 2;
+      const options = el('ul', { class: 'ex-options' + (withCharts ? ' with-art' : '') }, st.order[st.i].map((orig, pos) => {
         let state = null, verdict = null;
         if (check) {
           if (orig === chosen) { state = check.right ? 'right' : 'wrong'; verdict = check.right ? 'Correta' : 'Incorreta'; }
           else if (!check.right && check.correct === orig) { state = 'right'; verdict = 'Resposta correta'; }
         } else if (orig === chosen) state = 'chosen';
         const b = el('button', { type: 'button', 'data-state': state, 'aria-pressed': String(orig === chosen), disabled: !!check, 'aria-describedby': qid },
-          el('span', { class: 'letter', 'aria-hidden': 'true', text: LETTERS[pos] }), el('span', { class: 'opt-text', text: q.options[orig] }),
+          el('span', { class: 'letter', 'aria-hidden': 'true', text: LETTERS[pos] }), withCharts ? (charts[orig] || el('span', { 'aria-hidden': 'true' })) : null, el('span', { class: 'opt-text', text: q.options[orig] }),
           verdict ? el('span', { class: 'verdict' }, icon(state === 'right' ? 'check-circle' : 'x', 'icon sm'), verdict) : el('span', { class: 'mark', 'aria-hidden': 'true' }));
         b.addEventListener('click', () => answer(orig));
         return el('li', {}, b);
@@ -1619,7 +1626,7 @@
       next.addEventListener('click', () => { if (last) void finish(); else { st.i++; paint(true); } });
       mainCol.replaceChildren(
         el('div', { class: 'ex-progress' }, el('h2', { class: 'ex-count', text: 'Questão ' + (st.i + 1) + ' de ' + questions.length }), segs),
-        el('p', { class: 'ex-question', id: qid, text: q.prompt }), options, feedback,
+        el('p', { class: 'ex-question', id: qid, text: q.prompt }), aid, options, feedback,
         el('div', { class: 'ex-nav' }, prev, next));
       paintSide();
       if (focus) mainCol.querySelector('.ex-count').focus?.();

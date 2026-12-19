@@ -80,5 +80,40 @@
     return figure;
   }
   const forCourse = (slug, i = 0) => { const list = COURSE[slug]; return list ? list[i % list.length] : null; };
-  window.NEXO_AVA_IMAGES = Object.freeze({ banner, forCourse, has: key => !!ALT[key], alt: key => ALT[key] || '', keys: () => Object.keys(ALT) });
+  // Arte no topo de uma tela (Materiais, WebBook, Mensagens, Suporte, Exercícios e Anotações): decorativa, ao lado do
+  // título; some nas telas estreitas para o conteúdo vir primeiro.
+  const headArt = key => banner(key, { cls: 'view-art', decorative: true, sizes: '280px' });
+  // Dica de estudo da página inicial: uma por dia da semana, com a frase da arte em texto e uma ação da própria área.
+  const TIPS = [
+    ['uma-pausa', 'Fez uma pausa? Uma revisão rápida das suas anotações ajuda a retomar o assunto.', 'Abrir anotações', '#anotacoes'],
+    ['so-15-minutos', 'Quinze minutos por dia somam quase duas horas de estudo na semana. Reserve um horário na agenda.', 'Agendar estudo', 'new-plan'],
+    ['continue-de-onde-parou', 'O progresso fica salvo na sua conta: em Cursos, "Continuar" abre a última aula que você viu.', 'Ver meus cursos', '#cursos'],
+    ['uma-coisa-de-cada-vez', 'Termine a aula atual, responda ao exercício e só então siga para a próxima.', 'Ver meus cursos', '#cursos'],
+    ['seu-ritmo', 'A meta semanal é sua: escolha quantos dias e minutos cabem na sua rotina.', 'Editar meta', 'edit-goal'],
+    ['aprendeu-pratique', 'Os exercícios de fixação de cada módulo corrigem na hora e podem ser refeitos quando quiser.', 'Ir para Exercícios', '#exercicios'],
+    ['aprender-hoje', 'Quer começar outro curso? Você pode comprar sem sair da Área do Aluno.', 'Comprar cursos', '#loja']
+  ];
+  function homeTip(box) {
+    if (!box) return;
+    const [key, text, label, target] = TIPS[new Date().getDay()];
+    const art = banner(key, { cls: 'home-tip-art', decorative: true, sizes: '(max-width: 720px) 92vw, 320px' });
+    const body = document.createElement('div');
+    body.className = 'home-tip-body';
+    const title = document.createElement('h2'); title.id = 'homeTipTitle'; title.textContent = ALT[key];
+    const p = document.createElement('p'); p.textContent = text;
+    const action = document.createElement(target.startsWith('#') ? 'a' : 'button');
+    action.className = 'btn btn-ghost sm';
+    if (target.startsWith('#')) action.href = target; else { action.type = 'button'; action.dataset.action = target; }
+    action.textContent = label;
+    body.append(title, p, action);
+    box.replaceChildren(...[art, body].filter(Boolean));
+    box.setAttribute('aria-labelledby', 'homeTipTitle');
+    box.hidden = false;
+  }
+  function fill() {
+    for (const slot of document.querySelectorAll('[data-ava-art]')) if (!slot.childElementCount) { const fig = headArt(slot.dataset.avaArt); if (fig) slot.append(fig); }
+    homeTip(document.getElementById('homeTip'));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill, { once: true }); else fill();
+  window.NEXO_AVA_IMAGES = Object.freeze({ banner, forCourse, headArt, has: key => !!ALT[key], alt: key => ALT[key] || '', keys: () => Object.keys(ALT) });
 })();

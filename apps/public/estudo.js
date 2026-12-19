@@ -374,31 +374,25 @@
     return { media: mediaBox, head: head('Módulo ' + pad(moduleNumber(m)) + ' / Aula ' + pad(item.number), l.title, marks), body: [tabs, pager(item.id, doneButton), status] };
   }
 
+  // Atividade prática: o roteiro e uma etapa por tela (questoes.js), com o apoio visual e a arte do curso. Concluída a
+  // última etapa, a atividade fica registrada na conta e a sala de aula segue para a próxima etapa do curso.
+  const activitySteps = new Map();
   function activityView(item) {
-    const m = item.module, a = m.activity;
-    const boxes = a.checklist.map((t, i) => el('input', { type: 'checkbox', id: 'chk-' + m.id + '-' + i, checked: a.done, disabled: a.done }));
-    const button = el('button', { type: 'button', class: 'btn ' + (a.done ? 'btn-ghost' : 'btn-dark'), disabled: true }, icon('check-circle', 'icon sm'), a.done ? 'Atividade concluída' : 'Marcar atividade como concluída');
-    const status = el('p', { class: 'form-status', role: 'status', text: a.done ? '' : 'Marque todos os itens do checklist para concluir a atividade.' });
-    const sync = () => { button.disabled = a.done || !boxes.every(b => b.checked); };
-    boxes.forEach(b => b.addEventListener('change', sync));
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      try {
-        await api('study/' + slug + '/activity', { moduleId: m.id }); a.done = true;
-        // Como na aula: concluída a atividade, a sala de aula segue para a próxima etapa.
+    const m = item.module, a = m.activity, key = slug + '/' + m.id;
+    if (!activitySteps.has(key)) activitySteps.set(key, {});
+    const state = activitySteps.get(key);
+    const holder = el('div', { class: 'act-holder' });
+    window.NexoQuestoes.activity({ root: holder, slug, index: moduleNumber(m), activity: a, state,
+      materials: m.lessons[0] ? href(m.id + '-materiais') : null,
+      complete: async () => {
+        await api('study/' + slug + '/activity', { moduleId: m.id });
+        a.done = true; state.step = 0;
         const items = sequence(), next = items[items.findIndex(i => i.id === item.id) + 1];
         if (next) { history.pushState(null, '', href(next.id)); await reload(next.id, 'Atividade concluída. Esta é a próxima etapa.'); }
         else await reload(item.id, 'Atividade concluída.');
-      }
-      catch (e) { status.textContent = e.message; sync(); }
-    });
+      } });
     return { head: head('Módulo ' + pad(moduleNumber(m)) + ' / Atividade', 'Atividade: ' + a.title), body: [
-      el('p', { class: 'study-meta', text: moduleLabel(m) }),
-      h2('O que fazer'), el('p', { text: a.instructions }),
-      h2('Entrega'), el('p', { text: a.deliverable }),
-      el('fieldset', { class: 'study-checklist' }, el('legend', { text: 'Checklist da atividade' }),
-        a.checklist.map((t, i) => el('div', { class: 'check' }, boxes[i], el('label', { for: 'chk-' + m.id + '-' + i, text: t })))),
-      status, pager(item.id, button)] };
+      el('p', { class: 'study-meta', text: moduleLabel(m) + ' · ' + a.checklist.length + ' etapas' }), holder, pager(item.id)] };
   }
 
   // Exercícios de fixação: resumo e regras; as questões são respondidas na tela Exercícios, uma por vez.
@@ -434,58 +428,60 @@
     }
     if (exam.state === 'wait') return result([el('p', { class: 'study-note', text: 'Você usou as ' + exam.perWindow + ' tentativas das últimas 24 horas. Uma nova tentativa fica disponível em ' + dateTime(exam.nextAt) + '. Aproveite para revisar os resumos e os exercícios dos módulos.' })]);
     if (exam.state === 'approved') {
-      const review = el('details', { class: 'study-review' }, el('summary', { text: 'Ver o gabarito comentado' }));
+      const review = el('details', { class: 'study-review qz-gabarito' }, el('summary', { text: 'Ver o gabarito comentado' }));
       review.addEventListener('toggle', async () => {
         if (!review.open || review.dataset.loaded) return;
         review.dataset.loaded = '1';
         try {
           const r = await api('study/' + slug + '/exam');
-          review.append(el('ol', {}, r.review.map(q => el('li', {}, el('p', { text: q.prompt }), el('p', {}, el('strong', { text: 'Resposta: ' + q.options[q.correct] + '. ' }), q.explanation)))));
+          review.append(el('ol', { class: 'qz-gabarito-list' }, r.review.map((q, i) => el('li', {},
+            el('p', { class: 'qz-fix-q', text: pad(i + 1) + '. ' + q.prompt }),
+            el('p', {}, el('span', { class: 'badge ok', text: 'Resposta: ' + 'ABCD'[q.correct] + ') ' + q.options[q.correct] })),
+            el('p', { class: 'qz-fix-why' }, icon('info', 'icon sm'), el('span', { text: q.explanation }))))));
         } catch (e) { review.append(el('p', { text: e.message })); }
       });
-      return result([el('p', { class: 'study-success', text: 'Aprovado com ' + exam.percent + '% (nota ' + grade(exam.grade * 10) + ').' }), review, el('p', {}, el('a', { href: href('certificado'), text: 'Ver o certificado' }))]);
+      const art = window.NEXO_AVA_IMAGES?.banner('cada-conquista', { cls: 'qz-approved-art', decorative: true, sizes: '(max-width: 720px) 86vw, 320px' });
+      return result([el('section', { class: 'qz-approved card', 'aria-label': 'Resultado da avaliação final' },
+        el('div', { class: 'qz-approved-main' },
+          el('p', { class: 'qz-verdict ok' }, icon('award', 'icon sm'), 'Você passou!'),
+          el('p', { class: 'study-success', text: 'Aprovado com ' + exam.percent + '% (nota ' + grade(exam.grade * 10) + ').' }),
+          el('p', { class: 'muted', text: data.certificate ? 'O certificado já está emitido e pode ser baixado em PDF.' : 'Complete o nome e o CPF em Meus dados para emitir o certificado.' }),
+          el('div', { class: 'qz-result-actions start' },
+            data.certificate ? el('a', { class: 'btn btn-primary', href: href('certificado') }, icon('award', 'icon sm'), 'Ver o certificado')
+              : el('a', { class: 'btn btn-primary', href: '#dados' }, icon('user', 'icon sm'), 'Completar meus dados'),
+            el('a', { class: 'btn btn-ghost', href: '#cursos', text: 'Voltar aos cursos' }))),
+        art), review])
     }
     const loading = el('p', { class: 'muted', text: 'Carregando as questões…' });
-    const holder = el('div');
+    const holder = el('div', { class: 'qz-holder' });
     const mine = epoch;
+    // Uma questão por tela, com o quadro de questões, a revisão antes do envio e o resultado com a correção (questoes.js).
     queueMicrotask(async () => {
       try {
         const r = await api('study/' + slug + '/exam');
         if (mine !== epoch) return;
         if (r.state !== 'open') return render(item.id);
         loading.remove();
-        const form = el('form', { class: 'study-quiz study-exam', noValidate: true });
-        r.items.forEach((q, i) => form.append(el('fieldset', {}, el('legend', { text: (i + 1) + '. ' + q.prompt }),
-          q.options.map((o, j) => el('div', { class: 'option' }, el('input', { type: 'radio', name: 'q' + i, value: j, id: 'ex' + i + 'o' + j }), el('label', { for: 'ex' + i + 'o' + j, text: o }))))));
-        const count = el('p', { class: 'muted', 'aria-live': 'polite', text: 'Respondidas: 0 de ' + r.items.length });
-        const submit = el('button', { type: 'submit', class: 'btn btn-primary', disabled: true, text: 'Enviar respostas' });
-        const status = el('p', { class: 'form-status', role: 'status' });
-        form.append(count, el('div', { class: 'study-actions' }, submit), status);
-        let confirm = false;
-        form.addEventListener('change', () => {
-          const n = r.items.filter((_, i) => form.elements['q' + i].value !== '').length;
-          count.textContent = 'Respondidas: ' + n + ' de ' + r.items.length;
-          submit.disabled = n < r.items.length;
-          confirm = false; submit.textContent = 'Enviar respostas';
-        });
-        form.onsubmit = async event => {
-          event.preventDefault();
-          if (!confirm) { confirm = true; submit.textContent = 'Confirmar envio'; status.textContent = 'Confira as respostas. Esta tentativa conta no limite de ' + r.perWindow + ' a cada 24 horas.'; return; }
-          submit.disabled = true;
-          try {
-            const answers = r.items.map((_, i) => Number(form.elements['q' + i].value));
-            const res = await api('study/' + slug + '/exam', { answers });
-            const message = res.passed
-              ? 'Aprovado com ' + res.percent + '%. ' + (res.certificate ? 'O seu certificado foi emitido.' : 'Complete o nome e o CPF em Meus dados para emitir o certificado.')
-              : 'Resultado: ' + res.percent + '%. O mínimo é ' + res.passPercent + '%. Revise o conteúdo e tente de novo.';
-            await reload(res.passed ? (res.certificate ? 'certificado' : 'avaliacao') : 'avaliacao', message);
+        const Q = window.NexoQuestoes;
+        const first = data.modules.find(m => m.status === 'developed')?.lessons[0];
+        Q.exam({ root: holder, slug, courseTitle: ui().shortTitle(data.course.title), items: r.items, left: r.left, perWindow: r.perWindow, passPercent: r.passPercent,
+          submit: answers => api('study/' + slug + '/exam', { answers }),
+          done: res => {
             globalThis.dispatchEvent(new CustomEvent('nexo:certificados'));
-          } catch (e) { status.textContent = e.message; submit.disabled = false; confirm = false; submit.textContent = 'Enviar respostas'; if (e.status === 409) await reload('avaliacao', e.message); }
-        };
-        holder.append(form);
+            globalThis.dispatchEvent(new CustomEvent('nexo:progresso'));
+            // Os dados do curso (situação da avaliação e do certificado) se atualizam sem trocar a tela do resultado.
+            api('study/' + slug).then(fresh => { if (mine === epoch) data = fresh; }).catch(() => {});
+            holder.closest('.class-body')?.querySelector('.study-meta')?.remove();
+            if (res.passed) ui().toast?.(res.certificate ? 'Aprovado! O seu certificado foi emitido.' : 'Aprovado! Complete o nome e o CPF em Meus dados para emitir o certificado.');
+          },
+          actions: res => res.passed
+            ? [res.certificate ? el('a', { class: 'btn btn-primary', href: href('certificado') }, icon('award', 'icon sm'), 'Ver certificado') : el('a', { class: 'btn btn-primary', href: '#dados' }, icon('user', 'icon sm'), 'Completar meus dados'),
+              el('a', { class: 'btn btn-ghost', href: '#cursos' }, 'Voltar aos cursos')]
+            : [first ? el('a', { class: 'btn btn-primary', href: href(first.id) }, icon('book-open', 'icon sm'), 'Revisar o conteúdo') : null,
+              el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => void reload('avaliacao') }, icon('rotate-ccw', 'icon sm'), 'Ver tentativas')] });
       } catch (e) { loading.textContent = e.message; }
     });
-    return result([el('p', { text: 'Restam ' + exam.left + ' de ' + exam.perWindow + ' tentativas nesta janela de 24 horas. Responda com calma: o envio é único por tentativa.' }), loading, holder]);
+    return result([el('p', { class: 'qz-intro', text: 'Restam ' + exam.left + ' de ' + exam.perWindow + ' tentativas nesta janela de 24 horas. Uma questão por tela: responda com calma, marque as que quiser rever e confira tudo antes do envio, que é único por tentativa.' }), loading, holder]);
   }
 
   function certificateView(item) {

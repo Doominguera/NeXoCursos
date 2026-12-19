@@ -28,6 +28,7 @@ globalThis.nexoSupport = (() => {
     owner = user;
     const admin = user.role === 'admin';
     const toolbar = node('div'), area = node('div'), notice = node('p');
+    toolbar.className = 'desk-tools'; area.className = 'desk-area';
     notice.setAttribute('role', 'status');
     let busy = false;
     async function run(callback) {
@@ -77,6 +78,7 @@ globalThis.nexoSupport = (() => {
       const title = thread ? null : field('input', 'Assunto do chamado', 100);
       const message = field('textarea', thread ? 'Sua resposta' : 'Mensagem para a equipe', 2000);
       const submit = node('button', thread ? 'Responder' : 'Registrar chamado');
+      submit.className = 'desk-primary';
       form.append(submit);
       let pending;
       form.onsubmit = event => {

@@ -153,12 +153,18 @@ test('Avaliação final: libera após todos os módulos, corrige no servidor, li
   // Duas tentativas reprovadas (60% e 0%), registradas.
   let r = await s.call(`/api/v1/study/${slug}/exam`, { answers: s.answers(slug, 4) }, student.cookie);
   assert.deepEqual([r.status, r.data.percent, r.data.passed], [201, 60, false]);
+  // Correção da tentativa reprovada: o que foi marcado e se acertou, sem a alternativa correta nem o comentário.
+  assert.deepEqual(r.data.results.map(x => x.right), [false, false, false, false, true, true, true, true, true, true]);
+  assert.ok(r.data.results.every(x => x.correct === undefined && x.explanation === undefined && Number.isInteger(x.answer)));
   r = await s.call(`/api/v1/study/${slug}/exam`, { answers: s.answers(slug, 10) }, student.cookie);
   assert.deepEqual([r.data.percent, r.data.passed], [0, false]);
   assert.equal((await s.call(`/api/v1/study/${slug}/exam`, { answers: [0, 1] }, student.cookie)).status, 400);
   // Aprovação com 90%, sem CPF: certificado aguarda os dados do perfil.
   r = await s.call(`/api/v1/study/${slug}/exam`, { answers: s.answers(slug, 1) }, student.cookie);
   assert.deepEqual([r.data.percent, r.data.passed, r.data.needsProfile], [90, true, true]);
+  // Aprovado: a correção traz a alternativa correta e o comentário de cada questão (gabarito comentado).
+  assert.ok(r.data.results.every(x => Number.isInteger(x.correct) && x.explanation.length > 5));
+  assert.deepEqual(r.data.results.map(x => x.right).filter(x => !x).length, 1);
   assert.equal((await s.call(`/api/v1/study/${slug}/exam`, { answers: s.answers(slug) }, student.cookie)).status, 409, 'avaliação fecha após a aprovação');
   assert.throws(() => s.sql.prepare('UPDATE exam_attempts SET correct=10').run(), /immutable attempt/);
   // CPF inválido é recusado; com CPF válido, o certificado pendente é emitido na hora.

@@ -5,7 +5,7 @@
 // certificado são feitos pela interface.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { test, expect } from './fixture.mjs';
+import { test, expect, answerExam } from './fixture.mjs';
 import { openCatalog } from './catalogo.mjs';
 import { seedLibrary } from '../support/library-seed.mjs';
 import { COURSES } from '../../services/education/content/index.mjs';
@@ -128,15 +128,14 @@ test('Jornada do aluno: cadastro, carrinho, compra, matrícula, primeira aula, r
 
   // 9. Avaliação final pela interface (o Tutor fica pausado enquanto ela está aberta) e certificado.
   await page.goto(app.origin + '/aluno#curso/excel-basico/avaliacao');
-  await expect(page.locator('.study-exam fieldset')).toHaveCount(10);
+  await expect(page.getByRole('heading', { name: 'Questão 01 / 10', exact: true })).toBeVisible();
   expect(await page.evaluate(() => fetch('/api/v1/tutor', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ slug: 'excel-basico', mode: 'resumir' }) }).then(r => r.status))).toBe(423);
-  for (const [i, q] of course.exam.entries()) await page.locator('.study-exam fieldset').nth(i).getByLabel(q.options[q.correct], { exact: true }).check();
-  await page.getByRole('button', { name: 'Enviar respostas' }).click();
-  await page.getByRole('button', { name: 'Confirmar envio' }).click();
-  await expect(page.locator('.study-flash')).toContainText('Aprovado com 100%');
+  await answerExam(page, course.exam.map(q => q.options[q.correct]));
+  await expect(page.locator('.qz-ring-text strong')).toHaveText('100%');
+  await expect(page.locator('.qz-verdict')).toHaveText('Você passou!');
   await page.getByRole('button', { name: 'Minha conta' }).click();
-  await page.getByRole('link', { name: 'Meus dados' }).click();
+  await page.getByRole('link', { name: 'Meus dados', exact: true }).click();
   await page.getByLabel('CPF').fill('00000000191');
   await page.getByRole('button', { name: 'Salvar meus dados' }).click();
   await expect(page.locator('#profileStatus')).toHaveText('Dados salvos. O seu certificado foi emitido.');

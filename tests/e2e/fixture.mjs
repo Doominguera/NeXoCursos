@@ -85,3 +85,30 @@ export async function studentLogout(page) {
   await page.waitForURL(url => url.pathname === '/');
 }
 
+
+// Avaliação final (19/12/2026): uma questão por tela. Marca a alternativa de cada questão (pelo texto), confere que a
+// resposta foi salva, segue até a revisão e confirma o envio, que é único por tentativa.
+export async function answerExam(page, picks) {
+  const total = picks.length;
+  for (const [i, text] of picks.entries()) {
+    await expect(page.getByRole('heading', { name: 'Questão ' + String(i + 1).padStart(2, '0') + ' / ' + total, exact: true })).toBeVisible();
+    await page.locator('.qz-options').getByRole('radio', { name: text, exact: true }).check();
+    await expect(page.locator('.qz-saved')).toHaveText('Resposta salva nesta tela.');
+    await page.locator('.qz-nav').getByRole('button', { name: i === total - 1 ? 'Revisar respostas' : 'Próxima questão', exact: true }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Revisão antes do envio' })).toBeVisible();
+  await expect(page.locator('.qz-review-stat strong')).toHaveText(total + ' de ' + total + ' respondidas');
+  await page.getByRole('button', { name: 'Enviar respostas', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmar envio', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Seu resultado' })).toBeVisible();
+}
+
+// Atividade prática (19/12/2026): do roteiro, uma etapa por tela até "Concluir a atividade".
+export async function doActivity(page, steps) {
+  await expect(page.getByRole('heading', { name: 'Seu roteiro' })).toBeVisible();
+  await page.getByRole('button', { name: /^(Começar a atividade|Continuar da etapa \d+)$/ }).click();
+  for (let i = 0; i < steps; i++) {
+    await expect(page.locator('.act-card .qz-kicker')).toHaveText('Etapa ' + String(i + 1).padStart(2, '0') + ' de ' + String(steps).padStart(2, '0'));
+    await page.locator('.act-card').getByRole('button', { name: i === steps - 1 ? 'Concluir a atividade' : 'Concluir etapa', exact: true }).click();
+  }
+}

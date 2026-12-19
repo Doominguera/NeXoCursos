@@ -312,7 +312,10 @@ export async function submitExam(db, env, origin, userId, slug, answers) {
     if (/exam closed/.test(String(error?.message))) return { error: 'wait' };
     throw error;
   }
-  const result = { correct, percent, passPercent: pass, passed: !!passed };
+  // Correção por questão: o que o aluno marcou e se acertou. A alternativa correta e o comentário só voltam com a
+  // aprovação (as questões são as mesmas nas próximas tentativas).
+  const result = { correct, percent, passPercent: pass, passed: !!passed,
+    results: course.exam.map((q, i) => ({ answer: answers[i], right: answers[i] === q.correct, ...(passed ? { correct: q.correct, explanation: q.explanation } : {}) })) };
   await examClosed(db, userId, slug);
   if (passed) {
     const issued = await issue(db, env, origin, userId, slug);

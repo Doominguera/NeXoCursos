@@ -11,9 +11,9 @@
 <link rel="preload" href="/fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/base.css?v=219925084a">
 <link rel="stylesheet" href="/app.css?v=09555b67d0">
-<link rel="stylesheet" href="/atendimento.css?v=b11f245a4f">
+<link rel="stylesheet" href="/atendimento.css?v=81046e1f52">
 <link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
-<link rel="stylesheet" href="/ava.css?v=3f12f06eac">
+<link rel="stylesheet" href="/ava.css?v=6312b5d512">
 <link rel="stylesheet" href="/webbook.css?v=ebfa09a019">
 </head>
 <body class="app aluno" data-session="off" data-sidebar="open" data-drawer="closed">
@@ -86,6 +86,7 @@
             <p class="goal-note" id="goalNote"></p>
           </article>
         </div>
+        <aside class="card home-tip" id="homeTip" hidden></aside>
         <div class="home-lower">
           <div>
             <div class="section-head"><h2>Cursos</h2><a class="link-more" href="#cursos">Ver todos <svg class="icon sm"><use href="/assets/icons/app.svg#arrow-up-right"/></svg></a></div>
@@ -156,7 +157,7 @@
       </section>
 
       <section id="materiais" class="view app-only" data-view="materiais" aria-labelledby="matTitulo">
-        <div class="view-head"><div><h1 class="display" id="matTitulo">Biblioteca de materiais</h1><p>Planilhas, modelos, checklists, prompts e exercícios dos seus cursos. Também ficam na aula correspondente, na aba Materiais.</p></div></div>
+        <div class="view-head"><div><h1 class="display" id="matTitulo">Biblioteca de materiais</h1><p>Planilhas, modelos, checklists, prompts e exercícios dos seus cursos. Também ficam na aula correspondente, na aba Materiais.</p></div><div class="view-art-slot" data-ava-art="encontre-o-que-importa"></div></div>
         <form class="mat-filters" id="matFilters" role="search" aria-label="Filtrar materiais" novalidate>
           <div class="mat-search"><label class="sr-only" for="matQ">Pesquisar materiais</label><svg class="icon sm" aria-hidden="true"><use href="/assets/icons/app.svg#search"/></svg><input type="search" id="matQ" placeholder="Pesquisar por título ou descrição" maxlength="80" autocomplete="off"></div>
           <div class="mat-field"><label for="matCourse">Curso</label><select id="matCourse"><option value="">Todos os cursos</option></select></div>
@@ -171,7 +172,7 @@
       </section>
 
       <section id="webbook" class="view app-only" data-view="webbook" aria-labelledby="wbTitulo">
-        <div class="view-head" id="wbHead"><div><h1 class="display" id="wbTitulo">WebBook</h1><p id="wbIntro">O conteúdo das aulas dos seus cursos em formato de leitura, com figuras de apoio, para estudar sem assistir aos vídeos. As seções marcadas como lidas contam no progresso do curso.</p></div></div>
+        <div class="view-head" id="wbHead"><div><h1 class="display" id="wbTitulo">WebBook</h1><p id="wbIntro">O conteúdo das aulas dos seus cursos em formato de leitura, com figuras de apoio, para estudar sem assistir aos vídeos. As seções marcadas como lidas contam no progresso do curso.</p></div><div class="view-art-slot" data-ava-art="comece-com-uma-pagina"></div></div>
         <p class="wb-error" id="wbStatus" role="status"></p>
         <div id="webbookView"></div>
       </section>
@@ -263,7 +264,7 @@
       </section>
 
       <section id="mensagens" class="view app-only" data-view="mensagens" aria-labelledby="mensagensTitulo">
-        <div class="view-head"><h1 class="display" id="mensagensTitulo">Mensagens</h1></div>
+        <div class="view-head"><div><h1 class="display" id="mensagensTitulo">Mensagens</h1><p>Avisos da equipe NeXo e as mensagens enviadas para a sua conta.</p></div><div class="view-art-slot" data-ava-art="boa-conversa"></div></div>
         <section class="card notices" id="avisosBox" aria-labelledby="avisosTitulo" hidden>
           <div class="notices-head"><div><h2 id="avisosTitulo">Avisos da NeXo</h2><p class="muted" id="avisosResumo"></p></div><button type="button" class="btn btn-ghost sm" id="avisosAll" hidden>Marcar todos como lidos</button></div>
           <ul class="notices-list" id="avisosList"></ul>
@@ -280,6 +281,7 @@
           <div class="actions-row"><a class="btn btn-solid" href="mailto:suporteNeXo@outlook.com">Enviar e-mail</a><button class="btn btn-line" type="button" data-copy="suporteNeXo@outlook.com">Copiar endereço</button></div>
           <p class="copy-status" role="status" aria-live="polite"></p>
           <p class="muted">Aqui embaixo você também pode abrir um chamado pela plataforma e acompanhar as respostas.</p>
+          <div class="view-art-slot support-art" data-ava-art="uma-pergunta"></div>
         </div>
         <p id="supportLogin" class="muted">Entre para abrir ou acompanhar um chamado.</p>
         <div id="supportDesk" hidden></div>
@@ -367,10 +369,11 @@
 <script src="/sessao.js?v=760feba5da" defer></script>
 <script src="/capas-imagens.js?v=ea50703308" defer></script>
 <script src="/capas.js?v=ace611ee9d" defer></script>
-<script src="/webbook-leitor.js?v=c27dd7f5f3" defer></script><script src="/ava-imagens.js?v=0d904d989a" defer></script><script src="/ava.js?v=17b0eb579e" defer></script>
-<script src="/estudo.js?v=596107e640" defer></script>
+<script src="/webbook-leitor.js?v=c27dd7f5f3" defer></script><script src="/ava-imagens.js?v=24d3a1f40e" defer></script><script src="/ava.js?v=78409d6c55" defer></script>
+<script src="/questoes.js?v=9ffee941e0" defer></script>
+<script src="/estudo.js?v=ef429996ff" defer></script>
 <script src="/comunicacao.js?v=6bd1f606a2" defer></script>
-<script src="/atendimento.js?v=d74bca0042" defer></script>
+<script src="/atendimento.js?v=692563c635" defer></script>
 <script src="/avisos.js?v=84b767de34" defer></script>
 <script src="/loja.js?v=530006eb4c" defer></script>
 <script src="/student.js?v=cf4c637ffc" defer></script>

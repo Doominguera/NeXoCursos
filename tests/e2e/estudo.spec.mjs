@@ -1,4 +1,4 @@
-import { test, expect, enter, openPanel } from './fixture.mjs';
+import { test, expect, enter, openPanel, answerExam, doActivity } from './fixture.mjs';
 import { randomUUID } from 'node:crypto';
 import { COURSES } from '../../services/education/content/index.mjs';
 
@@ -106,17 +106,38 @@ test('Ambiente de estudo: aulas, conclusão, retomada após recarregar, question
   await expect(page.getByRole('heading', { name: 'Você acertou 2 de 3' })).toBeVisible();
   await expect(page.locator('.ex-review li').nth(1)).toHaveAttribute('data-result', 'wrong');
   await page.goto(app.origin + '/aluno#curso/excel-basico/m1-l1');
-  // Atividade: o botão só libera com o checklist completo.
+  // Atividade: o roteiro e uma etapa por tela. A atividade só é concluída com todas as etapas feitas: pulando direto para
+  // a última, o botão fica desativado e a tela diz quais faltam.
   await nav(page).getByRole('link', { name: /Atividade: Minha primeira planilha organizada/ }).click();
-  const done = page.getByRole('button', { name: 'Marcar atividade como concluída' });
+  await expect(page.getByRole('heading', { name: 'Seu roteiro' })).toBeVisible();
+  await expect(page.locator('.act-route .qz-count')).toHaveText('0 de 4 etapas');
+  await page.locator('.act-list').getByRole('button', { name: /^Salvei em \.xlsx/ }).click();
+  await expect(page.locator('.act-card .qz-kicker')).toHaveText('Etapa 04 de 04');
+  await expect(page.getByRole('heading', { name: 'Salvei em .xlsx com nome padronizado e exportei em PDF', level: 2 })).toBeFocused();
+  const done = page.locator('.act-card').getByRole('button', { name: 'Concluir a atividade' });
   await expect(done).toBeDisabled();
-  for (const box of await page.locator('.study-checklist input').all()) await box.check();
+  await expect(page.locator('.act-card .qz-warn')).toContainText('Para concluir a atividade, faltam as etapas 01, 02 e 03.');
+  await page.getByRole('button', { name: 'Ir para a etapa 01' }).click();
+  await expect(page.locator('.act-card .qz-kicker')).toHaveText('Etapa 01 de 04');
+  await expect(page.locator('.act-stepper [aria-current="step"]')).toHaveAccessibleName('Etapa 1 de 4: Abri o arquivo de prática no Excel (atual)');
+  for (let i = 1; i <= 3; i++) {
+    await page.locator('.act-card').getByRole('button', { name: 'Concluir etapa', exact: true }).click();
+    await expect(page.locator('.act-card .qz-kicker')).toHaveText('Etapa 0' + (i + 1) + ' de 04');
+  }
+  await expect(page.locator('.act-stepper li[data-state="feita"]')).toHaveCount(3);
+  // Voltar ao roteiro mantém as etapas feitas; "Continuar" leva à que falta.
+  await page.locator('.act-stepper').getByRole('button', { name: /^Etapa 1 de 4/ }).click();
+  await page.getByRole('button', { name: 'Voltar ao roteiro' }).click();
+  await expect(page.locator('.act-route .qz-count')).toHaveText('3 de 4 etapas');
+  await page.getByRole('button', { name: 'Continuar da etapa 04' }).click();
+  await expect(done).toBeEnabled();
   await done.click();
   // Concluída a atividade, a sala de aula segue para a próxima etapa (os exercícios de fixação do módulo).
   await expect(page.locator('.study-flash')).toHaveText('Atividade concluída. Esta é a próxima etapa.');
   await expect(page).toHaveURL(/m1-questionario$/);
   await page.goBack();
   await expect(page.getByRole('button', { name: 'Atividade concluída' })).toBeDisabled();
+  await expect(page.locator('.act-route .qz-count')).toHaveText('4 de 4 etapas');
   // Materiais (aba da aula): créditos, links externos e downloads gerados no próprio navegador.
   await nav(page).getByRole('link', { name: 'Interface e navegação' }).click();
   await page.getByRole('tab', { name: /^Materiais/ }).click();
@@ -145,26 +166,26 @@ test('Do curso concluído ao certificado: avaliação final, Meus dados, PDF e v
     }
     await page.goto(app.origin + '/aluno#curso/' + slug + '/' + m.id + '-atividade');
     // A troca de endereço só por "#" termina antes de a tela mudar em alguns navegadores: espera o checklist completo.
-    const boxes = page.locator('.study-checklist input');
-    await expect(boxes).toHaveCount(m.activity.checklist.length);
-    for (const box of await boxes.all()) await box.check();
-    await page.getByRole('button', { name: 'Marcar atividade como concluída' }).click();
+    await expect(page.locator('.act-list li')).toHaveCount(m.activity.checklist.length);
+    await doActivity(page, m.activity.checklist.length);
     await expect(page.locator('.study-flash')).toHaveText('Atividade concluída. Esta é a próxima etapa.');
     await page.goto(app.origin + '/aluno#exercicios/' + slug + '/' + m.id);
     await practice(page, m.quiz.map(q => q.options[q.correct]));
     await expect(page.getByRole('heading', { name: 'Você acertou ' + m.quiz.length + ' de ' + m.quiz.length })).toBeVisible();
   }
-  // Avaliação final: dez questões; envio com confirmação; correção no servidor.
+  // Avaliação final: dez questões, uma por tela; revisão e envio com confirmação; correção no servidor.
   await page.goto(app.origin + '/aluno#curso/' + slug + '/avaliacao');
-  await expect(page.locator('.study-exam fieldset')).toHaveCount(10);
-  for (const [i, q] of COURSES[slug].exam.entries()) await page.locator('.study-exam fieldset').nth(i).getByLabel(q.options[q.correct], { exact: true }).check();
-  const send = page.getByRole('button', { name: 'Enviar respostas' });
-  await send.click();
-  await page.getByRole('button', { name: 'Confirmar envio' }).click();
-  await expect(page.locator('.study-flash')).toContainText('Aprovado com 100%. Complete o nome e o CPF em Meus dados');
+  await answerExam(page, COURSES[slug].exam.map(q => q.options[q.correct]));
+  await expect(page.locator('.qz-ring-text strong')).toHaveText('100%');
+  await expect(page.locator('.qz-verdict')).toHaveText('Você passou!');
+  await expect(page.locator('.qz-score')).toContainText('Complete o nome e o CPF em Meus dados para emitir o certificado.');
+  // Aprovado: a correção traz a resposta correta e o comentário de cada questão.
+  await expect(page.getByRole('tab', { name: 'Acertos (10)' })).toBeVisible();
+  await page.locator('.qz-fix summary').first().click();
+  await expect(page.locator('.qz-fix').first()).toContainText('Resposta correta');
   // Meus dados (menu Minha conta): CPF inválido recusado; com CPF válido o certificado é emitido na hora.
   await page.getByRole('button', { name: 'Minha conta' }).click();
-  await page.getByRole('link', { name: 'Meus dados' }).click();
+  await page.getByRole('link', { name: 'Meus dados', exact: true }).click();
   await page.getByLabel('CPF').fill('12345678900');
   await page.getByRole('button', { name: 'Salvar meus dados' }).click();
   await expect(page.locator('#profileStatus')).toHaveText('CPF inválido. Confira os 11 dígitos.');
