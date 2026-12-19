@@ -5,6 +5,7 @@ import { issueTrails, verifyTrail, myTrailCertificates } from './trail-certifica
 import { complete } from './content/index.mjs';
 import { courseContent } from './content/store.mjs';
 import { certificatePdf } from './certificate-document.mjs';
+import { examOpened, examClosed, settingsOf as tutorSettings } from './tutor.mjs';
 
 export const EXAM = Object.freeze({ questions: 10, options: 4, perWindow: 3, windowSeconds: 86400 });
 const audit = (db, actor, action, id) => db.prepare('INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,?,?)')
@@ -130,14 +131,14 @@ export async function profileOf(db, userId) {
 export async function overview(db, env, userId, slug) {
   const course = await courseContent(env, slug);
   if (!course || !await enrolled(db, userId, slug)) return null;
-  const [rows, pass, profile] = await Promise.all([progressRows(db, userId, slug), passPercent(db), profileOf(db, userId)]);
+  const [rows, pass, profile, tutor] = await Promise.all([progressRows(db, userId, slug), passPercent(db), profileOf(db, userId), tutorSettings(db, slug)]);
   const sum = summary(course, rows);
   return {
     course: { slug, version: course.version, title: course.title, hours: course.hours, presentation: course.presentation, objectives: course.objectives,
       audience: course.audience, prerequisites: course.prerequisites, competencies: course.competencies, complete: complete(course) },
     modules: course.modules.map(m => publicModule(m, rows)),
     progress: sum, resume: rows.position, resumeSeconds: rows.positionSeconds, positions: rows.positions, exam: examState(course, rows, sum, pass),
-    certificate: rows.certificate,
+    certificate: rows.certificate, tutor: { enabled: tutor.enabled },
     profile: { name: profile.name, cpfMasked: profile.cpf ? cpfMask(profile.cpf) : null, ready: profile.nameReady && profile.cpfReady }
   };
 }
@@ -234,6 +235,8 @@ export async function examQuestions(db, env, userId, slug) {
   const course = await courseContent(env, slug);
   if (data.exam.state === 'approved') return { ...data.exam, review: course.exam.map(q => ({ prompt: q.prompt, options: q.options, correct: q.correct, explanation: q.explanation })) };
   if (data.exam.state !== 'open') return data.exam;
+  // Prioridade 12: com a avaliação aberta, o NeXo Tutor do curso fica pausado até o envio.
+  await examOpened(db, userId, slug);
   return { ...data.exam, items: course.exam.map(q => ({ prompt: q.prompt, options: q.options })) };
 }
 
@@ -257,6 +260,7 @@ export async function submitExam(db, env, origin, userId, slug, answers) {
     throw error;
   }
   const result = { correct, percent, passPercent: pass, passed: !!passed };
+  await examClosed(db, userId, slug);
   if (passed) {
     const issued = await issue(db, env, origin, userId, slug);
     if (issued?.id) result.certificate = issued;

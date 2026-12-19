@@ -832,3 +832,10 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .cm-card .cm-def { margin: 8px 0 0; font-size: .82rem; color: var(--muted); }
 .adm .cm-card .cm-def strong { color: var(--soft); }
 .adm .cm > .hint { margin-top: 16px; }
+
+/* NeXo Tutor na gestão: quadro de custo do modo opcional com modelo de linguagem. */
+.adm .tu-cost { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: 14px 18px; margin: 12px 0 16px; max-width: 90ch; }
+.adm .tu-cost h3 { margin: 0 0 6px; }
+.adm .tu-cost p { margin: 4px 0 0; color: var(--soft); font-size: .9rem; }
+.adm .tu-cost p.ok { color: var(--ok); }
+.adm .tu-cost p.muted { color: var(--muted); }

@@ -191,6 +191,76 @@
       list(l.summary).length ? [h2('Resumo'), el('ul', {}, list(l.summary).map(t => el('li', { text: t })))] : null];
   }
 
+  // NeXo Tutor (prioridade 12): responde com o conteúdo publicado deste curso, cita módulo e aula e não resolve a
+  // avaliação final. Se o serviço falhar, a aula continua igual; o painel só mostra o aviso.
+  function tutorPanel(l, m) {
+    const wrap = el('div', { class: 'tutor' });
+    const intro = el('p', { class: 'tutor-intro', text: 'Pergunte sobre esta aula ou sobre o curso. As respostas vêm do material publicado e indicam a aula de origem; o Tutor não resolve a avaliação final.' });
+    const status = el('p', { class: 'tutor-status', role: 'status' });
+    const modes = [['explicar', 'Explicar um conceito', true], ['resumir', 'Resumir esta aula', false], ['duvida', 'Tirar uma dúvida', true],
+      ['exercicios', 'Exercícios para praticar', false], ['exemplos', 'Exemplos profissionais', null], ['revisar', 'O que revisar', false]];
+    let mode = 'explicar';
+    const group = el('div', { class: 'tutor-modes', role: 'radiogroup', 'aria-label': 'O que você quer do Tutor' });
+    const qId = 'tutor-q-' + l.id;
+    const question = el('textarea', { id: qId, rows: 3, maxLength: 500, placeholder: 'Por exemplo: o que é a Caixa de Nome?' });
+    const qLabel = el('label', { for: qId, text: 'Sua pergunta' });
+    const ask = el('button', { type: 'submit', class: 'btn btn-primary' }, 'Perguntar ao Tutor');
+    const form = el('form', { class: 'tutor-form', noValidate: true }, qLabel, question, el('div', { class: 'tutor-actions' }, ask, status));
+    const answer = el('div', { class: 'tutor-answer', 'aria-live': 'polite' });
+    const sync = () => {
+      const need = modes.find(x => x[0] === mode)[2];
+      qLabel.textContent = need === null ? 'Assunto (opcional)' : 'Sua pergunta';
+      qLabel.hidden = question.hidden = need === false;
+      ask.textContent = need === false ? modes.find(x => x[0] === mode)[1] : 'Perguntar ao Tutor';
+      for (const b of group.querySelectorAll('[role=radio]')) { const on = b.dataset.mode === mode; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
+    };
+    modes.forEach(([key, label]) => {
+      const b = el('button', { type: 'button', role: 'radio', class: 'tutor-mode', 'data-mode': key, 'aria-checked': 'false' }, label);
+      b.addEventListener('click', () => { mode = key; sync(); (question.hidden ? ask : question).focus(); });
+      b.addEventListener('keydown', e => {
+        const i = modes.findIndex(x => x[0] === key), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        mode = modes[(i + step + modes.length) % modes.length][0]; sync();
+        group.querySelector('[data-mode="' + mode + '"]').focus();
+      });
+      group.append(b);
+    });
+    const draw = d => {
+      const nodes = [];
+      if (d.note) nodes.push(el('p', { class: 'tutor-note', text: d.note }));
+      for (const b of d.blocks || []) {
+        if (b.type === 'list') nodes.push(el('ul', {}, b.items.map(t => el('li', { text: t }))));
+        else if (b.type === 'quote') nodes.push(el('blockquote', {}, el('p', { text: b.text }), el('cite', { text: b.source })));
+        else nodes.push(el('p', { text: b.text }));
+      }
+      if (d.citations?.length) nodes.push(el('div', { class: 'tutor-cites' }, el('p', { class: 'tutor-cites-title', text: 'Onde está no curso' }),
+        el('ul', {}, d.citations.map(c => el('li', {}, el('a', { href: c.href, text: [c.module, c.lesson].filter(Boolean).join(' › ') }))))));
+      if (d.provider === 'workers-ai') nodes.push(el('p', { class: 'tutor-meta', text: 'Resposta escrita por um modelo de linguagem a partir dos trechos do curso citados acima. Confira na aula.' }));
+      answer.replaceChildren(...nodes);
+    };
+    const refresh = info => {
+      if (info.paused) { status.textContent = 'O Tutor fica pausado enquanto a avaliação final deste curso está aberta.'; ask.disabled = true; return; }
+      status.textContent = info.remaining + (info.remaining === 1 ? ' pergunta restante hoje.' : ' perguntas restantes hoje.');
+      ask.disabled = info.remaining <= 0;
+    };
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const need = modes.find(x => x[0] === mode)[2];
+      if (need && question.value.trim().length < 3) { status.textContent = 'Escreva a pergunta (pelo menos 3 letras).'; question.focus(); return; }
+      ask.disabled = true; status.textContent = 'Consultando o conteúdo do curso…';
+      try {
+        const d = await api('tutor', { slug, lessonId: l.id, mode, ...(need === false || !question.value.trim() ? {} : { question: question.value.trim() }) });
+        draw(d);
+        refresh({ remaining: d.remaining });
+      } catch (err) { status.textContent = err.message || 'O Tutor está indisponível agora. A aula continua disponível normalmente.'; ask.disabled = false; }
+    });
+    wrap.append(intro, group, form, answer);
+    sync();
+    api('tutor/' + slug).then(refresh).catch(() => { status.textContent = 'O Tutor está indisponível agora. A aula continua disponível normalmente.'; });
+    return wrap;
+  }
+
   function lessonView(item, tabsRef) {
     const l = item.module.lessons[item.index], m = item.module;
     // Retomada por aula: o instante salvo desta aula (em qualquer dispositivo); sem ele, a última posição do curso.
@@ -226,7 +296,8 @@
       { key: 'sobre', label: 'Sobre a aula', render: () => aboutLesson(item, l, m) },
       { key: 'materiais', label: 'Materiais (' + downloads + ')', render: () => ui().materialsPanel({ slug, courseTitle: data.course.title, module: m, moduleLabel: moduleLabel(m), lesson: l }) },
       { key: 'transcricao', label: 'Transcrição', render: () => ui().transcriptPanel(l, mediaBox) },
-      { key: 'anotacoes', label: 'Anotações' + (notesCount != null ? ' (' + notesCount + ')' : ''), render: notesTab }]);
+      { key: 'anotacoes', label: 'Anotações' + (notesCount != null ? ' (' + notesCount + ')' : ''), render: notesTab },
+      ...(data.tutor?.enabled ? [{ key: 'tutor', label: 'NeXo Tutor', render: () => tutorPanel(l, m) }] : [])]);
     tabsRef.box = tabs;
     if (openTab) { tabs.select(openTab); openTab = null; }
     // Quantidade de anotações da aula no rótulo da aba, sem abrir a aba.

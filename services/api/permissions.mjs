@@ -68,6 +68,9 @@ const RULES = [
   ['POST', r('biblioteca\\/[0-9a-f-]{36}(?:\\/(?:substituir|revisao))?'), 'aulas', 'editar'],
   ['POST', r('biblioteca\\/[0-9a-f-]{36}\\/publicar'), 'aulas', 'publicar'],
   ['POST', r('biblioteca\\/[0-9a-f-]{36}\\/retirar'), 'aulas', 'excluir'],
+  // NeXo Tutor (prioridade 12): ativação, limites e consumo na tela Aulas.
+  ['GET', r('tutor'), 'aulas', 'consultar'],
+  ['POST', r('tutor\\/[a-z0-9-]{3,80}'), 'aulas', 'editar'],
   // Pontos, níveis e conquistas (prioridade 14): regras na tela Avaliações.
   ['GET', r('evolution'), 'avaliacoes', 'consultar'],
   ['POST', r('evolution\\/settings'), 'avaliacoes', 'editar'],

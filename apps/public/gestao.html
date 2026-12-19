@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
 <link rel="stylesheet" href="/painel.css?v=c1919d1fdb">
 <link rel="stylesheet" href="/admin.css?v=6b76092199">
-<link rel="stylesheet" href="/gestao.css?v=9ce6ffd213">
+<link rel="stylesheet" href="/gestao.css?v=599e879a2a">
 </head>
 <body class="admin-app adm" data-session="checking" data-sidebar="open" data-drawer="closed">
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
@@ -367,6 +367,16 @@
 <div class="table-wrap" tabindex="0" role="region" aria-label="Materiais da biblioteca"><table><caption class="sr-only">Materiais da biblioteca</caption><thead><tr><th scope="col">Material</th><th scope="col">Curso e módulo</th><th scope="col">Arquivo</th><th scope="col">Situação</th><th scope="col">Downloads</th><th scope="col">Ações</th></tr></thead><tbody id="lbRows"></tbody></table></div>
 </section>
 </section>
+<section class="admin-panel" data-panel="aulas/tutor" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="tutorAdmin" aria-labelledby="tu-title">
+<div class="panel-head"><h2 id="tu-title">NeXo Tutor</h2><button class="btn small" type="button" id="tuRefresh">Atualizar</button></div>
+<p class="lead">Assistente da sala de aula: explica conceitos, resume a aula, tira dúvidas, propõe exercícios, traz exemplos e recomenda revisões, sempre com o conteúdo publicado do curso e citando a aula. Não usa a avaliação final nem os gabaritos e fica pausado enquanto a avaliação final está aberta. Ative por curso e defina o limite diário de perguntas por aluno.</p>
+<p id="tuStatus" class="lead" role="status"></p>
+<div class="tu-cost" id="tuCost"></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Tutor por curso"><table><caption class="sr-only">Ativação, limite, modo de resposta e uso do Tutor nos últimos 30 dias, por curso</caption><thead><tr><th scope="col">Curso</th><th scope="col">Ativo</th><th scope="col">Limite diário por aluno</th><th scope="col">Modo de resposta</th><th scope="col">Uso em 30 dias</th><th scope="col">Ação</th></tr></thead><tbody id="tuRows"></tbody></table></div>
+<p class="hint">O registro de uso guarda só o modo, o resultado e o tamanho das perguntas e respostas: o texto das perguntas não é guardado.</p>
+</section>
+</section>
 <section class="admin-panel" data-panel="avaliacoes/evolucao" aria-labelledby="panelTitle" hidden>
 <section class="panel" id="evolutionAdmin" aria-labelledby="ev-title">
 <div class="panel-head"><h2 id="ev-title">Pontos, níveis e conquistas</h2><button class="btn small" type="button" id="evRefresh">Atualizar</button></div>
@@ -610,6 +620,6 @@
 <div class="editor-actions"><button type="button" id="helpClose">Fechar</button></div></dialog>
 <dialog id="admDialog" class="adm-dialog" aria-labelledby="admDialogTitle"><form method="dialog" id="admDialogForm" novalidate><h2 id="admDialogTitle"></h2><div id="admDialogBody"></div><p class="form-status" id="admDialogStatus" role="status"></p><div class="editor-actions" id="admDialogActions"></div></form></dialog>
 <div class="toast" id="admToast" role="status" aria-live="polite" hidden></div>
-<script src="/sessao.js?v=760feba5da" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=94ab635634" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=bd47b1f15f" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/painel-comercial.js?v=daf0a5e5ca" defer></script><script src="/carrinhos-gestao.js?v=1230b33d4c" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=5b6d5e2d2e" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
+<script src="/sessao.js?v=760feba5da" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=ff921d7322" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=bd47b1f15f" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/tutor-gestao.js?v=104379858e" defer></script><script src="/painel-comercial.js?v=daf0a5e5ca" defer></script><script src="/carrinhos-gestao.js?v=1230b33d4c" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=5b6d5e2d2e" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
 </body>
 </html>

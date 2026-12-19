@@ -31,6 +31,7 @@ import { adminRoutes } from './admin.mjs';
 import { reportsAdmin } from './reports.mjs';
 import { cartRoute, redeem, adminCarts, scanCarts } from '../finance/carts.mjs';
 import { commercialAdmin } from './commercial.mjs';
+import { tutorRoute, tutorAdmin } from '../education/tutor.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -116,6 +117,8 @@ async function route(req, env, user, token, pathname) {
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
       if (pathname === '/api/v1/favorites') return await favorites(req, env, user);
       if (pathname === '/api/v1/carrinho') return await cartRoute(req, env, user);
+      if (pathname === '/api/v1/tutor' || /^\/api\/v1\/tutor\/[a-z0-9-]{3,80}$/.test(pathname)) return await tutorRoute(req, env, user);
+      if (pathname === '/api/v1/admin/tutor' || /^\/api\/v1\/admin\/tutor\/[a-z0-9-]{3,80}$/.test(pathname)) return await tutorAdmin(req, env, user);
       if (pathname === '/api/v1/admin/settings') return await settingsAdmin(req, env, user);
       if (pathname.startsWith('/api/v1/admin/pix/simulated')) return await simulatedApprovals(req, env, user);
       if (pathname === '/api/v1/profile') return await profileRoute(req, env, user);

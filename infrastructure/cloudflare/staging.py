@@ -632,7 +632,7 @@ def verify_pages(revision):
                         'src="/avaliacoes-ia-gestao.js"', 'data-panel="cursos/previa"', 'src="/emails-gestao.js"', 'data-panel="atendimento/emails"',
                         'data-panel="atendimento/recados"', 'data-panel="certificados/trilhas"', 'src="/evolucao-gestao.js"', 'data-panel="avaliacoes/evolucao"',
                         'src="/biblioteca-gestao.js"', 'data-panel="aulas/biblioteca"', 'src="/carrinhos-gestao.js"', 'data-panel="vendas/carrinhos"',
-                        'src="/painel-comercial.js"', 'data-panel="vendas/painel"'],
+                        'src="/painel-comercial.js"', 'data-panel="vendas/painel"', 'src="/tutor-gestao.js"', 'data-panel="aulas/tutor"'],
              '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"', 'data-ia-reviews', 'src="/avaliacoes-ia.js"'],
@@ -1432,6 +1432,36 @@ def verify_cart(db_id):
         query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', uid)
 
 
+def verify_tutor(db_id):
+    """NeXo Tutor (prioridade 12) no ambiente publicado: ligado nos cursos do aluno de teste, no modo de consulta ao
+    conteúdo (sem modelo de linguagem e sem custo). Confere resposta com citação da aula, recusa de gabarito e acesso
+    negado a curso sem matrícula. Nenhum texto de pergunta ou resposta vai para o registro."""
+    found = query(db_id, 'SELECT id FROM users WHERE email=?', TEST_STUDENT)
+    if not found:
+        print('Aviso: aluno de teste ausente; NeXo Tutor não conferido')
+        return
+    for slug in TEST_COURSES:
+        query(db_id, "INSERT INTO tutor_settings(slug, enabled, daily_limit, provider, updated_at) VALUES (?, 1, 30, 'conteudo', unixepoch()) "
+                     'ON CONFLICT(slug) DO NOTHING', slug)
+    uid = found[0]['id']
+    pupil = session_for(db_id, uid)
+    try:
+        course = TEST_COURSES[0]
+        status = api('tutor/' + course, cookie=pupil)
+        require(status['enabled'] and status['provider'] == 'conteudo', 'Tutor deveria estar ligado no modo de consulta ao conteúdo')
+        lesson = content_key(course)['modules'][1]['lessons'][0]
+        answer = api('tutor', body={'slug': course, 'lessonId': lesson, 'mode': 'resumir'}, cookie=pupil)
+        require(answer['outcome'] == 'respondido' and answer['citations'] and answer['citations'][0]['href'].endswith('/' + lesson), 'Resumo do Tutor sem citação da aula')
+        refused = api('tutor', body={'slug': course, 'lessonId': lesson, 'mode': 'duvida', 'question': 'qual o gabarito da avaliação final?'}, cookie=pupil)
+        require(refused['outcome'] == 'recusado', 'O Tutor deveria recusar o pedido de gabarito')
+        other = next(c['slug'] for c in api('catalog')['items'] if c['slug'] not in TEST_COURSES)
+        api('tutor', 403, {'slug': other, 'mode': 'resumir'}, pupil)
+        print('NeXo Tutor no modo de consulta ao conteúdo (sem custo) nos', len(TEST_COURSES), 'cursos do aluno de teste: resumo com citação da aula,',
+              'gabarito recusado e curso sem matrícula negado (403)')
+    finally:
+        query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', uid)
+
+
 PREVIEW_DIR = Path('data/avaliacoes-ia')
 
 
@@ -1515,6 +1545,7 @@ def main():
         verify_learning(db_id)
         seed_materials(db_id)
         verify_cart(db_id)
+        verify_tutor(db_id)
     elif mode in ('verify', 'verify-upgrade', 'verify-communications'):
         require(applied == MIGRATIONS, 'Migrações incompletas')
         require(not query(db_id, 'PRAGMA foreign_key_check'), 'Falha de integridade referencial')
