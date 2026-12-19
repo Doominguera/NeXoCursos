@@ -1,10 +1,10 @@
 # Endereços e ambientes (prioridade 04)
 
-## Situação em 18/12/2026
+## Situação em 19/12/2026
 
 | Ambiente | Endereço | Recursos na Cloudflare | Situação |
 | --- | --- | --- | --- |
-| Publicação congelada | nexocursos.net.br e www (CNAME para `homologacao.nexo-cursos-homologacao.pages.dev`) | Pages `nexo-cursos-homologacao`, Worker `nexo-cursos-homologacao-api`, D1 `nexo-cursos-homologacao-db` | Congelada na versão 2d229a9. A esteira só lê esses recursos e confere, a cada publicação, que o domínio continua nessa versão. |
+| Domínio comercial | nexocursos.net.br e www (CNAME para `homologacao.nexo-cursos-homologacao.pages.dev`) | Pages `nexo-cursos-homologacao`, Worker `nexo-cursos-homologacao-api`, D1 `nexo-cursos-homologacao-db` | Versão 46f00c9 desde 19/12/2026, pela publicação autorizada pelo titular (`.github/workflows/producao.yml`): código novo e migrações 0034 a 0052; DNS, segredos, ambiente (homologacao), Pix simulado e e-mail simulado inalterados, sem rotina agendada. Antes, congelada em 2d229a9. A esteira da homologação só lê esses recursos e confere, a cada publicação, que o domínio continua na versão publicada nele. |
 | Homologação independente | https://homologacao.nexo-cursos-hml.pages.dev | Pages `nexo-cursos-hml`, Worker `nexo-cursos-hml-api`, D1 `nexo-cursos-hml-db` | Recebe todas as entregas novas. Banco copiado do congelado em 18/12 com os mesmos identificadores (contas, pedidos, matrículas, progresso, anotações, tentativas, certificados). Fora da busca. |
 | Produção | ainda não existe | a criar (ver plano) | Depende de autorização. |
 

@@ -14,9 +14,10 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-# Homologação independente (desde 18/12/2026): Pages, Worker e D1 próprios, sem o domínio comercial. A publicação
-# anterior (FROZEN_*) continua congelada em nexocursos.net.br até a separação autorizada: esta esteira só a lê (cópia
-# do banco na criação da homologação independente e conferência de que o domínio segue na mesma versão).
+# Homologação independente (desde 18/12/2026): Pages, Worker e D1 próprios, sem o domínio comercial. Os recursos
+# antigos (FROZEN_*) atendem nexocursos.net.br e só mudam pela publicação autorizada no domínio
+# (.github/workflows/producao.yml e producao.py); esta esteira só os lê (cópia do banco na criação da homologação
+# independente e conferência de que o domínio segue na versão publicada nele, FROZEN_REVISION).
 PROJECT = 'nexo-cursos-hml'
 WORKER = PROJECT + '-api'
 DATABASE = PROJECT + '-db'
@@ -24,7 +25,8 @@ SITE = 'https://homologacao.' + PROJECT + '.pages.dev'
 CONFIG = Path('wrangler.homologacao.json')
 FROZEN_PROJECT = 'nexo-cursos-homologacao'
 FROZEN_DATABASE = FROZEN_PROJECT + '-db'
-FROZEN_REVISION = '2d229a9677e4810a4811195e189ef33c06a058fb'
+# Versão do domínio comercial: 2d229a9 até 19/12/2026; 46f00c9 desde a publicação autorizada pelo titular nessa data.
+FROZEN_REVISION = '46f00c97ab23a258cfb4b5ef58c6c0cd2a8f6974'
 WRANGLER = os.environ.get('WRANGLER') or str(Path(os.environ.get('RUNNER_TEMP', '/tmp')) / 'tools' / 'node_modules' / '.bin' / 'wrangler')
 # Tabelas cujos identificadores precisam sobreviver à cópia: contas, pedidos, matrículas, progresso, anotações,
 # tentativas e certificados.

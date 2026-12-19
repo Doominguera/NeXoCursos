@@ -1,0 +1,73 @@
+name: Publicação autorizada no domínio comercial NeXo
+# Autorização do titular em 19/12/2026: publicar no domínio nexocursos.net.br, e no banco que o atende, a versão
+# validada na homologação independente. Roda uma vez, no push deste arquivo logo depois da publicação da homologação
+# (github.event.before), e só com a CI verde na versão e a homologação publicada com sucesso. Sem DNS, segredos,
+# modo do Pix, modo de e-mail ou rotina agendada novos (infrastructure/cloudflare/producao.py).
+on:
+  push:
+    branches: [dev/qa-invites-revocation]
+    paths: ['.github/workflows/producao.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency: nexo-dominio-comercial
+jobs:
+  publicar:
+    if: github.repository == 'Doominguera/NeXoCursos' && github.event.before == '384049ec7ac07988dfcd0ee70bd93ab2cc644380' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PROD_REVISION: 46f00c97ab23a258cfb4b5ef58c6c0cd2a8f6974
+      HML_PUBLICATION: 384049ec7ac07988dfcd0ee70bd93ab2cc644380
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Conferir a versão, a CI verde e a publicação da homologação
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$PROD_REVISION" HEAD
+          git diff --quiet "$PROD_REVISION" HEAD -- apps services database package.json package-lock.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$PROD_REVISION&event=push" \
+            --jq '.workflow_runs[] | select(.path==".github/workflows/ci.yml" and .conclusion=="success") | .head_sha' | grep -Fxq "$PROD_REVISION"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$HML_PUBLICATION&event=push" \
+            --jq '.workflow_runs[] | select(.path==".github/workflows/qa-stage.yml" and .conclusion=="success") | .head_sha' | grep -Fxq "$HML_PUBLICATION"
+          git show "$HML_PUBLICATION:.github/workflows/qa-stage.yml" | grep -Fq "QA_REVISION: $PROD_REVISION"
+          python3 -B infrastructure/cloudflare/test_staging.py -v
+          python3 -B infrastructure/cloudflare/test_producao.py -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Dependências fixadas do Worker (QR do Pix simulado), sem scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Instalar a mesma versão da CLI da homologação, sem segredos
+        run: npm install --prefix "$RUNNER_TEMP/tools" --no-fund --no-audit wrangler@4.50.0
+      - name: Conferir plano, recursos do domínio e Worker; registrar como desfazer
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 -B infrastructure/cloudflare/producao.py preflight
+      - name: Aplicar as migrações pendentes no banco do domínio e atualizar o Worker do domínio
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          cli="$RUNNER_TEMP/tools/node_modules/.bin/wrangler"
+          "$cli" d1 migrations apply nexo-cursos-homologacao-db --remote --config wrangler.producao.json
+          "$cli" deploy --config wrangler.producao.json
+      - name: Publicar o site no domínio (branch homologacao do projeto nexo-cursos-homologacao)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          "$RUNNER_TEMP/tools/node_modules/.bin/wrangler" pages deploy apps/public --project-name=nexo-cursos-homologacao --branch=homologacao --commit-hash="$PROD_REVISION"
+      - name: Conferir o domínio, o banco e o Worker depois da publicação (somente leitura)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 -B infrastructure/cloudflare/producao.py verify
