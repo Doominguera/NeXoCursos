@@ -8,7 +8,9 @@
   const { h, ic, btn } = A;
   const S = () => A.shell();
   const plural = (n, noun) => Number(n).toLocaleString('pt-BR') + ' ' + (n === 1 ? noun[0] : noun[1]);
-  const fresh = () => ({ tables: [], main: null, mode: 'detalhado', format: 'xlsx', csvTable: null, dataOnly: false, identify: false, mask: false, scope: 'todos',
+  // Nome e e-mail dos alunos entram por padrão (pedido de 19/12/2026) para quem pode ver dados pessoais; desmarcando, o
+  // arquivo leva só os códigos (a matrícula do aluno sai sempre). A escolha fica no registro da exportação.
+  const fresh = () => ({ tables: [], main: null, mode: 'detalhado', format: 'xlsx', csvTable: null, dataOnly: false, identify: true, mask: false, scope: 'todos',
     date: { ref: null, preset: '30d', from: '', to: '', nulls: 'excluir' }, filters: {}, search: '', columns: {}, grain: 'dia', order: null,
     preview: {}, selected: {}, page: {}, tab: null, dirty: true, loading: false, error: null, busy: null, origin: null, originState: null, notice: null });
   let cat = null, st = fresh(), root = null, seq = 0;
@@ -231,7 +233,7 @@
           h('span', {}, h('strong', { text: 'Apenas dados' }), h('small', { text: 'Só as tabelas, com o cabeçalho na primeira linha, para importar em outro sistema.' }))) : null),
       personal ? h('fieldset', { class: 'rel-field' }, h('legend', { text: 'Dados pessoais' }),
         h('label', { class: 'rel-check' }, h('input', { type: 'checkbox', checked: st.identify, on: { change: e => { st.identify = e.target.checked; if (!st.identify) { st.mask = false; for (const k of st.tables) if (st.columns[k]) st.columns[k] = st.columns[k].filter(c => !T(k).columns.find(x => x.key === c)?.personal); } touch(); } } }),
-          h('span', {}, h('strong', { text: 'Incluir dados que identificam pessoas' }), h('small', { text: 'Nome e e-mail. Sem marcar, o arquivo leva só os códigos.' }))),
+          h('span', {}, h('strong', { text: 'Incluir nome e e-mail dos alunos' }), h('small', { text: 'Marcado por padrão. Desmarcando, o arquivo leva só os códigos; a matrícula do aluno sai sempre.' }))),
         st.identify ? h('label', { class: 'rel-check' }, h('input', { type: 'checkbox', checked: st.mask, on: { change: e => { st.mask = e.target.checked; touch(); } } }),
           h('span', {}, h('strong', { text: 'Mascarar nome e e-mail' }), h('small', { text: 'Ex.: Ana S. e a***@dominio.com.' }))) : null) : null);
   }
@@ -399,7 +401,7 @@
       const templates = cat.templates.filter(t => match(t.title, t.text));
       A.fill(list,
         templates.length ? h('section', { 'aria-labelledby': 'rel-h-modelos' }, h('h3', { id: 'rel-h-modelos', text: 'Modelos prontos para a rotina' }), h('ul', { class: 'rel-cards' }, templates.map(t => h('li', {},
-          h('button', { type: 'button', class: 'rel-card', 'data-template': t.id, on: { click: () => choose(t.tables, { date: { ...t.date }, filters: JSON.parse(JSON.stringify(t.filters)) }) } },
+          h('button', { type: 'button', class: 'rel-card' + (t.id === 'relatorio-geral' ? ' rel-card-main' : ''), 'data-template': t.id, on: { click: () => choose(t.tables, { date: { ...t.date }, filters: JSON.parse(JSON.stringify(t.filters)), ...(t.identify !== undefined ? { identify: t.identify } : {}) }) } },
             h('strong', { text: t.title }), h('span', { text: t.text }), h('small', { text: t.tables.map(k => T(k).sheet).join(' + ') })))))) : null,
         reports.length ? h('section', { 'aria-labelledby': 'rel-h-rel' }, h('h3', { id: 'rel-h-rel', text: 'Relatórios por assunto' }), h('ul', { class: 'rel-cards' }, reports.map(r => h('li', {},
           h('button', { type: 'button', class: 'rel-card', 'data-report': r.id, on: { click: () => choose([r.tables[0]]) } }, h('em', { text: r.id }), h('strong', { text: r.title }), h('span', { text: T(r.tables[0]).purpose }),

@@ -235,12 +235,18 @@
       r += 1;
       if (t.reading) { s.text(r, 1, t.reading, 'note'); r += 1; }
       r += 1;
+      // Indicadores um embaixo do outro (pedido de 19/12/2026): uma linha por indicador, com o valor ao lado e a forma de
+      // cálculo, em vez de vários indicadores lado a lado.
       const list = [{ label: t.grouped ? 'Linhas (grupos)' : 'Registros', type: 'i', value: t.total }, ...t.indicators];
-      for (let i = 0; i < list.length; i += 7) {
-        list.slice(i, i + 7).forEach((ind, k) => { s.text(r, 1 + k, ind.label, 'kpiHead'); putIndicator(s, r + 1, 1 + k, ind, 'kpi'); });
-        s.heights.set(r, 30);
-        r += 3;
+      ['Indicador', 'Valor', 'Como é calculado'].forEach((h, k) => s.text(r, 1 + k, h, 'kpiHead'));
+      r += 1;
+      for (const ind of list) {
+        s.text(r, 1, ind.label, 'wrapBold');
+        putIndicator(s, r, 2, ind);
+        if (ind.note) { s.text(r, 3, ind.note, 'wrap'); s.heights.set(r, Math.min(60, 15 * Math.ceil(ind.note.length / 40))); }
+        r += 1;
       }
+      r += 1;
       if (t.comparison) {
         s.text(r, 1, `Comparação com o período anterior (${dayText(t.comparison.from)} a ${dayText(t.comparison.to)})`, 'subtitle'); r += 1;
         ['Indicador', 'Atual', 'Anterior', 'Diferença', 'Variação', 'Pontos percentuais'].forEach((h, k) => s.text(r, 1 + k, h, 'kpiHead')); r += 1;

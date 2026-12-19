@@ -49,11 +49,13 @@ test('Central: escolher o relatório, filtrar, conferir a prévia e baixar o Exc
   test.setTimeout(90000);
   seedSales(app.sql);
   await central(page, app);
-  // Início: 12 modelos prontos, 14 relatórios por assunto e busca sem diferença de acentos.
-  await expect(page.locator('[data-template]')).toHaveCount(12);
+  // Início: 13 modelos prontos (o primeiro é o Relatório geral), 14 relatórios por assunto e busca sem diferença de acentos.
+  await expect(page.locator('[data-template]')).toHaveCount(13);
+  await expect(page.locator('[data-template]').first()).toHaveAttribute('data-template', 'relatorio-geral');
   await expect(page.locator('[data-report]')).toHaveCount(14);
   await page.locator('#rel-find').fill('certificados');
-  await expect(page.locator('[data-template]')).toHaveText([/Certificados pendentes/]);
+  // "certificados" também aparece no texto do Relatório geral, que reúne as abas principais.
+  await expect(page.locator('[data-template]')).toHaveText([/Relatório geral/, /Certificados pendentes/]);
   await expect(page.locator('[data-report]')).toHaveCount(3);
   await expect(page.locator('[data-report="10"]')).toContainText('Certificados');
   await expect(page.locator('[data-report="04"]')).toHaveCount(0);
@@ -115,6 +117,9 @@ test('Central: escolher o relatório, filtrar, conferir a prévia e baixar o Exc
   await expect(kpi(page, 'Receita atribuída')).toHaveText('R$ 104,70');
   await expect(kpi(page, 'Pedidos distintos')).toHaveText('3');
   await page.getByRole('tab', { name: /Pedidos/ }).click();
+  // Só os códigos nesta exportação (a opção de nome e e-mail vem marcada e pode ser desmarcada).
+  await page.getByRole('checkbox', { name: /Incluir nome e e-mail dos alunos/ }).uncheck();
+  await apply(page);
   // Download: o arquivo abre como XLSX íntegro e traz exatamente o que a prévia mostrou.
   const file = await download(page);
   expect(file.name).toBe('NeXo_Vendas-e-pedidos_criacao_2026-12-01_a_2026-12-07.xlsx');
@@ -167,7 +172,8 @@ test('Escopo e formato: lista vazia, registros selecionados, somente esta págin
   await page.getByRole('radio', { name: 'Somente registros selecionados (2)' }).check();
   await expect(go(page)).toHaveText('Baixar Excel com 2 pedidos');
   const picked = readXlsx((await download(page)).bytes);
-  expect(picked.sheets.Pedidos.table.ref).toBe('B8:T10');
+  // Nome e e-mail dos alunos entram por padrão (duas colunas a mais que os códigos).
+  expect(picked.sheets.Pedidos.table.ref).toBe('B8:V10');
   expect([picked.sheets.Pedidos.cells.B9.text, picked.sheets.Pedidos.cells.B10.text]).toEqual(['PV-0012', 'PV-0010']);
   expect(Object.values(picked.sheets['Critérios'].cells).map(c => c.text)).toContain('Somente registros selecionados');
   // Somente esta página, em CSV: uma tabela, ponto e vírgula, vírgula decimal e acentos preservados.
@@ -179,8 +185,9 @@ test('Escopo e formato: lista vazia, registros selecionados, somente esta págin
   expect([...csv.bytes.slice(0, 3)]).toEqual([0xEF, 0xBB, 0xBF]);
   const lines = new TextDecoder().decode(csv.bytes).trim().split('\r\n');
   expect(lines).toHaveLength(11);
-  expect(lines[0]).toBe('Pedido;Criado em;Código do aluno;Modalidade;Cursos;Situação do pagamento;Pago em;Preço-base;Desconto;Cobrado;Recebido;Estornado;Saldo;Devolução;Itens pagos;Liberados;Pendentes;Vencimento;Estornado em');
-  expect(lines[1]).toMatch(/^PV-0012;07\/12\/2026 23:55;NX-[0-9A-F]{6};Individual;1;Pendente;;19,90;0,00;19,90;0,00;0,00;0,00;Nenhuma;0;0;0;08\/12\/2026 00:10;$/);
+  // Nome e e-mail dos alunos entram por padrão, logo depois da matrícula do aluno.
+  expect(lines[0]).toBe('Pedido;Criado em;Matrícula do aluno;Nome;E-mail;Modalidade;Cursos;Situação do pagamento;Pago em;Preço-base;Desconto;Cobrado;Recebido;Estornado;Saldo;Devolução;Itens pagos;Liberados;Pendentes;Vencimento;Estornado em');
+  expect(lines[1]).toMatch(/^PV-0012;07\/12\/2026 23:55;NX-[0-9A-F]{6};[^;]*;demo-\d{3}-[0-9a-f]{6}@example\.invalid;Individual;1;Pendente;;19,90;0,00;19,90;0,00;0,00;0,00;Nenhuma;0;0;0;08\/12\/2026 00:10;$/);
   // Resumo: só indicadores; o CSV deixa de fazer sentido e é desativado.
   await page.getByRole('radio', { name: 'Todos os resultados filtrados (12)' }).check();
   await page.getByRole('radio', { name: 'Resumo', exact: true }).check();
@@ -204,9 +211,9 @@ test('Escopo e formato: lista vazia, registros selecionados, somente esta págin
   expect(head.indexOf('Saldo')).toBeLessThan(head.indexOf('Recebido'));
   await cols.getByRole('button', { name: 'Restaurar padrão' }).click();
   await apply(page);
-  // Dados pessoais: fora por padrão; entram só com a opção marcada, e podem sair mascarados.
+  // Dados pessoais: no modo personalizado, só com a coluna escolhida; a opção vem marcada e pode mascarar.
   expect(await page.locator('.rel-table thead th').allTextContents()).not.toContain('E-mail');
-  await page.getByRole('checkbox', { name: /Incluir dados que identificam pessoas/ }).check();
+  await page.getByRole('checkbox', { name: /Incluir nome e e-mail dos alunos/ }).check();
   await cols.locator('ul.rel-col-list').getByLabel('E-mail', { exact: true }).click();
   await expect(cols.locator('ol.rel-col-list').getByLabel('E-mail', { exact: true })).toBeChecked();
   await apply(page);
@@ -215,7 +222,7 @@ test('Escopo e formato: lista vazia, registros selecionados, somente esta págin
   await page.getByRole('checkbox', { name: /Mascarar nome e e-mail/ }).check();
   await apply(page);
   await expect(page.locator('.rel-table tbody tr').first().locator('td').last()).toHaveText('d***@example.invalid');
-  await page.getByRole('checkbox', { name: /Incluir dados que identificam pessoas/ }).uncheck();
+  await page.getByRole('checkbox', { name: /Incluir nome e e-mail dos alunos/ }).uncheck();
   await apply(page);
   expect(await page.locator('.rel-table thead th').allTextContents()).not.toContain('E-mail');
 });
@@ -242,7 +249,7 @@ test('Falha no meio da exportação não baixa arquivo incompleto; nova tentativ
   const catalogUrl = url => url.pathname === '/api/v1/admin/reports';
   await page.route(catalogUrl, async route => { if (route.request().method() === 'GET') await held; await route.continue(); });
   const retry = await download(page, page.locator('.rel-result').getByRole('button', { name: 'Tentar de novo' }));
-  expect(readXlsx(retry.bytes).sheets.Pedidos.table.ref).toBe('B8:T20');
+  expect(readXlsx(retry.bytes).sheets.Pedidos.table.ref).toBe('B8:V20');
   await expect(page.locator('.rel-result.ok')).toHaveText('Arquivo baixado. 12 pedidos.');
   expect(downloads).toBe(1);
   expect(app.sql.prepare("SELECT action FROM audit_events WHERE action LIKE 'report.export.%' ORDER BY rowid").all().map(r => r.action)).toEqual(['report.export.falha', 'report.export.ok']);
@@ -257,7 +264,9 @@ test('Falha no meio da exportação não baixa arquivo incompleto; nova tentativ
   expect(downloads).toBe(1);
   await page.reload();
   await expect(page.locator('[data-report]')).toHaveText([/Visão geral/, /Avaliações acadêmicas/, /Avaliações dos alunos sobre os cursos/]);
-  await expect(page.locator('[data-template]')).toHaveCount(0);
+  // Só o Relatório geral, com as abas que o perfil ainda pode ver.
+  await expect(page.locator('[data-template]')).toHaveText([/Relatório geral/]);
+  await expect(page.locator('[data-template]')).toContainText('Visão geral + Tentativas');
 });
 
 test('Atalhos "Exportar" dos módulos abrem a central com os filtros da tela, sem levar a busca para o endereço', async ({ page, app }) => {

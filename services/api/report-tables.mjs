@@ -29,7 +29,7 @@ const ORDERS = `SELECT y.*, (y.tabela - y.cobrado) AS desconto, MAX(0, y.tabela 
     (y.recebido - y.estornado) AS saldo, (y.itens_pagos - y.liberados - y.itens_estornados) AS pendentes,
     CASE WHEN y.estornado > 0 AND y.estornado >= y.recebido THEN 'Integral' WHEN y.estornado > 0 THEN 'Parcial' WHEN y.estorno_analise THEN 'Em análise' ELSE 'Nenhuma' END AS devolucao,
     CASE WHEN y.situacao='Pendente' THEN 'Pix ainda válido' WHEN y.itens_pagos - y.liberados - y.itens_estornados > 0 THEN 'Pagamento sem liberação' WHEN y.estorno_analise THEN 'Estorno em análise' ELSE '' END AS acao
-  FROM (SELECT o.id AS id, o.reference AS pedido, o.user_id AS user_id, ${code('o.user_id')} AS aluno, u.email AS email, c.display_name AS nome,
+  FROM (SELECT o.id AS id, o.reference AS pedido, o.user_id AS user_id, ${code('o.user_id')} AS aluno, o.user_id AS aluno_uid, u.email AS email, c.display_name AS nome,
     p.reserved_at AS criado_em, r.confirmed_at AS pago_em, CAST(p.expires_ms / 1000 AS INTEGER) AS vence_em,
     CASE WHEN o.provider LIKE 'pix%' THEN 'Pix' ELSE o.provider END AS metodo, o.provider AS provedor,
     ${QTD} AS qtd, ${modality(QTD)} AS modalidade, ${COMPOSITION} AS composicao,
@@ -60,14 +60,14 @@ const ITEMS = `SELECT z.*, (z.recebido - z.estornado) AS saldo,
       MIN(i.paid_cents, COALESCE((SELECT SUM(x.amount_cents) FROM refund_items x WHERE x.order_id=o.id AND x.position=i.position), 0)
         + CASE WHEN NOT EXISTS(SELECT 1 FROM refund_items x WHERE x.order_id=o.id) AND ${REFUNDED} >= o.amount_cents THEN i.paid_cents ELSE 0 END) AS estornado,
       (SELECT ${enrollmentCode('e.id')} FROM enrollments e WHERE e.user_id=o.user_id AND e.version_id=i.version_id LIMIT 1) AS matricula,
-      ${code('o.user_id')} AS aluno, o.provider AS provedor
+      ${code('o.user_id')} AS aluno, o.user_id AS aluno_uid, o.provider AS provedor
     ${ORDER_JOINS} JOIN order_items i ON i.order_id=o.id LEFT JOIN catalog_courses cc ON cc.slug=i.slug LEFT JOIN course_versions cv ON cv.id=i.version_id
     WHERE ${PAID}
     UNION ALL
     SELECT o.id || '-1', o.id, o.reference, o.reference || '-1', cc.slug, COALESCE(cc.title, 'Curso sem cadastro no catálogo'), cv.version, cc.category, 1, 'Individual', COALESCE(cc.title, ''),
       p.reserved_at, r.confirmed_at, COALESCE(p.price_cents, o.amount_cents), COALESCE(p.price_cents, o.amount_cents) - o.amount_cents, o.amount_cents,
       MIN(o.amount_cents, ${REFUNDED}),
-      (SELECT ${enrollmentCode('e.id')} FROM enrollments e WHERE e.user_id=o.user_id AND e.version_id=o.version_id LIMIT 1), ${code('o.user_id')}, o.provider
+      (SELECT ${enrollmentCode('e.id')} FROM enrollments e WHERE e.user_id=o.user_id AND e.version_id=o.version_id LIMIT 1), ${code('o.user_id')}, o.user_id, o.provider
     ${ORDER_JOINS} LEFT JOIN catalog_courses cc ON cc.version_id=o.version_id LEFT JOIN course_versions cv ON cv.id=o.version_id
     WHERE ${PAID} AND NOT EXISTS(SELECT 1 FROM order_items i WHERE i.order_id=o.id)) z`;
 
@@ -170,7 +170,7 @@ export const TABLES = {
     id: 'id', born: 'cadastro', sort: ['cadastro', 'DESC', 0],
     dates: { cadastro: ['Cadastro', 'cadastro'], acesso: ['Último acesso', 'ultimo_acesso'], estudo: ['Última atividade de estudo', 'ultimo_estudo'] }, dateDefault: 'cadastro',
     search: { codes: ['codigo'], pii: ['nome', 'email'] },
-    cols: [['codigo', 'Código do aluno', 't', 'Identificação', 'kd'], ['nome', 'Nome', 't', 'Identificação', 'x'], ['email', 'E-mail', 't', 'Identificação', 'x'],
+    cols: [['codigo', 'Matrícula do aluno', 't', 'Identificação', 'kd'], ['nome', 'Nome', 't', 'Identificação', 'xd'], ['email', 'E-mail', 't', 'Identificação', 'xd'],
       ['situacao', 'Situação da conta', 't', 'Conta', 'd'], ['verificado', 'E-mail verificado', 'b', 'Conta', 'd'], ['cadastro', 'Cadastro', 'd', 'Conta', 'd'],
       ['primeiro_acesso', 'Primeiro acesso', 'd', 'Acesso', ''], ['ultimo_acesso', 'Último acesso', 'd', 'Acesso', 'd'], ['dias_sem_acesso', 'Dias desde o último acesso', 'i', 'Acesso', 'd'],
       ['ultimo_estudo', 'Última atividade de estudo', 'd', 'Estudos', 'd'], ['tempo_estudo', 'Tempo de estudo registrado', 'h', 'Estudos', ''],
@@ -208,7 +208,7 @@ export const TABLES = {
         CASE WHEN m.suspensa THEN 'Suspensa' WHEN m.concluida_em IS NOT NULL THEN 'Concluída' WHEN m.inicio IS NULL THEN 'Sem início' ELSE 'Em andamento' END AS estado,
         CASE WHEN m.cert_vigente THEN 'Vigente' WHEN m.cert_revogado THEN 'Revogado' WHEN m.concluida_em IS NOT NULL THEN 'Pendente' ELSE 'Não se aplica' END AS certificado,
         CASE WHEN m.concluida_em IS NOT NULL AND NOT m.cert_vigente THEN 'Certificado pendente' ELSE '' END AS acao
-      FROM (SELECT n.*, NULLIF(n.atividade_bruta, 0) AS ultima_atividade FROM (SELECT e.id AS id, ${enrollmentCode('e.id')} AS matricula, ${code('e.user_id')} AS aluno, c.display_name AS nome, u.email AS email, sl.slug AS slug,
+      FROM (SELECT n.*, NULLIF(n.atividade_bruta, 0) AS ultima_atividade FROM (SELECT e.id AS id, ${enrollmentCode('e.id')} AS matricula, ${code('e.user_id')} AS aluno, e.user_id AS aluno_uid, c.display_name AS nome, u.email AS email, sl.slug AS slug,
           COALESCE(k.title, sl.slug, 'Curso sem cadastro no catálogo') AS curso, k.category AS area, v.version AS versao, k.hours AS carga_horaria,
           CASE WHEN ord.qtd IS NULL THEN 'Liberação da gestão' ELSE ${modality('ord.qtd')} END AS modalidade, CASE WHEN ord.pedido IS NULL THEN 'Gestão' ELSE 'Compra' END AS origem,
           ord.pedido AS pedido, ord.pago_em AS liberada_em, EXISTS(SELECT 1 FROM enrollment_holds h WHERE h.enrollment_id=e.id) AS suspensa,
@@ -233,7 +233,7 @@ export const TABLES = {
     id: 'id', sort: ['matricula', 'ASC', "''"],
     dates: { liberacao: ['Liberação por pagamento', 'liberada_em'], inicio: ['Início dos estudos', 'inicio'], atividade: ['Última atividade', 'ultima_atividade'], conclusao: ['Conclusão', 'concluida_em'] }, dateDefault: 'liberacao',
     nullDate: true, search: { codes: ['matricula', 'aluno', 'pedido'], pii: ['nome', 'email'] },
-    cols: [['matricula', 'Código da matrícula', 't', 'Identificação', 'kd'], ['aluno', 'Código do aluno', 't', 'Identificação', 'kd'], ['nome', 'Nome', 't', 'Identificação', 'x'], ['email', 'E-mail', 't', 'Identificação', 'x'],
+    cols: [['matricula', 'Código da matrícula', 't', 'Identificação', 'kd'], ['aluno', 'Matrícula do aluno', 't', 'Identificação', 'kd'], ['nome', 'Nome', 't', 'Identificação', 'xd'], ['email', 'E-mail', 't', 'Identificação', 'xd'],
       ['curso', 'Curso', 't', 'Curso', 'd'], ['area', 'Área', 't', 'Curso', 'd'], ['versao', 'Versão', 'i', 'Curso', ''], ['carga_horaria', 'Carga horária do curso (h)', 'i', 'Curso', 'd'],
       ['modalidade', 'Modalidade de aquisição', 't', 'Origem', 'd'], ['origem', 'Origem da liberação', 't', 'Origem', 'd'], ['pedido', 'Pedido relacionado', 't', 'Origem', ''],
       ['liberada_em', 'Liberada em', 'd', 'Origem', 'd'], ['dias_desde_liberacao', 'Dias desde a liberação', 'i', 'Origem', ''],
@@ -272,7 +272,7 @@ export const TABLES = {
     sql: () => ORDERS, id: 'id', born: 'criado_em', sort: ['criado_em', 'DESC', 0],
     dates: { criacao: ['Criação do pedido', 'criado_em'], pagamento: ['Pagamento', 'pago_em'], vencimento: ['Vencimento do Pix', 'vence_em'], estorno: ['Estorno efetivado', 'estornado_em'] }, dateDefault: 'criacao',
     search: { codes: ['pedido', 'aluno'], pii: ['nome', 'email'] },
-    cols: [['pedido', 'Pedido', 't', 'Identificação', 'kd'], ['criado_em', 'Criado em', 'd', 'Datas', 'd'], ['aluno', 'Código do aluno', 't', 'Identificação', 'd'], ['nome', 'Nome', 't', 'Identificação', 'x'], ['email', 'E-mail', 't', 'Identificação', 'x'],
+    cols: [['pedido', 'Pedido', 't', 'Identificação', 'kd'], ['criado_em', 'Criado em', 'd', 'Datas', 'd'], ['aluno', 'Matrícula do aluno', 't', 'Identificação', 'd'], ['nome', 'Nome', 't', 'Identificação', 'xd'], ['email', 'E-mail', 't', 'Identificação', 'xd'],
       ['modalidade', 'Modalidade', 't', 'Composição', 'd'], ['qtd', 'Cursos', 'i', 'Composição', 'd'], ['composicao', 'Composição', 't', 'Composição', ''], ['cupom', 'Cupom', 't', 'Composição', ''],
       ['situacao', 'Situação do pagamento', 't', 'Pagamento', 'd'], ['pago_em', 'Pago em', 'd', 'Datas', 'd'], ['metodo', 'Forma de pagamento', 't', 'Pagamento', ''], ['provedor', 'Provedor', 't', 'Pagamento', ''],
       ['tabela', 'Preço-base', 'm', 'Valores', 'd'], ['desconto', 'Desconto', 'm', 'Valores', 'd'], ['desc_combo', 'Desconto de combo', 'm', 'Valores', ''], ['desc_cupom', 'Desconto de cupom', 'm', 'Valores', ''],
@@ -307,17 +307,17 @@ export const TABLES = {
 
   // ---------- 05 | Itens vendidos e desempenho por curso ----------
   itens: {
-    report: '05', noun: ['item vendido', 'itens vendidos'], title: 'Itens vendidos', sheet: 'Itens', resource: 'vendas',
+    report: '05', identity: true, noun: ['item vendido', 'itens vendidos'], title: 'Itens vendidos', sheet: 'Itens', resource: 'vendas',
     purpose: 'A parcela de cada curso dentro dos pedidos pagos, com o rateio gravado na compra.',
     unit: 'Uma linha por curso vendido (item de pedido pago).',
     reading: 'Itens de pedidos pagos. Ao filtrar um curso, a soma traz só a parcela daquele curso.',
     sql: () => ITEMS, id: 'id', born: 'pago_em', sort: ['pago_em', 'DESC', 0],
     dates: { pagamento: ['Pagamento', 'pago_em'], criacao: ['Criação do pedido', 'criado_em'] }, dateDefault: 'pagamento',
-    search: { codes: ['pedido', 'item', 'aluno', 'matricula'], pii: [] },
+    search: { codes: ['pedido', 'item', 'aluno', 'matricula'], pii: ['nome', 'email'] },
     cols: [['pedido', 'Pedido', 't', 'Identificação', 'kd'], ['item', 'Item', 't', 'Identificação', 'kd'], ['area', 'Área', 't', 'Curso', 'd'], ['curso', 'Curso', 't', 'Curso', 'd'], ['slug', 'Código do curso', 't', 'Curso', ''],
       ['versao', 'Versão', 'i', 'Curso', ''], ['modalidade', 'Modalidade', 't', 'Composição', 'd'], ['composicao', 'Combinação', 't', 'Composição', ''], ['pago_em', 'Pago em', 'd', 'Datas', 'd'],
       ['tabela', 'Preço-base', 'm', 'Valores', 'd'], ['desconto', 'Desconto', 'm', 'Valores', 'd'], ['recebido', 'Recebido', 'm', 'Valores', 'd'], ['estornado', 'Estornado', 'm', 'Valores', 'd'],
-      ['saldo', 'Saldo', 'm', 'Valores', 'd'], ['acesso', 'Acesso', 't', 'Liberação', 'da'], ['matricula', 'Matrícula vinculada', 't', 'Liberação', ''], ['aluno', 'Código do aluno', 't', 'Identificação', 'd']],
+      ['saldo', 'Saldo', 'm', 'Valores', 'd'], ['acesso', 'Acesso', 't', 'Liberação', 'da'], ['matricula', 'Matrícula vinculada', 't', 'Liberação', ''], ['aluno', 'Matrícula do aluno', 't', 'Identificação', 'd'], ['nome', 'Nome do aluno', 't', 'Identificação', 'xd'], ['email', 'E-mail do aluno', 't', 'Identificação', 'xd']],
     filters: {
       curso: { ...courseFilter('slug'), label: 'Somente os itens do curso', help: 'Soma apenas a parcela do curso dentro de cada pedido.' }, area: areaFilter('area'),
       modalidade: { label: 'Modalidade', col: 'modalidade', options: MODALITIES, common: true },
@@ -359,12 +359,12 @@ export const TABLES = {
 
   // ---------- 06 | Pix e recuperação ----------
   pix: {
-    report: '06', noun: ['cobrança Pix', 'cobranças Pix'], title: 'Cobranças Pix', sheet: 'Pix', resource: 'vendas',
+    report: '06', identity: true, noun: ['cobrança Pix', 'cobranças Pix'], title: 'Cobranças Pix', sheet: 'Pix', resource: 'vendas',
     purpose: 'Cada cobrança Pix, do pedido de reserva ao pagamento, à expiração ou ao cancelamento.',
     unit: 'Uma linha por cobrança Pix (uma por pedido).',
     sql: ctx => `SELECT x.*, CASE WHEN x.situacao='Pendente' AND x.vence_em > ${ctx.asOf} THEN 'Pix ainda válido' WHEN x.situacao='Pendente' THEN 'Vencido aguardando conciliação'
           WHEN x.tardio AND x.analise='Em análise' THEN 'Pagamento tardio em análise' ELSE '' END AS acao
-      FROM (SELECT o.id AS id, o.reference AS cobranca, o.reference AS pedido, ${code('o.user_id')} AS aluno, ${COMPOSITION} AS composicao, ${modality(QTD)} AS modalidade,
+      FROM (SELECT o.id AS id, o.reference AS cobranca, o.reference AS pedido, ${code('o.user_id')} AS aluno, o.user_id AS aluno_uid, ${COMPOSITION} AS composicao, ${modality(QTD)} AS modalidade,
         p.reserved_at AS reservado_em, CAST(p.issued_ms / 1000 AS INTEGER) AS emitido_em, CAST(p.expires_ms / 1000 AS INTEGER) AS vence_em, r.confirmed_at AS confirmado_em,
         o.amount_cents AS reservado, CASE WHEN ${PAID} THEN o.amount_cents ELSE 0 END AS recebido, o.provider AS provedor,
         CASE WHEN ${PAID} THEN 'Pago' WHEN o.status='pending' THEN 'Pendente' WHEN ${EXPIRED} THEN 'Expirado' ELSE 'Cancelado' END AS situacao,
@@ -379,8 +379,8 @@ export const TABLES = {
         ${ORDER_JOINS} WHERE p.order_id IS NOT NULL) x`,
     id: 'id', born: 'reservado_em', sort: ['vence_em', 'ASC', 0],
     dates: { reserva: ['Reserva (criação)', 'reservado_em'], vencimento: ['Vencimento', 'vence_em'], confirmacao: ['Confirmação', 'confirmado_em'] }, dateDefault: 'reserva',
-    search: { codes: ['cobranca', 'aluno'], pii: [] },
-    cols: [['cobranca', 'Cobrança', 't', 'Identificação', 'kd'], ['aluno', 'Código do aluno', 't', 'Identificação', 'd'], ['modalidade', 'Modalidade', 't', 'Composição', 'd'], ['composicao', 'Curso ou composição', 't', 'Composição', 'd'],
+    search: { codes: ['cobranca', 'aluno'], pii: ['nome', 'email'] },
+    cols: [['cobranca', 'Cobrança', 't', 'Identificação', 'kd'], ['aluno', 'Matrícula do aluno', 't', 'Identificação', 'd'], ['nome', 'Nome do aluno', 't', 'Identificação', 'xd'], ['email', 'E-mail do aluno', 't', 'Identificação', 'xd'], ['modalidade', 'Modalidade', 't', 'Composição', 'd'], ['composicao', 'Curso ou composição', 't', 'Composição', 'd'],
       ['reservado_em', 'Reservado em', 'd', 'Datas', 'd'], ['emitido_em', 'Emitido em', 'd', 'Datas', ''], ['vence_em', 'Vencimento', 'd', 'Datas', 'd'], ['confirmado_em', 'Confirmado em', 'd', 'Datas', 'd'],
       ['reservado', 'Valor reservado', 'm', 'Valores', 'd'], ['recebido', 'Valor recebido', 'm', 'Valores', 'd'], ['provedor', 'Provedor', 't', 'Pagamento', ''], ['situacao', 'Situação', 't', 'Pagamento', 'd'],
       ['minutos', 'Minutos até o pagamento', 'n', 'Pagamento', 'd'], ['expirou', 'Expiração confirmada', 'b', 'Pagamento', 'd'], ['cancelou', 'Cancelamento manual', 'b', 'Pagamento', 'd'],
@@ -400,17 +400,17 @@ export const TABLES = {
       'O arquivo não traz o conteúdo do QR Code nem o Pix Copia e Cola.']
   },
   recuperacao: {
-    report: '06', noun: ['Pix expirado', 'Pix expirados'], title: 'Pix expirados por aluno e curso', sheet: 'Recuperação', resource: 'vendas',
+    report: '06', identity: true, noun: ['Pix expirado', 'Pix expirados'], title: 'Pix expirados por aluno e curso', sheet: 'Recuperação', resource: 'vendas',
     purpose: 'Última expiração de cada aluno em cada curso, com a situação de nova compra, matrícula e contato.',
     unit: 'Uma linha por par aluno e curso (versão), contando a última expiração.',
-    sql: () => `SELECT x.user_id || ':' || x.version_id AS id, ${code('x.user_id')} AS aluno, COALESCE(k.title, 'Curso sem cadastro no catálogo') AS curso, k.slug AS slug, CAST(x.expired_ms / 1000 AS INTEGER) AS expirou_em,
+    sql: () => `SELECT x.user_id || ':' || x.version_id AS id, ${code('x.user_id')} AS aluno, x.user_id AS aluno_uid, COALESCE(k.title, 'Curso sem cadastro no catálogo') AS curso, k.slug AS slug, CAST(x.expired_ms / 1000 AS INTEGER) AS expirou_em,
         x.recovered AS recuperado, EXISTS(SELECT 1 FROM enrollments e WHERE e.user_id=x.user_id AND e.version_id=x.version_id) AS matriculado,
         COALESCE((SELECT c.blocked FROM comm_contacts c WHERE c.user_id=x.user_id), 0) AS bloqueado,
         CASE WHEN x.recovered OR EXISTS(SELECT 1 FROM enrollments e WHERE e.user_id=x.user_id AND e.version_id=x.version_id) THEN 'Sem ação: já comprou ou está matriculado'
           WHEN COALESCE((SELECT c.blocked FROM comm_contacts c WHERE c.user_id=x.user_id), 0) THEN 'Contato bloqueado' ELSE 'Elegível para contato' END AS contato
       FROM crm_expirations x LEFT JOIN catalog_courses k ON k.version_id=x.version_id`,
-    id: 'id', sort: ['expirou_em', 'DESC', 0], dates: { expiracao: ['Última expiração', 'expirou_em'] }, dateDefault: 'expiracao', search: { codes: ['aluno'], pii: [] },
-    cols: [['aluno', 'Código do aluno', 't', 'Identificação', 'kd'], ['curso', 'Curso', 't', 'Curso', 'kd'], ['expirou_em', 'Última expiração', 'd', 'Datas', 'd'], ['recuperado', 'Nova compra confirmada', 'b', 'Recuperação', 'd'],
+    id: 'id', sort: ['expirou_em', 'DESC', 0], dates: { expiracao: ['Última expiração', 'expirou_em'] }, dateDefault: 'expiracao', search: { codes: ['aluno'], pii: ['nome', 'email'] },
+    cols: [['aluno', 'Matrícula do aluno', 't', 'Identificação', 'kd'], ['nome', 'Nome do aluno', 't', 'Identificação', 'xd'], ['email', 'E-mail do aluno', 't', 'Identificação', 'xd'], ['curso', 'Curso', 't', 'Curso', 'kd'], ['expirou_em', 'Última expiração', 'd', 'Datas', 'd'], ['recuperado', 'Nova compra confirmada', 'b', 'Recuperação', 'd'],
       ['matriculado', 'Matrícula no curso', 'b', 'Recuperação', 'd'], ['bloqueado', 'Contato bloqueado', 'b', 'Contato', 'd'], ['contato', 'Elegibilidade de contato', 't', 'Contato', 'da']],
     filters: { curso: courseFilter('slug'), recuperado: { label: 'Nova compra confirmada', col: 'recuperado', bool: true, common: true }, matriculado: { label: 'Matrícula no curso', col: 'matriculado', bool: true },
       contato: { label: 'Elegibilidade de contato', col: 'contato', options: ['Elegível para contato', 'Contato bloqueado', 'Sem ação: já comprou ou está matriculado'], common: true } },
@@ -453,13 +453,13 @@ export const TABLES = {
     missing: ['Taxas do provedor (não há registro de taxas na base).']
   },
   estornos_pendentes: {
-    report: '07', noun: ['solicitação de estorno', 'solicitações de estorno'], title: 'Solicitações de estorno em análise', sheet: 'Estornos em análise', resource: 'vendas',
+    report: '07', identity: true, noun: ['solicitação de estorno', 'solicitações de estorno'], title: 'Solicitações de estorno em análise', sheet: 'Estornos em análise', resource: 'vendas',
     purpose: 'Pedidos de estorno ainda não efetivados. Não abatem o saldo.',
     unit: 'Uma linha por solicitação de estorno em análise.',
-    sql: ctx => `SELECT q.id AS id, o.reference AS pedido, ${code('o.user_id')} AS aluno, q.created_at AS solicitado_em, CAST((${ctx.asOf} - q.created_at) / 86400 AS INTEGER) AS dias, o.amount_cents AS valor_pedido,
+    sql: ctx => `SELECT q.id AS id, o.reference AS pedido, ${code('o.user_id')} AS aluno, o.user_id AS aluno_uid, q.created_at AS solicitado_em, CAST((${ctx.asOf} - q.created_at) / 86400 AS INTEGER) AS dias, o.amount_cents AS valor_pedido,
         'Estorno em análise' AS acao FROM refund_requests q JOIN financial_orders o ON o.id=q.order_id WHERE q.status='requested'`,
-    id: 'id', born: 'solicitado_em', sort: ['solicitado_em', 'ASC', 0], dates: { solicitacao: ['Solicitação', 'solicitado_em'] }, dateDefault: 'solicitacao', search: { codes: ['pedido', 'aluno'], pii: [] },
-    cols: [['pedido', 'Pedido', 't', 'Identificação', 'kd'], ['aluno', 'Código do aluno', 't', 'Identificação', 'd'], ['solicitado_em', 'Solicitado em', 'd', 'Datas', 'd'], ['dias', 'Dias em análise', 'i', 'Datas', 'd'],
+    id: 'id', born: 'solicitado_em', sort: ['solicitado_em', 'ASC', 0], dates: { solicitacao: ['Solicitação', 'solicitado_em'] }, dateDefault: 'solicitacao', search: { codes: ['pedido', 'aluno'], pii: ['nome', 'email'] },
+    cols: [['pedido', 'Pedido', 't', 'Identificação', 'kd'], ['aluno', 'Matrícula do aluno', 't', 'Identificação', 'd'], ['nome', 'Nome do aluno', 't', 'Identificação', 'xd'], ['email', 'E-mail do aluno', 't', 'Identificação', 'xd'], ['solicitado_em', 'Solicitado em', 'd', 'Datas', 'd'], ['dias', 'Dias em análise', 'i', 'Datas', 'd'],
       ['valor_pedido', 'Valor do pedido', 'm', 'Valores', 'd'], ['acao', 'Ação sugerida', 't', 'Valores', 'da']],
     filters: {}, indicators: [count('solicitacoes', 'Solicitações em análise', 'COUNT(*)'), money('valor', 'Valor dos pedidos', 'SUM(valor_pedido)', 'Valor dos pedidos em análise; não é devolução efetivada.')],
     criteria: ['Só entram solicitações ainda sem decisão. O texto do motivo não é exportado.']
@@ -495,18 +495,18 @@ export const TABLES = {
 
   // ---------- 09 | Avaliações acadêmicas ----------
   tentativas: {
-    report: '09', noun: ['tentativa', 'tentativas'], title: 'Avaliações acadêmicas', sheet: 'Tentativas', resource: 'avaliacoes',
+    report: '09', identity: true, noun: ['tentativa', 'tentativas'], title: 'Avaliações acadêmicas', sheet: 'Tentativas', resource: 'avaliacoes',
     purpose: 'Cada tentativa de avaliação, com nota, mínimo exigido na data e resultado.',
     unit: 'Uma linha por tentativa. Três tentativas do mesmo aluno são três linhas, não três alunos.',
-    sql: () => `SELECT a.id AS id, a.user_id || ':' || a.slug AS par, ${code('a.user_id')} AS aluno,
+    sql: () => `SELECT a.id AS id, a.user_id || ':' || a.slug AS par, ${code('a.user_id')} AS aluno, a.user_id AS aluno_uid,
         (SELECT ${enrollmentCode('e.id')} FROM enrollments e JOIN catalog_courses k ON k.version_id=e.version_id WHERE e.user_id=a.user_id AND k.slug=a.slug LIMIT 1) AS matricula,
         a.slug AS slug, COALESCE((SELECT k.title FROM catalog_courses k WHERE k.slug=a.slug), a.slug) AS curso, a.content_version AS versao, 'Avaliação final' AS tipo,
         ROW_NUMBER() OVER (PARTITION BY a.user_id, a.slug ORDER BY a.created_at, a.id) AS numero, a.created_at AS data, json_array_length(a.answers_json) AS questoes, a.correct AS acertos,
         a.percent / 10.0 AS nota, '0 a 10' AS escala, a.pass_percent / 10.0 AS nota_minima, a.passed AS aprovado,
         (ROW_NUMBER() OVER (PARTITION BY a.user_id, a.slug ORDER BY a.created_at, a.id) > 1) AS recuperacao
       FROM exam_attempts a`,
-    id: 'id', born: 'data', sort: ['data', 'DESC', 0], dates: { data: ['Data da tentativa', 'data'] }, dateDefault: 'data', search: { codes: ['aluno', 'matricula'], pii: [] },
-    cols: [['aluno', 'Código do aluno', 't', 'Identificação', 'kd'], ['matricula', 'Matrícula', 't', 'Identificação', 'd'], ['curso', 'Curso', 't', 'Curso', 'd'], ['versao', 'Versão do conteúdo', 'i', 'Curso', 'd'],
+    id: 'id', born: 'data', sort: ['data', 'DESC', 0], dates: { data: ['Data da tentativa', 'data'] }, dateDefault: 'data', search: { codes: ['aluno', 'matricula'], pii: ['nome', 'email'] },
+    cols: [['aluno', 'Matrícula do aluno', 't', 'Identificação', 'kd'], ['nome', 'Nome do aluno', 't', 'Identificação', 'xd'], ['email', 'E-mail do aluno', 't', 'Identificação', 'xd'], ['matricula', 'Matrícula', 't', 'Identificação', 'd'], ['curso', 'Curso', 't', 'Curso', 'd'], ['versao', 'Versão do conteúdo', 'i', 'Curso', 'd'],
       ['tipo', 'Tipo de avaliação', 't', 'Tentativa', 'd'], ['numero', 'Tentativa nº', 'i', 'Tentativa', 'd'], ['data', 'Data', 'd', 'Tentativa', 'd'], ['questoes', 'Questões', 'i', 'Resultado', 'd'],
       ['acertos', 'Acertos', 'i', 'Resultado', 'd'], ['nota', 'Nota', 'n', 'Resultado', 'd'], ['escala', 'Escala', 't', 'Resultado', ''], ['nota_minima', 'Nota mínima na tentativa', 'n', 'Resultado', 'd'],
       ['aprovado', 'Aprovado', 'b', 'Resultado', 'd'], ['recuperacao', 'Nova tentativa', 'b', 'Resultado', 'd']],
@@ -523,20 +523,20 @@ export const TABLES = {
 
   // ---------- 10 | Certificados ----------
   cert_fila: {
-    report: '10', noun: ['certificado pendente', 'certificados pendentes'], title: 'Fila de emissão de certificados', sheet: 'Fila de emissão', resource: 'certificados',
+    report: '10', identity: true, noun: ['certificado pendente', 'certificados pendentes'], title: 'Fila de emissão de certificados', sheet: 'Fila de emissão', resource: 'certificados',
     purpose: 'Alunos aprovados que ainda não têm certificado vigente, com o que falta para emitir.',
     unit: 'Uma linha por aluno aprovado em um curso, sem certificado vigente.',
     needsLessons: true,
     sql: ctx => `SELECT q.*, CASE WHEN q.pendencia='' THEN 'Apto' ELSE 'Com requisitos em aberto' END AS elegibilidade, CAST((${ctx.asOf} - q.aprovado_em) / 86400 AS INTEGER) AS dias,
         CASE WHEN q.pendencia='' THEN 'Certificado pendente' ELSE '' END AS acao
-      FROM (SELECT a.user_id || ':' || a.slug AS id, ${code('a.user_id')} AS aluno, a.slug AS slug, COALESCE(k.title, a.slug) AS curso, k.hours AS carga_horaria, MIN(a.created_at) AS aprovado_em,
+      FROM (SELECT a.user_id || ':' || a.slug AS id, ${code('a.user_id')} AS aluno, a.user_id AS aluno_uid, a.slug AS slug, COALESCE(k.title, a.slug) AS curso, k.hours AS carga_horaria, MIN(a.created_at) AS aprovado_em,
         MAX(a.percent) / 10.0 AS nota,
         TRIM(CASE WHEN (SELECT COUNT(*) FROM learning_lessons x WHERE x.user_id=a.user_id AND x.slug=a.slug) < COALESCE((SELECT lt.total FROM lesson_totals lt WHERE lt.slug=a.slug), 0) THEN 'Carga incompleta. ' ELSE '' END ||
           CASE WHEN c.display_name IS NULL OR instr(trim(c.display_name), ' ') = 0 OR p.cpf IS NULL THEN 'Dados do aluno. ' ELSE '' END) AS pendencia
         FROM exam_attempts a LEFT JOIN catalog_courses k ON k.slug=a.slug LEFT JOIN account_credentials c ON c.user_id=a.user_id LEFT JOIN student_profiles p ON p.user_id=a.user_id
         WHERE a.passed=1 AND NOT EXISTS(SELECT 1 FROM course_certificates x WHERE x.user_id=a.user_id AND x.slug=a.slug AND x.revoked_at IS NULL) GROUP BY a.user_id, a.slug) q`,
-    id: 'id', born: 'aprovado_em', sort: ['aprovado_em', 'ASC', 0], dates: { aprovacao: ['Aprovação (conclusão)', 'aprovado_em'] }, dateDefault: 'aprovacao', search: { codes: ['aluno'], pii: [] },
-    cols: [['aluno', 'Código do aluno', 't', 'Identificação', 'kd'], ['curso', 'Curso', 't', 'Curso', 'kd'], ['carga_horaria', 'Carga horária (h)', 'i', 'Curso', 'd'], ['aprovado_em', 'Aprovado em', 'd', 'Conclusão', 'd'],
+    id: 'id', born: 'aprovado_em', sort: ['aprovado_em', 'ASC', 0], dates: { aprovacao: ['Aprovação (conclusão)', 'aprovado_em'] }, dateDefault: 'aprovacao', search: { codes: ['aluno'], pii: ['nome', 'email'] },
+    cols: [['aluno', 'Matrícula do aluno', 't', 'Identificação', 'kd'], ['nome', 'Nome do aluno', 't', 'Identificação', 'xd'], ['email', 'E-mail do aluno', 't', 'Identificação', 'xd'], ['curso', 'Curso', 't', 'Curso', 'kd'], ['carga_horaria', 'Carga horária (h)', 'i', 'Curso', 'd'], ['aprovado_em', 'Aprovado em', 'd', 'Conclusão', 'd'],
       ['nota', 'Nota', 'n', 'Conclusão', 'd'], ['elegibilidade', 'Elegibilidade', 't', 'Emissão', 'd'], ['pendencia', 'Pendência', 't', 'Emissão', 'd'], ['dias', 'Dias desde a aprovação', 'i', 'Emissão', 'd'],
       ['acao', 'Ação sugerida', 't', 'Emissão', 'da']],
     filters: { curso: courseFilter('slug'), elegibilidade: { label: 'Elegibilidade', col: 'elegibilidade', options: ['Apto', 'Com requisitos em aberto'], common: true } },
@@ -544,15 +544,15 @@ export const TABLES = {
     criteria: ['Apto: aprovado na avaliação final, com todas as aulas concluídas e nome completo e CPF informados.', 'O CPF não é exportado.']
   },
   cert_hist: {
-    report: '10', noun: ['certificado', 'certificados'], title: 'Histórico de certificados', sheet: 'Certificados', resource: 'certificados',
+    report: '10', identity: true, noun: ['certificado', 'certificados'], title: 'Histórico de certificados', sheet: 'Certificados', resource: 'certificados',
     purpose: 'Cada certificado emitido, com situação, revogação e reemissão vinculada.',
     unit: 'Uma linha por documento emitido. Uma reemissão aumenta o histórico sem aumentar as matrículas certificadas.',
-    sql: () => `SELECT k.id AS id, k.code AS codigo, ${code('k.user_id')} AS aluno, k.slug AS slug, k.course_title AS curso, k.hours AS carga_horaria, k.completed_at AS concluido_em, k.issued_at AS emitido_em,
+    sql: () => `SELECT k.id AS id, k.code AS codigo, ${code('k.user_id')} AS aluno, k.user_id AS aluno_uid, k.slug AS slug, k.course_title AS curso, k.hours AS carga_horaria, k.completed_at AS concluido_em, k.issued_at AS emitido_em,
         CASE WHEN k.revoked_at IS NULL THEN 'Vigente' ELSE 'Revogado' END AS situacao, k.revoked_at AS revogado_em, (SELECT x.code FROM course_certificates x WHERE x.id=k.replaces) AS reemissao_de,
         (k.replaces IS NOT NULL) AS reemissao, CAST((k.issued_at - k.completed_at) / 86400.0 AS REAL) AS dias_ate_emissao, k.user_id || ':' || k.slug AS par FROM course_certificates k`,
     id: 'id', born: 'emitido_em', sort: ['emitido_em', 'DESC', 0], dates: { emissao: ['Emissão', 'emitido_em'], conclusao: ['Conclusão', 'concluido_em'], revogacao: ['Revogação', 'revogado_em'] }, dateDefault: 'emissao',
-    search: { codes: ['codigo', 'aluno'], pii: [] },
-    cols: [['codigo', 'Código do certificado', 't', 'Identificação', 'kd'], ['aluno', 'Código do aluno', 't', 'Identificação', 'd'], ['curso', 'Curso', 't', 'Curso', 'd'], ['carga_horaria', 'Carga horária (h)', 'i', 'Curso', 'd'],
+    search: { codes: ['codigo', 'aluno'], pii: ['nome', 'email'] },
+    cols: [['codigo', 'Código do certificado', 't', 'Identificação', 'kd'], ['aluno', 'Matrícula do aluno', 't', 'Identificação', 'd'], ['nome', 'Nome do aluno', 't', 'Identificação', 'xd'], ['email', 'E-mail do aluno', 't', 'Identificação', 'xd'], ['curso', 'Curso', 't', 'Curso', 'd'], ['carga_horaria', 'Carga horária (h)', 'i', 'Curso', 'd'],
       ['concluido_em', 'Conclusão', 'd', 'Datas', 'd'], ['emitido_em', 'Emissão', 'd', 'Datas', 'd'], ['dias_ate_emissao', 'Dias entre conclusão e emissão', 'n', 'Datas', 'd'], ['situacao', 'Situação', 't', 'Situação', 'd'],
       ['revogado_em', 'Revogado em', 'd', 'Situação', 'd'], ['reemissao', 'É reemissão', 'b', 'Situação', 'd'], ['reemissao_de', 'Reemissão do certificado', 't', 'Situação', 'd']],
     filters: { curso: courseFilter('slug'), situacao: { label: 'Situação', col: 'situacao', options: ['Vigente', 'Revogado'], common: true }, reemissao: { label: 'É reemissão', col: 'reemissao', bool: true } },
@@ -639,13 +639,13 @@ export const TABLES = {
 
   // ---------- 13 | Atendimento ----------
   chamados: {
-    report: '13', noun: ['chamado', 'chamados'], title: 'Atendimento', sheet: 'Chamados', resource: 'atendimento',
+    report: '13', identity: true, noun: ['chamado', 'chamados'], title: 'Atendimento', sheet: 'Chamados', resource: 'atendimento',
     purpose: 'Cada protocolo com categoria, prioridade, responsável, prazos, espera e situação.',
     unit: 'Uma linha por protocolo.',
     sql: ctx => `SELECT t.*, CASE WHEN t.status_bruto='waiting_staff' AND t.inicio_espera IS NOT NULL THEN (${ctx.asOf} - t.inicio_espera) ELSE NULL END AS espera,
         (t.status_bruto='waiting_staff' AND t.prazo IS NOT NULL AND t.prazo <= ${ctx.asOf}) AS vencido,
         CASE WHEN t.status_bruto='waiting_staff' AND t.prazo IS NOT NULL AND t.prazo <= ${ctx.asOf} THEN 'Chamado vencido' ELSE '' END AS acao
-      FROM (SELECT q.id AS id, COALESCE(q.protocol, 'AT-' || upper(substr(replace(q.id,'-',''),1,8))) AS protocolo, ${code('q.owner')} AS aluno, COALESCE(q.category, 'Sem categoria') AS categoria,
+      FROM (SELECT q.id AS id, COALESCE(q.protocol, 'AT-' || upper(substr(replace(q.id,'-',''),1,8))) AS protocolo, ${code('q.owner')} AS aluno, q.owner AS aluno_uid, COALESCE(q.category, 'Sem categoria') AS categoria,
         CASE COALESCE(m.priority, CASE WHEN q.high=1 THEN 'alta' ELSE 'normal' END) WHEN 'alta' THEN 'Alta' WHEN 'baixa' THEN 'Baixa' ELSE 'Normal' END AS prioridade,
         COALESCE((SELECT c.display_name FROM account_credentials c WHERE c.user_id=m.assignee_id), 'Sem responsável') AS responsavel,
         q.opened AS aberto_em, q.responded AS primeira_resposta, q.updated AS ultima_interacao, q.since AS inicio_espera, q.due_at AS prazo, q.status AS status_bruto,
@@ -655,8 +655,8 @@ export const TABLES = {
         (SELECT o.reference FROM financial_orders o WHERE o.id=m.order_id) AS pedido, CASE WHEN m.enrollment_id IS NULL THEN NULL ELSE ${enrollmentCode('m.enrollment_id')} END AS matricula
       FROM service_cases q LEFT JOIN support_meta m ON m.ticket_id=q.id) t`,
     id: 'id', born: 'aberto_em', sort: ['aberto_em', 'DESC', 0], dates: { abertura: ['Abertura do chamado', 'aberto_em'], interacao: ['Última interação', 'ultima_interacao'], resolucao: ['Resolução', 'resolvido_em'] }, dateDefault: 'abertura',
-    search: { codes: ['protocolo', 'aluno', 'pedido'], pii: [] },
-    cols: [['protocolo', 'Protocolo', 't', 'Identificação', 'kd'], ['aluno', 'Código do aluno', 't', 'Identificação', 'd'], ['categoria', 'Categoria', 't', 'Classificação', 'd'], ['prioridade', 'Prioridade', 't', 'Classificação', 'd'],
+    search: { codes: ['protocolo', 'aluno', 'pedido'], pii: ['nome', 'email'] },
+    cols: [['protocolo', 'Protocolo', 't', 'Identificação', 'kd'], ['aluno', 'Matrícula do aluno', 't', 'Identificação', 'd'], ['nome', 'Nome do aluno', 't', 'Identificação', 'xd'], ['email', 'E-mail do aluno', 't', 'Identificação', 'xd'], ['categoria', 'Categoria', 't', 'Classificação', 'd'], ['prioridade', 'Prioridade', 't', 'Classificação', 'd'],
       ['responsavel', 'Responsável', 't', 'Classificação', 'd'], ['aberto_em', 'Abertura', 'd', 'Datas', 'd'], ['primeira_resposta', 'Primeira resposta', 'd', 'Datas', 'd'], ['ultima_interacao', 'Última interação', 'd', 'Datas', 'd'],
       ['inicio_espera', 'Início da espera atual', 'd', 'Datas', ''], ['prazo', 'Prazo', 'd', 'Datas', 'd'], ['espera', 'Tempo de espera', 'h', 'Tempos', 'd'], ['situacao', 'Situação', 't', 'Situação', 'd'],
       ['vencido', 'Fora do prazo', 'b', 'Situação', 'd'], ['resolvido_em', 'Resolvido em', 'd', 'Datas', 'd'], ['tempo_primeira', 'Tempo até a primeira resposta', 'h', 'Tempos', 'd'],
@@ -702,6 +702,10 @@ export const REPORTS = [
 
 // Modelos prontos para a rotina: abrem com os filtros preenchidos, permitem edição e mostram a prévia antes do download.
 export const TEMPLATES = [
+  // Relatório geral (pedido de 19/12/2026): todos os indicadores um embaixo do outro no Resumo e as abas principais, com nome,
+  // matrícula e e-mail dos alunos para quem pode ver dados pessoais.
+  { id: 'relatorio-geral', title: 'Relatório geral', text: 'Todos os indicadores, um embaixo do outro, e as abas de alunos, matrículas, pedidos, cursos, avaliações, certificados e atendimento, com nome, matrícula e e-mail dos alunos.',
+    tables: ['visao', 'alunos', 'matriculas', 'pedidos', 'cursos', 'tentativas', 'cert_hist', 'chamados'], date: { preset: 'tudo' }, filters: {}, identify: true, partial: true },
   { id: 'fechamento-mes-anterior', title: 'Fechamento do mês anterior', text: 'Recebimentos e estornos efetivados nas respectivas datas, por dia e provedor.', tables: ['movimentos', 'estornos_pendentes'], date: { ref: 'movimento', preset: 'mes_anterior' }, filters: {} },
   { id: 'pix-pendentes', title: 'Pix pendentes', text: 'Cobranças emitidas, ainda válidas e sem confirmação, pela ordem do vencimento.', tables: ['pix'], date: { ref: 'reserva', preset: 'tudo' }, filters: { valido: true } },
   { id: 'pix-expirados-sem-nova-compra', title: 'Pix expirados sem nova compra', text: 'Última expiração por aluno e curso, sem nova confirmação nem matrícula, com a elegibilidade de contato separada.', tables: ['recuperacao'], date: { ref: 'expiracao', preset: 'tudo' }, filters: { recuperado: false, matriculado: false } },

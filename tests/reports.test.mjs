@@ -66,7 +66,7 @@ const student = (sql, email, name = null) => {
   return id;
 };
 
-test('Catálogo: 14 relatórios, 21 tabelas, 12 modelos prontos, períodos e filtros compatíveis com cada tabela', async () => {
+test('Catálogo: 14 relatórios, 21 tabelas, 13 modelos prontos (com o Relatório geral), períodos e filtros compatíveis com cada tabela', async () => {
   const s = setup();
   const admin = await s.identity('admin');
   const cat = await s.call(admin, '');
@@ -74,7 +74,8 @@ test('Catálogo: 14 relatórios, 21 tabelas, 12 modelos prontos, períodos e fil
   assert.equal(cat.data.reports.length, 14);
   assert.deepEqual(cat.data.reports.map(r => r.id), ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14']);
   assert.equal(Object.keys(cat.data.tables).length, 21);
-  assert.equal(cat.data.templates.length, 12);
+  assert.equal(cat.data.templates.length, 13);
+  assert.equal(cat.data.templates[0].id, 'relatorio-geral');
   assert.deepEqual(cat.data.presets.map(p => p[1]), ['Hoje', 'Ontem', 'Últimos 7 dias', 'Últimos 30 dias', 'Últimos 90 dias', 'Últimos 365 dias', 'Este mês', 'Mês anterior', 'Este ano',
     'Todo o histórico disponível', 'Intervalo personalizado']);
   assert.equal(cat.data.timezone, 'America/Sao_Paulo');
@@ -445,7 +446,8 @@ test('Teste F: permissões por relatório e por campo conferidas no servidor, in
   const cat = (await s.call(editor, '')).data;
   assert.deepEqual(Object.keys(cat.tables).sort(), ['opinioes', 'tentativas', 'visao']);
   assert.deepEqual(cat.reports.map(r => r.id), ['01', '09', '14']);
-  assert.deepEqual(cat.templates, []);
+  // O Relatório geral aparece só com as abas que o perfil pode ver; os demais modelos exigem todas as abas.
+  assert.deepEqual(cat.templates.map(t => [t.id, t.tables]), [['relatorio-geral', ['visao', 'tentativas']]]);
   assert.ok(!cat.tables.visao.columns.some(c => ['recebido', 'estornado', 'saldo', 'pedidos_pagos', 'descontos'].includes(c.key)), 'sem colunas financeiras');
   const blind = (await s.call(editor, '/preview', { table: 'visao', date: { ref: 'movimento', preset: 'intervalo', from: '2026-12-01', to: '2026-12-07' } })).data;
   assert.deepEqual(blind.indicators.map(i => i.key), ['novos', 'conclusoes', 'certificados']);
@@ -488,11 +490,25 @@ test('Teste F: dados pessoais só com seleção explícita, com máscara opciona
   assert.match(cells(plain, 'aluno')[0], /^NX-[0-9A-F]{6}$/);
   const refused = await s.call(admin, '/preview', { table: 'pedidos', date: DEC, columns: ['pedido', 'nome', 'email'] });
   assert.equal(refused.status, 400);
-  assert.match(refused.data.error, /Incluir dados que identificam pessoas/);
+  assert.match(refused.data.error, /Incluir nome e e-mail dos alunos/);
   const named = (await s.call(admin, '/preview', { table: 'pedidos', date: DEC, columns: ['pedido', 'nome', 'email'], identify: true })).data;
   assert.deepEqual(named.rows, [['PF-0001', 'Ana Martins', 'ana.martins@example.invalid']]);
   const masked = (await s.call(admin, '/rows', { table: 'pedidos', date: DEC, columns: ['pedido', 'nome', 'email'], identify: true, mask: true, asOf: named.asOf })).data;
   assert.deepEqual(masked.rows, [['PF-0001', 'Ana M.', 'a***@example.invalid']]);
+  // Com a opção marcada, nome e e-mail entram no padrão (pedido de 19/12/2026), também nos relatórios que antes só tinham o código.
+  const all = (await s.call(admin, '/preview', { table: 'pedidos', date: DEC, identify: true })).data;
+  assert.deepEqual([cells(all, 'nome')[0], cells(all, 'email')[0]], ['Ana Martins', 'ana.martins@example.invalid']);
+  const items = (await s.call(admin, '/preview', { table: 'itens', date: { ...DEC, ref: 'criacao' }, identify: true })).data;
+  assert.deepEqual([cells(items, 'nome')[0], cells(items, 'email')[0]], ['Ana Martins', 'ana.martins@example.invalid']);
+  assert.match(cells(items, 'aluno')[0], /^NX-[0-9A-F]{6}$/);
+  assert.equal(items.columns.find(c => c.key === 'aluno').label, 'Matrícula do aluno');
+  const pix = (await s.call(admin, '/preview', { table: 'pix', date: { preset: 'tudo' }, identify: true })).data;
+  assert.equal(cells(pix, 'email')[0], 'ana.martins@example.invalid');
+  // Busca por nome também nos relatórios novos com identificação.
+  const found = (await s.call(admin, '/preview', { table: 'itens', date: { ...DEC, ref: 'criacao' }, search: 'ana martins', identify: true })).data;
+  assert.equal(found.total, 1);
+  const codesOnly = (await s.call(admin, '/preview', { table: 'itens', date: { ...DEC, ref: 'criacao' } })).data;
+  assert.ok(!codesOnly.columns.some(c => ['nome', 'email'].includes(c.key)), 'sem a opção, só os códigos');
 });
 
 test('Teste F: perda de permissão entre a prévia e o download, prévia vencida, seleção vazia e filtros inválidos', async () => {
@@ -637,6 +653,14 @@ test('Planilha XLSX: abas Resumo, dados e Critérios no padrão NeXo; "Apenas da
   assert.ok(resumo.some(x => x.number === 31.78 && /R\$/.test(x.format)), 'ticket médio de R$ 31,78 como número');
   assert.ok(resumo.some(x => x.number === 0.625 && x.format === '0.00%'), 'participação dos combos como proporção');
   assert.ok(resumo.some(x => /^SUM\('Pedidos'!/.test(x.formula || '') && x.value === 254.2), 'soma da aba por fórmula');
+  // Indicadores um embaixo do outro: o nome na coluna B e o valor na coluna C da mesma linha (pedido de 19/12/2026).
+  const cellsOf = book.sheets.Resumo.cells;
+  const head = Object.entries(cellsOf).find(([, x]) => x.text === 'Indicador');
+  assert.ok(head && head[0].startsWith('B'), 'cabeçalho Indicador na coluna B');
+  const row = Number(head[0].slice(1));
+  assert.deepEqual([cellsOf['C' + row]?.text, cellsOf['D' + row]?.text], ['Valor', 'Como é calculado']);
+  const ticket = Object.entries(cellsOf).find(([, x]) => x.text === 'Ticket médio');
+  assert.equal(cellsOf['C' + ticket[0].slice(1)].number, 31.78, 'valor ao lado do nome do indicador');
   // Critérios: exportação, fuso, corte, período, filtros, unidade de cada linha, contagem por aba e limitações.
   const crit = Object.values(book.sheets['Critérios'].cells).map(x => x.text).filter(Boolean);
   for (const label of ['Exportado em', 'Fuso horário', 'America/Sao_Paulo (UTC−3)', 'Corte dos dados', 'Aba Pedidos · data de referência', 'Criação do pedido', 'Escopo', 'Todos os resultados filtrados',

@@ -54,7 +54,7 @@ function allowedColumns(def, acc) {
 }
 const describe = (def, acc) => ({
   title: def.title, sheet: def.sheet, report: def.report, purpose: def.purpose, unit: def.unit, noun: def.noun || ['linha', 'linhas'], reading: def.reading || null,
-  columns: allowedColumns(def, acc).map(([key, label, type, group, f = '']) => ({ key, label, type, group, id: f.includes('k'), standard: f.includes('d') || f.includes('k'), personal: f.includes('x'), action: f.includes('a') })),
+  columns: allowedColumns(def, acc).map(([key, label, type, group, f = '']) => ({ key, label, type, group, id: f.includes('k'), standard: (f.includes('d') || f.includes('k')) && !f.includes('x'), personal: f.includes('x'), action: f.includes('a') })),
   dates: Object.entries(def.dates).map(([key, [label]]) => ({ key, label })), dateDefault: def.dateDefault, nullDate: def.nullDate === true,
   filters: Object.entries(def.filters).filter(([, f]) => !(f.finance && !acc.finance)).map(([key, f]) => ({ key, label: f.label, help: f.help || null, common: !!f.common,
     kind: f.bool ? 'bool' : f.range ? 'range' : f.min ? 'min' : 'multi', unit: f.range === 'm' ? 'R$' : null, options: f.options || null, source: f.source || null })),
@@ -178,7 +178,12 @@ async function prepare(env, def, input, ctx, acc) {
     withs.push(`lesson_totals(slug, total) AS (SELECT json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]') FROM json_each(?) j)`);
     withArgs.push(JSON.stringify(totals));
   }
-  withs.push(`base AS (${def.sql({ ...ctx, grain })})`);
+  // Relatórios com o código do aluno (aluno_uid): nome e e-mail da conta entram pela identidade, sem repetir a junção em cada consulta.
+  const sql = def.sql({ ...ctx, grain });
+  withs.push(def.identity
+    ? `base AS (SELECT b0.*, idn.display_name AS nome, idn.email AS email FROM (${sql}) b0
+        LEFT JOIN (SELECT u.id AS uid, u.email AS email, c.display_name AS display_name FROM users u LEFT JOIN account_credentials c ON c.user_id=u.id) idn ON idn.uid=b0.aluno_uid)`
+    : `base AS (${sql})`);
   const rows = def.group
     ? `SELECT ${def.group.outer || 'g.*'} FROM (SELECT ${def.group.select} FROM base WHERE ${c.where} GROUP BY ${def.group.by}) g`
     : `SELECT * FROM base WHERE ${c.where}`;
@@ -193,8 +198,9 @@ function pickColumns(def, input, acc) {
     if (input.columns.length > 80 || input.columns.some(k => typeof k !== 'string')) bad('Colunas inválidas.');
     cols = input.columns.map(k => allowed.find(c => c[0] === k) || bad('Coluna indisponível para o seu perfil ou inexistente: ' + String(k).slice(0, 40) + '.'));
     if (new Set(input.columns).size !== input.columns.length) bad('Coluna repetida na seleção.');
-  } else cols = allowed.filter(c => /[dk]/.test(flags(c)));
-  if (cols.some(c => flags(c).includes('x')) && input.identify !== true) bad('Nome e e-mail só entram com a opção "Incluir dados que identificam pessoas" marcada.');
+  // Padrão: as colunas de rotina; nome e e-mail entram no padrão só com "Incluir nome e e-mail dos alunos" marcada.
+  } else cols = allowed.filter(c => /[dk]/.test(flags(c)) && (input.identify === true || !flags(c).includes('x')));
+  if (cols.some(c => flags(c).includes('x')) && input.identify !== true) bad('Nome e e-mail só entram com a opção "Incluir nome e e-mail dos alunos" marcada.');
   return cols;
 }
 const maskEmail = v => typeof v === 'string' && v.includes('@') ? v[0] + '***' + v.slice(v.indexOf('@')) : v;
@@ -377,7 +383,8 @@ async function catalog(env, user) {
   return json({
     reports: REPORTS.map(r => ({ ...r, tables: r.tables.filter(t => tables[t]) })).filter(r => r.tables.length),
     tables, sources: await sources(db),
-    templates: TEMPLATES.filter(t => t.tables.every(x => tables[x])),
+    // O Relatório geral leva as abas que o perfil pode ver; os demais modelos aparecem só com todas as abas liberadas.
+    templates: TEMPLATES.map(t => t.partial ? { ...t, tables: t.tables.filter(x => tables[x]) } : t).filter(t => t.tables.length && t.tables.every(x => tables[x])),
     // Modelos salvos: os acessos são conferidos de novo ao carregar; tabelas sem permissão saem do modelo.
     models: models.results.map(m => { let config = null; try { config = cleanConfig(JSON.parse(m.config), user); } catch { config = null; }
       if (config) config.tables = config.tables.filter(t => tables[t]);
