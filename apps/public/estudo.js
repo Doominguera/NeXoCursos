@@ -174,8 +174,26 @@
     return b;
   }
 
-  function aboutLesson(item, l, m) {
-    const answer = el('textarea', { id: 'exercise-' + l.id, rows: 4, maxLength: 4000 });
+  function aboutLesson(item, l, m, work) {
+    // Exercício da aula (pedido de 19/12/2026): a resposta fica guardada na conta e é exigida para concluir a aula.
+    // A resposta comentada aparece depois que a resposta do aluno é salva.
+    const answer = el('textarea', { id: 'exercise-' + l.id, rows: 4, maxLength: 4000, 'aria-describedby': 'exercise-help-' + l.id + ' exercise-status-' + l.id });
+    answer.value = work.text;
+    work.area = answer;
+    const saveStatus = el('p', { class: 'form-status exercise-status', id: 'exercise-status-' + l.id, role: 'status', text: work.saved ? 'Resposta salva na sua conta.' : '' });
+    work.status = saveStatus;
+    const guide = l.exercise?.guide ? el('details', { class: 'exercise-guide', hidden: !work.saved }, el('summary', { text: 'Ver resposta comentada' }), el('p', { text: l.exercise.guide })) : null;
+    work.guide = guide;
+    let timer;
+    answer.addEventListener('input', () => {
+      work.text = answer.value;
+      clearTimeout(timer);
+      if (answer.value.trim().length < 10) { saveStatus.textContent = answer.value.trim() ? 'Escreva pelo menos 10 caracteres para salvar a resposta.' : ''; return; }
+      saveStatus.textContent = 'Salvando…';
+      timer = setTimeout(() => void work.save(), 1200);
+    });
+    const finish = el('button', { type: 'button', class: 'btn btn-primary', disabled: l.done }, icon('check-circle', 'icon sm'), l.done ? 'Aula concluída' : 'Salvar resposta e concluir a aula');
+    finish.addEventListener('click', () => void work.finish(finish));
     // Aulas criadas na Administração podem ter só parte das seções: as vazias não aparecem.
     const list = v => Array.isArray(v) ? v.filter(Boolean) : [];
     return [el('p', { class: 'study-meta', text: moduleLabel(m) + ' · Aula ' + (item.index + 1) + ' de ' + m.lessons.length + ' · cerca de ' + l.minutes + ' minutos' }),
@@ -185,9 +203,10 @@
       list(l.explanation).length ? [h2('Explicação'), list(l.explanation).map(t => el('p', { text: t }))] : null,
       list(l.examples).length ? [h2('Exemplos'), el('ul', { class: 'study-examples' }, list(l.examples).map(t => el('li', { text: t })))] : null,
       l.application ? [h2('Aplicação no trabalho'), el('p', { text: l.application })] : null,
-      l.exercise?.prompt ? el('div', { class: 'study-exercise' }, h2('Exercício'), el('p', { text: l.exercise.prompt }),
-        el('label', { for: 'exercise-' + l.id, text: 'Sua resposta (fica só nesta tela, para você comparar)' }), answer,
-        l.exercise.guide ? el('details', {}, el('summary', { text: 'Ver resposta comentada' }), el('p', { text: l.exercise.guide })) : null) : null,
+      l.exercise?.prompt ? el('div', { class: 'study-exercise', id: 'exercicio-' + l.id }, h2('Exercício da aula'), el('p', { text: l.exercise.prompt }),
+        el('label', { for: 'exercise-' + l.id, text: 'Sua resposta' }),
+        el('p', { class: 'hint', id: 'exercise-help-' + l.id, text: 'Responda para concluir a aula. A resposta fica guardada na sua conta e libera a resposta comentada.' }),
+        answer, saveStatus, el('div', { class: 'exercise-actions' }, finish), guide) : null,
       list(l.summary).length ? [h2('Resumo'), el('ul', {}, list(l.summary).map(t => el('li', { text: t })))] : null];
   }
 
@@ -292,8 +311,22 @@
       reload().catch(e => listBox.replaceChildren(el('p', { class: 'form-status err', text: e.message })));
       return wrap;
     };
+    // Resposta do exercício compartilhada entre a aba "Sobre a aula" e o botão de concluir, embaixo.
+    const work = { text: l.answer || '', saved: !!l.answer, area: null, status: null, guide: null };
+    const needsAnswer = () => !!l.exercise?.prompt && !l.done && !work.saved && work.text.trim().length < 10;
+    work.save = async () => {
+      const text = work.text.trim();
+      if (text.length < 10) return false;
+      try {
+        await api('study/' + slug + '/lesson', { lessonId: l.id, done: false, answer: text });
+        work.saved = true;
+        if (work.status) work.status.textContent = 'Resposta salva na sua conta.';
+        if (work.guide) work.guide.hidden = false;
+        return true;
+      } catch (e) { if (work.status) work.status.textContent = e.message; return false; }
+    };
     const tabs = ui().tabs('aula', [
-      { key: 'sobre', label: 'Sobre a aula', render: () => aboutLesson(item, l, m) },
+      { key: 'sobre', label: 'Sobre a aula', render: () => aboutLesson(item, l, m, work) },
       { key: 'materiais', label: 'Materiais (' + downloads + ')', render: () => ui().materialsPanel({ slug, courseTitle: data.course.title, module: m, moduleLabel: moduleLabel(m), lesson: l }) },
       { key: 'transcricao', label: 'Transcrição', render: () => ui().transcriptPanel(l, mediaBox) },
       { key: 'anotacoes', label: 'Anotações' + (notesCount != null ? ' (' + notesCount + ')' : ''), render: notesTab },
@@ -309,14 +342,35 @@
     api('notes?curso=' + slug + '&aula=' + l.id).then(r => { notesCount = r.items.length; tabs.setLabel('anotacoes', 'Anotações (' + notesCount + ')'); mediaBox.setMarkers?.(r.items); }).catch(() => {});
     const doneButton = el('button', { type: 'button', class: 'btn btn-dark', disabled: l.done }, icon('check-circle', 'icon sm'), l.done ? 'Aula concluída' : 'Marcar como concluída');
     const status = el('p', { class: 'form-status', role: 'status' });
-    doneButton.addEventListener('click', async () => {
-      doneButton.disabled = true;
+    // Concluir: só com a resposta ao exercício; depois, a sala de aula segue sozinha para a próxima etapa (o botão
+    // "Próxima aula" continua para quem voltar a uma aula já concluída).
+    work.finish = async button => {
+      if (needsAnswer()) {
+        const say = 'Responda ao exercício da aula (pelo menos 10 caracteres) para concluí-la.';
+        status.textContent = say;
+        tabs.select('sobre');
+        if (work.status) work.status.textContent = say;
+        work.area?.focus();
+        work.area?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        return;
+      }
+      button.disabled = doneButton.disabled = true;
       try {
-        await api('study/' + slug + '/lesson', { lessonId: l.id, done: true });
+        const text = work.text.trim();
+        await api('study/' + slug + '/lesson', { lessonId: l.id, done: true, ...(text.length >= 10 ? { answer: text } : {}) });
         l.done = true;
-        await reload(item.id, 'Aula concluída. O progresso foi salvo na sua conta.');
-      } catch (e) { status.textContent = e.message; doneButton.disabled = false; }
-    });
+        const items = sequence(), next = items[items.findIndex(i => i.id === item.id) + 1];
+        if (next) {
+          history.pushState(null, '', href(next.id));
+          await reload(next.id, 'Aula concluída e progresso salvo. ' + (next.kind === 'lesson' ? 'Esta é a próxima aula.' : 'Esta é a próxima etapa.'));
+        } else await reload(item.id, 'Aula concluída. O progresso foi salvo na sua conta.');
+      } catch (e) {
+        status.textContent = e.message;
+        if (e.data?.code === 'answer_required') { tabs.select('sobre'); work.area?.focus(); }
+        button.disabled = doneButton.disabled = false;
+      }
+    };
+    doneButton.addEventListener('click', () => void work.finish(doneButton));
     return { media: mediaBox, head: head('Módulo ' + pad(moduleNumber(m)) + ' / Aula ' + pad(item.number), l.title, marks), body: [tabs, pager(item.id, doneButton), status] };
   }
 
@@ -329,7 +383,13 @@
     boxes.forEach(b => b.addEventListener('change', sync));
     button.addEventListener('click', async () => {
       button.disabled = true;
-      try { await api('study/' + slug + '/activity', { moduleId: m.id }); a.done = true; await reload(item.id, 'Atividade concluída.'); }
+      try {
+        await api('study/' + slug + '/activity', { moduleId: m.id }); a.done = true;
+        // Como na aula: concluída a atividade, a sala de aula segue para a próxima etapa.
+        const items = sequence(), next = items[items.findIndex(i => i.id === item.id) + 1];
+        if (next) { history.pushState(null, '', href(next.id)); await reload(next.id, 'Atividade concluída. Esta é a próxima etapa.'); }
+        else await reload(item.id, 'Atividade concluída.');
+      }
       catch (e) { status.textContent = e.message; sync(); }
     });
     return { head: head('Módulo ' + pad(moduleNumber(m)) + ' / Atividade', 'Atividade: ' + a.title), body: [

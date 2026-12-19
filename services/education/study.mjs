@@ -110,7 +110,9 @@ function publicModule(m, rows) {
       description: l.description ?? null, video: l.video?.url ? { url: l.video.url, seconds: l.video.seconds ?? null,
         // Legenda sincronizada (WebVTT) associada no editor: só endereço próprio do site ou https.
         captions: typeof l.video.captions === 'string' && /^(https:\/\/|\/(?!\/))/.test(l.video.captions) ? l.video.captions : null } : null,
-      transcript: Array.isArray(l.transcript) ? l.transcript : [], free: l.free === true, materials: l.materials ?? [] })),
+      transcript: Array.isArray(l.transcript) ? l.transcript : [], free: l.free === true, materials: l.materials ?? [],
+      // Resposta do próprio aluno ao exercício da aula (só aparece para ele).
+      answer: rows.answers?.[l.id] ?? null })),
     activity: { ...m.activity, done: rows.activities.has(m.id) },
     quiz: { questions: m.quiz.map(q => ({ prompt: q.prompt, options: q.options, ...(q.support ? { support: q.support } : {}) })), result: rows.quizzes[m.id] ?? null,
       rules: quizRules(m) },
@@ -131,7 +133,9 @@ export async function profileOf(db, userId) {
 export async function overview(db, env, userId, slug) {
   const course = await courseContent(env, slug);
   if (!course || !await enrolled(db, userId, slug)) return null;
-  const [rows, pass, profile, tutor] = await Promise.all([progressRows(db, userId, slug), passPercent(db), profileOf(db, userId), tutorSettings(db, slug)]);
+  const [rows, pass, profile, tutor, answers] = await Promise.all([progressRows(db, userId, slug), passPercent(db), profileOf(db, userId), tutorSettings(db, slug),
+    db.prepare('SELECT lesson_id, answer FROM lesson_answers WHERE user_id=? AND slug=?').bind(userId, slug).all()]);
+  rows.answers = Object.fromEntries(answers.results.map(r => [r.lesson_id, r.answer]));
   const sum = summary(course, rows);
   return {
     course: { slug, version: course.version, title: course.title, hours: course.hours, presentation: course.presentation, objectives: course.objectives,
@@ -195,15 +199,35 @@ export async function journeyFacts(db, env, userId, slug) {
 const lessonOf = (course, id) => course.modules.filter(m => m.status === 'developed').flatMap(m => m.lessons).find(l => l.id === id);
 const moduleOf = (course, id) => course.modules.find(m => m.id === id && m.status === 'developed');
 
-export async function markLesson(db, env, userId, slug, lessonId, done) {
+// Resposta ao exercício da aula: ao menos 10 caracteres (sem contar os espaços das pontas), no máximo 4.000.
+export const ANSWER = Object.freeze({ min: 10, max: 4000 });
+const answerText = v => typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim() : '';
+
+// Abrir a aula (done=false) registra onde o aluno parou; concluir (done=true) exige a resposta ao exercício da aula
+// (pedido de 19/12/2026), enviada junto ou já guardada. A resposta enviada fica salva, mesmo sem concluir.
+export async function markLesson(db, env, userId, slug, lessonId, done, answer) {
   const course = await courseContent(env, slug);
-  if (!course || !lessonOf(course, lessonId) || !await enrolled(db, userId, slug)) return null;
+  const lesson = course && lessonOf(course, lessonId);
+  if (!lesson || !await enrolled(db, userId, slug)) return null;
+  const text = answerText(answer);
+  if (text.length > ANSWER.max) return { error: 'answer_long' };
   const statements = [db.prepare(`INSERT INTO learning_position(user_id,slug,lesson_id) VALUES (?,?,?)
     ON CONFLICT(user_id,slug) DO UPDATE SET seconds=CASE WHEN lesson_id=excluded.lesson_id THEN seconds ELSE NULL END,
       lesson_id=excluded.lesson_id, updated_at=unixepoch()`).bind(userId, slug, lessonId)];
-  if (done) statements.push(db.prepare('INSERT OR IGNORE INTO learning_lessons(user_id,slug,lesson_id) VALUES (?,?,?)').bind(userId, slug, lessonId));
+  if (text.length >= ANSWER.min) statements.push(db.prepare(`INSERT INTO lesson_answers(user_id,slug,lesson_id,answer) VALUES (?,?,?,?)
+    ON CONFLICT(user_id,slug,lesson_id) DO UPDATE SET answer=excluded.answer, updated_at=unixepoch()`).bind(userId, slug, lessonId, text));
+  if (done) {
+    if (lesson.exercise?.prompt && text.length < ANSWER.min) {
+      const [saved, finished] = await db.batch([
+        db.prepare('SELECT 1 AS ok FROM lesson_answers WHERE user_id=? AND slug=? AND lesson_id=?').bind(userId, slug, lessonId),
+        db.prepare('SELECT 1 AS ok FROM learning_lessons WHERE user_id=? AND slug=? AND lesson_id=?').bind(userId, slug, lessonId)]);
+      // Aula concluída antes da regra continua concluída; sem resposta guardada, a conclusão espera a resposta.
+      if (!saved.results.length && !finished.results.length) return { error: 'answer' };
+    }
+    statements.push(db.prepare('INSERT OR IGNORE INTO learning_lessons(user_id,slug,lesson_id) VALUES (?,?,?)').bind(userId, slug, lessonId));
+  }
   await db.batch(statements);
-  return { ok: true };
+  return { ok: true, answered: text.length >= ANSWER.min };
 }
 
 // Instante do vídeo na aula aberta, para retomar do mesmo ponto em qualquer dispositivo.

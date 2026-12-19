@@ -52,15 +52,31 @@ test('Ambiente de estudo: aulas, conclusão, retomada após recarregar, question
   // Numeração igual à da página do curso: a apresentação é o Módulo 1; "Primeiros passos", o Módulo 2.
   await expect(page.locator('.study-meta').first()).toContainText('Módulo 2: Primeiros passos · Aula 1 de 3');
   await expect(nav(page).locator('.cc-module summary').first()).toContainText('Módulo 01Boas-vindas e plano de estudos');
-  for (const part of ['Objetivo da aula', 'Introdução', 'Explicação', 'Exemplos', 'Aplicação no trabalho', 'Exercício', 'Resumo'])
+  for (const part of ['Objetivo da aula', 'Introdução', 'Explicação', 'Exemplos', 'Aplicação no trabalho', 'Exercício da aula', 'Resumo'])
     await expect(page.getByRole('heading', { name: part, exact: true })).toBeVisible();
+  // A aula só é concluída com a resposta ao exercício; a resposta comentada aparece depois da resposta salva.
+  await expect(page.locator('.study-exercise details')).toBeHidden();
+  await page.getByRole('button', { name: 'Marcar como concluída' }).click();
+  await expect(page.locator('.exercise-status')).toHaveText('Responda ao exercício da aula (pelo menos 10 caracteres) para concluí-la.');
+  await expect(page.getByLabel('Sua resposta')).toBeFocused();
+  await expect(page).toHaveURL(/m1-l1$/);
+  const answer = '(a) F20 fica selecionada; (b) volta para A1; (c) a célula guarda a fórmula.';
+  await page.getByLabel('Sua resposta').fill(answer);
+  await expect(page.locator('.exercise-status')).toHaveText('Resposta salva na sua conta.');
   await page.getByText('Ver resposta comentada').click();
   await expect(page.locator('.study-exercise details p')).toBeVisible();
+  // Concluída a aula, a sala de aula segue sozinha para a próxima, sem clicar em "Próxima aula".
   await page.getByRole('button', { name: 'Marcar como concluída' }).click();
-  await expect(page.locator('.study-flash')).toHaveText('Aula concluída. O progresso foi salvo na sua conta.');
-  await expect(page.getByRole('button', { name: 'Aula concluída' })).toBeDisabled();
+  await expect(page).toHaveURL(/m1-l2$/);
+  await expect(page.locator('.study-flash')).toHaveText('Aula concluída e progresso salvo. Esta é a próxima aula.');
+  await expect(page.getByRole('heading', { name: 'Digitação e formatação de dados', level: 1 })).toBeVisible();
   await expect(page.locator('.cc-meta')).toContainText('1 de 17 aulas concluídas');
   await expect(page.locator('.top-progress')).toContainText('5%');
+  // De volta à aula concluída: a resposta continua lá e o botão "Próxima aula" segue disponível.
+  await page.goBack();
+  await expect(page).toHaveURL(/m1-l1$/);
+  await expect(page.getByRole('button', { name: 'Aula concluída' }).first()).toBeDisabled();
+  await expect(page.getByLabel('Sua resposta')).toHaveValue(answer);
   // Próxima aula pelo botão; recarregar mantém o ponto; voltar retorna à aula anterior.
   await page.getByRole('link', { name: /^Próxima aula\s*:\s*Digitação e formatação de dados$/ }).click();
   await expect(page).toHaveURL(/m1-l2$/);
@@ -96,6 +112,10 @@ test('Ambiente de estudo: aulas, conclusão, retomada após recarregar, question
   await expect(done).toBeDisabled();
   for (const box of await page.locator('.study-checklist input').all()) await box.check();
   await done.click();
+  // Concluída a atividade, a sala de aula segue para a próxima etapa (os exercícios de fixação do módulo).
+  await expect(page.locator('.study-flash')).toHaveText('Atividade concluída. Esta é a próxima etapa.');
+  await expect(page).toHaveURL(/m1-questionario$/);
+  await page.goBack();
   await expect(page.getByRole('button', { name: 'Atividade concluída' })).toBeDisabled();
   // Materiais (aba da aula): créditos, links externos e downloads gerados no próprio navegador.
   await nav(page).getByRole('link', { name: 'Interface e navegação' }).click();
@@ -119,8 +139,9 @@ test('Do curso concluído ao certificado: avaliação final, Meus dados, PDF e v
   for (const m of COURSES[slug].modules) {
     for (const l of m.lessons) {
       await page.goto(app.origin + '/aluno#curso/' + slug + '/' + l.id);
+      await page.getByLabel('Sua resposta').fill('Minha resposta ao exercício desta aula.');
       await page.getByRole('button', { name: 'Marcar como concluída' }).click();
-      await expect(page.getByRole('button', { name: 'Aula concluída' })).toBeVisible();
+      await expect(page.locator('.study-flash')).toContainText('Aula concluída e progresso salvo.');
     }
     await page.goto(app.origin + '/aluno#curso/' + slug + '/' + m.id + '-atividade');
     // A troca de endereço só por "#" termina antes de a tela mudar em alguns navegadores: espera o checklist completo.
@@ -128,7 +149,7 @@ test('Do curso concluído ao certificado: avaliação final, Meus dados, PDF e v
     await expect(boxes).toHaveCount(m.activity.checklist.length);
     for (const box of await boxes.all()) await box.check();
     await page.getByRole('button', { name: 'Marcar atividade como concluída' }).click();
-    await expect(page.getByRole('button', { name: 'Atividade concluída' })).toBeVisible();
+    await expect(page.locator('.study-flash')).toHaveText('Atividade concluída. Esta é a próxima etapa.');
     await page.goto(app.origin + '/aluno#exercicios/' + slug + '/' + m.id);
     await practice(page, m.quiz.map(q => q.options[q.correct]));
     await expect(page.getByRole('heading', { name: 'Você acertou ' + m.quiz.length + ' de ' + m.quiz.length })).toBeVisible();

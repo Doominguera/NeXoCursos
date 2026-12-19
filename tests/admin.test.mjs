@@ -185,7 +185,7 @@ test('Conteúdo: rascunho de aulas não muda o que o aluno vê; publicar preserv
   const admin = await s.identity('admin');
   const ana = await s.identity('student', 'ana@example.invalid', 'Ana Martins');
   s.enroll(ana.id, 'excel-basico');
-  await s.call(ana, 'study/excel-basico/lesson', { lessonId: 'm1-l2', done: true });
+  await s.call(ana, 'study/excel-basico/lesson', { lessonId: 'm1-l2', done: true, answer: 'Minha resposta ao exercício da aula.' });
   const draft = await s.call(admin, 'admin/content/excel-basico');
   assert.equal(draft.data.draft, false);
   const modules = draft.data.course.modules.map(m => ({ id: m.id, lessons: m.lessons.map(l => ({ ...l })) }));
@@ -282,7 +282,7 @@ test('Certificados: fila mostra quem falta conferir, emissão recusa inelegível
   s.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(randomUUID(), ana.id, v);
   const content = COURSES[slug];
   for (const m of content.modules) {
-    for (const l of m.lessons) await s.call(ana, 'study/' + slug + '/lesson', { lessonId: l.id, done: true });
+    for (const l of m.lessons) await s.call(ana, 'study/' + slug + '/lesson', { lessonId: l.id, done: true, answer: 'Minha resposta ao exercício da aula.' });
     await s.call(ana, 'study/' + slug + '/activity', { moduleId: m.id });
     await s.call(ana, 'study/' + slug + '/quiz', { moduleId: m.id, answers: m.quiz.map(q => q.correct) });
   }

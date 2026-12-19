@@ -116,7 +116,7 @@ test('Remover curso: sai da Área do Aluno com o progresso guardado; com avalia�
   const ana = await s.identity('student', 'ana@example.invalid', 'Ana Martins');
   const enrollment = s.enroll(ana.id, 'excel-basico');
   const lesson = COURSES['excel-basico'].modules[1].lessons[0].id;
-  assert.equal((await s.call(ana, 'study/excel-basico/lesson', { lessonId: lesson, done: true })).status, 200);
+  assert.equal((await s.call(ana, 'study/excel-basico/lesson', { lessonId: lesson, done: true, answer: 'Minha resposta ao exercício da aula.' })).status, 200);
   assert.equal((await s.call(admin, 'admin/enrollments/' + enrollment + '/remove', {})).data.field, 'reason');
   const removed = await s.call(admin, 'admin/enrollments/' + enrollment + '/remove', { reason: 'Matrícula feita por engano' });
   assert.deepEqual([removed.status, removed.data.removed], [200, true]);
@@ -149,7 +149,7 @@ test('Fila de certificados com o mesmo critério da emissão; emissão com justi
   s.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(randomUUID(), ana.id, v);
   const content = COURSES[slug];
   // Todas as aulas concluídas, mas sem a atividade de um módulo: a emissão automática recusa; a fila agora mostra o motivo.
-  for (const m of content.modules) for (const l of m.lessons) await s.call(ana, 'study/' + slug + '/lesson', { lessonId: l.id, done: true });
+  for (const m of content.modules) for (const l of m.lessons) await s.call(ana, 'study/' + slug + '/lesson', { lessonId: l.id, done: true, answer: 'Minha resposta ao exercício da aula.' });
   for (const m of content.modules.slice(1)) await s.call(ana, 'study/' + slug + '/activity', { moduleId: m.id });
   for (const m of content.modules) await s.call(ana, 'study/' + slug + '/quiz', { moduleId: m.id, answers: m.quiz.map(q => q.correct) });
   // Aprovação registrada (como uma tentativa migrada da plataforma anterior).

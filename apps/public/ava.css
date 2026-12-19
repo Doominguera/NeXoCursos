@@ -955,3 +955,9 @@ dialog.pix-dialog { width: min(660px, calc(100% - 32px)); }
 .pix-done p { margin: 0; color: var(--soft); }
 .pix-done .dialog-actions { justify-content: center; }
 @media (max-width: 560px) { .pix-pay { grid-template-columns: minmax(0, 1fr); justify-items: center; } .pix-side { width: 100%; } }
+
+/* ---------- Exercício da aula (19/12/2026): resposta guardada e conclusão da aula ---------- */
+.study-exercise .hint { margin: 0 0 6px; color: var(--muted); font-size: .84rem; }
+.study-exercise .exercise-status { margin: 6px 0 0; min-height: 1.2em; font-size: .84rem; color: var(--soft); }
+.study-exercise .exercise-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.study-exercise .exercise-guide { margin-top: 12px; }

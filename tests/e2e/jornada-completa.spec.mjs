@@ -74,8 +74,12 @@ test('Jornada do aluno: cadastro, carrinho, compra, matrícula, primeira aula, r
   await expect(page.locator('body')).not.toContainText('Entre na sua conta');
   const first = course.modules[0].lessons[0];
   await page.goto(app.origin + '/aluno#curso/excel-basico/' + first.id);
+  await page.getByLabel('Sua resposta').fill('Meu plano: estudar 30 minutos por dia, de segunda a sexta.');
   await page.getByRole('button', { name: 'Marcar como concluída' }).click();
-  await expect(page.getByRole('button', { name: 'Aula concluída' })).toBeVisible();
+  // A aula concluída leva sozinha à próxima; voltando, a aula aparece como concluída.
+  await expect(page.locator('.study-flash')).toContainText('Aula concluída e progresso salvo.');
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Aula concluída' }).first()).toBeVisible();
   await shot(page, 'jornada-02-primeira-aula');
 
   // 5. Videoaula: a posição é salva e a aula retoma do mesmo ponto depois de recarregar.
@@ -114,7 +118,7 @@ test('Jornada do aluno: cadastro, carrinho, compra, matrícula, primeira aula, r
       .then(r => r.ok ? 0 : 1);
     let bad = 0;
     for (const m of list) {
-      for (const id of m.lessons) bad += await post('lesson', { lessonId: id, done: true });
+      for (const id of m.lessons) bad += await post('lesson', { lessonId: id, done: true, answer: 'Minha resposta ao exercício da aula.' });
       bad += await post('activity', { moduleId: m.id });
       bad += await post('quiz', { moduleId: m.id, answers: m.quiz });
     }

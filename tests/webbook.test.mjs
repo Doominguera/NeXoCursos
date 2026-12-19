@@ -100,8 +100,9 @@ test('Aluno: só o livro dos cursos com matrícula, seções lidas pelo mesmo pr
   assert.equal((await s.call('/api/v1/webbook/excel-basico', undefined, other)).status, 404);
   assert.equal((await s.call('/api/v1/webbook/excel-basico', undefined, admin)).status, 403);
   assert.equal((await s.call('/api/v1/webbook/excel-basico')).status, 401);
-  // Marcar a seção como lida usa a conclusão da aula.
-  const mark = await s.call('/api/v1/study/excel-basico/lesson', { lessonId: 'm1-l1', done: true }, student);
+  // Marcar a seção como lida usa a conclusão da aula, que pede a resposta ao exercício da seção.
+  assert.equal((await s.call('/api/v1/study/excel-basico/lesson', { lessonId: 'm1-l1', done: true }, student)).status, 422);
+  const mark = await s.call('/api/v1/study/excel-basico/lesson', { lessonId: 'm1-l1', done: true, answer: 'F20 selecionada; Ctrl + Home volta para A1.' }, student);
   assert.equal(mark.status, 200);
   assert.equal((await s.call('/api/v1/webbook', undefined, student)).data.items[0].read, 1);
   assert.deepEqual((await s.call('/api/v1/webbook/excel-basico', undefined, student)).data.read, ['m1-l1']);

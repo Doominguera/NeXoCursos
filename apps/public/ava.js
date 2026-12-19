@@ -389,8 +389,8 @@
       document.title = book.title + ' | WebBook | Área do Aluno | NeXo Cursos';
       const shown = reader.render(view, book, { chapter: r.chapter, images, chapterHref: id => '#webbook/' + r.slug + '/' + id,
         classroomHref: lessonId => '#curso/' + r.slug + '/' + lessonId,
-        onRead: async (lessonId, done) => {
-          await api('study/' + r.slug + '/lesson', { lessonId, done });
+        onRead: async (lessonId, done, answer) => {
+          await api('study/' + r.slug + '/lesson', { lessonId, done, ...(answer ? { answer } : {}) });
           const set = new Set(book.read); if (done) set.add(lessonId); else set.delete(lessonId); book.read = [...set];
         },
         onError: e => { $('wbStatus').textContent = e.message; } });

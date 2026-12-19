@@ -41,7 +41,10 @@ export async function webbookRoute(req, env, user) {
   const book = await buildBook(course), state = stateOf(reviews[slug], book.hash);
   if (!visible(env, state)) return reply({ error: 'O WebBook deste curso está em validação pela NeXo.', state }, 404);
   const done = await readLessons(db, user.id, slug);
-  return reply({ ...book, state, validatedAt: state === 'validado' ? reviews[slug].reviewedAt : null, read: [...done].filter(id => book.chapters.some(c => c.sections.some(s => s.id === id))) });
+  // Respostas do próprio aluno aos exercícios (as mesmas da sala de aula): a seção só é marcada como lida com a resposta.
+  const answers = Object.fromEntries((await db.prepare('SELECT lesson_id, answer FROM lesson_answers WHERE user_id=? AND slug=?').bind(user.id, slug).all()).results
+    .map(r => [r.lesson_id, r.answer]));
+  return reply({ ...book, state, validatedAt: state === 'validado' ? reviews[slug].reviewedAt : null, read: [...done].filter(id => book.chapters.some(c => c.sections.some(s => s.id === id))), answers });
 }
 
 const catalog = () => Object.values(COURSES).filter(c => !c.testOnly).map(c => c.slug);

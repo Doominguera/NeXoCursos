@@ -62,19 +62,32 @@
     page.append(h('header', { class: 'wb-chapter-head' }, h('p', { class: 'wb-kicker', text: chapter.label }),
       h('h2', { id: 'wb-chapter-title', tabindex: '-1', text: chapter.title }), chapter.goal ? h('p', { class: 'wb-lead', text: chapter.goal }) : null,
       figure(chapter.figure, 'Figura ' + (index === 0 ? 'B' : index) + ' — As aulas d' + (index === 0 ? 'as boas-vindas' : 'o ' + chapter.label.toLowerCase()) + ', em ordem.')));
+    const answers = book.answers || {};
     chapter.sections.forEach((s, si) => {
       const done = read.has(s.id);
+      // Exercício da seção (pedido de 19/12/2026): a resposta, a mesma da sala de aula, é pedida para marcar a seção como lida.
+      const answerBox = s.exercise && opts.onRead ? h('textarea', { id: 'wb-ans-' + s.id, rows: 3, maxLength: 4000, 'aria-describedby': 'wb-ans-help-' + s.id }) : null;
+      if (answerBox) answerBox.value = answers[s.id] || '';
+      const guide = s.exercise ? h('details', { hidden: !!answerBox && !answers[s.id] && !done }, h('summary', { text: 'Ver orientação' }), h('p', { text: s.exercise.guide })) : null;
       const mark = opts.onRead ? h('button', { class: 'btn btn-line wb-read', type: 'button', 'aria-pressed': String(done) }, done ? 'Seção lida' : 'Marcar como lida') : null;
       if (mark) mark.addEventListener('click', async () => {
         const next = mark.getAttribute('aria-pressed') !== 'true';
+        const text = answerBox ? answerBox.value.trim() : '';
+        if (next && answerBox && text.length < 10 && !answers[s.id] && !read.has(s.id)) {
+          opts.onError?.(Object.assign(Error('Responda ao exercício desta seção (pelo menos 10 caracteres) para marcá-la como lida.'), { field: 'answer' }));
+          answerBox.focus();
+          return;
+        }
         mark.disabled = true;
         try {
-          await opts.onRead(s.id, next);
+          await opts.onRead(s.id, next, text.length >= 10 ? text : undefined);
+          if (text.length >= 10) answers[s.id] = text;
+          if (guide) guide.hidden = false;
           if (next) read.add(s.id); else read.delete(s.id);
           mark.setAttribute('aria-pressed', String(next)); mark.textContent = next ? 'Seção lida' : 'Marcar como lida';
           toc.querySelector('[data-section="' + CSS.escape(s.id) + '"]')?.classList.toggle('is-read', next);
           progress();
-        } catch (e) { opts.onError?.(e); } finally { mark.disabled = false; }
+        } catch (e) { opts.onError?.(e); if (e.data?.code === 'answer_required') answerBox?.focus(); } finally { mark.disabled = false; }
       });
       page.append(h('section', { class: 'wb-section', id: 'wb-' + s.id, 'aria-labelledby': 'wb-t-' + s.id },
         h('p', { class: 'wb-kicker', text: s.label + ' · ' + s.minutes + ' min' }),
@@ -86,7 +99,9 @@
         s.examples.length ? h('div', { class: 'wb-box wb-example' }, h('h4', { text: s.examples.length > 1 ? 'Exemplos' : 'Exemplo' }), h('ul', {}, s.examples.map(e => h('li', { text: e })))) : null,
         s.application ? h('div', { class: 'wb-box wb-practice' }, h('h4', { text: 'Na prática' }), h('p', { text: s.application })) : null,
         s.exercise ? h('div', { class: 'wb-box wb-exercise' }, h('h4', { text: 'Exercício' }), h('p', { text: s.exercise.prompt }),
-          h('details', {}, h('summary', { text: 'Ver orientação' }), h('p', { text: s.exercise.guide }))) : null,
+          answerBox ? [h('label', { for: answerBox.id, text: 'Sua resposta' }),
+            h('p', { class: 'wb-note', id: 'wb-ans-help-' + s.id, text: 'A mesma resposta da sala de aula: fica guardada na sua conta e é pedida para marcar a seção como lida.' }), answerBox] : null,
+          guide) : null,
         s.summary.length ? h('div', { class: 'wb-box wb-recap' }, h('h4', { text: 'Para lembrar' }), h('ul', {}, s.summary.map(x => h('li', { text: x })))) : null,
         mark || opts.classroomHref ? h('div', { class: 'wb-actions' }, mark, opts.classroomHref ? h('a', { class: 'wb-link', href: opts.classroomHref(s.id), text: 'Abrir esta aula na sala de aula' }) : null) : null));
     });

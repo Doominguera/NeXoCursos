@@ -46,7 +46,7 @@ function setup(extra = {}) {
   // Percorre todas as aulas, atividades e questionários de um curso.
   const finishModules = async (slug, cookie, count = Infinity) => {
     for (const m of COURSES[slug].modules.filter(x => x.status === 'developed').slice(0, count)) {
-      for (const l of m.lessons) assert.equal((await call(`/api/v1/study/${slug}/lesson`, { lessonId: l.id, done: true }, cookie)).status, 200);
+      for (const l of m.lessons) assert.equal((await call(`/api/v1/study/${slug}/lesson`, { lessonId: l.id, done: true, answer: 'Minha resposta ao exercício da aula.' }, cookie)).status, 200);
       assert.equal((await call(`/api/v1/study/${slug}/activity`, { moduleId: m.id }, cookie)).status, 200);
       assert.equal((await call(`/api/v1/study/${slug}/quiz`, { moduleId: m.id, answers: m.quiz.map(() => 0) }, cookie)).status, 201);
     }
@@ -117,7 +117,7 @@ test('Só o aluno matriculado estuda; o conteúdo chega sem gabaritos e o progre
   assert.equal(view.data.exam.state, 'locked');
   assert.equal(view.data.exam.reason, 'content');
   // Aula concluída e posição de retomada.
-  assert.equal((await s.call('/api/v1/study/excel-basico/lesson', { lessonId: 'm1-l2', done: true }, student.cookie)).status, 200);
+  assert.equal((await s.call('/api/v1/study/excel-basico/lesson', { lessonId: 'm1-l2', done: true, answer: 'Minha resposta ao exercício da aula.' }, student.cookie)).status, 200);
   assert.equal((await s.call('/api/v1/study/excel-basico/lesson', { lessonId: 'm2-l1', done: true }, student.cookie)).status, 404, 'aula de módulo planejado');
   const again = (await s.call('/api/v1/study/excel-basico', undefined, student.cookie)).data;
   assert.equal(again.resume, 'm1-l2');
@@ -329,8 +329,10 @@ test('Os dez cursos do catálogo vão da primeira aula ao certificado: seis mód
     assert.deepEqual([view.modules.length, view.modules.every(m => m.status === 'developed'), view.progress.total], [6, true, 17], slug);
     assert.equal(view.exam.state, 'locked', slug + ': a avaliação final só abre depois do percurso');
     assert.ok(!/"correct"/.test(JSON.stringify(view)), 'nenhum gabarito na visão do aluno: ' + slug);
-    // Aula de qualquer módulo (do terceiro ao sexto) é concluída e aceita anotação.
-    assert.equal((await s.call(`/api/v1/study/${slug}/lesson`, { lessonId: 'm5-l3', done: true }, student.cookie)).status, 200, slug);
+    // Aula de qualquer módulo (do terceiro ao sexto) é concluída e aceita anotação. A conclusão pede a resposta ao exercício.
+    const unanswered = await s.call(`/api/v1/study/${slug}/lesson`, { lessonId: 'm5-l3', done: true }, student.cookie);
+    assert.deepEqual([unanswered.status, unanswered.data.code], [422, 'answer_required'], slug);
+    assert.equal((await s.call(`/api/v1/study/${slug}/lesson`, { lessonId: 'm5-l3', done: true, answer: 'Minha resposta ao exercício da aula.' }, student.cookie)).status, 200, slug);
     assert.equal((await s.call('/api/v1/notes', { slug, lessonId: 'm3-l2', body: 'Revisar este ponto' }, student.cookie)).status, 201, slug);
     await s.finishModules(slug, student.cookie);
     view = (await s.call(`/api/v1/study/${slug}`, undefined, student.cookie)).data;
@@ -346,4 +348,31 @@ test('Os dez cursos do catálogo vão da primeira aula ao certificado: seis mód
   }
   assert.equal(s.sql.prepare('SELECT count(*) n FROM course_certificates WHERE revoked_at IS NULL').get().n, 10);
   assert.equal(s.sql.prepare("SELECT count(DISTINCT content_version) n FROM exam_attempts").get().n, 1, 'tentativas registradas na versão 2 do conteúdo');
+});
+
+test('Aula só é concluída com a resposta ao exercício: a resposta fica guardada, volta na visão do aluno e aulas antigas continuam concluídas', async () => {
+  const s = setup();
+  const student = await s.identity('student');
+  s.enroll(student.id, 'excel-basico');
+  const url = '/api/v1/study/excel-basico/lesson';
+  const short = await s.call(url, { lessonId: 'm1-l1', done: true, answer: 'curta' }, student.cookie);
+  assert.deepEqual([short.status, short.data.field], [422, 'answer']);
+  assert.equal((await s.call(url, { lessonId: 'm1-l1', done: true, answer: 'x'.repeat(4001) }, student.cookie)).status, 422);
+  assert.equal((await s.call(url, { lessonId: 'm1-l1', done: true, answer: 42 }, student.cookie)).status, 400);
+  // A resposta pode ser guardada antes de concluir (rascunho) e depois basta concluir.
+  assert.equal((await s.call(url, { lessonId: 'm1-l1', done: false, answer: '  (a) F20; (b) A1; (c) é a fórmula.  ' }, student.cookie)).status, 200);
+  let view = (await s.call('/api/v1/study/excel-basico', undefined, student.cookie)).data;
+  const lesson = id => view.modules.flatMap(m => m.lessons ?? []).find(l => l.id === id);
+  assert.deepEqual([lesson('m1-l1').answer, lesson('m1-l1').done], ['(a) F20; (b) A1; (c) é a fórmula.', false]);
+  assert.equal((await s.call(url, { lessonId: 'm1-l1', done: true }, student.cookie)).status, 200, 'resposta já guardada');
+  view = (await s.call('/api/v1/study/excel-basico', undefined, student.cookie)).data;
+  assert.equal(lesson('m1-l1').done, true);
+  // Aula concluída antes da regra (sem resposta guardada) continua concluída e pode ser marcada de novo.
+  s.sql.prepare("INSERT INTO learning_lessons(user_id,slug,lesson_id) VALUES (?, 'excel-basico', 'm1-l2')").run(student.id);
+  assert.equal((await s.call(url, { lessonId: 'm1-l2', done: true }, student.cookie)).status, 200);
+  // A resposta é só do aluno: outro aluno não vê nem altera.
+  const other = await s.identity('student', 'outro@example.invalid', 'Outro Aluno');
+  s.enroll(other.id, 'excel-basico');
+  const theirs = (await s.call('/api/v1/study/excel-basico', undefined, other.cookie)).data;
+  assert.equal(theirs.modules.flatMap(m => m.lessons ?? []).find(l => l.id === 'm1-l1').answer, null);
 });

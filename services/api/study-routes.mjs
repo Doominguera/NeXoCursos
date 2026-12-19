@@ -115,10 +115,16 @@ export async function studyRoute(req, env, user) {
     return data ? reply(data) : reply({ error: 'Curso indisponível para esta conta' }, 404);
   }
   if (req.method !== 'POST') return reply({ error: 'Método não permitido' }, 405);
-  const input = await body(req);
+  // A conclusão da aula leva a resposta do exercício (até 4.000 caracteres, com acentos): corpo maior só nesta ação.
+  const input = await body(req, action === 'lesson' ? 20000 : 4096);
   if (!input) return reply({ error: 'Dados inválidos' }, 400);
   let result;
-  if (action === 'lesson') result = typeof input.lessonId === 'string' && await markLesson(db, env, user.id, slug, input.lessonId, input.done === true);
+  if (action === 'lesson') {
+    if (input.answer !== undefined && input.answer !== null && typeof input.answer !== 'string') return reply({ error: 'Dados inválidos' }, 400);
+    result = typeof input.lessonId === 'string' && await markLesson(db, env, user.id, slug, input.lessonId, input.done === true, input.answer);
+    if (result?.error === 'answer') return reply({ error: 'Responda ao exercício da aula (pelo menos 10 caracteres) para concluí-la.', field: 'answer', code: 'answer_required' }, 422);
+    if (result?.error === 'answer_long') return reply({ error: 'A resposta pode ter até 4.000 caracteres.', field: 'answer' }, 422);
+  }
   else if (action === 'activity') result = typeof input.moduleId === 'string' && await markActivity(db, env, user.id, slug, input.moduleId);
   else if (action === 'quiz') result = typeof input.moduleId === 'string' && await answerQuiz(db, env, user.id, slug, input.moduleId, input.answers);
   else if (action === 'position') result = typeof input.lessonId === 'string' && await savePosition(db, env, user.id, slug, input.lessonId, input.seconds);

@@ -212,7 +212,8 @@ test('Editor de aula: o rascunho não muda o AVA; publicar mantém a aula, o pro
   await expect(toast(page)).toContainText('Aulas publicadas');
   await pupil.reload();
   await expect(pupil.getByRole('heading', { level: 1 })).toHaveText('Digitação e formatação de dados (revisada)');
-  await expect(pupil.getByRole('button', { name: 'Aula concluída' })).toBeVisible();
+  // A aula concluída mostra os dois botões de conclusão (no exercício e embaixo) já desativados.
+  await expect(pupil.getByRole('button', { name: 'Aula concluída' }).first()).toBeVisible();
   const study = await api(pupil, 'study/excel-basico');
   expect(study.data.modules.find(m => m.id === 'm1').lessons.map(l => l.id)).toEqual(['m1-l2', 'm1-l1', 'm1-l3']);
   await pupil.close();
@@ -232,7 +233,7 @@ test('Certificados: emite só o elegível, consulta por código e mostra o revog
     const pupil = await browser.newPage({ ignoreHTTPSErrors: true });
     await enter(pupil, app, 'aluno', who);
     for (const m of c.modules) {
-      for (const l of m.lessons) await api(pupil, 'study/' + slug + '/lesson', { lessonId: l.id, done: true });
+      for (const l of m.lessons) await api(pupil, 'study/' + slug + '/lesson', { lessonId: l.id, done: true, answer: 'Minha resposta ao exercício da aula.' });
       await api(pupil, 'study/' + slug + '/activity', { moduleId: m.id });
       await api(pupil, 'study/' + slug + '/quiz', { moduleId: m.id, answers: m.quiz.map(q => q.correct) });
     }

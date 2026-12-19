@@ -143,7 +143,7 @@ test('Abrir a avaliação final pela sala de aula pausa o Tutor; enviar as respo
   const aluno = await s.identity('student', 'prova@example.invalid');
   s.enroll(aluno.id, 'excel-basico'); s.enable('excel-basico');
   for (const m of COURSES['excel-basico'].modules.filter(x => x.status === 'developed')) {
-    for (const l of m.lessons) await s.call('/api/v1/study/excel-basico/lesson', { lessonId: l.id, done: true }, aluno.cookie);
+    for (const l of m.lessons) await s.call('/api/v1/study/excel-basico/lesson', { lessonId: l.id, done: true, answer: 'Minha resposta ao exercício da aula.' }, aluno.cookie);
     await s.call('/api/v1/study/excel-basico/activity', { moduleId: m.id }, aluno.cookie);
     await s.call('/api/v1/study/excel-basico/quiz', { moduleId: m.id, answers: m.quiz.map(() => 0) }, aluno.cookie);
   }

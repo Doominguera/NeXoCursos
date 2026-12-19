@@ -29,6 +29,7 @@ test('Evolução: nível, conquista ao concluir a primeira aula, sem pontos repe
   await expect(page.locator('.evo-badge', { hasText: 'Primeiro passo' })).toContainText('0 de 1');
   // Sala de aula: concluir a primeira aula avisa a conquista nova.
   await page.goto(app.origin + '/aluno#curso/excel-basico/m0-l1');
+  await page.getByLabel('Sua resposta').fill('Vou estudar três vezes por semana, à noite.');
   await page.getByRole('button', { name: 'Marcar como concluída' }).click();
   await expect(page.locator('.toast')).toContainText('Nova conquista: Primeiro passo');
   await page.goto(app.origin + '/aluno#evolucao');

@@ -60,15 +60,21 @@ test('Aluno: menu WebBook, lista do curso, leitura por capítulo com figuras e s
   }
   await section.scrollIntoViewIfNeeded();
   await expect(section.locator('.wb-figure img')).toHaveAttribute('alt', /Mapa da aula \(Aula 1\.1\), Interface e navegação/);
-  await expect(section.locator('.wb-exercise details p')).toBeHidden();
-  await section.getByText('Ver orientação').click();
-  await expect(section.locator('.wb-exercise details p')).toBeVisible();
+  // A orientação aparece depois da resposta; marcar a seção como lida pede a resposta (a mesma da sala de aula).
+  await expect(section.locator('.wb-exercise details')).toBeHidden();
   await expect(section.locator('.wb-recap li')).toHaveCount(3);
   await expect(section.getByRole('link', { name: 'Abrir esta aula na sala de aula' })).toHaveAttribute('href', '#curso/excel-basico/m1-l1');
   await shot(page, 'webbook-capitulo', section);
-  // Marcar como lida conclui a aula (mesmo registro da sala de aula).
+  // Marcar como lida conclui a aula (mesmo registro da sala de aula), com a resposta ao exercício.
+  await section.getByRole('button', { name: 'Marcar como lida' }).click();
+  await expect(page.locator('#wbStatus')).toContainText('Responda ao exercício desta seção');
+  await expect(section.getByLabel('Sua resposta')).toBeFocused();
+  await section.getByLabel('Sua resposta').fill('(a) F20 fica selecionada; (b) Ctrl + Home volta para A1.');
   await section.getByRole('button', { name: 'Marcar como lida' }).click();
   await expect(section.getByRole('button', { name: 'Seção lida' })).toHaveAttribute('aria-pressed', 'true');
+  await section.getByText('Ver orientação').click();
+  await expect(section.locator('.wb-exercise details p')).toBeVisible();
+  expect(app.sql.prepare("SELECT answer FROM lesson_answers WHERE user_id=? AND slug='excel-basico' AND lesson_id='m1-l1'").get(who.id).answer).toBe('(a) F20 fica selecionada; (b) Ctrl + Home volta para A1.');
   await expect(page.locator('.wb-progress')).toHaveText('1 de 17 seções lidas');
   await expect(page.locator('.wb-toc li[data-section="m1-l1"]')).toHaveClass(/is-read/);
   expect(app.sql.prepare("SELECT count(*) AS n FROM learning_lessons WHERE user_id=? AND slug='excel-basico' AND lesson_id='m1-l1'").get(who.id).n).toBe(1);
