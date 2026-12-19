@@ -178,7 +178,8 @@ class GuardTests(unittest.TestCase):
         with patch.object(staging, 'http', side_effect=local_site) as fetch, patch('builtins.print'), patch.object(staging, 'verify_reviews') as examples, \
                 patch.object(staging, 'verify_frozen_domain') as domain:
             staging.verify_pages('a' * 40)
-            self.assertEqual(fetch.call_count, 24)
+            # 22 páginas, o endereço antigo /student, /admin (404) e a conferência informativa do Web Analytics em /cursos.
+            self.assertEqual(fetch.call_count, 25)
             examples.assert_called_once_with('a' * 40)
             domain.assert_called_once_with()
         with patch.object(staging, 'http', return_value=(200, {}, local_site(staging.SITE, {})[2])), patch.object(staging, 'verify_reviews'), \

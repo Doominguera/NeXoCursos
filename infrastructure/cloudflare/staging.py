@@ -631,7 +631,7 @@ def verify_pages(revision):
                         'src="/planilha.js"', 'src="/adm-relatorios.js"', 'id="telaRelatorios"', 'data-route="relatorios"',
                         'src="/avaliacoes-ia-gestao.js"', 'data-panel="cursos/previa"', 'src="/emails-gestao.js"', 'data-panel="atendimento/emails"',
                         'data-panel="atendimento/recados"', 'data-panel="certificados/trilhas"', 'src="/evolucao-gestao.js"', 'data-panel="avaliacoes/evolucao"',
-                        'src="/biblioteca-gestao.js"', 'data-panel="aulas/biblioteca"'],
+                        'src="/biblioteca-gestao.js"', 'data-panel="aulas/biblioteca"', 'src="/carrinhos-gestao.js"', 'data-panel="vendas/carrinhos"'],
              '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"', 'data-ia-reviews', 'src="/avaliacoes-ia.js"'],
@@ -643,7 +643,7 @@ def verify_pages(revision):
              '/checkout': ['id="step-id"', 'src="/checkout.js"', 'id="co-watch"', 'id="sum-items"'],
              '/descadastro': ['id="unsub"', 'src="/descadastro.js"', 'data-tipo="ofertas"'],
              '/combos': ['id="mod-3"', 'Melhor custo-benefício', 'src="/combos.js"', 'src="/carrinho.js"'],
-             '/carrinho': ['id="cart-summary"', 'src="/combos.js"']}
+             '/carrinho': ['id="cart-summary"', 'src="/combos.js"', 'id="cart-restore"']}
     # Páginas públicas: nenhum atalho administrativo e nenhuma menção ao ambiente de teste.
     forbidden = [b'href="/gestao"', b'href="/admin"', b'Ambiente de homologa', b'curso livre', b'Cursos livres', b'Painel demonstrativo',
                  b'Convite descart', b'com convite', 'validação pedagógica'.encode(), b'Ver cat\xc3\xa1logo completo']
@@ -665,6 +665,13 @@ def verify_pages(revision):
     code, headers, _ = http(SITE + '/student?qa=' + revision, {'Cache-Control': 'no-cache'})
     require(code == 301 and headers.get('Location') == '/aluno?qa=' + revision, 'O endereço antigo /student não leva a /aluno')
     print('Links HTTP 200 conferidos em', len(links), 'páginas, sem atalhos administrativos nas páginas públicas e /admin com 404')
+    # Web Analytics (prioridade 20): o Pages acrescenta o script do Cloudflare Web Analytics às páginas e a CSP o permite.
+    # Conferência informativa (o envio da medição é conferido depois, pela API de análise).
+    code, headers, data = http(SITE + '/cursos?qa=' + revision, {'Cache-Control': 'no-cache'})
+    beacon = b'static.cloudflareinsights.com/beacon.min.js' in data
+    allowed = 'https://static.cloudflareinsights.com' in (headers.get('Content-Security-Policy') or '')
+    print('Web Analytics:', 'script presente em /cursos' if beacon else 'script ainda ausente em /cursos', '·',
+          'CSP permite o script' if allowed else 'CSP ainda bloqueia o script')
     verify_reviews(revision)
     verify_frozen_domain()
 
@@ -1373,6 +1380,38 @@ def seed_materials(db_id):
             query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', uid)
 
 
+def verify_cart(db_id):
+    """Carrinho salvo na conta (prioridade 09), conferido no ambiente publicado: o aluno de teste salva dois cursos
+    numa sessão e lê a mesma seleção em outra (outro dispositivo), com o registro no D1; link de retomada inválido é
+    recusado; o lembrete por e-mail segue desligado (nenhuma mensagem sai) e a tela da gestão é negada ao aluno.
+    No fim, o carrinho do aluno de teste volta a ser o que era."""
+    found = query(db_id, 'SELECT id FROM users WHERE email=?', TEST_STUDENT)
+    if not found:
+        print('Aviso: aluno de teste ausente; carrinho salvo na conta não conferido')
+        return
+    uid = found[0]['id']
+    first, second = session_for(db_id, uid), session_for(db_id, uid)
+    try:
+        before = api('carrinho', cookie=first)
+        pick = [c['slug'] for c in api('catalog')['items'] if c['slug'] not in TEST_COURSES and c.get('open')][:2]
+        require(len(pick) == 2, 'Catálogo sem cursos abertos para o carrinho')
+        saved = api('carrinho', body={'items': pick, 'mode': 2}, cookie=first)
+        require(saved['items'] == pick and saved['totalCents'] == 3490, 'Carrinho não foi salvo na conta com o valor do combo')
+        other = api('carrinho', cookie=second)
+        require(other['items'] == pick and other['owner'] == saved['owner'], 'Carrinho salvo não apareceu na outra sessão')
+        row = query(db_id, 'SELECT items, state FROM carts WHERE user_id=?', uid)
+        require(row and json.loads(row[0]['items']) == pick and row[0]['state'] == 'ativo', 'Carrinho sem registro no D1')
+        api('carrinho/retomar', 404, {'token': secrets.token_hex(32)})
+        api('carrinho/retomar', 400, {'token': 'invalido'})
+        api('admin/carrinhos', 403, cookie=first)
+        require(query(db_id, 'SELECT reminders FROM cart_settings WHERE id=1') == [{'reminders': 0}], 'Lembrete de carrinho deveria seguir desligado')
+        api('carrinho', body={'items': before.get('items', []), 'mode': before.get('mode')}, cookie=second)
+        print('Carrinho salvo na conta do aluno de teste e lido em outra sessão (D1 conferido); link de retomada inválido recusado (404/400);',
+              'gestão de carrinhos negada ao aluno (403); lembrete por e-mail desligado (nenhuma mensagem enviada)')
+    finally:
+        query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', uid)
+
+
 PREVIEW_DIR = Path('data/avaliacoes-ia')
 
 
@@ -1455,6 +1494,7 @@ def main():
         seed_demo(db_id)
         verify_learning(db_id)
         seed_materials(db_id)
+        verify_cart(db_id)
     elif mode in ('verify', 'verify-upgrade', 'verify-communications'):
         require(applied == MIGRATIONS, 'Migrações incompletas')
         require(not query(db_id, 'PRAGMA foreign_key_check'), 'Falha de integridade referencial')

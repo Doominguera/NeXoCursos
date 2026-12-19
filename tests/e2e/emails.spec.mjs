@@ -11,7 +11,7 @@ test('Modelo de e-mail: edição com variáveis, prévia, teste para a equipe e 
   await enter(page, app, 'gestao#atendimento/emails', app.admin);
   const panel = page.locator('.admin-panel[data-panel="atendimento/emails"]');
   await expect(panel).toBeVisible();
-  await expect(page.locator('#mtList .mt-item')).toHaveCount(8);
+  await expect(page.locator('#mtList .mt-item')).toHaveCount(9);
   await expect(page.locator('#mtProvider')).toContainText('caixa simulada dos testes');
   await page.locator('#mtList .mt-item').filter({ hasText: 'Código de acesso' }).click();
   await expect(page.locator('#mtName')).toHaveText('Código de acesso');
@@ -85,7 +85,7 @@ for (const width of [360, 768, 1440]) {
   test(`Central de e-mails em ${width} px: sem rolagem lateral`, async ({ page, app }) => {
     await page.setViewportSize({ width, height: 900 });
     await enter(page, app, 'gestao#atendimento/emails', app.admin);
-    await expect(page.locator('#mtList .mt-item')).toHaveCount(8);
+    await expect(page.locator('#mtList .mt-item')).toHaveCount(9);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.goto(app.origin + '/gestao#atendimento/recados');
     await expect(page.locator('#mcForm')).toBeVisible();

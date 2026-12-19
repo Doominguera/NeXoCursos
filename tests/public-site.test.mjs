@@ -55,7 +55,10 @@ test('Cabeçalhos de segurança aplicam CSP restrita às páginas públicas e no
     const path = name === 'index' ? '/' : '/' + name;
     const block = headers.split(/\n\n/).find(b => b.startsWith(path + '\n'));
     assert.ok(block, 'Sem regra para ' + path);
-    assert.match(block, /script-src 'self';/);
+    // Só o próprio site e o script do Cloudflare Web Analytics (prioridade 20); nada inline, nenhum curinga.
+    assert.match(block, /script-src 'self' https:\/\/static\.cloudflareinsights\.com;/);
+    assert.match(block, /connect-src 'self' https:\/\/cloudflareinsights\.com;/);
+    assert.doesNotMatch(block.split('\n').find(l => l.includes('Content-Security-Policy')), /unsafe-|\*|http:/);
     assert.match(block, /style-src 'self';/);
     assert.match(block, /frame-ancestors 'none'/);
   }

@@ -1,4 +1,4 @@
-// Prioridade 02: central de e-mails. Oito modelos editáveis com variáveis, rodapé de segurança fixo, prévia e teste
+// Prioridade 02: central de e-mails. Oito modelos (nove com o lembrete de carrinho da prioridade 09) editáveis com variáveis, rodapé de segurança fixo, prévia e teste
 // só para destinatários autorizados; avisos de pagamento e liberação uma única vez por pedido; recados e ofertas com
 // público contado antes da confirmação, preferências, descadastro e registro sem códigos ou links sensíveis.
 import test from 'node:test';
@@ -35,11 +35,14 @@ function course(s, slug = 'excel-basico') {
 }
 const enroll = (s, user, v) => s.sql.prepare('INSERT INTO enrollments(id,user_id,version_id) VALUES (?,?,?)').run(randomUUID(), user.id, v);
 
-test('Os oito modelos existem, aceitam só as variáveis previstas e protegem os campos de acesso', async () => {
+test('Os nove modelos existem (o lembrete de carrinho entrou com a prioridade 09), aceitam só as variáveis previstas e protegem os campos de acesso', async () => {
   const s = await setup();
   const r = await s.call('/api/v1/admin/mail/templates');
   assert.equal(r.status, 200);
-  assert.deepEqual(r.data.templates.map(t => t.key), ['cadastro', 'codigo', 'senha', 'pagamento', 'liberacao', 'certificado', 'recado', 'oferta']);
+  assert.deepEqual(r.data.templates.map(t => t.key), ['cadastro', 'codigo', 'senha', 'pagamento', 'liberacao', 'certificado', 'recado', 'oferta', 'carrinho']);
+  assert.equal(r.data.templates.find(t => t.key === 'carrinho').group, 'campanha');
+  assert.match(problems('carrinho', 'Seu carrinho', 'Olá, {{nome}}. Volte quando quiser.').join(), /precisa conter \{\{link\}\}/);
+  assert.match(TEMPLATES.carrinho.footer, /\{\{descadastro\}\}/);
   assert.ok(r.data.templates.every(t => t.subject && t.body && t.version === 1));
   assert.match(problems('codigo', 'Seu acesso', 'Olá, {{nome}}. Entre agora.').join(), /precisa conter \{\{codigo\}\}/);
   assert.match(problems('senha', 'Nova senha', 'Olá, {{nome}}, troque a senha.').join(), /precisa conter \{\{link\}\}/);

@@ -23,6 +23,8 @@
     } catch { /* sem conexão: o cookie expira no prazo e as outras abas são avisadas */ }
     // Os favoritos ficam guardados na conta; a cópia deste navegador sai junto com a sessão.
     try { localStorage.removeItem('nexo-favoritos'); } catch { /* sem armazenamento */ }
+    // O carrinho guardado na conta também sai deste navegador (continua na conta); carrinho de visitante fica.
+    try { if (JSON.parse(localStorage.getItem('nexo-carrinho') || '{}').owner) localStorage.removeItem('nexo-carrinho'); } catch { /* sem armazenamento */ }
     channel?.postMessage({ type: 'logout' });
     pending = Promise.resolve({ role: null });
     // As telas abertas limpam os dados na hora; a única navegação é a desta saída (sem desvio para a entrada).
@@ -75,7 +77,8 @@
   const header = document.querySelector('.site-header .nav-end');
   if (!header) return;
   const area = header.querySelector('a.btn[href="/aluno"]');
-  let exit = null;
+  const menu = document.querySelector('.site-header .nav');
+  let exit = null, menuExit = null;
   function paint(state) {
     if (!area) return;
     const role = state?.role;
@@ -85,8 +88,14 @@
       exit = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-line btn-exit', textContent: 'Sair' });
       exit.addEventListener('click', () => logout({ to: location.pathname + location.search }));
       area.after(exit);
+      // No celular, "Sair" fica dentro do menu: a barra do topo não cabe com carrinho, "Meus cursos", "Sair" e "Menu".
+      if (menu) {
+        menuExit = Object.assign(document.createElement('button'), { type: 'button', className: 'nav-exit', textContent: 'Sair da conta' });
+        menuExit.addEventListener('click', () => logout({ to: location.pathname + location.search }));
+        menu.append(menuExit);
+      }
     }
-    if (!role && exit) { exit.remove(); exit = null; }
+    if (!role && exit) { exit.remove(); exit = null; menuExit?.remove(); menuExit = null; }
   }
   listeners.add(paint);
   load().then(paint);

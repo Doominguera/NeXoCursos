@@ -29,6 +29,7 @@ import { workspace } from './workspace.mjs';
 import { guard, auditStaff } from './permissions.mjs';
 import { adminRoutes } from './admin.mjs';
 import { reportsAdmin } from './reports.mjs';
+import { cartRoute, redeem, adminCarts, scanCarts } from '../finance/carts.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -41,6 +42,8 @@ export default {
   async scheduled(_event, env) {
     const due = await processDue(env);
     try { await reconcilePending(env, 5); } catch { /* a próxima rodada tenta de novo */ }
+    // Carrinhos que passaram do prazo de inatividade: decisão do lembrete (prioridade 09), enviada pela fila abaixo.
+    try { await scanCarts(env, { limit: 5 }); } catch { /* a próxima rodada tenta de novo */ }
     try { await dispatch(env, { limit: 20 }); } catch { /* a fila continua pendente para a próxima rodada */ }
     return due;
   },
@@ -70,6 +73,8 @@ export default {
       if (pathname === '/api/v1/combos') return await publicCombos(req, env);
       if (pathname === '/api/v1/pix/webhook/pix') return await pixWebhook(req, env);
       if (pathname === '/api/v1/mail/descadastro') return await unsubscribe(req, env);
+      // Retomada do carrinho pelo link do lembrete: devolve só a seleção conferida; não entra na conta.
+      if (pathname === '/api/v1/carrinho/retomar') return await redeem(req, env);
       const token = req.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43,128})$/)?.[1] ||
         req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-nexo=([a-f0-9]{64})(?:;|$)/)?.[1];
       if (pathname === '/api/v1/session' && req.method === 'GET' && !token) return json({ role: null });
@@ -109,6 +114,7 @@ async function route(req, env, user, token, pathname) {
       if (pathname === '/api/v1/logout/all' && req.method === 'POST') return await logout(env.DB, token, user, true);
       if (pathname === '/api/v1/me' && req.method === 'GET') return json(user);
       if (pathname === '/api/v1/favorites') return await favorites(req, env, user);
+      if (pathname === '/api/v1/carrinho') return await cartRoute(req, env, user);
       if (pathname === '/api/v1/admin/settings') return await settingsAdmin(req, env, user);
       if (pathname.startsWith('/api/v1/admin/pix/simulated')) return await simulatedApprovals(req, env, user);
       if (pathname === '/api/v1/profile') return await profileRoute(req, env, user);
@@ -127,6 +133,7 @@ async function route(req, env, user, token, pathname) {
       if (pathname === '/api/v1/admin/orders' || pathname === '/api/v1/admin/orders.csv' || pathname.startsWith('/api/v1/admin/pix/late'))
         return await ordersAdmin(req, env, user);
       if (pathname === '/api/v1/admin/funnel') return await funnelAdmin(req, env, user);
+      if (pathname === '/api/v1/admin/carrinhos' || pathname.startsWith('/api/v1/admin/carrinhos/')) return await adminCarts(req, env, user);
       if (pathname.startsWith('/api/v1/admin/combos')) return await combosAdmin(req, env, user);
       if (pathname === '/api/v1/admin/sales' || pathname === '/api/v1/admin/sales.csv') return await salesAdmin(req, env, user);
       if (pathname === '/api/v1/admin/reviews/previa' || pathname.startsWith('/api/v1/admin/reviews/previa/')) return await previewAdmin(req, env, user);

@@ -31,6 +31,11 @@
   const persistent = save();
   const listeners = new Set();
   let catalog = null, session = { role: null, owned: [], pending: [] };
+  let account = false, pushTimer = null;
+  // Link do lembrete (/carrinho#retomar=…): o token é lido e sai da barra de endereço já no carregamento do script,
+  // antes de qualquer outro script da página (histórico, estatísticas de visita ou cópia do endereço não o recebem).
+  const RESTORE = location.pathname === '/carrinho' ? location.hash.match(/^#retomar=([a-f0-9]{64})$/)?.[1] : null;
+  if (RESTORE) history.replaceState(null, '', location.pathname + location.search);
 
   const tiers = () => (state.tiers && state.tiers.length ? state.tiers : DEFAULT_TIERS);
   const tier = n => tiers().find(t => t.size === n && t.enabled);
@@ -80,7 +85,86 @@
     const stored = save();
     render();
     for (const fn of listeners) fn(kind, slug);
+    push();
     return stored;
+  }
+  // ---------- Carrinho guardado na conta (prioridade 09) ----------
+  // Com a conta de aluno conectada, cada alteração também vai para a conta: a seleção aparece em outros dispositivos e,
+  // se a pessoa aceitou ofertas, pode gerar um único lembrete por e-mail. Sem conta, nada sai do navegador.
+  const body = () => ({ items: state.items.map(i => i.slug), preset: state.items.length > 1 ? state.preset || null : null, mode: mode() });
+  async function send() {
+    try {
+      const r = await fetch('/api/v1/carrinho', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body()) });
+      if (r.ok) { const data = await r.json(); if (data.owner && state.owner !== data.owner) { state.owner = data.owner; save(); } }
+    } catch { /* sem conexão: a próxima alteração tenta de novo */ }
+  }
+  function push() {
+    if (!account) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(send, 400);
+  }
+  // Junta o carrinho deste navegador com o da conta. Carrinho de outra conta neste aparelho é trocado pelo desta conta;
+  // carrinho montado antes de entrar é somado ao da conta (até o limite de 3 cursos por pedido).
+  async function syncAccount(fromLink = false) {
+    const server = await getJson('carrinho');
+    if (!server || !server.owner) return;
+    const local = state.items.map(i => i.slug), saved = (server.available || []).filter(s => catalog?.has(s) && !['owned', 'closed'].includes(statusOf(s)));
+    const foreign = state.owner && state.owner !== server.owner;
+    // Seleção recuperada pelo link do lembrete: ela vale como está e substitui a da conta.
+    const merged = fromLink && local.length ? local : foreign || !local.length ? saved : [...local, ...saved.filter(s => !local.includes(s))].slice(0, MAX);
+    const restored = !fromLink && (foreign || !local.length) && saved.length > 0;
+    const lost = fromLink ? [] : saved.filter(s => !merged.includes(s));
+    state.owner = server.owner;
+    const same = merged.length === local.length && merged.every((s, i) => s === local[i]);
+    if (!same) {
+      state.items = merged.map(s => snapshot(catalog.get(s)));
+      if (restored && server.preset) { state.preset = server.preset; state.presetItems = [...merged]; }
+      if (restored && server.mode) state.mode = server.mode;
+    }
+    save(); render();
+    if (!same) for (const fn of listeners) fn('set');
+    account = true;
+    // A conta só recebe uma nova versão quando a seleção mudou de fato.
+    const now = body();
+    if (JSON.stringify(now.items) !== JSON.stringify(server.items) || (now.items.length > 1 && now.preset !== server.preset) || now.mode !== server.mode) push();
+    if (restored || lost.length || server.changes?.length) notice({ restored, merged: !restored && !same, lost, changes: restored ? server.changes || [] : [] });
+  }
+  // Aviso no topo da página do carrinho (retomada pela conta ou pelo link do lembrete).
+  function notice({ restored = false, merged = false, lost = [], changes = [], title = null, coupon = null, pixPending = false, resume = null, error = null }) {
+    const box = byId('cart-restore');
+    if (!box) return;
+    const list = [...changes];
+    if (lost.length) list.push('Sem espaço no pedido para: ' + lost.map(s => catalog?.get(s)?.title || s).join(', ') + ' (limite de ' + MAX + ' cursos).');
+    const head = error ? 'Não foi possível recuperar a seleção' : title || (restored ? 'Recuperamos o carrinho salvo na sua conta' : merged ? 'Juntamos este carrinho com o salvo na sua conta' : 'O que mudou no seu carrinho');
+    box.dataset.kind = error ? 'warn' : 'ok';
+    box.replaceChildren(el('h2', { text: head }),
+      error ? el('p', { text: error }) : null,
+      !error && list.length ? el('ul', {}, ...list.map(t => el('li', { text: t }))) : null,
+      !error && !list.length && title ? el('p', { text: 'Nada mudou desde o lembrete: cursos e valores continuam os mesmos.' }) : null,
+      coupon ? el('p', { class: coupon.valid ? 'ok' : 'muted', text: coupon.valid ? 'O cupom ' + coupon.code + ' será conferido e aplicado na finalização da compra.' : '' }) : null,
+      pixPending ? el('p', { class: 'warn', text: 'Já existe um Pix gerado para estes cursos e ainda válido. Ao finalizar, retomamos o mesmo pedido, sem gerar outra cobrança.' }) : null,
+      pixPending && resume?.length ? el('a', { class: 'btn btn-solid', href: '/checkout?itens=' + resume.join(','), text: 'Retomar o pedido com Pix' }) : null,
+      !error ? el('p', { class: 'muted', text: 'Os valores abaixo são os de agora e são conferidos de novo no pagamento.' }) : null);
+    for (const p of box.querySelectorAll('p:empty')) p.remove();
+    box.hidden = false;
+  }
+  // Link do lembrete (/carrinho#retomar=…): o token sai da barra de endereço na hora e só serve para recuperar a seleção.
+  async function restoreFromLink() {
+    if (!RESTORE) return false;
+    let r = null, data = {};
+    try {
+      r = await fetch('/api/v1/carrinho/retomar', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: RESTORE }) });
+      data = await r.json().catch(() => ({}));
+    } catch { r = null; }
+    if (!r?.ok) { notice({ error: data.error || 'Sem conexão com o servidor. Tente abrir o link de novo.' }); return false; }
+    const items = (data.items || []).filter(s => catalog?.has(s));
+    if (items.length) set(items, data.preset);
+    if (data.coupon?.valid && items.length) { try { sessionStorage.setItem('nexo-cupom:' + state.items.map(i => i.slug).join(','), data.coupon.code); } catch { /* indisponível */ } }
+    notice({ title: items.length || data.pixPending ? 'Seleção recuperada' : 'Nenhum curso desta seleção pode ser comprado agora', changes: data.changes || [],
+      coupon: data.coupon, pixPending: data.pixPending, resume: data.pixPending ? data.items : null });
+    return items.length > 0;
   }
   // Inclui um curso sem sair da página. Nunca troca nem retira outro curso: no limite, devolve "full" e quem chamou
   // explica como revisar a seleção. Se algo falhar, o carrinho volta a ser exatamente o de antes.
@@ -125,9 +209,11 @@
   // cursos sozinha: quem decide o que fica é o visitante.
   const mode = () => (state.mode >= 1 && state.mode <= MAX ? state.mode : null);
   function setMode(n) {
+    const before = state.mode;
     state.mode = n >= 1 && n <= MAX ? n : null;
     save(); render();
     for (const fn of listeners) fn('mode');
+    if (before !== state.mode) push();
   }
   const checkoutUrl = () => '/checkout?itens=' + state.items.map(i => i.slug).join(',') + (state.preset ? '&combo=' + state.preset : '');
   const count = n => n === 1 ? '1 curso' : n + ' cursos';
@@ -300,12 +386,19 @@
     if (cat?.items) { catalog = new Map(cat.items.map(c => [c.slug, c])); window.NEXO_MEDIA?.use(cat.items); }
     if (combos?.tiers) { state.tiers = combos.tiers; state.couponStack = combos.couponStack; state.presets = combos.presets; }
     if (sess?.role === 'student') session = { role: 'student', owned: sess.owned || [], pending: sess.pending || [] };
+    // Carrinho de uma conta que saiu deste navegador: continua guardado na conta, mas não fica à vista de quem usa o aparelho.
+    if (sess && sess.role === null && state.owner) { state.items = []; state.preset = null; state.presetItems = null; state.mode = null; delete state.owner; }
     const before = state.items.length;
     if (catalog) state.items = state.items.filter(i => catalog.has(i.slug) && !['owned', 'closed'].includes(statusOf(i.slug))).map(i => snapshot(catalog.get(i.slug)));
     const dropped = before - state.items.length;
     save(); render();
     for (const fn of listeners) fn('ready', dropped);
     return { catalog, presets: combos?.presets || [], session };
+  });
+  // Depois de carregar: retomada pelo link do lembrete e, com a conta de aluno conectada, sincronização com a conta.
+  ready.then(async () => {
+    const fromLink = await restoreFromLink();
+    if (session.role === 'student' && catalog) await syncAccount(fromLink);
   });
 
   window.NEXO_CART = { MAX, get: () => state, add, remove, set, clear, has, price, upsell, statusOf, checkoutUrl, summary, ready, brl, pct, notify,

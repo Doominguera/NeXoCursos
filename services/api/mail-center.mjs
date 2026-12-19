@@ -6,6 +6,7 @@
 // situação. "aceito" quer dizer aceito pelo provedor, não recebimento confirmado na caixa do aluno.
 import { readBody } from './json-body.mjs';
 import { mask, transport, mailMode, SUPPORT } from './mail.mjs';
+import { cartVariables } from '../finance/carts.mjs';
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const SIGN = '\n\nEquipe NeXo Cursos';
@@ -27,13 +28,17 @@ export const TEMPLATES = Object.freeze({
   recado: { name: 'Recado da equipe', group: 'campanha', vars: ['nome', 'curso', 'site'], required: [],
     footer: SIGN + '\n\nPara não receber mais recados da equipe por e-mail: {{descadastro}}' },
   oferta: { name: 'Ofertas e promoções', group: 'campanha', vars: ['nome', 'curso', 'link', 'site'], required: [],
-    footer: '\n\nVocê recebe esta mensagem porque aceitou receber ofertas da NeXo Cursos.\nPara cancelar a qualquer momento: {{descadastro}}' }
+    footer: '\n\nVocê recebe esta mensagem porque aceitou receber ofertas da NeXo Cursos.\nPara cancelar a qualquer momento: {{descadastro}}' },
+  // Prioridade 09: sai sozinho (rotina agendada) quando um carrinho passa do prazo de inatividade; uma vez por carrinho.
+  carrinho: { name: 'Lembrete de carrinho', group: 'campanha', vars: ['nome', 'cursos', 'valor', 'oferta', 'validade', 'link', 'site'], required: ['link'],
+    footer: '\n\nSe você já concluiu a compra ou não quer mais estes cursos, ignore esta mensagem: não enviaremos outro lembrete deste carrinho.' + SIGN +
+      '\n\nVocê recebe esta mensagem porque aceitou receber ofertas da NeXo Cursos.\nPara cancelar a qualquer momento: {{descadastro}}' }
 });
 const KEYS = Object.keys(TEMPLATES);
 const PLACE = /\{\{\s*([a-z_]+)\s*\}\}/g;
 // Exemplo para prévias e testes (nunca um código ou link real).
 const SAMPLE = { nome: 'Maria Silva', codigo: '000000', pedido: 'NX-EXEMPLO', valor: 'R$ 19,90', cursos: 'Excel Básico', curso: 'Excel Básico',
-  codigo_certificado: 'EXEMPLO-0000' };
+  codigo_certificado: 'EXEMPLO-0000', validade: '20/12/2026 às 18:00', oferta: '' };
 
 export function fill(text, vars) {
   return String(text).replace(PLACE, (_, k) => (vars[k] ?? '') + '');
@@ -101,7 +106,7 @@ async function allowed(db, kind, userId) {
   if (kind === 'recado') return c.learning === 0 ? 'avisos desligados pelo aluno' : c.notesOk === 0 ? 'descadastrado de recados' : null;
   return c.offers !== 1 ? 'sem aceite de ofertas' : c.offersOk === 0 ? 'descadastrado de ofertas' : null;
 }
-async function optoutLink(env, userId) {
+export async function optoutLink(env, userId) {
   const raw = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
   const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw)))].map(b => b.toString(16).padStart(2, '0')).join('');
   await env.DB.prepare('INSERT INTO mail_optout_tokens(token_hash,user_id) VALUES (?,?)').bind(digest, userId).run();
@@ -133,18 +138,20 @@ async function variables(env, m) {
     return { draft: { subject: c.subject, body: c.body }, vars: { nome, curso, link: site(env) + (slug ? '/cursos/' + slug : '/cursos'),
       descadastro: await optoutLink(env, m.user_id) } };
   }
+  if (m.template === 'carrinho') return cartVariables(env, m, { nome, site: site(env) });
   return { skip: 'modelo só enviado na hora' };
 }
 
 // Envia até "limit" mensagens pendentes (por campanha, por aluno ou geral). Falha temporária volta à fila com
 // espera crescente, até 3 tentativas; destinatário fora do plano do provedor não é tentado de novo.
-export async function dispatch(env, { limit = 8, campaignId = null, userId = null } = {}) {
+export async function dispatch(env, { limit = 8, campaignId = null, userId = null, template = null } = {}) {
   const db = env.DB, done = { aceito: 0, falhou: 0, ignorado: 0, pendente: 0 };
   let due;
   try {
     due = (await db.prepare(`SELECT m.id, m.template, m.user_id, m.ref, m.campaign_id, m.attempts, u.email FROM mail_messages m
       JOIN users u ON u.id=m.user_id WHERE m.status='pendente' AND m.test=0 AND m.next_at<=unixepoch()
-      AND (?1 IS NULL OR m.campaign_id=?1) AND (?2 IS NULL OR m.user_id=?2) ORDER BY m.created_at LIMIT ?3`).bind(campaignId, userId, limit).all()).results;
+      AND (?1 IS NULL OR m.campaign_id=?1) AND (?2 IS NULL OR m.user_id=?2) AND (?4 IS NULL OR m.template=?4) ORDER BY m.created_at LIMIT ?3`)
+      .bind(campaignId, userId, limit, template).all()).results;
   } catch { return done; }
   if (!due.length) return done;
   if (mailMode(env) === 'none') return { ...done, pendente: due.length, indisponivel: true };
@@ -196,7 +203,7 @@ function campaignProblems(b) {
   return problems(b.kind, b.subject, b.body)[0] || null;
 }
 // Destinatários autorizados para testes: a equipe e os endereços de MAIL_TEST_TO.
-async function testRecipients(env) {
+export async function testRecipients(env) {
   const team = (await env.DB.prepare("SELECT email FROM users WHERE role='admin' ORDER BY email").all()).results.map(r => r.email);
   const extra = String(env.MAIL_TEST_TO || '').split(',').map(s => s.trim().toLowerCase()).filter(s => /^[^\s@]+@[^\s@]+$/.test(s));
   return [...new Set([...team, ...extra])];

@@ -80,6 +80,9 @@ const RULES = [
   // Vendas, pedidos, Pix e estornos
   ['GET', r('(?:orders(?:\\.csv)?|sales(?:\\.csv)?|funnel|finance(?:\\.csv)?|overview(?:\\.csv)?|pix\\/.*|refunds)(?:\\/.*)?'), 'vendas', 'consultar'],
   ['POST', r('orders\\/[0-9a-f-]{36}\\/refund'), 'vendas', 'criar'],
+  // Carrinhos e lembretes (prioridade 09): consulta com Vendas; regras e rodada manual com Vendas › editar.
+  ['GET', r('carrinhos'), 'vendas', 'consultar'],
+  ['POST', r('carrinhos\\/(?:configuracao|processar)'), 'vendas', 'editar'],
   ['POST', r('(?:orders\\/[0-9a-f-]{36}\\/receipt|refunds\\/[0-9a-f-]{36}\\/cancel|pix\\/.*)'), 'vendas', 'editar'],
   // Atendimento e comunicação
   ['GET', r('(?:support|crm|queue|communications)(?:\\/.*)?'), 'atendimento', 'consultar'],

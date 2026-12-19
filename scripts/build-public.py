@@ -584,6 +584,7 @@ page('carrinho', 'Carrinho | NeXo Cursos', 'Resumo dos cursos escolhidos na NeXo
 {journey(1)}
 <h1>Carrinho</h1>
 <p class="cart-lead">Confira os cursos escolhidos. A compra só começa quando você usar "Finalizar compra".</p>
+<div class="cart-restore" id="cart-restore" role="status" tabindex="-1" hidden></div>
 <div class="cart-grid">
 <div class="cart-main" id="cart-summary" aria-live="polite"></div>
 <section class="cart-more" aria-labelledby="t-more" hidden><h2 id="t-more">Complete o seu combo</h2><p class="muted">Cursos que combinam com a sua escolha. Nada é adicionado sem você clicar.</p><ul class="picker" id="cart-suggest"></ul>
@@ -819,13 +820,14 @@ page('privacidade', 'Aviso de Privacidade | NeXo Cursos', 'Como a NeXo Cursos tr
 <li><strong>Certificados:</strong> CPF, informado por você para constar no certificado, além do nome completo, da nota final e das datas de conclusão e emissão.</li>
 <li><strong>Estudos:</strong> matrículas, progresso, tentativas, notas e certificados.</li>
 <li><strong>Favoritos:</strong> os cursos que você marca, guardados na sua conta para aparecerem em qualquer dispositivo.</li>
+<li><strong>Carrinho:</strong> os cursos que você escolhe. Sem a conta conectada, ficam só no seu navegador; com a conta de aluno conectada, ficam guardados também na conta, para aparecerem em outros dispositivos.</li>
 <li><strong>Pagamentos:</strong> identificação do pedido e situação do Pix. Não recebemos dados bancários completos.</li>
 <li><strong>Atendimento e avaliações:</strong> mensagens que você envia e avaliações que você autoriza publicar.</li>
 </ul>
 <h2>Para que usamos</h2>
-<p>Para criar e proteger a sua conta, confirmar que o e-mail é seu, liberar e acompanhar matrículas, confirmar pagamentos, emitir e permitir a verificação de certificados e responder às suas solicitações. Avisos de comunicação são enviados conforme as preferências que você define na área do aluno.</p>
+<p>Para criar e proteger a sua conta, confirmar que o e-mail é seu, liberar e acompanhar matrículas, confirmar pagamentos, emitir e permitir a verificação de certificados e responder às suas solicitações. Avisos de comunicação são enviados conforme as preferências que você define na área do aluno. Se você aceitou receber ofertas por e-mail e deixar cursos no carrinho sem concluir a compra, podemos enviar um único lembrete daquela seleção, com um link de validade limitada que só recupera os cursos escolhidos (não entra na sua conta); o cancelamento das ofertas também encerra esses lembretes.</p>
 <h2>Cookies e armazenamento</h2>
-<p>Usamos apenas cookies essenciais: um de sessão, que mantém você conectado neste navegador até você sair ou até a sessão expirar (no máximo 60 dias), e um temporário, que guarda a etapa de confirmação da entrada por até 30 minutos. Nenhum deles guarda senha ou código. O site não usa cookies de publicidade nem ferramentas de rastreamento de terceiros, e as fontes são carregadas do nosso próprio servidor. O carrinho fica guardado somente no seu navegador.</p>
+<p>Usamos apenas cookies essenciais: um de sessão, que mantém você conectado neste navegador até você sair ou até a sessão expirar (no máximo 60 dias), e um temporário, que guarda a etapa de confirmação da entrada por até 30 minutos. Nenhum deles guarda senha ou código. O site não usa cookies de publicidade nem ferramentas de rastreamento entre sites, e as fontes são carregadas do nosso próprio servidor. Para contar as visitas às páginas, usamos o Cloudflare Web Analytics, da empresa que hospeda a plataforma: ele não usa cookies nem identifica quem visita; recebe o endereço da página (sem o trecho depois do #), a página de origem, o tipo de navegador e o país aproximado. Sem a conta conectada, o carrinho fica guardado somente no seu navegador; ao sair da conta, o carrinho dela deixa de aparecer neste navegador e continua guardado na conta.</p>
 <h2>Verificação pública de certificados</h2>
 <p>O código e o QR Code do certificado levam a uma página de verificação que mostra a situação do certificado, o nome, o curso, a carga horária, a data de conclusão, o código e a NeXo como emissora. O CPF aparece mascarado, nenhum dado pessoal vai no endereço da página e o arquivo do certificado não fica disponível ali.</p>
 <h2>Com quem compartilhamos</h2>
@@ -1078,8 +1080,11 @@ else:
                                     '# scripts/build-public.py --producao --site <domínio>, com Allow e o sitemap.\n'
                                     'User-agent: *\nDisallow: /\n', encoding='utf-8')
 
-CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; "
-       "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+# Única origem externa: o Cloudflare Web Analytics (prioridade 20), contagem de visitas sem cookies. O script vem de
+# static.cloudflareinsights.com e as medições vão para cloudflareinsights.com (instalação no projeto do Pages) ou para
+# o próprio endereço, em /cdn-cgi/rum (instalação automática do domínio).
+CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' https://static.cloudflareinsights.com; font-src 'self'; "
+       "connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
 NO_REFERRER = {'/entrar', '/cadastro', '/recuperar-senha', '/redefinir-senha', '/certificado', '/descadastro'}
 rules = ['/*', '  X-Content-Type-Options: nosniff', '  Referrer-Policy: strict-origin-when-cross-origin',
          '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()', '  X-Frame-Options: DENY']

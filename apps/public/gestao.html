@@ -430,6 +430,30 @@
 <a id="salesCsv" href="/api/v1/admin/sales.csv?dias=30" download="nexo-vendas-combos.csv">Exportar vendas em CSV (Excel)</a>
 </div></section>
 </section>
+<section class="admin-panel" data-panel="vendas/carrinhos" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="cartsAdmin" aria-labelledby="ca-title">
+<div class="panel-head"><h2 id="ca-title">Carrinhos e lembretes</h2><label class="period" for="caDays">Período <select id="caDays"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label><button class="btn small" type="button" id="caRefresh">Atualizar</button></div>
+<p class="lead">Carrinhos salvos nas contas de aluno. Abandonado é o carrinho que passou do prazo de inatividade sem compra; carrinho com Pix gerado e ainda válido aparece como Pix pendente e não recebe lembrete. O lembrete sai uma única vez por carrinho, só para quem aceitou receber ofertas e não se descadastrou, e é conferido de novo no instante do envio.</p>
+<p id="caStatus" class="lead" role="status"></p>
+<dl class="funnel-totals" id="caTotals"></dl>
+<form id="caForm" class="ev-form" novalidate>
+<fieldset><legend>Regras do lembrete</legend>
+<label class="inline" for="caReminders"><input id="caReminders" name="reminders" type="checkbox"> Enviar lembrete de carrinho por e-mail</label>
+<div class="grid-form">
+<label for="caHours">Prazo de inatividade, em horas <input id="caHours" name="inactivityHours" type="number" min="1" max="720" step="1" inputmode="numeric" required aria-describedby="caHoursHelp"></label>
+<label for="caLink">Validade do link de recuperação, em horas <input id="caLink" name="linkHours" type="number" min="1" max="336" step="1" inputmode="numeric" required></label>
+<label for="caCoupon">Oferta personalizada (cupom, opcional) <select id="caCoupon" name="offerCoupon" aria-describedby="caCouponHelp"><option value="">Sem oferta</option></select></label>
+</div>
+<p class="hint" id="caHoursHelp">O prazo conta a partir da última alteração do carrinho ou do último Pix gerado pela pessoa. No máximo um lembrete a cada 7 dias para a mesma pessoa.</p>
+<p class="hint" id="caCouponHelp">O cupom só entra no e-mail quando vale para a seleção: em combos, só se a acumulação com o desconto do combo estiver liberada (hoje ela está desligada). O texto do e-mail fica em Atendimento › Modelos de e-mail › Lembrete de carrinho.</p>
+<p class="hint" id="caScope"></p>
+</fieldset>
+<div class="mt-actions"><button type="submit" id="caSave">Salvar regras</button><button type="button" class="ghost" id="caRun">Processar agora</button></div>
+</form>
+<h3>Carrinhos recentes</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Carrinhos recentes"><table><caption class="sr-only">Carrinhos recentes, com a situação e o lembrete</caption><thead><tr><th scope="col">Aluno</th><th scope="col">Cursos</th><th scope="col">Valor</th><th scope="col">Última atividade</th><th scope="col">Situação</th><th scope="col">Lembrete</th></tr></thead><tbody id="caRows"></tbody></table></div>
+</section>
+</section>
 <section class="admin-panel" data-panel="vendas/funil" aria-labelledby="panelTitle" hidden>
 <section id="funil" class="panel">
 <div class="panel-head" data-actions><label class="period">Período <select id="funnelDays"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label></div>
@@ -569,6 +593,6 @@
 <div class="editor-actions"><button type="button" id="helpClose">Fechar</button></div></dialog>
 <dialog id="admDialog" class="adm-dialog" aria-labelledby="admDialogTitle"><form method="dialog" id="admDialogForm" novalidate><h2 id="admDialogTitle"></h2><div id="admDialogBody"></div><p class="form-status" id="admDialogStatus" role="status"></p><div class="editor-actions" id="admDialogActions"></div></form></dialog>
 <div class="toast" id="admToast" role="status" aria-live="polite" hidden></div>
-<script src="/sessao.js?v=763fe8c190" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=6a4c26dc99" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=bd47b1f15f" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=5b6d5e2d2e" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
+<script src="/sessao.js?v=8e92aad815" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=75446aa717" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=2c5203d09b" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=bd47b1f15f" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/carrinhos-gestao.js?v=1230b33d4c" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=5b6d5e2d2e" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=608473f07f" defer></script><script src="/adm-relatorios.js?v=2d3634e394" defer></script><script src="/adm-telas.js?v=335a6a317b" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
 </body>
 </html>
