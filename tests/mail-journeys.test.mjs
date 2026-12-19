@@ -299,3 +299,36 @@ test('Migração 0047 reversível: guarda automações, eventos, bloqueios e men
   assert.equal(s.sql.prepare("SELECT count(*) AS n FROM mail_templates WHERE key IN ('boasvindas','retomar','incentivo','conclusao','avaliacao')").get().n, 5);
   assert.equal(s.sql.prepare('SELECT count(*) AS n FROM mail_automations WHERE active=0').get().n, 5, 'reaplicada, tudo começa desligado de novo');
 });
+
+test('Campanha agendada em horário de Brasília: entra na fila com o horário, não sai antes, respeita o descadastro feito depois e conclui', async () => {
+  const s = await setup();
+  const brt = secs => new Date((now() + secs) * 1000 - 3 * 3600e3).toISOString().slice(0, 16);
+  const draft = await s.call('/api/v1/admin/mail/campanhas', { kind: 'recado', subject: 'Aula ao vivo na sexta', body: 'Olá, {{nome}}. Teremos uma aula ao vivo.', audience: 'aluno', target: s.student.email });
+  assert.equal(draft.status, 201);
+  assert.equal((await s.call('/api/v1/admin/mail/campanhas/' + draft.data.id + '/enviar', { confirm: 1, agendar: brt(60) })).status, 400, 'menos de 5 minutos à frente');
+  assert.match((await s.call('/api/v1/admin/mail/campanhas/' + draft.data.id + '/enviar', { confirm: 1, agendar: brt(70 * 86400) })).data.error, /até 60 dias/);
+  const sent = await s.call('/api/v1/admin/mail/campanhas/' + draft.data.id + '/enviar', { confirm: 1, agendar: brt(2 * 86400) });
+  assert.deepEqual([sent.status, sent.data.status, sent.data.pending], [200, 'agendada', 1]);
+  const at = sent.data.scheduledAt;
+  assert.ok(Math.abs(at - (now() + 2 * 86400)) < 90, 'horário de Brasília convertido');
+  assert.equal(s.sql.prepare('SELECT next_at AS n FROM mail_messages WHERE campaign_id=?').get(draft.data.id).n, at);
+  await dispatch(s.env, { limit: 10 });
+  assert.equal(s.inbox(s.student.email).length, 0, 'nada sai antes do horário');
+  const list = await s.call('/api/v1/admin/mail/campanhas');
+  assert.equal(list.data.campaigns[0].scheduledAt, at);
+  // O aluno se descadastra dos recados depois do agendamento: na hora, a mensagem é descartada com o motivo.
+  s.sql.prepare('INSERT INTO mail_optout(user_id,offers,notes) VALUES (?,1,0)').run(s.student.id);
+  s.sql.prepare('UPDATE mail_messages SET next_at=unixepoch()-1 WHERE campaign_id=?').run(draft.data.id);
+  await dispatch(s.env, { limit: 10 });
+  assert.deepEqual({ ...s.sql.prepare('SELECT status, reason FROM mail_messages WHERE campaign_id=?').get(draft.data.id) }, { status: 'ignorado', reason: 'descadastrado de recados' });
+  const { finishCampaigns } = await import('../services/api/mail-center.mjs');
+  await finishCampaigns(s.DB);
+  assert.equal(s.sql.prepare('SELECT status FROM mail_campaigns WHERE id=?').get(draft.data.id).status, 'concluida');
+  // Agendada e cancelada antes da hora: todas as mensagens são descartadas.
+  const bia = await s.identity('student', 'bia@example.invalid', 'Bia Ramos Lima');
+  const other = await s.call('/api/v1/admin/mail/campanhas', { kind: 'recado', subject: 'Outro recado', body: 'Olá, {{nome}}. Outro recado.', audience: 'aluno', target: bia.email });
+  assert.equal((await s.call('/api/v1/admin/mail/campanhas/' + other.data.id + '/enviar', { confirm: 1, agendar: brt(86400) })).data.status, 'agendada');
+  assert.equal((await s.call('/api/v1/admin/mail/campanhas/' + other.data.id + '/cancelar', {})).data.status, 'cancelada');
+  assert.deepEqual({ ...s.sql.prepare('SELECT status, reason FROM mail_messages WHERE campaign_id=?').get(other.data.id) }, { status: 'ignorado', reason: 'campanha cancelada' });
+  assert.equal(s.sql.prepare("SELECT count(*) AS n FROM audit_events WHERE action='mail.campaign.schedule'").get().n, 2);
+});

@@ -66,3 +66,25 @@ test('Link do pedido de avaliação: depois de entrar, a área do aluno abre o f
   await expect(page.locator('#reviewCourse')).toContainText('Excel Básico');
   await expect(page).toHaveURL(/\/aluno#cursos$/);
 });
+
+test('Recado agendado: o diálogo aceita data e hora de Brasília, nada sai antes e a lista mostra o agendamento', async ({ page, app }) => {
+  openCatalog(app);
+  const version = app.sql.prepare("SELECT version_id AS v FROM catalog_courses WHERE slug='excel-basico'").get().v;
+  app.sql.prepare('INSERT INTO enrollments(id,user_id,version_id) VALUES (?,?,?)').run(randomUUID(), app.student.id, version);
+  await enter(page, app, 'gestao#atendimento/recados', app.admin);
+  const panel = page.locator('.admin-panel[data-panel="atendimento/recados"]');
+  await panel.locator('#mcAudience').selectOption('curso');
+  await panel.getByLabel('Curso', { exact: true }).selectOption('excel-basico');
+  await panel.getByLabel('Assunto').fill('Plantão de dúvidas de {{curso}}');
+  await panel.getByLabel('Mensagem').fill('Olá, {{nome}}! Na sexta teremos um plantão de dúvidas.');
+  await panel.getByRole('button', { name: 'Revisar e enviar' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Confirmar envio' });
+  const when = new Date(Date.now() + 2 * 86400e3 - 3 * 3600e3).toISOString().slice(0, 16);
+  await dialog.getByLabel(/Agendar para/).fill(when);
+  await dialog.getByRole('button', { name: 'Agendar envio' }).click();
+  await expect(page.locator('#mcStatus')).toContainText('Campanha agendada para');
+  await expect(page.locator('#mcStatus')).toContainText('(horário de Brasília), com 1 mensagem(ns) na fila');
+  await expect(page.locator('#mcRows tr').first()).toContainText('Agendada para');
+  expect(app.sql.prepare("SELECT count(*) AS n FROM mail_simulated WHERE subject LIKE 'Plantão de dúvidas%'").get().n).toBe(0);
+  expect(app.sql.prepare("SELECT status FROM mail_messages WHERE template='recado'").get().status).toBe('pendente');
+});

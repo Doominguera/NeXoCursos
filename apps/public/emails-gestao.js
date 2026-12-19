@@ -10,6 +10,7 @@
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined && text !== null) n.textContent = text; if (cls) n.className = cls; return n; };
   const say = (id, text, kind) => { $(id).textContent = text; $(id).dataset.kind = kind || ''; };
   const when = ts => new Date(ts * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const brasilia = ts => new Date(ts * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
   const PROVIDER = { cloudflare: 'Cloudflare Email Sending', resend: 'Resend', outbox: 'caixa simulada dos testes', none: 'nenhum provedor configurado' };
   // "Aceito" é o aceite do provedor; entregue, devolvido e reclamação chegam pelo retorno do provedor, quando configurado.
   const STATUS = { pendente: 'Na fila', enviando: 'Enviando', aceito: 'Aceito pelo provedor', entregue: 'Entregue', devolvido: 'Devolvido',
@@ -168,19 +169,21 @@
       $('mcConfirmText').textContent = (kind() === 'oferta' ? 'Oferta' : 'Recado') + ' para ' + c.total + ' pessoa(s).' +
         (reasons(c.excluded) ? ' Ficam de fora: ' + reasons(c.excluded) + '.' : '') + ' O envio não pode ser desfeito depois de aceito pelo provedor.';
       $('mcConfirmOk').disabled = c.total === 0;
+      $('mcWhen').value = ''; $('mcConfirmOk').textContent = 'Enviar agora';
       $('mcConfirm').showModal();
     } catch (e) { say('mcStatus', e.message, 'error'); }
   };
   $('mcConfirm').addEventListener('close', async () => {
     if ($('mcConfirm').returnValue !== 'ok' || !pending) { if (pending) say('mcStatus', 'Rascunho guardado, nada foi enviado.'); pending = null; await loadCampaigns(); return; }
     const c = pending; pending = null;
-    try { await run(c.id, 'enviar', { confirm: c.total }); }
+    try { await run(c.id, 'enviar', { confirm: c.total, ...($('mcWhen').value ? { agendar: $('mcWhen').value } : {}) }); }
     catch (e) { say('mcStatus', e.message, 'error'); }
     await loadCampaigns();
   });
   async function run(id, what, body = {}) {
     let r = await api('campanhas/' + id + '/' + what, body);
-    say('mcStatus', r.status === 'concluida' ? 'Campanha concluída.' : 'Enviando: ' + r.pending + ' pendente(s). Use "Continuar envio" para seguir.', 'ok');
+    say('mcStatus', r.status === 'agendada' ? 'Campanha agendada para ' + brasilia(r.scheduledAt) + ' (horário de Brasília), com ' + r.pending + ' mensagem(ns) na fila. Cancelar descarta todas.'
+      : r.status === 'concluida' ? 'Campanha concluída.' : 'Enviando: ' + r.pending + ' pendente(s). Use "Continuar envio" para seguir.', 'ok');
     return r;
   }
   async function loadCampaigns() {
@@ -192,7 +195,7 @@
       const td = (t, cls) => { const d = el('td', t, cls); tr.append(d); return d; };
       td((x.kind === 'oferta' ? 'Oferta: ' : 'Recado: ') + x.subject);
       td({ aluno: 'Um aluno', curso: 'Curso ' + (x.target || ''), turma: 'Turma ' + (x.target || '').replace('|', ' · '), todos: 'Todos' }[x.audience]);
-      td(CAMPAIGN[x.status] || x.status); td(String(x.aceito ?? 0), 'num'); td(String(x.pendente ?? 0), 'num'); td(String(x.ignorado ?? 0), 'num'); td(String(x.falhou ?? 0), 'num');
+      td(x.status === 'enviando' && x.scheduledAt > Date.now() / 1000 ? 'Agendada para ' + brasilia(x.scheduledAt) : CAMPAIGN[x.status] || x.status); td(String(x.aceito ?? 0), 'num'); td(String(x.pendente ?? 0), 'num'); td(String(x.ignorado ?? 0), 'num'); td(String(x.falhou ?? 0), 'num');
       const act = td('');
       if (x.status === 'enviando') { const b = el('button', 'Continuar envio', 'btn small'); b.type = 'button'; b.onclick = async () => { try { await run(x.id, 'continuar'); } catch (e) { say('mcStatus', e.message, 'error'); } loadCampaigns(); }; act.append(b); }
       if (x.status === 'rascunho' || x.status === 'enviando') { const b = el('button', 'Cancelar', 'link-btn'); b.type = 'button'; b.onclick = async () => { try { await api('campanhas/' + x.id + '/cancelar', {}); } catch (e) { say('mcStatus', e.message, 'error'); } loadCampaigns(); }; act.append(b); }
@@ -214,6 +217,7 @@
   }
   $('mlStatus').onchange = loadCampaigns; $('mlTemplate').onchange = loadCampaigns; $('mlFrom').onchange = loadCampaigns; $('mlTo').onchange = loadCampaigns;
   $('mcRefresh').onclick = loadCampaigns;
+  $('mcWhen').oninput = () => { $('mcConfirmOk').textContent = $('mcWhen').value ? 'Agendar envio' : 'Enviar agora'; };
   let readyTpl = false, readyCam = false;
   async function showTemplates() { if (readyTpl) return; readyTpl = true; await loadTemplates(); if (tpl) open(tpl.templates[0].key); }
   async function showCampaigns() {

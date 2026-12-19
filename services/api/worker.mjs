@@ -20,7 +20,7 @@ import { ordersAdmin } from './orders-admin.mjs';
 import { courseMedia, courseImagesAdmin } from './course-images.mjs';
 import { publicReviews, studentReviews, reviewsAdmin } from './reviews.mjs';
 import { publicPreview, previewAdmin } from './reviews-preview.mjs';
-import { mailAdmin, unsubscribe, dispatch } from './mail-center.mjs';
+import { mailAdmin, unsubscribe, dispatch, finishCampaigns } from './mail-center.mjs';
 import { scanJourneys } from './mail-journeys.mjs';
 import { mailEvents } from './mail-events.mjs';
 import { webbookRoute, webbookAdmin } from './webbook-routes.mjs';
@@ -51,7 +51,7 @@ export default {
     try { await scanCarts(env, { limit: 5 }); } catch { /* a próxima rodada tenta de novo */ }
     // Jornada do aluno por e-mail (automações ligadas na Administração): poucos cursos por rodada, retomando de onde parou.
     try { await scanJourneys(env, { limit: 2 }); } catch { /* a próxima rodada tenta de novo */ }
-    try { await dispatch(env, { limit: 20 }); } catch { /* a fila continua pendente para a próxima rodada */ }
+    try { await dispatch(env, { limit: 20 }); await finishCampaigns(env.DB); } catch { /* a fila continua pendente para a próxima rodada */ }
     return due;
   },
   async fetch(req, env) {

@@ -102,9 +102,18 @@ export async function logSent(env, key, userId, to, result) {
 
 // Fila: avisos de pagamento, liberação e certificado entram com uma chave única por evento; repetir o evento não
 // cria outra mensagem.
-export const queue = (db, { template, userId, ref, dedupe, campaignId = null }) =>
-  db.prepare(`INSERT INTO mail_messages(id,template,user_id,ref,campaign_id,dedupe) VALUES (?,?,?,?,?,?) ON CONFLICT(dedupe) DO NOTHING`)
-    .bind(crypto.randomUUID(), template, userId, ref ?? null, campaignId, dedupe);
+export const queue = (db, { template, userId, ref, dedupe, campaignId = null, nextAt = null }) =>
+  db.prepare(`INSERT INTO mail_messages(id,template,user_id,ref,campaign_id,dedupe,next_at) VALUES (?,?,?,?,?,?,coalesce(?,unixepoch())) ON CONFLICT(dedupe) DO NOTHING`)
+    .bind(crypto.randomUUID(), template, userId, ref ?? null, campaignId, dedupe, nextAt);
+// Horário de Brasília (AAAA-MM-DDTHH:MM) para o agendamento: de 5 minutos a 60 dias à frente.
+export function scheduleAt(value, now = Math.floor(Date.now() / 1000)) {
+  if (value === undefined || value === null || value === '') return { at: null };
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return { error: 'Informe a data e a hora do agendamento.' };
+  const at = Math.floor(Date.parse(value + ':00-03:00') / 1000);
+  if (!Number.isFinite(at) || at < now + 300) return { error: 'O agendamento precisa ser pelo menos 5 minutos à frente.' };
+  if (at > now + 60 * 86400) return { error: 'O agendamento pode ser de até 60 dias à frente.' };
+  return { at };
+}
 
 const money = cents => 'R$ ' + (Number(cents) / 100).toFixed(2).replace('.', ',');
 async function nameOf(db, userId) {
@@ -227,6 +236,9 @@ export async function dispatch(env, { limit = 8, campaignId = null, userId = nul
   }
   return done;
 }
+// Campanhas (inclusive as agendadas) que a rotina terminou de enviar passam a concluídas.
+export const finishCampaigns = db => db.prepare(`UPDATE mail_campaigns SET status='concluida', finished_at=unixepoch() WHERE status='enviando'
+  AND NOT EXISTS (SELECT 1 FROM mail_messages m WHERE m.campaign_id=mail_campaigns.id AND m.status IN ('pendente','enviando'))`).run();
 
 // Público de uma campanha: lista de alunos e quantos ficam de fora por preferência.
 async function audience(db, kind, type, target) {
@@ -342,7 +354,7 @@ export async function mailAdmin(req, env, user) {
     return reply({ total: a.ids.length, excluded: a.excluded });
   }
   if (req.method === 'GET' && path === 'campanhas') {
-    const rows = (await db.prepare(`SELECT c.id, c.kind, c.subject, c.audience, c.target, c.total, c.status, c.created_at AS createdAt, c.confirmed_at AS confirmedAt,
+    const rows = (await db.prepare(`SELECT c.id, c.kind, c.subject, c.audience, c.target, c.total, c.status, c.created_at AS createdAt, c.confirmed_at AS confirmedAt, c.scheduled_at AS scheduledAt,
       c.finished_at AS finishedAt, sum(m.status='aceito') AS aceito, sum(m.status='falhou') AS falhou, sum(m.status='ignorado') AS ignorado, sum(m.status='pendente') AS pendente
       FROM mail_campaigns c LEFT JOIN mail_messages m ON m.campaign_id=c.id GROUP BY c.id ORDER BY c.created_at DESC LIMIT 30`).all()).results;
     return reply({ campaigns: rows });
@@ -375,10 +387,13 @@ export async function mailAdmin(req, env, user) {
       const a = await audience(db, c.kind, c.audience, c.target);
       // A pessoa confirma a quantidade que viu; se o público mudou, a tela mostra o número novo antes de enviar.
       if (!b || b.confirm !== a.ids.length) return reply({ error: 'O público mudou para ' + a.ids.length + ' pessoa(s). Confira e confirme de novo.', total: a.ids.length }, 409);
-      const stmts = [db.prepare("UPDATE mail_campaigns SET status='enviando', total=?, confirmed_at=unixepoch() WHERE id=? AND status='rascunho'").bind(a.ids.length, id),
-        audit(db, user, 'mail.campaign.send', id)];
-      for (const uid of a.ids) stmts.push(queue(db, { template: c.kind, userId: uid, ref: id, campaignId: id, dedupe: 'campanha:' + id + ':' + uid }));
+      const when = scheduleAt(b.agendar);
+      if (when.error) return reply({ error: when.error }, 400);
+      const stmts = [db.prepare("UPDATE mail_campaigns SET status='enviando', total=?, confirmed_at=unixepoch(), scheduled_at=? WHERE id=? AND status='rascunho'").bind(a.ids.length, when.at, id),
+        audit(db, user, when.at ? 'mail.campaign.schedule' : 'mail.campaign.send', id)];
+      for (const uid of a.ids) stmts.push(queue(db, { template: c.kind, userId: uid, ref: id, campaignId: id, dedupe: 'campanha:' + id + ':' + uid, nextAt: when.at }));
       for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
+      if (when.at) return reply({ status: 'agendada', scheduledAt: when.at, pending: a.ids.length });
     }
     const sent = await dispatch(env, { limit: 8, campaignId: id });
     const left = (await db.prepare("SELECT count(*) AS n FROM mail_messages WHERE campaign_id=? AND status='pendente'").bind(id).first()).n;

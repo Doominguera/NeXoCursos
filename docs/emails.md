@@ -48,6 +48,14 @@ motivo, quando deixou de valer.
 - Na homologação, com provedor real, só a equipe e `MAIL_TEST_TO` recebem; os demais ficam no registro como não
   enviados ("homologação: destinatário fora da lista de testes").
 
+## Campanhas agendadas
+
+- No diálogo de confirmação de um recado ou oferta, "Agendar para" aceita data e hora de Brasília (de 5 minutos a
+  60 dias à frente). As mensagens entram na fila na confirmação, com esse horário; nada sai antes.
+- Cancelar a campanha descarta todas as mensagens ainda na fila; o descadastro feito depois do agendamento vale,
+  porque as preferências são conferidas na hora do envio. A rotina marca a campanha como concluída quando a fila dela
+  termina. Migração `0048_campaign_schedule` (reversão em `database/rollback/0048_campaign_schedule.down.sql`).
+
 ## Envio seguro: reserva, idempotência e lista de testes
 
 - Cada mensagem é reservada (`enviando`) antes da chamada ao provedor: duas rotinas ao mesmo tempo não enviam a mesma
