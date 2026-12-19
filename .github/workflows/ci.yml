@@ -1,9 +1,9 @@
 name: CI fundação
 on:
   push:
-    branches: [dev/fundacao-01]
+    branches: [dev/fundacao-01, dev/qa-invites-revocation]
   pull_request:
-    branches: [main]
+    branches: [main, dev/fundacao-01]
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,18 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Dependências fixadas (o Worker gera o QR do Pix simulado), sem scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Sintaxe, interfaces e todas as migrações
+        run: npm run check
       - run: node --test tests/*.test.mjs
+      - name: Proteções do preview sem credenciais
+        run: python3 -B infrastructure/cloudflare/test_staging.py -v
       - name: Validar migration SQLite
         run: |
           python3 - <<'PY'
@@ -25,3 +36,63 @@ jobs:
           assert len(db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall())==6
           print('Migration inicial SQLite validada')
           PY
+
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências fixadas
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Instalar Chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Playwright com banco isolado por teste
+        run: npm run test:e2e
+      - name: Anexar somente relatório XML e capturas mascaradas em falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: falha-chromium
+          path: |
+            test-results/e2e.xml
+            test-results/**/attachments/*.png
+          retention-days: 1
+          if-no-files-found: ignore
+
+  navegadores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências fixadas
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Instalar ${{ matrix.browser }} (e Chromium só para o emissor do PDF do certificado)
+        run: ./node_modules/.bin/playwright install --with-deps ${{ matrix.browser }} chromium
+      - name: Jornada completa em ${{ matrix.browser }} (páginas, cadastro, login, combos, checkout, Pix simulado, gestão e acessibilidade)
+        env:
+          PW_BROWSER: ${{ matrix.browser }}
+        run: ./node_modules/.bin/playwright test
+      - name: Evidências de falha em ${{ matrix.browser }}
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: falha-${{ matrix.browser }}
+          path: |
+            test-results/e2e.xml
+            test-results/**/attachments/*.png
+          retention-days: 1
+          if-no-files-found: ignore

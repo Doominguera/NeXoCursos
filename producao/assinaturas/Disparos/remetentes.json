@@ -1,0 +1,37 @@
+{
+  "atendimento": {
+    "setor": "Atendimento ao aluno",
+    "nome_remetente": "Suporte ao aluno",
+    "email_remetente": "suporteNeXo@outlook.com"
+  },
+  "comercial": {
+    "setor": "Comercial",
+    "nome_remetente": "Equipe Comercial",
+    "email_remetente": "comercial@nexocursos.net.br"
+  },
+  "financeiro": {
+    "setor": "Financeiro",
+    "nome_remetente": "Equipe Financeira",
+    "email_remetente": "financeiro@nexocursos.net.br"
+  },
+  "suporte": {
+    "setor": "Suporte",
+    "nome_remetente": "Equipe de Suporte",
+    "email_remetente": "suporte@nexocursos.net.br"
+  },
+  "contato": {
+    "setor": "Institucional",
+    "nome_remetente": "Equipe NeXo Cursos",
+    "email_remetente": "contato@nexocursos.net.br"
+  },
+  "certificados": {
+    "setor": "Certificados",
+    "nome_remetente": "Equipe de Certificados",
+    "email_remetente": "certificados@nexocursos.net.br"
+  },
+  "acesso": {
+    "setor": "Acesso à plataforma",
+    "nome_remetente": "Equipe de Acesso",
+    "email_remetente": "acesso@nexocursos.net.br"
+  }
+}

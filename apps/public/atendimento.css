@@ -1,0 +1,39 @@
+#supportDesk { overflow-wrap:anywhere }
+#supportDesk [role=status]:empty { display:none }
+#supportDesk[aria-busy=true] button { cursor:wait; opacity:.65 }
+#supportDesk article { border-left:3px solid #108086; margin:12px 0; padding:12px 16px; background:#f4f8fc }
+#supportDesk article p { white-space:pre-wrap; line-height:1.5; margin:6px 0 0 }
+#supportDesk form { display:grid; gap:14px; margin:16px 0; max-width:620px }
+#supportDesk label { font-weight:600 }
+#supportDesk textarea,#supportDesk input { font:400 1rem system-ui; display:block; width:100%; box-sizing:border-box; margin:6px 0 0; padding:10px; border:1px solid #7b95a8; border-radius:6px; color:#143b63 }
+#supportDesk textarea { min-height:110px; resize:vertical }
+#supportDesk button { cursor:pointer; justify-self:start; border-radius:6px; margin:4px 8px 4px 0; max-width:100%; text-align:left; overflow-wrap:anywhere }
+#supportDesk button + button,#supportDesk form + button { background:white; border:1px solid #143b63; color:#143b63 }
+#supportDesk article button { background:transparent; color:#124b63; border:0; padding:0; text-decoration:underline; font-weight:600 }
+#supportDesk select { display:block; width:100%; min-width:0; font:inherit; border:1px solid #7b95a8; padding:9px; color:#143b63; border-radius:6px; background:white; margin:5px 0 }
+#supportDesk .queueFilters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:10px; align-items:end }
+#supportDesk article small { display:block; margin-bottom:5px; color:#33546c }
+#supportDesk article.overdue { border-color:#a34116; background:#fff3e7 }
+#supportDesk article.overdue small { color:#853615; font-weight:600 }
+#supportDesk details { padding:12px 0 }
+/* Chamado aguardando a equipe: o aluno vê o aviso no lugar da caixa de resposta (19/12/2026). */
+#supportDesk .support-wait { margin: 12px 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line-2, rgba(150, 196, 230, .28)); background: rgba(47, 211, 223, .08); }
+/* Área do Aluno (tema escuro, 19/12/2026): botões com área de toque de 44 px, campos e conversas nas cores do site. */
+body.app #supportDesk { display: grid; gap: 14px; max-width: 820px; margin-top: 18px; color: var(--soft); }
+body.app #supportDesk > p { margin: 0; }
+body.app #supportDesk .desk-tools { display: flex; flex-wrap: wrap; gap: 10px; }
+body.app #supportDesk button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin: 0; padding: 10px 18px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel-2); color: #fff; font: inherit; font-size: .95rem; font-weight: 700; text-align: center; }
+body.app #supportDesk button:hover { border-color: var(--muted); }
+body.app #supportDesk .desk-tools button:first-child, body.app #supportDesk button.desk-primary { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
+body.app #supportDesk .desk-area { display: grid; gap: 12px; }
+body.app #supportDesk .desk-area > h3 { margin: 6px 0 0; color: #fff; font-size: 1.15rem; }
+body.app #supportDesk .desk-area > p, body.app #supportDesk .desk-area > strong { margin: 0; }
+body.app #supportDesk article { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; background: var(--panel); color: var(--soft); }
+body.app #supportDesk article small { color: var(--muted); }
+body.app #supportDesk article button { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--accent-2); font-size: 1rem; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+body.app #supportDesk article.overdue { border-left-color: var(--warn); background: var(--warn-soft); }
+body.app #supportDesk article.overdue small { color: var(--warn); }
+body.app #supportDesk form { margin: 0; }
+body.app #supportDesk label { color: #fff; }
+body.app #supportDesk textarea, body.app #supportDesk input, body.app #supportDesk select { margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: #0c1a27; color: #fff; font: inherit; font-size: .95rem; }
+body.app #supportDesk .support-wait { color: var(--soft); }

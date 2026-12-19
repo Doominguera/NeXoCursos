@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1200" width="960" height="1200">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d2a40"/><stop offset=".45" stop-color="#081826"/><stop offset="1" stop-color="#050b12"/>
+    </linearGradient>
+    <radialGradient id="janela" cx=".1" cy=".22" r=".75">
+      <stop offset="0" stop-color="#3f8fc4" stop-opacity=".55"/><stop offset=".45" stop-color="#1c4f78" stop-opacity=".25"/><stop offset="1" stop-color="#0b2233" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="tela" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#7ff3f7" stop-opacity=".75"/><stop offset=".3" stop-color="#2fd3df" stop-opacity=".32"/><stop offset="1" stop-color="#2fd3df" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pele" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f0cfae"/><stop offset=".28" stop-color="#cf9c79"/><stop offset=".62" stop-color="#8a5d50"/><stop offset="1" stop-color="#3c2a33"/>
+    </linearGradient>
+    <linearGradient id="pescoco" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b98567"/><stop offset=".5" stop-color="#7a5248"/><stop offset="1" stop-color="#33242d"/>
+    </linearGradient>
+    <linearGradient id="cabelo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b3f55"/><stop offset=".4" stop-color="#141f2c"/><stop offset="1" stop-color="#080d14"/>
+    </linearGradient>
+    <linearGradient id="malha" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3a86a8"/><stop offset=".35" stop-color="#1f5a80"/><stop offset=".8" stop-color="#113552"/><stop offset="1" stop-color="#0a2136"/>
+    </linearGradient>
+    <linearGradient id="mesa" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16324a"/><stop offset=".12" stop-color="#0c1e2e"/><stop offset="1" stop-color="#050b12"/>
+    </linearGradient>
+    <radialGradient id="vinheta" cx=".5" cy=".42" r=".8">
+      <stop offset=".55" stop-color="#03070c" stop-opacity="0"/><stop offset="1" stop-color="#03070c" stop-opacity=".78"/>
+    </radialGradient>
+    <filter id="b60" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="60"/></filter>
+    <filter id="b24" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="b10" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="b4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="grao" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0"/>
+    </filter>
+    <clipPath id="rosto"><path id="face" d="M566 262 C522 266 494 300 487 346 C483 368 479 381 473 393 C470 401 476 408 481 414 C476 432 458 456 447 474 C442 483 452 489 468 489 C474 491 474 497 470 503 C464 509 462 516 472 520 C468 525 466 532 474 538 C480 546 477 552 475 560 C471 581 487 601 513 605 C549 609 592 598 630 568 C700 520 720 420 690 330 C670 280 620 256 566 262 Z"/></clipPath>
+  </defs>
+
+  <rect width="960" height="1200" fill="url(#bg)"/>
+  <rect width="960" height="1200" fill="url(#janela)"/>
+  <!-- janela: luz lateral suave -->
+  <g filter="url(#b24)" opacity=".5">
+    <rect x="-40" y="90" width="150" height="470" fill="#5aa9dc"/>
+    <rect x="130" y="90" width="150" height="470" fill="#4a97cc" opacity=".8"/>
+  </g>
+  <!-- estante desfocada ao fundo -->
+  <g filter="url(#b10)" opacity=".75">
+    <rect x="720" y="150" width="260" height="10" fill="#1c3b54"/>
+    <rect x="720" y="330" width="260" height="10" fill="#1c3b54"/>
+    <rect x="760" y="76" width="26" height="76" fill="#1f5a80"/><rect x="792" y="60" width="20" height="92" fill="#2fd3df" opacity=".55"/><rect x="818" y="84" width="30" height="68" fill="#16324a"/>
+    <rect x="862" y="70" width="22" height="82" fill="#27506e"/><rect x="890" y="92" width="34" height="60" fill="#0f6b78"/>
+    <path d="M800 330 C790 290 770 270 760 240 C790 252 806 276 812 300 C814 262 830 236 852 220 C850 256 836 290 826 330 Z" fill="#1f7a6e"/>
+    <rect x="786" y="300" width="52" height="30" rx="6" fill="#27506e"/>
+    <rect x="880" y="262" width="60" height="68" fill="#16324a"/>
+  </g>
+  <!-- luzes de fundo -->
+  <g filter="url(#b24)">
+    <circle cx="210" cy="640" r="34" fill="#2fd3df" opacity=".16"/><circle cx="330" cy="560" r="20" fill="#ffa04d" opacity=".16"/>
+    <circle cx="90" cy="760" r="26" fill="#8beef5" opacity=".12"/><circle cx="420" cy="200" r="28" fill="#2fd3df" opacity=".1"/>
+  </g>
+
+  <!-- luz da tela -->
+  <circle cx="230" cy="800" r="560" fill="url(#tela)" opacity=".5"/>
+
+  <!-- tronco -->
+  <path d="M452 1200 C452 990 520 820 612 742 L716 706 C840 730 930 830 968 960 L968 1200 Z" fill="url(#malha)"/>
+  <!-- pescoço -->
+  <path d="M560 640 C566 680 562 712 548 742 C600 790 680 780 724 716 C708 690 700 660 700 610 Z" fill="url(#pescoco)"/>
+  <!-- gola com detalhe turquesa -->
+  <path d="M540 748 C596 800 690 790 732 712" fill="none" stroke="#2fd3df" stroke-width="7" stroke-linecap="round" opacity=".9"/>
+  <path d="M532 760 C596 822 700 808 744 720" fill="none" stroke="#0a2136" stroke-width="16" stroke-linecap="round" opacity=".55"/>
+
+  <g transform="translate(6 62) rotate(-8 640 600)">
+  <!-- cabeça: pele -->
+  <use href="#face" fill="url(#pele)"/>
+  <!-- sombra sob o cabelo e no maxilar -->
+  <g clip-path="url(#rosto)">
+    <ellipse cx="700" cy="420" rx="120" ry="200" fill="#1c1420" opacity=".55" filter="url(#b24)"/>
+    <path d="M487 346 C483 368 479 381 473 393 C470 401 476 408 481 414 C476 432 458 456 447 474 C442 483 452 489 468 489 C474 491 474 497 470 503 C464 509 462 516 472 520 C468 525 466 532 474 538 C480 546 477 552 475 560 C471 581 487 601 513 605" fill="none" stroke="#8beef5" stroke-width="16" opacity=".7" filter="url(#b4)"/>
+    <ellipse cx="520" cy="560" rx="70" ry="50" fill="#2fd3df" opacity=".22" filter="url(#b24)"/>
+  </g>
+  <!-- orelha -->
+  <path d="M628 430 C650 414 668 432 664 462 C660 488 644 500 632 490 C640 470 640 450 628 430 Z" fill="#7a5248"/>
+  <!-- olho, sobrancelha e boca -->
+  <path d="M498 388 C512 372 534 370 552 380" fill="none" stroke="#1a1218" stroke-width="7" stroke-linecap="round"/>
+  <path d="M506 420 C516 408 534 408 546 420 C534 428 518 428 506 420 Z" fill="#f6efe6"/>
+  <circle cx="522" cy="418" r="8.5" fill="#20303c"/><circle cx="519" cy="415" r="2.6" fill="#bff6f8"/>
+  <path d="M504 418 C516 404 536 404 548 418" fill="none" stroke="#1a1218" stroke-width="4" stroke-linecap="round"/>
+  <path d="M472 520 C484 526 496 524 506 514" fill="none" stroke="#5a2f33" stroke-width="5" stroke-linecap="round"/>
+  <path d="M470 474 C478 480 486 480 492 474" fill="none" stroke="#7a4a40" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+  <!-- cabelo -->
+  <path d="M493 331 C492 256 590 198 690 226 C790 256 812 372 780 482 C768 532 736 572 700 590 C694 560 692 520 676 486 C668 460 650 440 632 420 C612 398 590 372 580 338 C566 316 524 318 500 336 Z" fill="url(#cabelo)"/>
+  <path d="M506 330 C520 280 590 244 660 250" fill="none" stroke="#8beef5" stroke-width="5" opacity=".35" filter="url(#b4)"/>
+
+  </g>
+
+  <!-- braço e mão -->
+  <path d="M640 800 C590 860 560 930 566 1000 C570 1030 600 1040 640 1030 L720 1000 C760 900 740 820 700 780 Z" fill="url(#malha)"/>
+  <path d="M580 1000 C520 992 470 980 430 966 C420 992 428 1012 450 1020 C500 1038 560 1046 620 1040 Z" fill="url(#malha)"/>
+  <path d="M438 964 C420 956 398 952 380 958 C368 964 372 978 386 980 C400 986 420 998 444 1002 C452 990 448 974 438 964 Z" fill="#c9966f"/>
+
+  <!-- mesa -->
+  <rect x="0" y="1010" width="960" height="190" fill="url(#mesa)"/>
+  <rect x="0" y="1008" width="960" height="3" fill="#2fd3df" opacity=".18"/>
+  <!-- notebook, de perfil: base e tela inclinada, com o brilho voltado para o rosto -->
+  <path d="M196 994 L500 994 C510 994 514 1002 514 1008 L182 1008 C182 1002 186 994 196 994 Z" fill="#1c3348"/>
+  <path d="M96 640 L122 634 L236 992 L208 996 Z" fill="#1d3a54"/>
+  <path d="M122 634 L132 634 L246 992 L236 992 Z" fill="#8beef5"/>
+  <path d="M128 636 L244 992" stroke="#bff6f8" stroke-width="14" opacity=".65" filter="url(#b10)"/>
+  <path d="M132 640 L246 990 L420 990 L330 700 Z" fill="#2fd3df" opacity=".07" filter="url(#b10)"/>
+  <!-- caneca com detalhe turquesa -->
+  <path d="M770 938 L850 938 L842 1008 L778 1008 Z" fill="#11344f"/>
+  <path d="M850 950 C880 950 880 990 846 988" fill="none" stroke="#11344f" stroke-width="10"/>
+  <rect x="772" y="950" width="76" height="8" fill="#2fd3df" opacity=".75"/>
+
+  <rect width="960" height="1200" fill="url(#vinheta)"/>
+  <rect width="960" height="1200" filter="url(#grao)"/>
+</svg>

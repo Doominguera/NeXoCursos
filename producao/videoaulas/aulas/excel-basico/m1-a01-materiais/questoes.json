@@ -1,0 +1,123 @@
+{
+ "aula": "excel-basico-m1-a01",
+ "versao": 2,
+ "objetivo": "Reconhecer os elementos da tela do Excel e usar a Caixa de Nome e a Barra de Fórmulas para descobrir o que uma célula realmente guarda.",
+ "aproveitamento_minimo": 70,
+ "duracao_video_s": 503.24,
+ "questoes": [
+  {
+   "id": "excel-basico-m1-a01-q1",
+   "enunciado": "O que a Caixa de Nome mostra?",
+   "alternativas": [
+    "O nome do arquivo aberto",
+    "O endereço da célula ativa",
+    "O resultado da última fórmula",
+    "O nome da planilha selecionada"
+   ],
+   "correta": 1,
+   "explicacao": "A Caixa de Nome fica à esquerda da Barra de Fórmulas e mostra o endereço da célula ativa, como D5.",
+   "video": {
+    "cena": "barras",
+    "trecho": "Caixa de Nome e Barra de Fórmulas",
+    "inicio_s": 159.9,
+    "inicio": "02:39",
+    "fala": "Com a célula selecionada, a Caixa de Nome confirma onde você está: D5."
+   }
+  },
+  {
+   "id": "excel-basico-m1-a01-q2",
+   "enunciado": "A célula D5 mostra R$ 1.250,00 e a Barra de Fórmulas mostra =B5*C5. O que a célula guarda?",
+   "alternativas": [
+    "O número 1.250, digitado",
+    "O texto \"B5*C5\"",
+    "A fórmula =B5*C5; R$ 1.250,00 é o resultado",
+    "Nada: a célula está vazia"
+   ],
+   "correta": 2,
+   "explicacao": "A célula exibe o resultado, mas guarda a fórmula. O sinal de igual no começo indica que é uma fórmula.",
+   "video": {
+    "cena": "barras",
+    "trecho": "Caixa de Nome e Barra de Fórmulas",
+    "inicio_s": 169.8,
+    "inicio": "02:49",
+    "fala": "E o que aparece ali não é 1.250. É isto: =B5*C5."
+   }
+  },
+  {
+   "id": "excel-basico-m1-a01-q3",
+   "enunciado": "Em D5 está =B5*C5, com B5 = 50 e C5 = 25. Se B5 passar para 60, quanto D5 mostra?",
+   "alternativas": [
+    "R$ 1.250,00, porque D5 não muda sozinha",
+    "R$ 1.500,00",
+    "R$ 60,00",
+    "Uma mensagem de erro"
+   ],
+   "correta": 1,
+   "explicacao": "D5 recalcula a conta: 60 × 25 = 1.500. O valor muda sozinho porque D5 guarda uma fórmula.",
+   "video": {
+    "cena": "teste",
+    "trecho": "Teste: mudar a quantidade",
+    "inicio_s": 246.1,
+    "inicio": "04:06",
+    "fala": "Agora olhe a célula D5: o total passou para R$ 1.500,00, sem ninguém tocar nela."
+   }
+  },
+  {
+   "id": "excel-basico-m1-a01-q4",
+   "enunciado": "Você mudou um valor só para testar e confirmou com Enter. Como volta ao ponto inicial?",
+   "alternativas": [
+    "Pressionando Esc",
+    "Pressionando Ctrl + Z",
+    "Pressionando Ctrl + Home",
+    "Fechando o arquivo sem salvar é a única forma"
+   ],
+   "correta": 1,
+   "explicacao": "Ctrl + Z desfaz a última ação confirmada e pode ser repetido. Esc só cancela uma digitação que ainda não foi confirmada.",
+   "video": {
+    "cena": "desfazer",
+    "trecho": "Voltar ao ponto inicial",
+    "inicio_s": 261.1,
+    "inicio": "04:21",
+    "fala": "Foi só um teste. Para voltar ao ponto inicial, use o atalho Ctrl + Z, que desfaz a última ação."
+   }
+  },
+  {
+   "id": "excel-basico-m1-a01-q5",
+   "enunciado": "Como saber se o valor de uma célula foi digitado ou é um resultado calculado?",
+   "alternativas": [
+    "Pela cor do texto na célula",
+    "Pelo alinhamento do número",
+    "Clicando na célula e olhando a Barra de Fórmulas: se começar com =, é fórmula",
+    "Pela Barra de Status"
+   ],
+   "correta": 2,
+   "explicacao": "A célula mostra só o valor. A Barra de Fórmulas mostra o conteúdo real: um número digitado aparece como número; uma fórmula começa com o sinal de igual.",
+   "video": {
+    "cena": "distinguir",
+    "trecho": "Número digitado ou resultado?",
+    "inicio_s": 301.9,
+    "inicio": "05:01",
+    "fala": "Em C5, a barra mostra só o número: 25. É um valor digitado."
+   }
+  },
+  {
+   "id": "excel-basico-m1-a01-q6",
+   "enunciado": "Na planilha Resumo, B2 guarda =SOMA(Vendas!D2:D9). O que essa fórmula faz?",
+   "alternativas": [
+    "Soma as células D2 a D9 da planilha Vendas",
+    "Soma as células D2 a D9 da própria planilha Resumo",
+    "Copia o valor de D2 para D9",
+    "Conta quantas vendas existem"
+   ],
+   "correta": 0,
+   "explicacao": "O nome antes do ponto de exclamação indica a planilha de onde vêm os dados: a fórmula soma os totais de D2 a D9 da planilha Vendas (R$ 6.118,50).",
+   "video": {
+    "cena": "planilhas",
+    "trecho": "Clientes e Resumo",
+    "inicio_s": 347.5,
+    "inicio": "05:47",
+    "fala": "Na Barra de Fórmulas, aparece uma fórmula que soma a coluna de totais da planilha Vendas."
+   }
+  }
+ ]
+}

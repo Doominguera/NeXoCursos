@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>NeXo Cursos · quadro de videoaula</title>
+<style>
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 200 800; src: url('../../../apps/public/fonts/bricolage-grotesque.woff2') format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 100 1000; src: url('../../../apps/public/fonts/dm-sans.woff2') format('woff2'); }
+:root { --navy: #06182b; --navy-2: #0b2a45; --teal: #2fd3df; --mint: #5ee6b0; --ink: #0d2a40; --soft: #c8d9e4; --muted: #8fa9bb; --paper: #fbfdfe; --line: #d5e2ea; --head: #eef4f8; --hl: #ffb547; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; }
+body { font-family: 'DM Sans', system-ui, sans-serif; color: #fff; background: radial-gradient(900px 620px at 88% 8%, rgba(47, 211, 223, .20), transparent 62%), radial-gradient(760px 560px at 4% 100%, rgba(94, 230, 176, .13), transparent 60%), linear-gradient(135deg, #051424 0%, var(--navy) 40%, var(--navy-2) 100%); position: relative; }
+#mesh { position: absolute; inset: 0; opacity: .5; }
+.top { position: absolute; left: 70px; right: 70px; top: 44px; display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 14px; font: 700 30px 'Bricolage Grotesque', sans-serif; letter-spacing: -.01em; }
+.brand .mark { width: 46px; height: 46px; border-radius: 12px; background: linear-gradient(135deg, var(--teal), var(--mint)); display: grid; place-items: center; color: #052033; font: 800 28px 'Bricolage Grotesque', sans-serif; }
+.brand b, .x { color: var(--mint); }
+.where { font: 600 22px 'DM Sans', sans-serif; color: var(--soft); }
+/* Rodapé: indicador de etapas da aula, barra de andamento e número da aula */
+.foot { position: absolute; left: 70px; right: 70px; bottom: 38px; display: flex; align-items: center; gap: 22px; font: 600 20px 'DM Sans', sans-serif; color: var(--muted); }
+.steps { display: flex; gap: 8px; }
+.steps span { display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 2px solid rgba(255, 255, 255, .10); font: 600 18px 'DM Sans', sans-serif; color: var(--muted); white-space: nowrap; }
+.steps span i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .10); font: 800 15px 'Bricolage Grotesque', sans-serif; font-style: normal; color: var(--soft); }
+.steps .done { color: var(--soft); } .steps .done i { background: rgba(94, 230, 176, .22); color: var(--mint); }
+.steps .now { background: rgba(47, 211, 223, .16); border-color: var(--teal); color: #fff; } .steps .now i { background: var(--teal); color: #052033; }
+.foot .bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.foot .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--mint)); border-radius: 3px; }
+#stage { position: absolute; left: 0; top: 116px; width: 1920px; height: 860px; }
+h1 { font: 800 104px/1.02 'Bricolage Grotesque', sans-serif; letter-spacing: -.03em; }
+h2 { font: 800 68px/1.06 'Bricolage Grotesque', sans-serif; letter-spacing: -.025em; }
+.kick { font: 700 28px 'DM Sans', sans-serif; color: var(--teal); }
+.center { position: absolute; left: 150px; right: 150px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 26px; }
+.open .logo { display: flex; align-items: center; gap: 26px; font: 800 120px 'Bricolage Grotesque', sans-serif; letter-spacing: -.03em; }
+.open .logo .mark { width: 150px; height: 150px; border-radius: 36px; background: linear-gradient(135deg, var(--teal), var(--mint)); display: grid; place-items: center; color: #052033; font: 800 96px 'Bricolage Grotesque', sans-serif; }
+.open p { font: 600 40px 'DM Sans', sans-serif; color: var(--soft); }
+.open .lesson { margin-top: 18px; padding-top: 34px; border-top: 2px solid rgba(255, 255, 255, .16); }
+.open .lesson h2 { margin-top: 10px; max-width: 1400px; }
+.list ol { list-style: none; padding: 0; display: grid; gap: 22px; margin-top: 14px; }
+.list li { display: flex; align-items: center; gap: 26px; padding: 26px 32px; border-radius: 22px; background: rgba(255, 255, 255, .06); border: 2px solid rgba(255, 255, 255, .10); font: 600 40px/1.2 'DM Sans', sans-serif; }
+.list li .n { flex: none; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: rgba(47, 211, 223, .16); color: var(--teal); font: 800 30px 'Bricolage Grotesque', sans-serif; }
+.list li.now { background: rgba(47, 211, 223, .14); border-color: var(--teal); }
+/* Listas com mais de quatro itens (os seis módulos do curso): itens mais baixos, para caber entre o topo e a barra de etapas. */
+.list.compact ol { gap: 14px; margin-top: 6px; }
+.list.compact li { padding: 15px 30px; font-size: 34px; border-radius: 18px; }
+.list.compact li .n { width: 52px; height: 52px; font-size: 26px; }
+.list.compact h2 { font-size: 60px; }
+.quote h2 { font-size: 88px; max-width: 1500px; }
+.quote p { font: 500 44px/1.3 'DM Sans', sans-serif; color: var(--soft); max-width: 1300px; }
+.quote .rule { width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--teal), var(--mint)); }
+/* Janela ilustrativa de planilha (desenho próprio: mostra os mesmos nomes e posições do Excel, sem copiar a arte do programa) */
+.win { position: absolute; left: 70px; top: 22px; width: 1164px; height: 736px; border-radius: 16px; overflow: hidden; background: var(--paper); color: var(--ink); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .12); font: 500 19px 'DM Sans', sans-serif; }
+.winin { width: 1164px; transform-origin: 0 0; }
+.tbar { height: 46px; background: #0f5b52; color: #fff; display: flex; align-items: center; gap: 12px; padding: 0 18px; font-weight: 600; }
+.tbar .app { width: 22px; height: 22px; border-radius: 5px; background: var(--mint); color: #073b34; display: grid; place-items: center; font: 800 14px 'Bricolage Grotesque', sans-serif; }
+.tbar .name { padding: 3px 10px; border-radius: 8px; }
+.tbar .ctl { margin-left: auto; display: flex; gap: 22px; opacity: .85; font-weight: 500; }
+.tabs { height: 42px; background: #136a60; display: flex; align-items: flex-end; gap: 2px; padding: 0 12px; color: #d9f3ee; font-weight: 600; font-size: 18px; }
+.tabs span { padding: 8px 15px; border-radius: 8px 8px 0 0; }
+.tabs .on { background: #f3f7f9; color: #0f5b52; }
+.ribbon { height: 112px; background: #f3f7f9; border-bottom: 1px solid var(--line); display: flex; padding: 8px 6px 0; }
+.grp { padding: 0 11px; border-right: 1px solid var(--line); display: flex; flex-direction: column; justify-content: space-between; }
+.grp .btns { display: flex; gap: 8px; align-items: center; height: 76px; }
+.grp small { font-size: 13px; color: #5a7385; text-align: center; padding-bottom: 5px; white-space: nowrap; }
+.rb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 50px; height: 72px; padding: 4px 6px; border-radius: 7px; font-size: 13px; line-height: 1.1; text-align: center; color: #33495a; }
+.rb svg { width: 30px; height: 30px; }
+.rcol { display: grid; gap: 5px; }
+.rrow { display: flex; gap: 5px; align-items: center; }
+.rs { height: 30px; min-width: 30px; padding: 0 7px; border-radius: 6px; background: #e6eef3; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 700; color: #33495a; white-space: nowrap; }
+.rs svg { width: 18px; height: 18px; }
+.rbox { height: 30px; padding: 0 8px; border-radius: 6px; background: #fff; border: 1px solid #b9cbd6; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; color: #33495a; }
+.rbox::after { content: ''; border: 5px solid transparent; border-top-color: #5a7385; margin-top: 5px; }
+.fxrow { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-bottom: 1px solid var(--line); background: #fff; }
+.namebox { width: 132px; height: 32px; border: 1px solid #b9cbd6; border-radius: 6px; display: flex; align-items: center; padding: 0 10px; font-weight: 700; }
+.fxico { font: italic 700 20px Georgia, serif; color: #5a7385; }
+.fxbar { flex: 1; height: 32px; border: 1px solid #b9cbd6; border-radius: 6px; display: flex; align-items: center; padding: 0 10px; font: 600 19px 'DM Sans', sans-serif; }
+.caret { display: inline-block; width: 2px; height: 22px; background: #0f8a7c; margin-left: 2px; }
+.grid { display: grid; grid-template-columns: 54px 210px 136px 124px 150px 124px 126px 120px 120px; }
+.grid > div { height: 38px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 10px; white-space: nowrap; overflow: hidden; background: #fff; }
+.grid .ch, .grid .rh, .grid .corner { background: var(--head); color: #4d6577; font-weight: 700; justify-content: center; height: 38px; }
+.grid .ch { height: 32px; } .grid .corner { height: 32px; }
+.grid .num { justify-content: flex-end; font-variant-numeric: tabular-nums; }
+.grid .hd { font-weight: 800; background: #e4f5f1; color: #0f5b52; }
+.grid .sel { background: #dff3f6; }
+.grid .flash { background: #fff0cf; }
+.grid .edit { background: #fff; box-shadow: inset 0 0 0 2px #0f8a7c; justify-content: flex-start; }
+.sheets { height: 42px; display: flex; align-items: center; gap: 4px; padding: 0 12px; background: var(--head); border-bottom: 1px solid var(--line); font-weight: 600; color: #4d6577; }
+.sheets span { padding: 7px 18px; border-radius: 8px; }
+.sheets .on { background: #fff; color: #0f5b52; box-shadow: inset 0 -3px 0 #17a08f; font-weight: 800; }
+.status { height: 36px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: #f3f7f9; color: #4d6577; font-size: 17px; }
+.status .agg { display: flex; gap: 26px; font-weight: 600; }
+.zoom { display: flex; align-items: center; gap: 10px; padding: 2px 8px; border-radius: 8px; }
+.zoom i { display: block; width: 110px; height: 4px; border-radius: 2px; background: #b9cbd6; position: relative; }
+.zoom i::after { content: ''; position: absolute; left: 50%; top: -6px; width: 6px; height: 16px; border-radius: 3px; background: #4d6577; }
+#ring, #active { position: absolute; pointer-events: none; border-radius: 10px; }
+#ring { border: 5px solid var(--hl); box-shadow: 0 0 0 6px rgba(255, 181, 71, .22), 0 0 34px rgba(255, 181, 71, .45); }
+#active { border: 3px solid #0f8a7c; border-radius: 3px; box-shadow: 0 0 0 1px #fff; }
+#active::after { content: ''; position: absolute; right: -6px; bottom: -6px; width: 9px; height: 9px; background: #0f8a7c; border: 1px solid #fff; }
+/* Cursor destacado: seta com halo; o clique abre um anel */
+#cursor { position: absolute; width: 0; height: 0; pointer-events: none; }
+#cursor .halo { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle, rgba(47, 211, 223, .42), rgba(47, 211, 223, .12) 62%, transparent 70%); }
+#cursor .click { position: absolute; border-radius: 50%; border: 4px solid var(--teal); }
+#cursor svg { position: absolute; left: -3px; top: -2px; width: 34px; height: 44px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
+.side { position: absolute; left: 1290px; top: 22px; width: 560px; height: 736px; display: flex; flex-direction: column; gap: 20px; }
+.side .sec { font: 700 26px 'DM Sans', sans-serif; color: var(--teal); }
+.note { padding: 34px 34px 38px; border-radius: 24px; background: rgba(255, 255, 255, .07); border: 2px solid rgba(255, 255, 255, .12); }
+.note h3 { font: 800 54px/1.08 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; margin-bottom: 16px; overflow-wrap: anywhere; }
+.note h3.long { font-size: 40px; }
+.note p { font: 500 34px/1.3 'DM Sans', sans-serif; color: var(--soft); }
+/* Cartão "pare e pense": anel que se completa durante a pausa */
+.think { display: flex; align-items: center; gap: 26px; padding: 28px 30px; border-radius: 24px; background: rgba(255, 181, 71, .12); border: 2px solid rgba(255, 181, 71, .55); }
+.think svg { flex: none; width: 96px; height: 96px; }
+.think h3 { font: 800 44px/1.1 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; }
+.think p { font: 500 30px/1.3 'DM Sans', sans-serif; color: var(--soft); margin-top: 6px; }
+.keys { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: auto; padding: 26px 30px; border-radius: 22px; background: rgba(47, 211, 223, .10); border: 2px solid rgba(47, 211, 223, .35); }
+.keys small { flex: 1 1 100%; font: 700 22px 'DM Sans', sans-serif; color: var(--teal); }
+.keys kbd { font: 700 34px 'DM Sans', sans-serif; padding: 10px 20px; border-radius: 12px; background: #f3f7f9; color: var(--ink); box-shadow: 0 5px 0 #b9cbd6; }
+.keys .plus { font: 700 32px 'DM Sans', sans-serif; color: var(--soft); }
+.quiz { display: grid; gap: 20px; margin-top: 10px; }
+.quiz .q { display: grid; grid-template-columns: 70px 1fr; gap: 6px 24px; padding: 24px 30px; border-radius: 22px; background: rgba(255, 255, 255, .06); border: 2px solid rgba(255, 255, 255, .10); }
+.quiz .q .l { grid-row: span 2; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: rgba(47, 211, 223, .16); color: var(--teal); font: 800 30px 'Bricolage Grotesque', sans-serif; }
+.quiz .q strong { font: 600 36px/1.2 'DM Sans', sans-serif; }
+.quiz .q em { font: 600 32px/1.25 'DM Sans', sans-serif; color: var(--mint); font-style: normal; }
+.quiz .q.now { border-color: var(--teal); background: rgba(47, 211, 223, .12); }
+.end .next { padding: 34px 40px; border-radius: 24px; background: rgba(255, 255, 255, .07); border: 2px solid rgba(255, 255, 255, .12); max-width: 1300px; }
+.end .next small { font: 700 28px 'DM Sans', sans-serif; color: var(--teal); }
+.end .next p { font: 800 60px/1.1 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; margin-top: 8px; }
+.end .dl { font: 600 34px 'DM Sans', sans-serif; color: var(--soft); }
+.end .sign { font: 700 46px 'Bricolage Grotesque', sans-serif; margin-top: 16px; }
+</style>
+</head>
+<body>
+<svg id="mesh" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
+<div class="top"><div class="brand"><span class="mark">N</span><span>Ne<b>X</b>o Cursos</span></div><div class="where" id="where"></div></div>
+<div id="stage"></div>
+<div id="ring" hidden></div><div id="active" hidden></div>
+<div id="cursor" hidden><span class="halo"></span><span class="click" hidden></span><svg viewBox="0 0 40 52"><path d="M4 3v36l9.5-8.4 6.3 15 6.6-2.8-6.3-14.7H33z" fill="#fff" stroke="#0d2a40" stroke-width="2.6" stroke-linejoin="round"/></svg></div>
+<div class="foot"><div class="steps" id="steps"></div><span class="bar"><i id="prog"></i></span><span id="num"></span></div>
+<script>
+// Quadro determinístico de uma videoaula: draw(cena, passo, t, andamento, tau) desenha o estado do passo, com t de 0 a 1
+// na transição e tau (0 a 1) como fração do passo já decorrida. Nenhum relógio do navegador é usado: os mesmos
+// argumentos sempre geram a mesma imagem.
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+let aula = null;
+(function mesh() { // malha geométrica da marca
+  let s = '', seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pts = Array.from({ length: 46 }, () => [Math.round(rnd() * 1920), Math.round(rnd() * 1080)]);
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { const d = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]); if (d < 330) s += `<line x1="${pts[i][0]}" y1="${pts[i][1]}" x2="${pts[j][0]}" y2="${pts[j][1]}" stroke="rgba(120,220,230,${(.26 * (1 - d / 330)).toFixed(3)})" stroke-width="1.4"/>`; }
+  for (const [x, y] of pts) s += `<circle cx="${x}" cy="${y}" r="3" fill="rgba(94,230,176,.5)"/>`;
+  $('mesh').innerHTML = s;
+})();
+
+// ---------- Pasta de trabalho da aula ----------
+// Os dados e as fórmulas vêm do roteiro (campo "pasta"); o gerador do arquivo de prática (pratica.py) lê o mesmo campo,
+// para a tela do vídeo e o arquivo baixado pelo aluno mostrarem exatamente as mesmas células.
+const COLS = 'ABCDEFGH'.split('');
+let BOOK = { Vendas: [[]], Clientes: [[]], Resumo: [[]] }, RESUMO = {};
+const brl = n => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = n => 'R$ ' + brl(n);
+const plain = n => String(n).replace('.', ',');
+// Valor de uma fórmula do Resumo, calculado sobre os dados das outras planilhas (SOMA, MÁXIMO e CONT.VALORES de um intervalo).
+function resumoValue(key) {
+  const [, fn, tab, c1, r1, , r2] = RESUMO[key][0].match(/^=(SOMA|MÁXIMO|CONT\.VALORES)\((\w+)!([A-Z])(\d+):([A-Z])(\d+)\)$/);
+  const values = [];
+  for (let r = Number(r1); r <= Number(r2); r++) { const line = BOOK[tab][r - 1], col = COLS.indexOf(c1); values.push(tab === 'Vendas' && col === 3 ? line[1] * line[2] : line[col]); }
+  return fn === 'SOMA' ? values.reduce((a, b) => a + b, 0) : fn === 'MÁXIMO' ? Math.max(...values) : values.filter(v => v !== null && v !== undefined && v !== '').length;
+}
+// Uma célula: o que aparece na grade (show), o que a Barra de Fórmulas mostra (raw) e se é fórmula.
+function cell(tab, addr, changes) {
+  const col = COLS.indexOf(addr[0]), row = Number(addr.slice(1)), line = (BOOK[tab] || [])[row - 1];
+  let show = '', raw = '', formula = false;
+  if (line && row === 1) show = raw = line[col] ?? '';
+  else if (line && tab === 'Vendas') {
+    if (col === 2) { show = money(line[2]); raw = plain(line[2]); }
+    else if (col === 3) { show = money(line[1] * line[2]); raw = '=B' + row + '*C' + row; formula = true; }
+    else { show = raw = line[col] === undefined || line[col] === null ? '' : String(line[col]); }
+  } else if (line && tab === 'Resumo' && col === 1) { const [f, kind] = RESUMO[addr]; const v = resumoValue(addr); show = kind === 'm' ? money(v) : String(v); raw = f; formula = true; }
+  else if (line) show = raw = line[col] === undefined || line[col] === null ? '' : String(line[col]);
+  if (changes && addr in changes) { show = changes[addr]; if (!formula) raw = show.replace(/^R\$\s/, '').replace(/,00$/, '').replace(/\./g, ''); }
+  return { show: String(show), raw: String(raw), formula };
+}
+// Estado do passo dentro da cena (o que não é informado volta ao padrão).
+function stateOf(scene, i) { const p = scene.passos[i] || {}; return { hl: p.hl || null, ativa: p.ativa || null, nota: p.nota || null, teclas: p.teclas || null, guia: p.guia || 'Vendas', aba: p.aba || 'Página Inicial', muda: p.muda || null, sel: p.sel || null,
+  digita: p.digita || null, edita: p.edita || null, cursor: p.cursor || null, clique: !!p.clique, zoom: p.zoom || null, pense: p.pense || null, linha: p.linha || 1, ate: p.ate ?? 0, perg: p.perg ?? 0, resp: p.resp ?? 0, mostra: p.mostra || null }; }
+function keysHtml(text) {
+  const parts = text.split(/\s*·\s*|\s{2,}/).filter(Boolean).map(group => group.split(' + ').map(k => '<kbd>' + esc(k.trim()) + '</kbd>').join('<span class="plus">+</span>'));
+  return '<div class="keys"><small>No teclado</small>' + parts.join('<span class="plus">&nbsp;</span>') + '</div>';
+}
+// Ícones próprios, em traço simples.
+const ico = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="#33495a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  colar: ico('<rect x="6" y="5" width="12" height="15" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1" fill="#cfe0e8"/><path d="M9 11h6M9 14h6M9 17h4"/>'),
+  recortar: ico('<circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M8.5 15L18 4M15.5 15L6 4"/>'),
+  copiar: ico('<rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 16V6a2 2 0 0 1 2-2h8"/>'),
+  esq: ico('<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>'), centro: ico('<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>'), dir: ico('<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'),
+  cond: ico('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/><rect x="11" y="11" width="8" height="8" fill="#ffd28a" stroke="none"/>'),
+  tabela: ico('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M4 14h16M10 9v11M15 9v11"/><rect x="4.9" y="4.9" width="14.2" height="4" fill="#9fded2" stroke="none"/>'),
+  inserir: ico('<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M12 9v6M9 12h6"/>'), excluir: ico('<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M9 12h6"/>'), formatar: ico('<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10h8M8 14h5"/>'),
+  soma: ico('<path d="M17 5H7l6 7-6 7h10"/>'), filtro: ico('<path d="M4 5h16l-6 7v6l-4 2v-8z"/>'), lupa: ico('<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>')
+};
+const big = (icon, label) => `<div class="rb">${ICON[icon]}<span>${label}</span></div>`;
+function ribbonHtml() {
+  return `<div class="grp" data-grupo="Área de Transferência"><div class="btns">${big('colar', 'Colar')}<div class="rcol"><div class="rs">${ICON.recortar}</div><div class="rs">${ICON.copiar}</div></div></div><small>Área de Transferência</small></div>
+    <div class="grp" data-grupo="Fonte"><div class="btns"><div class="rcol"><div class="rrow"><div class="rbox" style="width:118px">Calibri</div><div class="rbox" style="width:58px">11</div></div><div class="rrow"><div class="rs">N</div><div class="rs" style="font-style:italic">I</div><div class="rs" style="text-decoration:underline">S</div><div class="rs"><span style="border-bottom:4px solid #ffd54a;line-height:1">A</span></div><div class="rs"><span style="border-bottom:4px solid #e2574c;line-height:1">A</span></div></div></div></div><small>Fonte</small></div>
+    <div class="grp" data-grupo="Alinhamento"><div class="btns"><div class="rcol"><div class="rrow"><div class="rs">${ICON.esq}</div><div class="rs">${ICON.centro}</div><div class="rs">${ICON.dir}</div></div><div class="rrow"><div class="rs" style="font-weight:600">Quebrar Texto</div></div></div></div><small>Alinhamento</small></div>
+    <div class="grp" data-grupo="Número"><div class="btns"><div class="rcol"><div class="rbox" style="width:112px">Geral</div><div class="rrow"><div class="rs">R$</div><div class="rs">%</div><div class="rs">000</div></div></div></div><small>Número</small></div>
+    <div class="grp" data-grupo="Estilos"><div class="btns">${big('cond', 'Formatação<br>Condicional')}${big('tabela', 'Formatar<br>como Tabela')}</div><small>Estilos</small></div>
+    <div class="grp" data-grupo="Células"><div class="btns">${big('inserir', 'Inserir')}${big('excluir', 'Excluir')}${big('formatar', 'Formatar')}</div><small>Células</small></div>
+    <div class="grp" data-grupo="Edição" style="border-right:0"><div class="btns"><div class="rcol"><div class="rs">${ICON.soma} Soma</div><div class="rs">${ICON.filtro}${ICON.lupa}</div></div></div><small>Edição</small></div>`;
+}
+function sheetHtml(scene, st, shown, k = 1, tau = 1) {
+  const rows = Array.from({ length: 10 }, (_, i) => st.linha + i), tab = st.guia;
+  const inSel = (c, r) => { if (!st.sel) return false; const [a, b] = st.sel.split(':'); return c >= COLS.indexOf(a[0]) && c <= COLS.indexOf(b[0]) && r >= Number(a.slice(1)) && r <= Number(b.slice(1)); };
+  const changes = shown ? st.muda : null;
+  const typed = st.edita ? (st.edita.direto ? st.edita.texto : st.edita.texto.slice(0, Math.max(shown ? 1 : 0, Math.ceil(st.edita.texto.length * k)))) : null;
+  let grid = '<div class="corner"></div>' + COLS.map(c => `<div class="ch" data-col="${c}">${c}</div>`).join('');
+  for (const r of rows) {
+    grid += `<div class="rh" data-row="${r}">${r}</div>`;
+    COLS.forEach((c, i) => { const addr = c + r, editing = st.edita && st.edita.cel === addr, text = editing ? typed : cell(tab, addr, changes).show, numeric = !editing && r > 1 && /^(?:(R\$\s)?[\d.,]+|\d{2}\/\d{2}\/\d{4})$/.test(text);
+      grid += `<div data-cell="${addr}" class="${r === 1 && text ? 'hd ' : ''}${numeric ? 'num ' : ''}${inSel(i, r) ? 'sel ' : ''}${editing ? 'edit ' : ''}${changes && addr in changes ? 'flash' : ''}">${esc(text)}${editing ? '<span class="caret"></span>' : ''}</div>`; });
+  }
+  let agg = '';
+  if (st.sel) { // como na Barra de Status: a contagem considera as células preenchidas; soma e média, só os números
+    const [a, b] = st.sel.split(':'), nums = []; let filled = 0;
+    for (let r = Number(a.slice(1)); r <= Number(b.slice(1)); r++) for (let c = COLS.indexOf(a[0]); c <= COLS.indexOf(b[0]); c++) {
+      const line = (BOOK[tab] || [])[r - 1]; if (!line || cell(tab, COLS[c] + r, changes).show === '') continue;
+      filled += 1;
+      const value = tab === 'Vendas' && r > 1 && c === 3 ? line[1] * line[2] : line[c];
+      if (r > 1 && typeof value === 'number') nums.push(value);
+    }
+    const sum = nums.reduce((x, y) => x + y, 0);
+    const fmt = v => Number.isInteger(v) ? v.toLocaleString('pt-BR') : v.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+    agg = nums.length ? `<span>Média: ${fmt(sum / nums.length)}</span><span>Contagem: ${filled}</span><span>Soma: ${fmt(sum)}</span>` : `<span>Contagem: ${filled}</span>`; }
+  const at = st.edita ? st.edita.cel : (st.ativa || 'A1');
+  const name = st.digita && shown ? st.digita : at;
+  const fx = st.edita ? esc(typed) + '<span class="caret"></span>' : esc(cell(tab, at, changes).raw);
+  const think = st.pense ? `<div class="think"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="9"/><circle cx="48" cy="48" r="40" fill="none" stroke="#ffb547" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(251.3 * Math.min(1, tau)).toFixed(1)} 251.3" transform="rotate(-90 48 48)"/><path d="M48 30v20l12 8" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h3>${esc(st.pense[0])}</h3><p>${esc(st.pense[1])}</p></div></div>` : '';
+  return `<div class="win" id="win"><div class="winin" id="winin">
+    <div class="tbar"><span class="app">X</span><span class="name" data-hl="titulo">Controle de vendas.xlsx</span><span style="opacity:.7">— Excel</span><span class="ctl"><span>—</span><span>□</span><span>✕</span></span></div>
+    <div data-hl="faixa"><div class="tabs" data-hl="abas">${['Arquivo', 'Página Inicial', 'Inserir', 'Layout da Página', 'Fórmulas', 'Dados', 'Revisão', 'Exibir'].map(t => `<span data-aba="${t}" class="${t === st.aba ? 'on' : ''}">${t}</span>`).join('')}</div>
+    <div class="ribbon" data-hl="grupos">${ribbonHtml()}</div></div>
+    <div class="fxrow" data-hl="barras"><div class="namebox" data-hl="nome">${esc(name)}</div><span class="fxico">fx</span><div class="fxbar" data-hl="fx">${fx}</div></div>
+    <div class="grid" id="grid">${grid}</div>
+    <div class="sheets" data-hl="guias">${['Vendas', 'Clientes', 'Resumo'].map(t => `<span data-guia="${t}" class="${t === tab ? 'on' : ''}">${t}</span>`).join('')}<span>+</span></div>
+    <div class="status" data-hl="rodape"><span>${st.edita ? (st.edita.direto ? 'Editar' : 'Digite') : 'Pronto'}</span><div class="agg" data-hl="status">${agg || '<span>&nbsp;</span>'}</div><div class="zoom" data-hl="zoom"><span>−</span><i></i><span>+</span><span>100%</span></div></div>
+  </div></div>
+  <div class="side"><div class="sec">${esc(scene.secao || '')}</div><div id="note">${st.nota ? `<div class="note"><h3 class="${st.nota[0].length > 17 ? 'long' : ''}">${esc(st.nota[0])}</h3><p>${esc(st.nota[1])}</p></div>` : ''}</div><div id="think">${think}</div><div id="keys" style="margin-top:auto">${st.teclas ? keysHtml(st.teclas) : ''}</div></div>`;
+}
+function rectOf(sel) { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) return null; const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }
+function union(a, b) { const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]); return [x, y, Math.max(a[0] + a[2], b[0] + b[2]) - x, Math.max(a[1] + a[3], b[1] + b[3]) - y]; }
+function hlRect(hl) {
+  if (!hl) return null;
+  if (hl.startsWith('cel:')) return rectOf(`[data-cell="${hl.slice(4)}"]`);
+  if (hl.startsWith('int:')) { const [a, b] = hl.slice(4).split(':'); const ra = rectOf(`[data-cell="${a}"]`), rb = rectOf(`[data-cell="${b}"]`); return ra && rb ? union(ra, rb) : null; }
+  if (hl.startsWith('col:')) return rectOf(`[data-col="${hl.slice(4)}"]`);
+  if (hl.startsWith('guia:')) return rectOf(`[data-guia="${hl.slice(5)}"]`);
+  if (hl.startsWith('aba:')) return rectOf(`[data-aba="${hl.slice(4)}"]`);
+  if (hl.startsWith('grupo:')) return rectOf(`[data-grupo="${hl.slice(6)}"]`);
+  if (hl === 'colunas') return union(rectOf('[data-col="A"]'), rectOf('[data-col="H"]'));
+  if (hl === 'linhas') { const rows = [...document.querySelectorAll('[data-row]')]; return union(rectOf(rows[0]), rectOf(rows.at(-1))); }
+  return rectOf(`[data-hl="${hl}"]`);
+}
+const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function place(el, r, pad, opacity) { if (!r) { el.hidden = true; return; } el.hidden = false; el.style.left = (r[0] - pad) + 'px'; el.style.top = (r[1] - pad) + 'px'; el.style.width = (r[2] + pad * 2) + 'px'; el.style.height = (r[3] + pad * 2) + 'px'; el.style.opacity = opacity; }
+// Ampliação: a janela mantém a moldura e o conteúdo cresce em torno do alvo (escala e deslocamento em pixels da janela).
+function zoomOf(st) {
+  if (!st.zoom) return [1, 0, 0];
+  const target = typeof st.zoom === 'string' ? st.zoom : st.zoom.alvo, scale = typeof st.zoom === 'string' ? 1.55 : st.zoom.escala || 1.55;
+  const inner = $('winin'); inner.style.transform = 'none';
+  const win = rectOf('#win'), r = hlRect(target); if (!r) return [1, 0, 0];
+  const cx = r[0] + r[2] / 2 - win[0], cy = r[1] + r[3] / 2 - win[1];
+  // O alvo vai para o centro da janela, sem deixar a moldura vazia nas bordas.
+  const tx = Math.min(0, Math.max(win[2] - 1164 * scale, win[2] / 2 - cx * scale)), ty = Math.min(0, Math.max(win[3] - inner.offsetHeight * scale, win[3] / 2 - cy * scale));
+  return [scale, tx, ty];
+}
+const applyZoom = z => { const inner = $('winin'); if (inner) inner.style.transform = `translate(${z[1].toFixed(2)}px, ${z[2].toFixed(2)}px) scale(${z[0].toFixed(4)})`; };
+function sceneHtml(scene, st, shown, k, tau) {
+  if (scene.tipo === 'abertura') return `<div class="center open"><div class="logo"><span class="mark">N</span><span>Ne<span class="x">X</span>o Cursos</span></div><p>${esc(aula.cursoTitulo)} · ${esc(aula.moduloTitulo)}</p>
+    <div class="lesson" id="reveal" style="opacity:${st.mostra ? 1 : 0}"><span class="kick">Aula ${aula.numero}</span><h2>${esc(aula.titulo)}</h2></div></div>`;
+  if (scene.tipo === 'lista') return `<div class="center list${scene.itens.length > 4 ? ' compact' : ''}"><span class="kick">Aula ${aula.numero} · ${esc(aula.titulo)}</span><h2>${esc(scene.titulo)}</h2><ol>${scene.itens.map((it, i) => `<li class="${i + 1 === st.ate ? 'now' : ''}" data-item="${i + 1}" style="opacity:${i + 1 <= st.ate ? 1 : 0}"><span class="n">${i + 1}</span><span>${esc(it)}</span></li>`).join('')}</ol></div>`;
+  if (scene.tipo === 'frase') return `<div class="center quote"><span class="rule"></span><h2>${esc(scene.frase)}</h2><p data-item="1" style="opacity:${st.ate >= 1 ? 1 : 0}">${esc(scene.apoio)}</p></div>`;
+  if (scene.tipo === 'perguntas') return `<div class="center list"><span class="kick">Aula ${aula.numero} · ${esc(aula.titulo)}</span><h2>${esc(scene.titulo)}</h2><div class="quiz">${scene.perguntas.map(([q, a], i) =>
+    `<div class="q ${(st.resp ? st.resp === i + 1 : st.perg === i + 1) ? 'now' : ''}" data-item="${i + 1}" style="opacity:${i + 1 <= st.perg ? 1 : 0}"><span class="l">${'ABC'[i]}</span><strong>${esc(q)}</strong><em data-ans="${i + 1}" style="opacity:${i + 1 <= st.resp ? 1 : 0}">${esc(a)}</em></div>`).join('')}</div></div>`;
+  if (scene.tipo === 'encerramento') return `<div class="center end"><p class="dl" data-item="0">${esc(scene.materiais || 'Arquivo de prática e resumo da aula: na aba Materiais')}</p><div class="next" data-item="1" style="opacity:${st.ate >= 1 ? 1 : 0}"><small>Próxima aula</small><p>${esc(aula.proxima)}</p></div>
+    <p class="sign" data-item="2" style="opacity:${st.ate >= 2 ? 1 : 0}">Ne<span class="x">X</span>o Cursos — Conhecimento que transforma vidas.</p></div>`;
+  return sheetHtml(scene, st, shown, k, tau);
+}
+const cache = new Map();
+function measure(ci, pi) { // retângulos de destaque, da célula ativa e do cursor do passo (medidos no desenho final, já com a ampliação)
+  const key = ci + ':' + pi;
+  if (cache.has(key)) return cache.get(key);
+  const scene = aula.cenas[ci], st = stateOf(scene, pi);
+  $('stage').style.transform = 'none';
+  $('stage').innerHTML = sceneHtml(scene, st, true, 1, 1);
+  let out = { ring: null, active: null, cursor: null, zoom: [1, 0, 0] };
+  if (scene.tipo === 'planilha') {
+    const zoom = zoomOf(st); applyZoom(zoom);
+    const at = st.edita ? st.edita.cel : st.ativa, c = hlRect(st.cursor);
+    // Com a ampliação, o destaque e a célula ativa ficam dentro da moldura da janela.
+    const win = rectOf('#win'), inside = r => { if (!r) return null; const x = Math.max(r[0], win[0]), y = Math.max(r[1], win[1]), x2 = Math.min(r[0] + r[2], win[0] + win[2]), y2 = Math.min(r[1] + r[3], win[1] + win[3]); return x2 - x > 4 && y2 - y > 4 ? [x, y, x2 - x, y2 - y] : null; };
+    const cellTarget = st.cursor && st.cursor.startsWith('cel:'), ci = inside(c);
+    out = { ring: inside(hlRect(st.hl)), active: inside(at ? rectOf(`[data-cell="${at}"]`) : null), zoom,
+      // A seta não cobre o conteúdo: em uma célula, a ponta fica no canto inferior direito; nos demais alvos, à direita do centro.
+      cursor: ci ? (cellTarget ? [ci[0] + ci[2] - 14, ci[1] + ci[3] - 12] : [ci[0] + Math.min(ci[2] * .62, ci[2] - 14), ci[1] + ci[3] * .62]) : null };
+  }
+  cache.set(key, out);
+  return out;
+}
+function stepsHtml(scene) {
+  const list = aula.etapas || [], now = scene.etapa ?? 0;
+  return list.map((name, i) => `<span class="${i < now ? 'done' : i === now ? 'now' : ''}"><i>${i < now ? '✓' : i + 1}</i>${esc(name)}</span>`).join('');
+}
+window.setup = data => { aula = data; cache.clear(); if (data.pasta) { BOOK = data.pasta.planilhas; RESUMO = data.pasta.formulas.Resumo; } $('where').textContent = aula.cursoTitulo + ' · ' + aula.moduloTitulo; $('num').textContent = 'Aula ' + aula.numero; return document.fonts.ready.then(() => true); };
+window.draw = (ci, pi, t, progress, tau = 1) => {
+  const scene = aula.cenas[ci], st = stateOf(scene, pi), prev = pi > 0 ? stateOf(scene, pi - 1) : null, k = ease(Math.min(1, Math.max(0, t)));
+  const sheet = scene.tipo === 'planilha';
+  const before = prev && sheet ? measure(ci, pi - 1) : null, now = measure(ci, pi);
+  // Valores que mudam (alteração de célula) aparecem na metade da transição; a digitação avança letra a letra.
+  const same = prev && JSON.stringify(prev.muda) === JSON.stringify(st.muda) && prev.digita === st.digita;
+  $('stage').innerHTML = sceneHtml(scene, st, !prev || k >= .5 || same, prev && JSON.stringify(prev.edita) === JSON.stringify(st.edita) ? 1 : k, tau);
+  $('stage').style.opacity = prev ? 1 : k;
+  $('stage').style.transform = prev ? 'none' : `translateY(${(1 - k) * 18}px)`;
+  $('steps').innerHTML = stepsHtml(scene);
+  $('prog').style.width = (progress * 100).toFixed(2) + '%';
+  const cursor = $('cursor');
+  if (sheet) {
+    applyZoom(before ? lerp(before.zoom, now.zoom, k) : now.zoom);
+    place($('ring'), now.ring ? (before?.ring ? lerp(before.ring, now.ring, k) : now.ring) : (before?.ring || null), 8, now.ring ? (before?.ring ? 1 : k) : 1 - k);
+    if (!now.ring && k >= 1) $('ring').hidden = true;
+    place($('active'), now.active ? (before?.active && prev.linha === st.linha && prev.guia === st.guia ? lerp(before.active, now.active, k) : now.active) : null, 0, prev ? 1 : k);
+    const from = before?.cursor || null, to = now.cursor;
+    if (to || from) {
+      const at = to ? (from ? lerp(from, to, k) : to) : from;
+      cursor.hidden = false; cursor.style.left = at[0] + 'px'; cursor.style.top = at[1] + 'px'; cursor.style.opacity = to ? (from ? 1 : k) : 1 - k;
+      const click = cursor.querySelector('.click'), c = st.clique && to ? Math.min(1, Math.max(0, (t - .62) / .38)) : 0;
+      click.hidden = !(c > 0 && c < 1);
+      if (!click.hidden) { const size = 26 + 70 * c; click.style.left = click.style.top = (-size / 2) + 'px'; click.style.width = click.style.height = size + 'px'; click.style.opacity = (1 - c).toFixed(3); }
+      if (!to && k >= 1) cursor.hidden = true;
+    } else cursor.hidden = true;
+    const note = $('note'), keys = $('keys'), think = $('think');
+    if (prev && JSON.stringify(prev.nota) !== JSON.stringify(st.nota)) { note.style.opacity = k; note.style.transform = `translateY(${(1 - k) * 14}px)`; }
+    if (prev && prev.teclas !== st.teclas) { keys.style.opacity = k; keys.style.transform = `scale(${.96 + .04 * k})`; }
+    if (JSON.stringify(prev?.pense || null) !== JSON.stringify(st.pense)) { think.style.opacity = k; think.style.transform = `translateY(${(1 - k) * 14}px)`; }
+  } else {
+    $('ring').hidden = true; $('active').hidden = true; cursor.hidden = true;
+    for (const el of document.querySelectorAll('[data-item]')) { const n = Number(el.dataset.item), limit = scene.tipo === 'perguntas' ? st.perg : st.ate, was = prev ? (scene.tipo === 'perguntas' ? prev.perg : prev.ate) : limit;
+      if (n > was && n <= limit) { el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * 16}px)`; } }
+    for (const el of document.querySelectorAll('[data-ans]')) { const n = Number(el.dataset.ans); if (prev && n > prev.resp && n <= st.resp) el.style.opacity = k; }
+    const reveal = $('reveal'); if (reveal && prev && !prev.mostra && st.mostra) { reveal.style.opacity = k; reveal.style.transform = `translateY(${(1 - k) * 16}px)`; }
+  }
+  return true;
+};
+// A pasta de trabalho desenhada na tela, para o gerador do arquivo de prática conferir os mesmos dados e fórmulas.
+window.book = () => ({ valores: Object.fromEntries(Object.keys(RESUMO).map(key => [key, resumoValue(key)])), totais: BOOK.Vendas.slice(1).map((l, i) => [i + 2, l[1] * l[2]]) });
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+name: Custo zero (somente leitura)
+# Diagnóstico de plano, cobrança e consumo pela API oficial da Cloudflare. Só leitura: não publica,
+# não altera recursos e não imprime credenciais nem dados de cobrança além de contagens.
+on:
+  push:
+    branches: [dev/qa-invites-revocation]
+    paths: ['.github/workflows/custo-zero.yml', 'infrastructure/cloudflare/staging.py']
+permissions:
+  contents: read
+concurrency: nexo-custo-zero
+jobs:
+  report:
+    if: github.repository == 'Doominguera/NeXoCursos'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Relatório de plano, cobrança e consumo
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 -B infrastructure/cloudflare/staging.py cost-report

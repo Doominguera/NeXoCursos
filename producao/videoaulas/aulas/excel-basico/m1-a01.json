@@ -1,0 +1,1286 @@
+{
+ "id": "excel-basico-m1-a01",
+ "versao": 2,
+ "curso": "excel-basico",
+ "cursoTitulo": "Excel Básico",
+ "modulo": "m1",
+ "moduloTitulo": "Módulo 1 · Primeiros passos",
+ "origem": "m1-l1",
+ "numero": 1,
+ "titulo": "A tela do Excel: onde está cada coisa",
+ "objetivo": "Reconhecer os elementos da tela do Excel e usar a Caixa de Nome e a Barra de Fórmulas para descobrir o que uma célula realmente guarda.",
+ "proxima": "Faixa de Opções na prática: como encontrar um comando",
+ "referencia": "Excel para Windows em português do Brasil (Microsoft 365 e versões 2016 a 2021). Atalhos conferidos em 18/12/2026.",
+ "etapas": [
+  "Pergunta",
+  "A tela",
+  "Investigação",
+  "Teste",
+  "Planilhas",
+  "Desafio",
+  "Resumo"
+ ],
+ "pasta": {
+  "arquivo": "Controle de vendas.xlsx",
+  "planilhas": {
+   "Vendas": [
+    [
+     "Produto",
+     "Quantidade",
+     "Preço",
+     "Total",
+     "Vendedor",
+     "Data"
+    ],
+    [
+     "Agenda executiva",
+     12,
+     42,
+     null,
+     "Marina",
+     "02/03/2026"
+    ],
+    [
+     "Bloco de notas",
+     80,
+     6.5,
+     null,
+     "Thiago",
+     "02/03/2026"
+    ],
+    [
+     "Caneta esferográfica",
+     200,
+     2.1,
+     null,
+     "Marina",
+     "03/03/2026"
+    ],
+    [
+     "Caderno universitário",
+     50,
+     25,
+     null,
+     "Rafael",
+     "03/03/2026"
+    ],
+    [
+     "Grampeador",
+     15,
+     31.9,
+     null,
+     "Thiago",
+     "04/03/2026"
+    ],
+    [
+     "Marca-texto",
+     120,
+     4.8,
+     null,
+     "Rafael",
+     "04/03/2026"
+    ],
+    [
+     "Pasta arquivo",
+     40,
+     18,
+     null,
+     "Marina",
+     "05/03/2026"
+    ],
+    [
+     "Papel A4 (resma)",
+     60,
+     27.5,
+     null,
+     "Thiago",
+     "05/03/2026"
+    ]
+   ],
+   "Clientes": [
+    [
+     "Cliente",
+     "Cidade",
+     "Cliente desde",
+     "Compras",
+     "Contato"
+    ],
+    [
+     "Papelaria Aurora",
+     "Curitiba",
+     2021,
+     14,
+     "Lia"
+    ],
+    [
+     "Escola Horizonte",
+     "Londrina",
+     2019,
+     32,
+     "Davi"
+    ],
+    [
+     "Gráfica Central",
+     "Maringá",
+     2022,
+     9,
+     "Nina"
+    ],
+    [
+     "Livraria Ponto",
+     "Cascavel",
+     2020,
+     21,
+     "Caio"
+    ]
+   ],
+   "Resumo": [
+    [
+     "Indicador",
+     "Valor"
+    ],
+    [
+     "Total vendido",
+     null
+    ],
+    [
+     "Itens vendidos",
+     null
+    ],
+    [
+     "Maior venda",
+     null
+    ],
+    [
+     "Produtos na lista",
+     null
+    ],
+    [
+     "Clientes cadastrados",
+     null
+    ]
+   ]
+  },
+  "formulas": {
+   "Resumo": {
+    "B2": [
+     "=SOMA(Vendas!D2:D9)",
+     "m"
+    ],
+    "B3": [
+     "=SOMA(Vendas!B2:B9)",
+     "i"
+    ],
+    "B4": [
+     "=MÁXIMO(Vendas!D2:D9)",
+     "m"
+    ],
+    "B5": [
+     "=CONT.VALORES(Vendas!A2:A9)",
+     "i"
+    ],
+    "B6": [
+     "=CONT.VALORES(Clientes!A2:A5)",
+     "i"
+    ]
+   }
+  }
+ },
+ "atividade": {
+  "titulo": "Investigar o que cada célula guarda",
+  "tempo": "15 minutos",
+  "arquivo": "pratica-m1-a01-controle-de-vendas.xlsx",
+  "orientacao": "Abra o arquivo de prática no Excel. Faça uma tarefa por vez e anote a resposta antes de conferir na cópia resolvida. Nenhuma tarefa pede para apagar células.",
+  "tarefas": [
+   {
+    "faca": "Na planilha Vendas, clique na célula D5. O que a Caixa de Nome mostra? E a Barra de Fórmulas?",
+    "resposta": "A Caixa de Nome mostra D5. A Barra de Fórmulas mostra =B5*C5.",
+    "porque": "A célula exibe o resultado (R$ 1.250,00); a barra mostra o que está guardado, que é a fórmula."
+   },
+   {
+    "faca": "Clique em B5, digite 60 e pressione Enter. Quanto D5 passa a mostrar? Depois, desfaça com Ctrl + Z.",
+    "resposta": "D5 passa a mostrar R$ 1.500,00. Depois do Ctrl + Z, B5 volta a 50 e D5 volta a R$ 1.250,00.",
+    "porque": "D5 guarda =B5*C5: 60 × 25 = 1.500. O Ctrl + Z desfaz a última ação confirmada."
+   },
+   {
+    "faca": "Selecione as quantidades, de B2 até B9, e leia a Barra de Status. Qual é a soma?",
+    "resposta": "Soma: 577 (média 72,125 e contagem 8).",
+    "porque": "A Barra de Status resume a seleção sem precisar de fórmula."
+   },
+   {
+    "faca": "Na linha 7, diga se cada célula é digitada ou calculada: B7, C7, D7 e E7.",
+    "resposta": "B7 digitada (120), C7 digitada (4,8), D7 calculada (=B7*C7, R$ 576,00) e E7 digitada (Rafael).",
+    "porque": "Só D7 começa com o sinal de igual na Barra de Fórmulas."
+   },
+   {
+    "faca": "Abra a planilha Resumo. De onde vem o valor de B2? E o de B6?",
+    "resposta": "B2 guarda =SOMA(Vendas!D2:D9), que soma os totais da planilha Vendas (R$ 6.118,50). B6 guarda =CONT.VALORES(Clientes!A2:A5), que conta os clientes (4).",
+    "porque": "Uma planilha pode buscar dados em outra; o nome da planilha aparece antes do ponto de exclamação."
+   },
+   {
+    "faca": "Desafio: em Vendas, D8 mostra R$ 720,00. É digitado ou calculado? Se o preço em C8 passar para 20, quanto D8 mostra? Desfaça o teste.",
+    "resposta": "Calculado: a barra mostra =B8*C8. Com C8 igual a 20, D8 mostra R$ 800,00 (40 × 20). Ctrl + Z devolve R$ 18,00 e R$ 720,00.",
+    "porque": "O total acompanha qualquer mudança na quantidade ou no preço da mesma linha."
+   },
+   {
+    "faca": "Em Vendas, pressione Ctrl + Home. Em que célula a seleção fica?",
+    "resposta": "Na célula A1.",
+    "porque": "Ctrl + Home leva ao começo da planilha (com painéis congelados, à primeira célula abaixo e à direita deles)."
+   }
+  ]
+ },
+ "cenas": [
+  {
+   "id": "abertura",
+   "tipo": "abertura",
+   "etapa": 0,
+   "passos": [
+    {
+     "text": "NeXo Cursos. Excel Básico. Módulo 1: primeiros passos."
+    },
+    {
+     "text": "Aula 1: a tela do Excel, onde está cada coisa.",
+     "mostra": "titulo"
+    }
+   ]
+  },
+  {
+   "id": "pergunta",
+   "tipo": "planilha",
+   "etapa": 0,
+   "secao": "Uma pergunta para começar",
+   "passos": [
+    {
+     "text": "Você abriu uma planilha de vendas e encontrou R$ 1.250,00 na célula D5.",
+     "ativa": "A1",
+     "hl": "cel:D5",
+     "cursor": "cel:D5",
+     "nota": [
+      "Célula D5",
+      "R$ 1.250,00"
+     ]
+    },
+    {
+     "text": "Se a quantidade vendida mudar, esse valor vai mudar sozinho?",
+     "ativa": "A1",
+     "hl": "int:B5:D5",
+     "cursor": "cel:B5",
+     "nota": [
+      "A pergunta",
+      "Se a quantidade mudar, o total muda sozinho?"
+     ],
+     "pausa": 0.7
+    },
+    {
+     "text": "Vamos descobrir sem apagar a fórmula.",
+     "ativa": "A1",
+     "hl": "cel:D5",
+     "cursor": "cel:D5",
+     "nota": [
+      "O plano",
+      "Investigar sem apagar nada."
+     ]
+    },
+    {
+     "text": "Antes de continuar, escolha a sua resposta: sim ou não.",
+     "ativa": "A1",
+     "hl": "cel:D5",
+     "cursor": "cel:D5",
+     "nota": [
+      "O plano",
+      "Investigar sem apagar nada."
+     ],
+     "pense": [
+      "Sim ou não?",
+      "Guarde a sua resposta."
+     ],
+     "pausa": 3.4
+    }
+   ]
+  },
+  {
+   "id": "objetivo",
+   "tipo": "lista",
+   "etapa": 0,
+   "titulo": "Para responder, três passos",
+   "itens": [
+    "Reconhecer cada parte da tela pelo nome",
+    "Descobrir o que uma célula realmente guarda",
+    "Testar uma mudança e voltar ao ponto inicial"
+   ],
+   "passos": [
+    {
+     "text": "Para responder, você vai fazer três coisas nesta aula.",
+     "ate": 0
+    },
+    {
+     "text": "Reconhecer cada parte da tela do Excel pelo nome.",
+     "ate": 1
+    },
+    {
+     "text": "Descobrir o que uma célula realmente guarda.",
+     "ate": 2
+    },
+    {
+     "text": "E testar uma mudança, voltando depois ao ponto inicial, sem estragar a planilha.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "arquivo",
+   "tipo": "planilha",
+   "etapa": 1,
+   "secao": "O arquivo e as planilhas",
+   "passos": [
+    {
+     "text": "Comece pelo alto da janela. Ali aparece o nome do arquivo: Controle de vendas.",
+     "ativa": "A1",
+     "hl": "titulo",
+     "cursor": "titulo",
+     "nota": [
+      "Nome do arquivo",
+      "Controle de vendas.xlsx"
+     ]
+    },
+    {
+     "text": "No Excel, o arquivo se chama pasta de trabalho.",
+     "ativa": "A1",
+     "hl": "titulo",
+     "cursor": "titulo",
+     "nota": [
+      "Pasta de trabalho",
+      "É o arquivo inteiro."
+     ]
+    },
+    {
+     "text": "Uma pasta de trabalho pode ter várias planilhas. Elas aparecem como guias, na parte de baixo da tela.",
+     "ativa": "A1",
+     "hl": "guias",
+     "cursor": "guia:Vendas",
+     "nota": [
+      "Planilhas",
+      "Cada guia é uma planilha."
+     ]
+    },
+    {
+     "text": "Neste arquivo são três: Vendas, Clientes e Resumo.",
+     "ativa": "A1",
+     "hl": "guias",
+     "cursor": "guia:Resumo",
+     "nota": [
+      "Três planilhas",
+      "Vendas, Clientes e Resumo."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grade",
+   "tipo": "planilha",
+   "etapa": 1,
+   "secao": "Colunas, linhas e células",
+   "passos": [
+    {
+     "text": "Cada planilha é uma grande grade.",
+     "ativa": "A1",
+     "nota": [
+      "A grade",
+      "Colunas e linhas."
+     ]
+    },
+    {
+     "text": "As colunas são identificadas por letras: A, B, C, e assim por diante.",
+     "ativa": "A1",
+     "hl": "colunas",
+     "nota": [
+      "Colunas",
+      "Letras: A, B, C..."
+     ]
+    },
+    {
+     "text": "As linhas são identificadas por números: 1, 2, 3.",
+     "ativa": "A1",
+     "hl": "linhas",
+     "nota": [
+      "Linhas",
+      "Números: 1, 2, 3..."
+     ]
+    },
+    {
+     "text": "O encontro de uma coluna com uma linha é a célula.",
+     "ativa": "D5",
+     "hl": "cel:D5",
+     "cursor": "cel:D5",
+     "nota": [
+      "Célula",
+      "Onde a coluna encontra a linha."
+     ]
+    },
+    {
+     "text": "Cada célula tem um endereço: a letra da coluna e o número da linha. Esta é a célula D5: coluna D, linha 5.",
+     "ativa": "D5",
+     "hl": "cel:D5",
+     "cursor": "cel:D5",
+     "nota": [
+      "Endereço",
+      "D5 = coluna D, linha 5."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mover",
+   "tipo": "planilha",
+   "etapa": 1,
+   "secao": "Mover a seleção",
+   "passos": [
+    {
+     "text": "A célula com a borda verde é a célula ativa. É nela que entra o que você digitar.",
+     "ativa": "D5",
+     "nota": [
+      "Célula ativa",
+      "Recebe o que você digita."
+     ]
+    },
+    {
+     "text": "As setas do teclado movem a seleção, uma célula por vez.",
+     "ativa": "E5",
+     "teclas": "→  ·  ↓  ·  ←  ·  ↑",
+     "nota": [
+      "Setas",
+      "Uma célula por vez."
+     ]
+    },
+    {
+     "text": "Repare na Caixa de Nome: a cada movimento, ela mostra o novo endereço.",
+     "ativa": "E6",
+     "hl": "nome",
+     "teclas": "↓",
+     "nota": [
+      "Caixa de Nome",
+      "Acompanha a seleção: E6."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "faixa",
+   "tipo": "planilha",
+   "etapa": 1,
+   "secao": "Faixa de Opções",
+   "passos": [
+    {
+     "text": "Acima da grade fica a Faixa de Opções. É nela que estão os comandos do Excel.",
+     "ativa": "E6",
+     "hl": "faixa",
+     "cursor": "aba:Página Inicial",
+     "nota": [
+      "Faixa de Opções",
+      "Onde ficam os comandos."
+     ]
+    },
+    {
+     "text": "Ela é dividida em guias, como Página Inicial, Inserir, Fórmulas e Dados.",
+     "ativa": "E6",
+     "hl": "abas",
+     "cursor": "aba:Fórmulas",
+     "nota": [
+      "Guias",
+      "Página Inicial, Inserir, Fórmulas, Dados..."
+     ]
+    },
+    {
+     "text": "Dentro de cada guia, os comandos ficam reunidos em grupos, como Fonte, Alinhamento e Número.",
+     "ativa": "E6",
+     "hl": "grupos",
+     "cursor": "grupo:Número",
+     "nota": [
+      "Grupos",
+      "Fonte, Alinhamento, Número..."
+     ]
+    },
+    {
+     "text": "A Faixa de Opções é o assunto da próxima aula.",
+     "ativa": "E6",
+     "hl": "faixa",
+     "nota": [
+      "Próxima aula",
+      "Faixa de Opções na prática."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "status",
+   "tipo": "planilha",
+   "etapa": 1,
+   "secao": "Barra de Status",
+   "passos": [
+    {
+     "text": "Na parte de baixo da janela fica a Barra de Status.",
+     "ativa": "E6",
+     "hl": "rodape",
+     "nota": [
+      "Barra de Status",
+      "Informações rápidas sobre a seleção."
+     ]
+    },
+    {
+     "text": "Selecione as quantidades, da célula B2 até a célula B9.",
+     "ativa": "B2",
+     "sel": "B2:B9",
+     "hl": "int:B2:B9",
+     "cursor": "cel:B9",
+     "nota": [
+      "Seleção",
+      "De B2 até B9."
+     ]
+    },
+    {
+     "text": "Sem nenhuma fórmula, a Barra de Status já mostra a média, a contagem e a soma: 577 itens vendidos.",
+     "ativa": "B2",
+     "sel": "B2:B9",
+     "hl": "status",
+     "nota": [
+      "Soma: 577",
+      "Média, contagem e soma da seleção."
+     ]
+    },
+    {
+     "text": "Para a nossa pergunta, porém, o que interessa está logo acima da grade.",
+     "ativa": "B2",
+     "hl": "barras",
+     "cursor": "nome",
+     "nota": [
+      "Acima da grade",
+      "Caixa de Nome e Barra de Fórmulas."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "barras",
+   "tipo": "planilha",
+   "etapa": 2,
+   "secao": "Caixa de Nome e Barra de Fórmulas",
+   "passos": [
+    {
+     "text": "De volta à pergunta. Para chegar à célula D5, você pode clicar nela.",
+     "ativa": "D5",
+     "hl": "cel:D5",
+     "cursor": "cel:D5",
+     "clique": true,
+     "nota": [
+      "Clique em D5",
+      "A célula fica selecionada."
+     ]
+    },
+    {
+     "text": "Ou digitar o endereço na Caixa de Nome e pressionar Enter.",
+     "ativa": "D5",
+     "digita": "D5",
+     "hl": "nome",
+     "cursor": "nome",
+     "clique": true,
+     "zoom": "nome",
+     "teclas": "Enter",
+     "nota": [
+      "Outro caminho",
+      "Digite D5 na Caixa de Nome e pressione Enter."
+     ],
+     "quadros": 18
+    },
+    {
+     "text": "Com a célula selecionada, a Caixa de Nome confirma onde você está: D5.",
+     "ativa": "D5",
+     "hl": "nome",
+     "cursor": "nome",
+     "zoom": "nome",
+     "nota": [
+      "Caixa de Nome",
+      "Mostra o endereço da célula ativa."
+     ]
+    },
+    {
+     "text": "Ao lado, a Barra de Fórmulas mostra o que a célula realmente guarda.",
+     "ativa": "D5",
+     "hl": "fx",
+     "cursor": "fx",
+     "zoom": "nome",
+     "nota": [
+      "Barra de Fórmulas",
+      "Mostra o conteúdo real da célula."
+     ]
+    },
+    {
+     "text": "E o que aparece ali não é 1.250. É isto: =B5*C5.",
+     "say": "E o que aparece ali não é 1.250. É isto: igual, B5, vezes, C5.",
+     "ativa": "D5",
+     "hl": "fx",
+     "cursor": "fx",
+     "zoom": "nome",
+     "nota": [
+      "=B5*C5",
+      "É o que D5 guarda."
+     ],
+     "pausa": 0.7
+    },
+    {
+     "text": "O sinal de igual no começo avisa: esta célula guarda uma fórmula. Toda fórmula do Excel começa assim.",
+     "ativa": "D5",
+     "hl": "fx",
+     "cursor": "fx",
+     "zoom": "nome",
+     "nota": [
+      "Começa com =",
+      "É uma fórmula."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "formula",
+   "tipo": "planilha",
+   "etapa": 2,
+   "secao": "Lendo a fórmula",
+   "passos": [
+    {
+     "text": "Leia a fórmula por partes. B5 é a quantidade vendida: 50.",
+     "ativa": "D5",
+     "hl": "cel:B5",
+     "cursor": "cel:B5",
+     "nota": [
+      "B5",
+      "Quantidade: 50."
+     ],
+     "quadros": 18
+    },
+    {
+     "text": "C5 é o preço de cada unidade: R$ 25,00.",
+     "ativa": "D5",
+     "hl": "cel:C5",
+     "cursor": "cel:C5",
+     "nota": [
+      "C5",
+      "Preço: R$ 25,00."
+     ]
+    },
+    {
+     "text": "O asterisco é o sinal de multiplicação.",
+     "ativa": "D5",
+     "hl": "fx",
+     "cursor": "fx",
+     "nota": [
+      "Asterisco (*)",
+      "Sinal de multiplicação."
+     ]
+    },
+    {
+     "text": "Então, D5 calcula 50 × 25, que dá 1.250.",
+     "ativa": "D5",
+     "hl": "int:B5:D5",
+     "cursor": "cel:D5",
+     "nota": [
+      "50 × 25",
+      "= 1.250"
+     ]
+    },
+    {
+     "text": "A célula mostra o resultado. A Barra de Fórmulas mostra a conta.",
+     "ativa": "D5",
+     "hl": "cel:D5",
+     "cursor": "cel:D5",
+     "nota": [
+      "Resultado e conta",
+      "Na célula, o resultado. Na barra, a conta."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "f2",
+   "tipo": "planilha",
+   "etapa": 2,
+   "secao": "Ver a fórmula na célula",
+   "passos": [
+    {
+     "text": "Há outra forma de ver a conta. Com a célula selecionada, pressione F2.",
+     "edita": {
+      "cel": "D5",
+      "texto": "=B5*C5",
+      "direto": true
+     },
+     "hl": "cel:D5",
+     "teclas": "F2",
+     "nota": [
+      "F2",
+      "Mostra a fórmula dentro da célula."
+     ]
+    },
+    {
+     "text": "A fórmula aparece dentro da própria célula, pronta para edição.",
+     "edita": {
+      "cel": "D5",
+      "texto": "=B5*C5",
+      "direto": true
+     },
+     "hl": "cel:D5",
+     "teclas": "F2",
+     "nota": [
+      "Modo de edição",
+      "A fórmula fica visível na célula."
+     ]
+    },
+    {
+     "text": "Como você só quer olhar, pressione Esc. A célula volta a mostrar o resultado, e nada foi alterado.",
+     "ativa": "D5",
+     "hl": "cel:D5",
+     "teclas": "Esc",
+     "nota": [
+      "Esc",
+      "Sai sem alterar nada."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "teste",
+   "tipo": "planilha",
+   "etapa": 3,
+   "secao": "Teste: mudar a quantidade",
+   "passos": [
+    {
+     "text": "Agora, o teste. Clique na célula B5, onde está a quantidade.",
+     "ativa": "B5",
+     "hl": "cel:B5",
+     "cursor": "cel:B5",
+     "clique": true,
+     "nota": [
+      "O teste",
+      "Mudar a quantidade de 50 para 60."
+     ]
+    },
+    {
+     "text": "Digite 60.",
+     "edita": {
+      "cel": "B5",
+      "texto": "60"
+     },
+     "hl": "cel:B5",
+     "cursor": "cel:B5",
+     "teclas": "6  ·  0",
+     "nota": [
+      "Digitando",
+      "O número aparece na célula e na Barra de Fórmulas."
+     ]
+    },
+    {
+     "text": "Enquanto você digita, nada foi alterado ainda. Se desistir neste ponto, a tecla Esc cancela a digitação.",
+     "edita": {
+      "cel": "B5",
+      "texto": "60"
+     },
+     "hl": "cel:B5",
+     "cursor": "cel:B5",
+     "teclas": "Esc",
+     "nota": [
+      "Desistiu?",
+      "Esc cancela a digitação."
+     ]
+    },
+    {
+     "text": "Para confirmar, pressione Enter.",
+     "ativa": "B6",
+     "muda": {
+      "B5": "60",
+      "D5": "R$ 1.500,00"
+     },
+     "hl": "cel:B5",
+     "cursor": "cel:B5",
+     "teclas": "Enter",
+     "nota": [
+      "Enter",
+      "Confirma o que foi digitado."
+     ]
+    },
+    {
+     "text": "Repare que, depois do Enter, a seleção desceu para a célula de baixo, B6.",
+     "ativa": "B6",
+     "muda": {
+      "B5": "60",
+      "D5": "R$ 1.500,00"
+     },
+     "hl": "cel:B6",
+     "teclas": "Enter",
+     "nota": [
+      "Depois do Enter",
+      "A seleção desce: B6."
+     ]
+    },
+    {
+     "text": "Agora olhe a célula D5: o total passou para R$ 1.500,00, sem ninguém tocar nela.",
+     "ativa": "B6",
+     "muda": {
+      "B5": "60",
+      "D5": "R$ 1.500,00"
+     },
+     "hl": "cel:D5",
+     "cursor": "cel:D5",
+     "nota": [
+      "D5 mudou sozinha",
+      "60 × 25 = 1.500"
+     ]
+    },
+    {
+     "text": "A resposta da pergunta é sim. O valor muda sozinho, porque D5 guarda uma fórmula, e não um número digitado.",
+     "ativa": "B6",
+     "muda": {
+      "B5": "60",
+      "D5": "R$ 1.500,00"
+     },
+     "hl": "cel:D5",
+     "cursor": "cel:D5",
+     "nota": [
+      "Resposta: sim",
+      "D5 guarda uma fórmula."
+     ],
+     "pausa": 0.8
+    }
+   ]
+  },
+  {
+   "id": "desfazer",
+   "tipo": "planilha",
+   "etapa": 3,
+   "secao": "Voltar ao ponto inicial",
+   "passos": [
+    {
+     "text": "Foi só um teste. Para voltar ao ponto inicial, use o atalho Ctrl + Z, que desfaz a última ação.",
+     "ativa": "B6",
+     "muda": {
+      "B5": "60",
+      "D5": "R$ 1.500,00"
+     },
+     "hl": "int:B5:D5",
+     "teclas": "Ctrl + Z",
+     "nota": [
+      "Ctrl + Z",
+      "Desfaz a última ação."
+     ]
+    },
+    {
+     "text": "A quantidade volta para 50, e o total volta para R$ 1.250,00.",
+     "ativa": "B5",
+     "hl": "int:B5:D5",
+     "teclas": "Ctrl + Z",
+     "nota": [
+      "Desfeito",
+      "Tudo como estava."
+     ]
+    },
+    {
+     "text": "Esse atalho funciona depois que a ação foi confirmada. E pode ser usado várias vezes, para desfazer mais de uma ação.",
+     "ativa": "B5",
+     "teclas": "Ctrl + Z",
+     "nota": [
+      "Quando funciona",
+      "Depois de confirmar. Pode repetir."
+     ]
+    },
+    {
+     "text": "Desfez demais? Ctrl + Y refaz.",
+     "ativa": "B5",
+     "teclas": "Ctrl + Y",
+     "nota": [
+      "Ctrl + Y",
+      "Refaz o que foi desfeito."
+     ]
+    },
+    {
+     "text": "Os atalhos desta aula valem para o Excel do Windows, em português. No Mac, use a tecla Command no lugar de Ctrl.",
+     "ativa": "B5",
+     "teclas": "Ctrl + Z  ·  Ctrl + Y",
+     "nota": [
+      "Windows, em português",
+      "No Mac: Command no lugar de Ctrl."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "distinguir",
+   "tipo": "planilha",
+   "etapa": 3,
+   "secao": "Número digitado ou resultado?",
+   "passos": [
+    {
+     "text": "Como saber, então, se uma célula tem um número digitado ou um resultado calculado?",
+     "ativa": "B5",
+     "nota": [
+      "Digitado ou calculado?",
+      "A célula sozinha não conta."
+     ]
+    },
+    {
+     "text": "Clique na célula e olhe a Barra de Fórmulas.",
+     "ativa": "C5",
+     "hl": "fx",
+     "cursor": "cel:C5",
+     "clique": true,
+     "nota": [
+      "O método",
+      "Clique e olhe a Barra de Fórmulas."
+     ]
+    },
+    {
+     "text": "Em C5, a barra mostra só o número: 25. É um valor digitado.",
+     "ativa": "C5",
+     "hl": "fx",
+     "cursor": "fx",
+     "zoom": "nome",
+     "nota": [
+      "C5",
+      "Número digitado: 25."
+     ],
+     "quadros": 18
+    },
+    {
+     "text": "Em B5, a barra mostra 50. Também foi digitado.",
+     "ativa": "B5",
+     "hl": "fx",
+     "cursor": "fx",
+     "zoom": "nome",
+     "nota": [
+      "B5",
+      "Número digitado: 50."
+     ]
+    },
+    {
+     "text": "Em D5, a barra começa com o sinal de igual. É um resultado calculado.",
+     "ativa": "D5",
+     "hl": "fx",
+     "cursor": "fx",
+     "zoom": "nome",
+     "nota": [
+      "D5",
+      "Fórmula: começa com =."
+     ]
+    },
+    {
+     "text": "Guarde esta regra: na dúvida, olhe a Barra de Fórmulas antes de digitar por cima.",
+     "ativa": "D5",
+     "hl": "fx",
+     "cursor": "fx",
+     "nota": [
+      "A regra",
+      "Olhe a Barra de Fórmulas antes de digitar."
+     ],
+     "quadros": 18
+    }
+   ]
+  },
+  {
+   "id": "planilhas",
+   "tipo": "planilha",
+   "etapa": 4,
+   "secao": "Clientes e Resumo",
+   "passos": [
+    {
+     "text": "A mesma investigação vale para as outras planilhas do arquivo.",
+     "ativa": "D5",
+     "hl": "guias",
+     "cursor": "guia:Clientes",
+     "nota": [
+      "Outras planilhas",
+      "O método é o mesmo."
+     ]
+    },
+    {
+     "text": "Clique na guia Clientes. Aqui está a lista de clientes, com cidade e contato.",
+     "guia": "Clientes",
+     "ativa": "A1",
+     "hl": "guia:Clientes",
+     "cursor": "guia:Clientes",
+     "clique": true,
+     "nota": [
+      "Planilha Clientes",
+      "Cada linha é um cliente."
+     ]
+    },
+    {
+     "text": "Clique em B3. A barra mostra Londrina, o mesmo texto da célula. É um dado digitado.",
+     "guia": "Clientes",
+     "ativa": "B3",
+     "hl": "fx",
+     "cursor": "cel:B3",
+     "clique": true,
+     "nota": [
+      "B3",
+      "Texto digitado: Londrina."
+     ]
+    },
+    {
+     "text": "Agora, clique na guia Resumo.",
+     "guia": "Resumo",
+     "ativa": "B2",
+     "hl": "guia:Resumo",
+     "cursor": "guia:Resumo",
+     "clique": true,
+     "nota": [
+      "Planilha Resumo",
+      "Os números do mês."
+     ]
+    },
+    {
+     "text": "A célula B2 mostra o total vendido: R$ 6.118,50.",
+     "guia": "Resumo",
+     "ativa": "B2",
+     "hl": "cel:B2",
+     "cursor": "cel:B2",
+     "nota": [
+      "B2",
+      "Total vendido: R$ 6.118,50."
+     ]
+    },
+    {
+     "text": "Na Barra de Fórmulas, aparece uma fórmula que soma a coluna de totais da planilha Vendas.",
+     "guia": "Resumo",
+     "ativa": "B2",
+     "hl": "fx",
+     "cursor": "fx",
+     "zoom": "nome",
+     "nota": [
+      "=SOMA(Vendas!D2:D9)",
+      "Soma os totais da planilha Vendas."
+     ],
+     "quadros": 18
+    },
+    {
+     "text": "Logo abaixo, B3 soma as quantidades: 577 itens, o mesmo número que você viu na Barra de Status.",
+     "guia": "Resumo",
+     "ativa": "B3",
+     "hl": "cel:B3",
+     "cursor": "cel:B3",
+     "nota": [
+      "B3",
+      "Itens vendidos: 577."
+     ],
+     "quadros": 18
+    },
+    {
+     "text": "Ou seja: uma planilha pode buscar dados em outra. Mais um motivo para conferir antes de apagar qualquer coisa.",
+     "guia": "Resumo",
+     "ativa": "B3",
+     "hl": "int:B2:B6",
+     "nota": [
+      "Planilhas ligadas",
+      "O Resumo busca os dados em Vendas."
+     ]
+    },
+    {
+     "text": "Para trocar de planilha pelo teclado, use Ctrl + Page Down e Ctrl + Page Up.",
+     "guia": "Vendas",
+     "ativa": "B3",
+     "hl": "guias",
+     "teclas": "Ctrl + Page Down  ·  Ctrl + Page Up",
+     "nota": [
+      "Trocar de planilha",
+      "Para a próxima ou para a anterior."
+     ]
+    },
+    {
+     "text": "E, para voltar ao começo da planilha, pressione Ctrl + Home: a seleção vai para a célula A1.",
+     "guia": "Vendas",
+     "ativa": "A1",
+     "hl": "cel:A1",
+     "teclas": "Ctrl + Home",
+     "nota": [
+      "Ctrl + Home",
+      "Leva à célula A1."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "desafio",
+   "tipo": "planilha",
+   "etapa": 5,
+   "secao": "Agora é com você",
+   "passos": [
+    {
+     "text": "Agora é com você, sem ajuda.",
+     "ativa": "A1",
+     "nota": [
+      "Desafio",
+      "Resolva antes de ver a resposta."
+     ]
+    },
+    {
+     "text": "Na planilha Vendas, a célula D8 mostra R$ 720,00.",
+     "ativa": "A1",
+     "hl": "cel:D8",
+     "cursor": "cel:D8",
+     "nota": [
+      "Célula D8",
+      "R$ 720,00"
+     ]
+    },
+    {
+     "text": "Primeira pergunta: é um número digitado ou um resultado calculado? Como você confirma?",
+     "ativa": "A1",
+     "hl": "cel:D8",
+     "cursor": "cel:D8",
+     "nota": [
+      "Pergunta 1",
+      "Digitado ou calculado? Como confirmar?"
+     ],
+     "pausa": 0.8
+    },
+    {
+     "text": "Segunda pergunta: se o preço, em C8, passar de R$ 18,00 para R$ 20,00, quanto D8 vai mostrar?",
+     "ativa": "A1",
+     "hl": "cel:C8",
+     "cursor": "cel:C8",
+     "nota": [
+      "Pergunta 2",
+      "Preço de R$ 18,00 para R$ 20,00: quanto fica D8?"
+     ],
+     "pausa": 0.8
+    },
+    {
+     "text": "Pause o vídeo, abra o arquivo de prática e responda.",
+     "ativa": "A1",
+     "hl": "int:C8:D8",
+     "nota": [
+      "Pergunta 2",
+      "Preço de R$ 18,00 para R$ 20,00: quanto fica D8?"
+     ],
+     "pense": [
+      "Pause o vídeo",
+      "Responda no arquivo de prática."
+     ],
+     "pausa": 3.6
+    },
+    {
+     "text": "Conferindo. Clique em D8: a Barra de Fórmulas mostra =B8*C8. É um resultado calculado.",
+     "say": "Conferindo. Clique em D8: a Barra de Fórmulas mostra: igual, B8, vezes, C8. É um resultado calculado.",
+     "ativa": "D8",
+     "hl": "fx",
+     "cursor": "cel:D8",
+     "clique": true,
+     "nota": [
+      "Resposta 1",
+      "Calculado: a barra mostra =B8*C8."
+     ]
+    },
+    {
+     "text": "São 40 unidades. Antes, 40 × 18 dava 720. Com o preço a R$ 20,00, o total passa para R$ 800,00.",
+     "ativa": "C9",
+     "muda": {
+      "C8": "R$ 20,00",
+      "D8": "R$ 800,00"
+     },
+     "hl": "cel:D8",
+     "cursor": "cel:D8",
+     "nota": [
+      "Resposta 2",
+      "40 × 20 = R$ 800,00"
+     ]
+    },
+    {
+     "text": "Fez o teste no arquivo? Use Ctrl + Z para voltar ao preço original.",
+     "ativa": "C8",
+     "hl": "int:C8:D8",
+     "teclas": "Ctrl + Z",
+     "nota": [
+      "Ponto inicial",
+      "Ctrl + Z desfaz o teste."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cuidados",
+   "tipo": "lista",
+   "etapa": 6,
+   "titulo": "Três cuidados que evitam erros",
+   "itens": [
+    "Antes de digitar, confira a Caixa de Nome",
+    "Barra de Fórmulas com sinal de igual: não digite por cima",
+    "Errou? Ctrl + Z, antes de qualquer outra coisa"
+   ],
+   "passos": [
+    {
+     "text": "Antes de encerrar, três cuidados que evitam os erros mais comuns.",
+     "ate": 0
+    },
+    {
+     "text": "Um: antes de digitar, confira a Caixa de Nome. O que você escreve entra na célula ativa.",
+     "ate": 1
+    },
+    {
+     "text": "Dois: se a Barra de Fórmulas mostra o sinal de igual, não digite um número por cima. Você apagaria a fórmula.",
+     "ate": 2
+    },
+    {
+     "text": "Três: errou? Use Ctrl + Z antes de fazer qualquer outra coisa.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "resumo",
+   "tipo": "lista",
+   "etapa": 6,
+   "titulo": "Resumo da aula",
+   "itens": [
+    "Pasta de trabalho, planilhas, colunas, linhas e células",
+    "Caixa de Nome: onde você está. Barra de Fórmulas: o que a célula guarda",
+    "Teste, confira e desfaça com Ctrl + Z"
+   ],
+   "passos": [
+    {
+     "text": "Recapitulando o que vimos.",
+     "ate": 0
+    },
+    {
+     "text": "O arquivo é a pasta de trabalho. Ela reúne planilhas, formadas por colunas, linhas e células.",
+     "ate": 1
+    },
+    {
+     "text": "A Caixa de Nome mostra onde você está. A Barra de Fórmulas mostra o que a célula guarda.",
+     "ate": 2
+    },
+    {
+     "text": "E você pode testar sem medo: confira o resultado e desfaça com Ctrl + Z.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "encerramento",
+   "tipo": "encerramento",
+   "etapa": 6,
+   "materiais": "Arquivo de prática e cópia resolvida: na aba Materiais",
+   "passos": [
+    {
+     "text": "O arquivo de prática, com as três planilhas, e a cópia resolvida estão na aba Materiais desta aula.",
+     "ate": 0
+    },
+    {
+     "text": "Na atividade, você repete esta investigação em outras células e registra o que encontrou.",
+     "ate": 0
+    },
+    {
+     "text": "Na próxima aula: Faixa de Opções na prática. Você vai aprender a encontrar qualquer comando.",
+     "ate": 1
+    },
+    {
+     "text": "Até lá. NeXo Cursos — Conhecimento que transforma vidas.",
+     "ate": 2
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assinatura para Outlook | NeXo Cursos</title>
+<style>
+body{margin:0;background:#050B12;color:#EEF5FA;font:16px/1.5 'Source Sans 3','Segoe UI',Arial,sans-serif}
+header{border-bottom:1px solid #243343}
+.line,main{max-width:970px;margin:auto;padding:0 24px}
+.line,.logo{display:flex;align-items:center}
+.line{justify-content:space-between;height:72px}
+.logo{gap:10px;font:700 21.12px/1.6 'Bricolage Grotesque','Segoe UI',Arial,sans-serif;color:white;letter-spacing:-.4224px}
+.line small{color:#9AAEC0;font-size:14px}
+main{padding-top:clamp(25px,5vh,55px);padding-bottom:36px}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:'Bricolage Grotesque','Segoe UI',Arial,sans-serif}
+h1{letter-spacing:-1.35px;font-size:clamp(30px,5vw,43px);line-height:1.12;color:white}
+.lead{margin:10px 0 28px;color:#c9d8e4;max-width:700px}
+.boxes{display:grid;grid-template-columns:1fr 1.12fr;gap:24px;align-items:start}
+.edit,.view{background:#0a1420;border:1px solid #223446;border-radius:15px;padding:24px;min-width:0}
+h2{font-size:20px;letter-spacing:-.35px;font-weight:700;color:white;margin-bottom:18px}
+.label{font-size:14px;font-weight:600;color:#eef5fa;display:block;margin:14px 0 5px}
+label small{color:#9AAEC0;font-weight:400;font-size:13px}
+input,select,button{font:inherit}
+input:not([type=checkbox]),select{box-sizing:border-box;width:100%;height:44px;border:1px solid #36495d;color:#fff;border-radius:8px;padding:0 12px;font-size:15px;background:#050b12;color-scheme:dark}
+input::placeholder{color:#90a4b8}
+input:focus-visible,select:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid #2fd3df;outline-offset:3px}
+.opt{display:flex;gap:10px;margin:19px 0 0;align-items:center;color:#c9d8e4;font-size:14px}
+input[type=checkbox]{margin:0;width:17px;height:17px;accent-color:#2fd3df}
+.info{margin-top:8px;font-size:13px;line-height:1.4;color:#9aaec0}
+.canvas{padding:28px 22px;border-radius:9px;background:white}
+#frame{width:100%;overflow:auto;background:#fff;color:#050b12;line-height:normal}
+.buttons{margin-top:20px;display:flex;gap:12px;flex-wrap:wrap}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;background:transparent;color:#eef5fa;border:1px solid #3b5063;border-radius:8px;font-weight:600;font-size:14px;padding:12px 15px;min-height:46px}
+button:hover{background:#0e3354}
+.primary{flex:1;background:#fff;color:#06111b;border-color:#fff}
+.primary:hover{background:#dffbfc}
+.sub{padding:0;min-height:20px;border:none;text-decoration:underline;text-underline-offset:3px;color:#2fd3df;font-weight:500;font-size:14px}
+.sub:hover{color:#fff;background:none}
+.msg{margin:14px 0 0;color:#2fd3df;font-size:14px}
+.msg:empty{display:none}
+details{margin-top:22px;padding:17px 0;border-top:1px solid #243343}
+summary{font-weight:600;color:#eef5fa;cursor:pointer}
+summary::marker{color:#2fd3df}
+details p{color:#c9d8e4;font-size:14px;line-height:1.5;margin:12px 0 0}
+details b{color:white}
+.logohelp{margin:16px 0 0;font-size:14px;color:#9aaec0}
+.noscript{padding:10px;color:#c9d8e4}
+@media(max-width:870px){.boxes{grid-template-columns:1fr}.line,main{max-width:540px}.line small{display:none}.edit,.view{padding:18px}.canvas{padding:22px 18px}}
+@media(max-width:450px){.line,main{padding-left:12px;padding-right:12px}.view{padding:14px}.canvas{padding:18px 10px}.buttons button{width:100%}.lead{font-size:15px;margin-bottom:20px}}
+@media print{.edit,header,h1,.lead,.buttons,details,.logohelp,.msg,h2{display:none}main,.view,.canvas,body{padding:0;margin:0;background:white;border:none}.boxes{display:block}}
+</style>
+</head>
+<body>
+<header><div class="line"><div class="logo"><img id="symbol" src="data:image/png;base64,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" alt="" width="34" height="34">NeXo Cursos</div><small>Comunicação institucional</small></div></header>
+<main>
+<h1>Assinatura para Outlook</h1>
+<p class="lead">Escolha o setor que envia a mensagem. Personalize o nome e confira o e-mail do remetente antes de copiar a assinatura.</p>
+<div class="boxes">
+<section class="edit">
+<h2>Quem envia o e-mail?</h2>
+<label class="label" for="sender">Setor de envio</label>
+<select id="sender"><option value="atendimento">Atendimento ao aluno</option><option value="comercial">Comercial</option><option value="financeiro">Financeiro</option><option value="suporte">Suporte</option><option value="contato">Institucional</option><option value="certificados">Certificados</option><option value="acesso">Acesso à plataforma</option><option value="outro">Outro remetente</option></select>
+<label class="label" for="name">Nome da pessoa ou da equipe</label>
+<input id="name" required type="text" autocomplete="off" maxlength="60" value="Suporte ao aluno" placeholder="Digite o nome que vai assinar">
+<label class="label" for="address">E-mail do remetente</label>
+<input id="address" required type="email" autocomplete="off" spellcheck="false" maxlength="120" value="suporteNeXo@outlook.com" aria-describedby="info" placeholder="nome@nexocursos.net.br">
+<p class="info" id="info">O endereço inicial é o contato publicado no site da NeXo.</p>
+<label class="label" for="role">Cargo ou setor <small>(opcional)</small></label>
+<input id="role" type="text" maxlength="55" autocomplete="off" placeholder="Ex. Consultora comercial">
+<label class="opt"><input id="greeting" type="checkbox" checked> Incluir “Atenciosamente,”</label>
+</section>
+<section class="view">
+<h2>Prévia da assinatura</h2>
+<div class="canvas"><div id="frame"><table role="presentation" cellpadding="0" cellspacing="0" border="0" lang="pt-BR" width="320" style="border-spacing:0;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;text-align:left;width:240pt;max-width:100%;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;">
+<tr><td style="padding:0 0 12px 0;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:11pt;line-height:20px;color:#374352;">Atenciosamente,</td></tr>
+<tr><td bgcolor="#050B12" style="background-color:#050B12;padding:17px 18px 0 18px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-spacing:0;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;text-align:left;width:100%;">
+<tr>
+<td width="34" valign="middle" bgcolor="#050B12" style="background-color:#050B12;width:34px;padding:0;vertical-align:middle;"><a href="https://nexocursos.net.br/" style="text-decoration:none;"><img src="data:image/png;base64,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" alt="N" width="34" height="34" border="0" style="display:block;border:0;width:34px;height:34px;color:#FFFFFF;font-family:Arial,sans-serif;font-size:18px;"></a></td>
+<td valign="middle" bgcolor="#050B12" style="background-color:#050B12;padding:0 0 0 10px;vertical-align:middle;font-family:'Bricolage Grotesque','Segoe UI',Arial,sans-serif;font-size:15.84pt;line-height:25px;font-weight:700;letter-spacing:-0.42px;"><a href="https://nexocursos.net.br/" style="font-family:'Bricolage Grotesque','Segoe UI',Arial,sans-serif;font-size:15.84pt;letter-spacing:-0.42px;font-weight:700;color:#FFFFFF;text-decoration:none;"><span style="font-family:'Bricolage Grotesque','Segoe UI',Arial,sans-serif;font-size:15.84pt;letter-spacing:-0.42px;font-weight:700;color:#FFFFFF;text-decoration:none;">NeXo Cursos</span></a></td>
+</tr></table></td></tr>
+<tr><td bgcolor="#050B12" style="background-color:#050B12;padding:12px 18px 13px 18px;color:#C9D8E4;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:10.5pt;line-height:19px;mso-line-height-rule:at-least;"><span style="font-family:'Bricolage Grotesque','Segoe UI',Arial,sans-serif;font-size:11pt;color:#FFFFFF;font-weight:700;">Conhecimento que transforma.</span><br>Educação que conecta você ao futuro.</td></tr>
+<tr><td bgcolor="#050B12" style="background-color:#050B12;padding:0 18px 0 18px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-spacing:0;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;text-align:left;width:100%;">
+<tr><td bgcolor="#050B12" style="background-color:#050B12;border-top:1px solid #0E3354;padding:12px 0 0 0;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:12pt;font-weight:bold;line-height:21px;color:#EEF5FA;word-break:normal;overflow-wrap:anywhere;">Suporte ao aluno</td></tr>
+
+<tr><td bgcolor="#050B12" style="background-color:#050B12;padding:2px 0 0 0;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:10.5pt;line-height:19px;word-break:break-word;overflow-wrap:anywhere;"><a href="mailto:suporteNeXo@outlook.com" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:#2FD3DF;font-size:10.5pt;font-weight:600;text-decoration:none;"><span style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:#2FD3DF;font-size:10.5pt;font-weight:600;text-decoration:none;">suporteNeXo@outlook.com</span></a></td></tr>
+<tr><td bgcolor="#050B12" style="background-color:#050B12;padding:1px 0 16px 0;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:10pt;line-height:19px;"><a href="https://nexocursos.net.br/" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:#C9D8E4;text-decoration:underline;font-size:10pt;"><span style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:#C9D8E4;text-decoration:underline;font-size:10pt;">nexocursos.net.br</span></a></td></tr>
+</table></td></tr></table></div></div>
+<noscript><p class="noscript">Abra este arquivo no navegador para personalizar. Você também pode selecionar a assinatura acima e copiá-la com Ctrl + C.</p></noscript>
+<div class="buttons">
+<button class="primary" type="button" id="copy"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" stroke-width="1.6" fill="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/><path d="M4 13H3.5a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 3.5 2h8A1.5 1.5 0 0 1 13 3.5V4"/></svg>Copiar assinatura</button>
+<button type="button" id="save">Baixar .htm</button>
+</div>
+<p class="msg" role="status" id="status" aria-live="polite"></p>
+<p class="logohelp">Se o símbolo não aparecer ao colar, <button type="button" id="png" class="sub">baixe o logotipo</button> e insira a imagem no Outlook.</p>
+</section>
+</div>
+<details open><summary>Como usar no Outlook</summary>
+<p><b>Novo Outlook e Outlook na Web</b> &nbsp; Acesse Configurações → Contas → Assinaturas. Escolha a conta que corresponde ao remetente e crie uma assinatura.</p>
+<p><b>Outlook clássico para Windows</b> &nbsp; Abra uma nova mensagem e selecione Mensagem → Assinatura → Assinaturas → Novo.</p>
+<p>Use o nome do setor para identificar a assinatura. Cole com <b>Ctrl + V</b>, mantenha a formatação de origem e salve. Para outro endereço, selecione o setor acima e repita o processo. O editor altera apenas a assinatura. O campo De continua sob o controle do Outlook.</p>
+</details>
+</main>
+<script>
+const setores={
+  atendimento:{label:"Atendimento ao aluno",nome:"Suporte ao aluno",email:"suporteNeXo@outlook.com"},
+  comercial:{label:"Comercial",nome:"Equipe Comercial",email:"comercial@nexocursos.net.br"},
+  financeiro:{label:"Financeiro",nome:"Equipe Financeira",email:"financeiro@nexocursos.net.br"},
+  suporte:{label:"Suporte",nome:"Equipe de Suporte",email:"suporte@nexocursos.net.br"},
+  contato:{label:"Institucional",nome:"Equipe NeXo Cursos",email:"contato@nexocursos.net.br"},
+  certificados:{label:"Certificados",nome:"Equipe de Certificados",email:"certificados@nexocursos.net.br"},
+  acesso:{label:"Acesso à plataforma",nome:"Equipe de Acesso",email:"acesso@nexocursos.net.br"},
+  outro:{label:"Outro remetente",nome:"",email:""}
+};
+const titulo="Conhecimento que transforma.";
+const descricao="Educação que conecta você ao futuro.";
+function encodeText(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function valido(t){return /^[a-z0-9_+-]+(?:[.][a-z0-9_+-]+)*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(t)}
+function assinatura({nome,email,cargo='',cumprimento=true},imagem,automatico=false){
+  const txt="'Source Sans 3','Segoe UI',Arial,sans-serif";
+  const title="'Bricolage Grotesque','Segoe UI',Arial,sans-serif";
+  const tab='role="presentation" cellpadding="0" cellspacing="0" border="0"';
+  const table="border-spacing:0;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;text-align:left;";
+  const dark='bgcolor="#050B12"';
+  const bg='background-color:#050B12;';
+  const site="https://nexocursos.net.br/";
+  const link=(url,style,text)=>'<a href="'+encodeText(url)+'" style="'+style+'"><span style="'+style+'">'+text+'</span></a>';
+  let m='font-family:'+txt+';color:#2FD3DF;font-size:10.5pt;font-weight:600;text-decoration:none;';
+  const mail=automatico||valido(email)?link('mailto:'+email,m,encodeText(email)):'<span style="'+m+'">'+encodeText(email||'E-mail do remetente')+'</span>';
+  return `<table ${tab} lang="pt-BR" width="320" style="${table}width:240pt;max-width:100%;font-family:${txt};">
+${cumprimento?'<tr><td style="padding:0 0 12px 0;font-family:'+txt+';font-size:11pt;line-height:20px;color:#374352;">Atenciosamente,</td></tr>':''}
+<tr><td ${dark} style="${bg}padding:17px 18px 0 18px;">
+<table ${tab} width="100%" style="${table}width:100%;">
+<tr>
+<td width="34" valign="middle" ${dark} style="${bg}width:34px;padding:0;vertical-align:middle;"><a href="${site}" style="text-decoration:none;"><img src="${encodeText(imagem)}" alt="N" width="34" height="34" border="0" style="display:block;border:0;width:34px;height:34px;color:#FFFFFF;font-family:Arial,sans-serif;font-size:18px;"></a></td>
+<td valign="middle" ${dark} style="${bg}padding:0 0 0 10px;vertical-align:middle;font-family:${title};font-size:15.84pt;line-height:25px;font-weight:700;letter-spacing:-0.42px;">${link(site,'font-family:'+title+';font-size:15.84pt;letter-spacing:-0.42px;font-weight:700;color:#FFFFFF;text-decoration:none;','NeXo Cursos')}</td>
+</tr></table></td></tr>
+<tr><td ${dark} style="${bg}padding:12px 18px 13px 18px;color:#C9D8E4;font-family:${txt};font-size:10.5pt;line-height:19px;mso-line-height-rule:at-least;"><span style="font-family:${title};font-size:11pt;color:#FFFFFF;font-weight:700;">${titulo}</span><br>${descricao}</td></tr>
+<tr><td ${dark} style="${bg}padding:0 18px 0 18px;">
+<table ${tab} width="100%" style="${table}width:100%;">
+<tr><td ${dark} style="${bg}border-top:1px solid #0E3354;padding:12px 0 0 0;font-family:${txt};font-size:12pt;font-weight:bold;line-height:21px;color:#EEF5FA;word-break:normal;overflow-wrap:anywhere;">${encodeText(nome||'Nome do remetente')}</td></tr>
+${cargo?'<tr><td '+dark+' style="'+bg+'padding:0 0 2px 0;font-family:'+txt+';font-size:10pt;line-height:18px;color:#C9D8E4;">'+encodeText(cargo)+'</td></tr>':''}
+<tr><td ${dark} style="${bg}padding:2px 0 0 0;font-family:${txt};font-size:10.5pt;line-height:19px;word-break:break-word;overflow-wrap:anywhere;">${mail}</td></tr>
+<tr><td ${dark} style="${bg}padding:1px 0 16px 0;font-family:${txt};font-size:10pt;line-height:19px;">${link(site,'font-family:'+txt+';color:#C9D8E4;text-decoration:underline;font-size:10pt;','nexocursos.net.br')}</td></tr>
+</table></td></tr></table>`;
+}
+function arquivo(tabela){return '\uFEFF<!doctype html><html lang="pt-BR" xmlns:o="urn:schemas-microsoft-com:office:office"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NeXo Cursos | Assinatura</title><!--[if gte mso 9]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]--></head><body style="margin:0;padding:0;">'+tabela+'</body></html>'}
+function semFormato({nome,email,cargo,cumprimento}){return [cumprimento?'Atenciosamente,\n':'','NeXo Cursos',titulo+' '+descricao,'\n'+nome,cargo,email,'https://nexocursos.net.br/'].filter(Boolean).join('\n')}
+
+const $=id=>document.getElementById(id);
+const image=$('symbol').getAttribute('src');
+const rascunhos={};
+let atual='atendimento';
+function dados(){
+ return {nome:$('name').value.trim(),email:$('address').value.trim(),cargo:$('role').value.trim(),cumprimento:$('greeting').checked};
+}
+function refresh(){
+ $('address').setCustomValidity('');$('name').setCustomValidity('');
+ $('frame').innerHTML=assinatura(dados(),image);
+ $('status').textContent='';
+}
+function escolher(){
+ rascunhos[atual]=dados();
+ atual=$('sender').value;
+ const d=rascunhos[atual]||setores[atual];
+ $('name').value=d.nome;
+ $('address').value=d.email;
+ $('role').value=d.cargo||'';
+ $('info').textContent=atual==='atendimento'?'O endereço inicial é o contato publicado no site da NeXo.':atual==='outro'?'Informe a conta que vai enviar esta mensagem.':'Endereço sugerido para o setor. Confira se esta é a conta de envio ativa.';
+ refresh();
+}
+function conferir(){
+ const d=dados();
+ $('name').setCustomValidity(d.nome?'':'Informe o nome da pessoa ou equipe que vai assinar.');
+ $('address').setCustomValidity(valido(d.email)?'':'Informe um endereço de e-mail válido para este remetente.');
+ for(const id of ['name','address'])if(!$(id).checkValidity()){$(id).focus();$(id).reportValidity();return false}
+ return true;
+}
+$('sender').addEventListener('change',escolher);
+for(const id of ['name','address','role','greeting'])$(id).addEventListener('input',refresh);
+function selectSignature(){
+ const sel=window.getSelection(),range=document.createRange();
+ range.selectNodeContents($('frame'));sel.removeAllRanges();sel.addRange(range);
+}
+async function copiar(){
+ if(!conferir())return;
+ const d=dados(),rich=assinatura(d,image),txt=semFormato(d);
+ let done=false;
+ try{
+   if(navigator.clipboard&&window.ClipboardItem){
+    await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([rich],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);
+    done=true;
+   }
+ }catch{}
+ if(!done){
+  selectSignature();
+  const handle=e=>{if(e.clipboardData){e.clipboardData.setData('text/html',rich);e.clipboardData.setData('text/plain',txt);e.preventDefault()}};
+  document.addEventListener('copy',handle);
+  try{done=document.execCommand('copy')}catch{}
+  document.removeEventListener('copy',handle);
+  if(done)window.getSelection().removeAllRanges();
+ }
+ if(!done)selectSignature();
+ $('status').textContent=done?'Assinatura de '+d.nome+' copiada. Cole no Outlook com Ctrl + V.':'A assinatura está selecionada. Use Ctrl + C e depois Ctrl + V no Outlook.';
+}
+function salvar(nome,url){
+ const a=document.createElement('a');a.download=nome;a.href=url;document.body.appendChild(a);a.click();a.remove();
+}
+$('copy').addEventListener('click',copiar);
+$('save').addEventListener('click',()=>{
+ if(!conferir())return;
+ const html=arquivo(assinatura(dados(),image));
+ const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+ salvar('NeXo-'+atual+'.htm',url);setTimeout(()=>URL.revokeObjectURL(url),3000);
+ $('status').textContent='O arquivo .htm contém apenas a assinatura personalizada.';
+});
+$('png').addEventListener('click',()=>{salvar('NeXo.png',image);$('status').textContent='No Outlook, ajuste o símbolo para 34 × 34 pixels, mantendo a proporção.'});
+$('sender').value=atual;
+refresh();
+</script>
+</body>
+</html>

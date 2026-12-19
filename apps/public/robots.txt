@@ -1,0 +1,4 @@
+# Homologação: nenhuma página deve ser indexada. A produção gera este arquivo com
+# scripts/build-public.py --producao --site <domínio>, com Allow e o sitemap.
+User-agent: *
+Disallow: /

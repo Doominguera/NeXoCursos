@@ -1,0 +1,36 @@
+#overview { margin:0 0 24px; padding:0 0 24px; border-radius:0; border-bottom:1px solid #c9dce8; font-variant-numeric:tabular-nums }
+#overview .toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+#overview h2 { margin:0 auto 0 0 }
+#overview :is(button,p) { margin:0 }
+#overview :is(a,summary) { color:#085d76; font-size:.94rem; font-weight:650 }
+#overview :is(p,small) { color:#496481; line-height:1.5; font-size:.9rem }
+#overview p { margin-top:10px }
+#overview .totals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:18px 0 }
+#overview .totals div { border-radius:12px; background:#edf6fa; padding:16px 12px; display:grid; gap:6px; align-content:start; overflow-wrap:anywhere }
+#overview .totals div:first-child { background:#113e60; color:white }
+#overview .totals div:first-child small { color:#c7e8f8 }
+#overview .totals span { font-size:.88rem; font-weight:600 }
+#overview .totals strong { font-size:1.32rem }
+#overview .rates { margin:18px 0; font-size:.9rem; display:grid; gap:8px }
+#overview .rates div { display:grid; grid-template-columns:8rem 1fr 4.5rem; align-items:center }
+#overview meter { width:100%; height:16px }
+#overview meter::-webkit-meter-optimum-value { background:#007c75 }
+#overview :is(b,dd,.empty) { text-align:right }
+#overview .empty { grid-column:2 / -1; color:#51677f }
+#overview dl { display:grid; grid-template-columns:1fr auto; gap:6px }
+#overview dd { margin:0; font-weight:650 }
+#overview select { width:100%; padding:10px; margin-top:6px; font:inherit; color:inherit; border:1px solid #9eb9cc; background:white; border-radius:6px }
+#overview ul { padding:0; max-height:23rem; overflow:auto }
+#overview li { padding:12px 0; border-top:1px solid #dce9f3; display:grid; grid-template-columns:1fr auto; gap:5px 12px }
+#overview li span { color:#085d76; font-size:.9rem }
+#overview li small { grid-column:1 / -1 }
+@media(max-width:730px) {
+  #overview .totals { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #overview li { grid-template-columns:1fr }
+  #management :is(input,button,select), #login input { max-width:calc(100% - 12px); box-sizing:border-box }
+  #management { overflow-wrap:anywhere }
+  body #management { padding:14px }
+  body #management :is(ul:not(#overview ul),ol) { padding-inline-start:20px }
+  #overview .toolbar h2 { width:100% }
+  #overview .rates div { grid-template-columns:7.5rem 1fr 4rem }
+}

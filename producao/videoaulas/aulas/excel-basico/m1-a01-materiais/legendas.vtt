@@ -1,0 +1,648 @@
+WEBVTT
+
+1
+00:00:00.550 --> 00:00:01.415
+NeXo Cursos.
+
+2
+00:00:01.415 --> 00:00:02.353
+Excel Básico.
+
+3
+00:00:02.353 --> 00:00:04.300
+Módulo 1: primeiros passos.
+
+4
+00:00:04.840 --> 00:00:07.750
+Aula 1: a tela do Excel, onde está cada
+coisa.
+
+5
+00:00:09.170 --> 00:00:15.120
+Você abriu uma planilha de vendas e
+encontrou R$ 1.250,00 na célula D5.
+
+6
+00:00:15.660 --> 00:00:19.450
+Se a quantidade vendida mudar, esse valor
+vai mudar sozinho?
+
+7
+00:00:20.270 --> 00:00:22.810
+Vamos descobrir sem apagar a fórmula.
+
+8
+00:00:23.350 --> 00:00:26.720
+Antes de continuar, escolha a sua
+resposta: sim ou não.
+
+9
+00:00:31.120 --> 00:00:34.540
+Para responder, você vai fazer três coisas
+nesta aula.
+
+10
+00:00:35.080 --> 00:00:38.310
+Reconhecer cada parte da tela do Excel
+pelo nome.
+
+11
+00:00:38.850 --> 00:00:41.490
+Descobrir o que uma célula realmente
+guarda.
+
+12
+00:00:42.030 --> 00:00:46.840
+E testar uma mudança, voltando depois ao
+ponto inicial, sem estragar a planilha.
+
+13
+00:00:48.260 --> 00:00:50.003
+Comece pelo alto da janela.
+
+14
+00:00:50.003 --> 00:00:53.230
+Ali aparece o nome do arquivo: Controle de
+vendas.
+
+15
+00:00:53.770 --> 00:00:56.620
+No Excel, o arquivo se chama pasta de
+trabalho.
+
+16
+00:00:57.160 --> 00:01:00.146
+Uma pasta de trabalho pode ter várias
+planilhas.
+
+17
+00:01:00.146 --> 00:01:03.380
+Elas aparecem como guias, na parte de
+baixo da tela.
+
+18
+00:01:03.920 --> 00:01:07.240
+Neste arquivo são três: Vendas, Clientes e
+Resumo.
+
+19
+00:01:08.660 --> 00:01:11.080
+Cada planilha é uma grande grade.
+
+20
+00:01:11.620 --> 00:01:16.080
+As colunas são identificadas por letras:
+A, B, C, e assim por diante.
+
+21
+00:01:16.620 --> 00:01:20.200
+As linhas são identificadas por números:
+1, 2, 3.
+
+22
+00:01:20.740 --> 00:01:23.800
+O encontro de uma coluna com uma linha é a
+célula.
+
+23
+00:01:24.340 --> 00:01:28.807
+Cada célula tem um endereço: a letra da
+coluna e o número da linha.
+
+24
+00:01:28.807 --> 00:01:31.340
+Esta é a célula D5: coluna D, linha 5.
+
+25
+00:01:32.760 --> 00:01:35.664
+A célula com a borda verde é a célula
+ativa.
+
+26
+00:01:35.664 --> 00:01:38.040
+É nela que entra o que você digitar.
+
+27
+00:01:38.580 --> 00:01:42.350
+As setas do teclado movem a seleção, uma
+célula por vez.
+
+28
+00:01:42.890 --> 00:01:47.230
+Repare na Caixa de Nome: a cada movimento,
+ela mostra o novo endereço.
+
+29
+00:01:48.650 --> 00:01:51.090
+Acima da grade fica a Faixa de Opções.
+
+30
+00:01:51.090 --> 00:01:53.530
+É nela que estão os comandos do Excel.
+
+31
+00:01:54.070 --> 00:01:58.650
+Ela é dividida em guias, como Página
+Inicial, Inserir, Fórmulas e Dados.
+
+32
+00:01:59.190 --> 00:02:03.252
+Dentro de cada guia, os comandos ficam
+reunidos em grupos, como Fonte,
+
+33
+00:02:03.252 --> 00:02:04.470
+Alinhamento e Número.
+
+34
+00:02:05.010 --> 00:02:08.030
+A Faixa de Opções é o assunto da próxima
+aula.
+
+35
+00:02:09.450 --> 00:02:12.910
+Na parte de baixo da janela fica a Barra
+de Status.
+
+36
+00:02:13.450 --> 00:02:17.600
+Selecione as quantidades, da célula B2 até
+a célula B9.
+
+37
+00:02:18.140 --> 00:02:24.353
+Sem nenhuma fórmula, a Barra de Status já
+mostra a média, a contagem e a soma: 577
+
+38
+00:02:24.353 --> 00:02:25.490
+itens vendidos.
+
+39
+00:02:26.030 --> 00:02:30.150
+Para a nossa pergunta, porém, o que
+interessa está logo acima da grade.
+
+40
+00:02:31.570 --> 00:02:32.934
+De volta à pergunta.
+
+41
+00:02:32.934 --> 00:02:36.140
+Para chegar à célula D5, você pode clicar
+nela.
+
+42
+00:02:36.680 --> 00:02:40.360
+Ou digitar o endereço na Caixa de Nome e
+pressionar Enter.
+
+43
+00:02:40.900 --> 00:02:45.740
+Com a célula selecionada, a Caixa de Nome
+confirma onde você está: D5.
+
+44
+00:02:46.280 --> 00:02:50.250
+Ao lado, a Barra de Fórmulas mostra o que
+a célula realmente guarda.
+
+45
+00:02:50.790 --> 00:02:54.691
+E o que aparece ali não é 1.250.
+
+46
+00:02:54.691 --> 00:02:56.520
+É isto: =B5*C5.
+
+47
+00:02:57.340 --> 00:03:01.468
+O sinal de igual no começo avisa: esta
+célula guarda uma fórmula.
+
+48
+00:03:01.468 --> 00:03:03.690
+Toda fórmula do Excel começa assim.
+
+49
+00:03:05.110 --> 00:03:07.204
+Leia a fórmula por partes.
+
+50
+00:03:07.204 --> 00:03:09.620
+B5 é a quantidade vendida: 50.
+
+51
+00:03:10.160 --> 00:03:13.830
+C5 é o preço de cada unidade: R$ 25,00.
+
+52
+00:03:14.370 --> 00:03:17.050
+O asterisco é o sinal de multiplicação.
+
+53
+00:03:17.590 --> 00:03:22.520
+Então, D5 calcula 50 × 25, que dá 1.250.
+
+54
+00:03:23.060 --> 00:03:24.851
+A célula mostra o resultado.
+
+55
+00:03:24.851 --> 00:03:27.090
+A Barra de Fórmulas mostra a conta.
+
+56
+00:03:28.510 --> 00:03:30.619
+Há outra forma de ver a conta.
+
+57
+00:03:30.619 --> 00:03:33.360
+Com a célula selecionada, pressione F2.
+
+58
+00:03:33.900 --> 00:03:37.610
+A fórmula aparece dentro da própria
+célula, pronta para edição.
+
+59
+00:03:38.150 --> 00:03:40.615
+Como você só quer olhar, pressione Esc.
+
+60
+00:03:40.615 --> 00:03:44.280
+A célula volta a mostrar o resultado, e
+nada foi alterado.
+
+61
+00:03:45.700 --> 00:03:46.692
+Agora, o teste.
+
+62
+00:03:46.692 --> 00:03:49.600
+Clique na célula B5, onde está a
+quantidade.
+
+63
+00:03:50.140 --> 00:03:51.610
+Digite 60.
+
+64
+00:03:52.150 --> 00:03:55.071
+Enquanto você digita, nada foi alterado
+ainda.
+
+65
+00:03:55.071 --> 00:03:58.690
+Se desistir neste ponto, a tecla Esc
+cancela a digitação.
+
+66
+00:03:59.230 --> 00:04:01.300
+Para confirmar, pressione Enter.
+
+67
+00:04:01.840 --> 00:04:06.590
+Repare que, depois do Enter, a seleção
+desceu para a célula de baixo, B6.
+
+68
+00:04:07.130 --> 00:04:12.830
+Agora olhe a célula D5: o total passou
+para R$ 1.500,00, sem ninguém tocar nela.
+
+69
+00:04:13.370 --> 00:04:15.277
+A resposta da pergunta é sim.
+
+70
+00:04:15.277 --> 00:04:20.340
+O valor muda sozinho, porque D5 guarda uma
+fórmula, e não um número digitado.
+
+71
+00:04:22.140 --> 00:04:23.156
+Foi só um teste.
+
+72
+00:04:23.156 --> 00:04:28.110
+Para voltar ao ponto inicial, use o atalho
+Ctrl + Z, que desfaz a última ação.
+
+73
+00:04:28.650 --> 00:04:33.970
+A quantidade volta para 50, e o total
+volta para R$ 1.250,00.
+
+74
+00:04:34.510 --> 00:04:37.811
+Esse atalho funciona depois que a ação foi
+confirmada.
+
+75
+00:04:37.811 --> 00:04:41.600
+E pode ser usado várias vezes, para
+desfazer mais de uma ação.
+
+76
+00:04:42.140 --> 00:04:43.554
+Desfez demais?
+
+77
+00:04:43.554 --> 00:04:45.070
+Ctrl + Y refaz.
+
+78
+00:04:45.610 --> 00:04:49.629
+Os atalhos desta aula valem para o Excel
+do Windows, em português.
+
+79
+00:04:49.629 --> 00:04:52.370
+No Mac, use a tecla Command no lugar de
+Ctrl.
+
+80
+00:04:53.790 --> 00:04:58.910
+Como saber, então, se uma célula tem um
+número digitado ou um resultado calculado?
+
+81
+00:04:59.450 --> 00:05:02.310
+Clique na célula e olhe a Barra de
+Fórmulas.
+
+82
+00:05:02.850 --> 00:05:05.798
+Em C5, a barra mostra só o número: 25.
+
+83
+00:05:05.798 --> 00:05:07.350
+É um valor digitado.
+
+84
+00:05:07.890 --> 00:05:10.001
+Em B5, a barra mostra 50.
+
+85
+00:05:10.001 --> 00:05:11.690
+Também foi digitado.
+
+86
+00:05:12.230 --> 00:05:15.177
+Em D5, a barra começa com o sinal de
+igual.
+
+87
+00:05:15.177 --> 00:05:16.890
+É um resultado calculado.
+
+88
+00:05:17.430 --> 00:05:22.440
+Guarde esta regra: na dúvida, olhe a Barra
+de Fórmulas antes de digitar por cima.
+
+89
+00:05:23.860 --> 00:05:27.550
+A mesma investigação vale para as outras
+planilhas do arquivo.
+
+90
+00:05:28.090 --> 00:05:29.603
+Clique na guia Clientes.
+
+91
+00:05:29.603 --> 00:05:32.880
+Aqui está a lista de clientes, com cidade
+e contato.
+
+92
+00:05:33.420 --> 00:05:34.264
+Clique em B3.
+
+93
+00:05:34.264 --> 00:05:37.446
+A barra mostra Londrina, o mesmo texto da
+célula.
+
+94
+00:05:37.446 --> 00:05:38.680
+É um dado digitado.
+
+95
+00:05:39.220 --> 00:05:41.310
+Agora, clique na guia Resumo.
+
+96
+00:05:41.850 --> 00:05:47.940
+A célula B2 mostra o total vendido: R$
+6.118,50.
+
+97
+00:05:48.480 --> 00:05:53.681
+Na Barra de Fórmulas, aparece uma fórmula
+que soma a coluna de totais da planilha
+
+98
+00:05:53.681 --> 00:05:54.130
+Vendas.
+
+99
+00:05:54.670 --> 00:06:00.786
+Logo abaixo, B3 soma as quantidades: 577
+itens, o mesmo número que você viu na
+
+100
+00:06:00.786 --> 00:06:02.040
+Barra de Status.
+
+101
+00:06:02.580 --> 00:06:05.601
+Ou seja: uma planilha pode buscar dados em
+outra.
+
+102
+00:06:05.601 --> 00:06:09.300
+Mais um motivo para conferir antes de
+apagar qualquer coisa.
+
+103
+00:06:09.840 --> 00:06:15.360
+Para trocar de planilha pelo teclado, use
+Ctrl + Page Down e Ctrl + Page Up.
+
+104
+00:06:15.900 --> 00:06:20.996
+E, para voltar ao começo da planilha,
+pressione Ctrl + Home: a seleção vai para
+
+105
+00:06:20.996 --> 00:06:21.770
+a célula A1.
+
+106
+00:06:23.190 --> 00:06:25.180
+Agora é com você, sem ajuda.
+
+107
+00:06:25.720 --> 00:06:30.310
+Na planilha Vendas, a célula D8 mostra R$
+720,00.
+
+108
+00:06:30.850 --> 00:06:35.175
+Primeira pergunta: é um número digitado ou
+um resultado calculado?
+
+109
+00:06:35.175 --> 00:06:36.420
+Como você confirma?
+
+110
+00:06:37.340 --> 00:06:42.856
+Segunda pergunta: se o preço, em C8,
+passar de R$ 18,00 para R$ 20,00, quanto
+
+111
+00:06:42.856 --> 00:06:43.930
+D8 vai mostrar?
+
+112
+00:06:44.850 --> 00:06:47.970
+Pause o vídeo, abra o arquivo de prática e
+responda.
+
+113
+00:06:51.690 --> 00:06:52.621
+Conferindo.
+
+114
+00:06:52.621 --> 00:06:56.684
+Clique em D8: a Barra de Fórmulas mostra
+=B8*C8.
+
+115
+00:06:56.684 --> 00:06:58.800
+É um resultado calculado.
+
+116
+00:06:59.340 --> 00:07:00.809
+São 40 unidades.
+
+117
+00:07:00.809 --> 00:07:03.013
+Antes, 40 × 18 dava 720.
+
+118
+00:07:03.013 --> 00:07:07.880
+Com o preço a R$ 20,00, o total passa para
+R$ 800,00.
+
+119
+00:07:08.420 --> 00:07:10.027
+Fez o teste no arquivo?
+
+120
+00:07:10.027 --> 00:07:13.030
+Use Ctrl + Z para voltar ao preço
+original.
+
+121
+00:07:14.450 --> 00:07:18.400
+Antes de encerrar, três cuidados que
+evitam os erros mais comuns.
+
+122
+00:07:18.940 --> 00:07:21.795
+Um: antes de digitar, confira a Caixa de
+Nome.
+
+123
+00:07:21.795 --> 00:07:24.340
+O que você escreve entra na célula ativa.
+
+124
+00:07:24.880 --> 00:07:29.502
+Dois: se a Barra de Fórmulas mostra o
+sinal de igual, não digite um número por
+
+125
+00:07:29.502 --> 00:07:29.798
+cima.
+
+126
+00:07:29.798 --> 00:07:31.220
+Você apagaria a fórmula.
+
+127
+00:07:31.760 --> 00:07:32.580
+Três: errou?
+
+128
+00:07:32.580 --> 00:07:35.930
+Use Ctrl + Z antes de fazer qualquer outra
+coisa.
+
+129
+00:07:37.350 --> 00:07:39.260
+Recapitulando o que vimos.
+
+130
+00:07:39.800 --> 00:07:41.852
+O arquivo é a pasta de trabalho.
+
+131
+00:07:41.852 --> 00:07:45.700
+Ela reúne planilhas, formadas por colunas,
+linhas e células.
+
+132
+00:07:46.240 --> 00:07:48.664
+A Caixa de Nome mostra onde você está.
+
+133
+00:07:48.664 --> 00:07:51.790
+A Barra de Fórmulas mostra o que a célula
+guarda.
+
+134
+00:07:52.330 --> 00:07:57.520
+E você pode testar sem medo: confira o
+resultado e desfaça com Ctrl + Z.
+
+135
+00:07:58.940 --> 00:08:03.350
+O arquivo de prática, com as três
+planilhas, e a cópia resolvida estão na
+
+136
+00:08:03.350 --> 00:08:04.860
+aba Materiais desta aula.
+
+137
+00:08:05.400 --> 00:08:09.916
+Na atividade, você repete esta
+investigação em outras células e registra
+
+138
+00:08:09.916 --> 00:08:10.920
+o que encontrou.
+
+139
+00:08:11.460 --> 00:08:14.226
+Na próxima aula: Faixa de Opções na
+prática.
+
+140
+00:08:14.226 --> 00:08:17.180
+Você vai aprender a encontrar qualquer
+comando.
+
+141
+00:08:17.720 --> 00:08:18.185
+Até lá.
+
+142
+00:08:18.185 --> 00:08:21.370
+NeXo Cursos — Conhecimento que transforma
+vidas.

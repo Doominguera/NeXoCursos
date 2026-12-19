@@ -1,0 +1,35 @@
+#commDesk { color:#143b63; margin:22px 0; padding:clamp(14px,3vw,24px); border:1px solid #c5dce2; border-top:4px solid #087778; border-radius:12px; background:white; overflow-wrap:anywhere }
+#commDesk .commHeading,#commDesk .commMenu { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+#commDesk .commHeading { justify-content:space-between }
+#commDesk h2,#commDesk h4 { margin:0 }
+#commDesk p { line-height:1.5; white-space:pre-wrap; margin:8px 0 14px }
+#commDesk .commBadge { color:#085859; background:#dff5f1; padding:5px 12px; font-weight:650; font-size:.9rem; border-radius:20px }
+#commDesk button { margin:0; cursor:pointer; max-width:100%; font:inherit; line-height:1.35; background:#143b63; color:white; padding:10px 14px; border:1px solid #143b63; border-radius:7px }
+#commDesk button.commLight,#commDesk button.commMore { color:#143b63; background:white; border-color:#809db6 }
+#commDesk button:hover { color:white; background:#095f68 }
+#commDesk :focus-visible { outline:3px solid #168699; outline-offset:3px }
+#commDesk[aria-busy=true] button { cursor:wait; opacity:.7 }
+#commDesk a { color:#065861; font-weight:600; display:inline-block; padding:8px 0 }
+#commDesk .commStatus { color:#144f56; font-weight:600 }
+#commDesk .commStatus:empty { margin:0 }
+#commDesk .commView { margin-top:14px }
+#commDesk .commView:empty { display:none }
+#commDesk article { border-radius:8px; border-left:4px solid #d8e5ed; padding:14px; background:#f4f8fc; margin:12px 0 }
+#commDesk article.commNew { border-color:#0a7879 }
+#commDesk small { display:block; color:#365671; line-height:1.45; margin:3px 0 6px }
+#commDesk form { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; max-width:620px; margin:16px 0 }
+#commDesk form button { justify-self:start }
+#commDesk .commToggle { display:flex; align-items:center; gap:10px; cursor:pointer }
+#commDesk input { flex-shrink:0; width:20px; height:20px; accent-color:#087778; margin:0 }
+#commDesk select,#commDesk textarea { font:inherit; color:inherit; border:1px solid #819cb2; border-radius:6px; display:block; width:100%; margin-top:6px; padding:10px; box-sizing:border-box }
+#commDesk textarea { min-height:100px; resize:vertical }
+#commDesk .commView button { margin:4px 8px 4px 0 }
+#commDesk .commView a + button { margin-left:8px }
+#commDesk summary { cursor:pointer; padding:10px 0; font-weight:600 }
+#commDesk .commMetrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr)); gap:8px; margin:14px 0 }
+#commDesk .commMetrics div { padding:10px 12px; background:#eff6f9; border-radius:8px }
+#commDesk .commMetrics strong { display:block; font-size:1.5rem; color:#086364 }
+@media (max-width:520px) {
+  #commDesk .commMenu button { flex:1 0 100% }
+  #commDesk .commView a + button { display:block; margin-left:0 }
+}

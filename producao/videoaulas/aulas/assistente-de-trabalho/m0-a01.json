@@ -1,0 +1,393 @@
+{
+ "id": "assistente-de-trabalho-m0-a01",
+ "versao": 1,
+ "curso": "assistente-de-trabalho",
+ "cursoTitulo": "Criando seu Próprio Assistente de Trabalho",
+ "modulo": "m0",
+ "moduloTitulo": "Boas-vindas e plano de estudos",
+ "origem": "m0-l1",
+ "numero": 1,
+ "titulo": "Como este curso funciona",
+ "objetivo": "Reconhecer a organização do curso, as partes de cada aula e as regras para concluir e obter o certificado.",
+ "proxima": "Seu objetivo e seu plano de estudos",
+ "referencia": "Regras da plataforma NeXo Cursos em 19/12/2026: carga por nível, aulas de 5 a 10 minutos, avaliação final com mínimo padrão de 70%.",
+ "etapas": [
+  "Boas-vindas",
+  "Organização",
+  "Aulas",
+  "Avaliação",
+  "Começar",
+  "Resumo"
+ ],
+ "cenas": [
+  {
+   "id": "abertura",
+   "tipo": "abertura",
+   "etapa": 0,
+   "passos": [
+    {
+     "text": "NeXo Cursos. Criando seu Próprio Assistente de Trabalho. Boas-vindas."
+    },
+    {
+     "text": "Aula 1: como este curso funciona.",
+     "mostra": "titulo"
+    }
+   ]
+  },
+  {
+   "id": "recepcao",
+   "tipo": "frase",
+   "etapa": 0,
+   "frase": "Bem-vindo ao curso Criando seu Próprio Assistente de Trabalho",
+   "apoio": "Antes do conteúdo: como o curso está organizado e o que é preciso para concluir",
+   "passos": [
+    {
+     "text": "Que bom ter você aqui. Seja bem-vindo ao curso Criando seu Próprio Assistente de Trabalho.",
+     "ate": 0
+    },
+    {
+     "text": "Antes de começar o conteúdo, vale entender como o curso está organizado e o que é preciso para concluí-lo. Assim, você estuda com segurança desde a primeira aula.",
+     "ate": 1
+    },
+    {
+     "text": "Em poucos minutos, você vai conhecer os módulos, a sequência de cada aula, as atividades, a avaliação final e o certificado.",
+     "ate": 1
+    }
+   ]
+  },
+  {
+   "id": "modulos",
+   "tipo": "lista",
+   "etapa": 1,
+   "titulo": "40 horas em seis módulos",
+   "itens": [
+    "Boas-vindas e plano de estudos",
+    "Do uso avulso ao assistente",
+    "Contexto e instruções",
+    "Documentos de referência",
+    "Qualidade e confiança",
+    "Projeto: seu assistente pronto"
+   ],
+   "passos": [
+    {
+     "text": "O curso tem 40 horas, divididas em seis módulos.",
+     "ate": 0
+    },
+    {
+     "text": "Você está no primeiro, o de boas-vindas, que organiza o seu plano de estudos.",
+     "ate": 1
+    },
+    {
+     "text": "Depois vem do uso avulso ao assistente.",
+     "ate": 2
+    },
+    {
+     "text": "Em seguida, contexto e instruções.",
+     "ate": 3
+    },
+    {
+     "text": "Em seguida, documentos de referência.",
+     "ate": 4
+    },
+    {
+     "text": "Em seguida, qualidade e confiança.",
+     "ate": 5
+    },
+    {
+     "text": "Por fim, projeto: seu assistente pronto, em que você junta tudo o que aprendeu.",
+     "ate": 6
+    },
+    {
+     "text": "A carga horária soma as aulas em vídeo e o tempo de prática: as atividades, os questionários, a leitura do WebBook, o projeto e a avaliação final.",
+     "ate": 6
+    }
+   ]
+  },
+  {
+   "id": "sequencia",
+   "tipo": "lista",
+   "etapa": 2,
+   "titulo": "Cada aula segue a mesma sequência",
+   "itens": [
+    "Objetivo e introdução",
+    "Explicação com exemplos",
+    "Aplicação no trabalho",
+    "Exercício e resumo"
+   ],
+   "passos": [
+    {
+     "text": "As aulas são curtas, de cinco a dez minutos, e seguem sempre a mesma sequência.",
+     "ate": 0
+    },
+    {
+     "text": "Primeiro, o objetivo e uma introdução: o que você vai conseguir fazer ao final.",
+     "ate": 1
+    },
+    {
+     "text": "Depois, a explicação, sempre com exemplos de situações reais de trabalho.",
+     "ate": 2
+    },
+    {
+     "text": "Em seguida, a aplicação: como usar aquilo na sua rotina, já nesta semana.",
+     "ate": 3
+    },
+    {
+     "text": "E, para fechar, um exercício com orientação e o resumo da aula.",
+     "ate": 4
+    }
+   ]
+  },
+  {
+   "id": "webbook",
+   "tipo": "frase",
+   "etapa": 2,
+   "frase": "Prefere ler? Use o WebBook",
+   "apoio": "O mesmo conteúdo das aulas, com figuras de apoio, no menu WebBook da área do aluno",
+   "passos": [
+    {
+     "text": "Se você prefere ler, encontra o mesmo conteúdo no WebBook do curso, no menu WebBook da área do aluno.",
+     "ate": 0
+    },
+    {
+     "text": "Cada seção do WebBook tem uma figura de apoio, com o objetivo e os pontos principais da aula.",
+     "ate": 1
+    },
+    {
+     "text": "Ao terminar uma aula, assistida ou lida, marque-a como concluída. O progresso fica salvo na sua conta.",
+     "ate": 1
+    },
+    {
+     "text": "E a área do aluno abre na última aula estudada, em qualquer dispositivo: no computador ou no celular.",
+     "ate": 1
+    }
+   ]
+  },
+  {
+   "id": "modulo-fim",
+   "tipo": "lista",
+   "etapa": 2,
+   "titulo": "No fim de cada módulo",
+   "itens": [
+    "Atividade prática, com checklist de entrega",
+    "Questionário com respostas comentadas"
+   ],
+   "passos": [
+    {
+     "text": "O restante da carga horária fica para a prática.",
+     "ate": 0
+    },
+    {
+     "text": "Cada módulo termina com uma atividade prática, com um checklist para você conferir a entrega.",
+     "ate": 1
+    },
+    {
+     "text": "E com um questionário de respostas comentadas. Ele serve para estudar: depois do envio, você vê por que cada alternativa está certa ou errada.",
+     "ate": 2
+    }
+   ]
+  },
+  {
+   "id": "avaliacao",
+   "tipo": "lista",
+   "etapa": 3,
+   "titulo": "Avaliação final e certificado",
+   "itens": [
+    "Liberada com todos os módulos concluídos",
+    "Dez questões de quatro alternativas",
+    "Mínimo de 70% e até três tentativas a cada 24 horas",
+    "Certificado emitido automaticamente"
+   ],
+   "passos": [
+    {
+     "text": "A avaliação final é liberada quando todos os módulos estiverem concluídos: aulas, atividades e questionários.",
+     "ate": 1
+    },
+    {
+     "text": "Ela tem dez questões de quatro alternativas, corrigidas automaticamente.",
+     "ate": 2
+    },
+    {
+     "text": "A aprovação exige o aproveitamento mínimo informado na página da avaliação. O padrão é setenta por cento. Você pode fazer até três tentativas a cada vinte e quatro horas, e todas ficam registradas.",
+     "ate": 3
+    },
+    {
+     "text": "Com o curso concluído e a avaliação aprovada, o certificado é emitido automaticamente, com o seu nome completo, o CPF, a carga horária, a nota final e um código de verificação.",
+     "ate": 4
+    }
+   ]
+  },
+  {
+   "id": "exemplos",
+   "tipo": "perguntas",
+   "etapa": 3,
+   "titulo": "Na prática",
+   "perguntas": [
+    [
+     "Começou no computador e continuou no celular?",
+     "O curso abre na mesma aula, com as anteriores concluídas"
+    ],
+    [
+     "Acertou 8 das 10 questões da avaliação final?",
+     "80% de aproveitamento: aprovado, com nota 8,0 no certificado"
+    ]
+   ],
+   "passos": [
+    {
+     "text": "Dois exemplos para fixar.",
+     "perg": 0,
+     "resp": 0
+    },
+    {
+     "text": "Você estudou uma aula no computador e quer continuar à noite, no celular. O que acontece?",
+     "perg": 1,
+     "resp": 0
+    },
+    {
+     "text": "A área do aluno abre exatamente naquela aula, com as anteriores marcadas como concluídas.",
+     "perg": 1,
+     "resp": 1
+    },
+    {
+     "text": "Agora, na avaliação final, você acertou oito das dez questões. Qual é o resultado?",
+     "perg": 2,
+     "resp": 1
+    },
+    {
+     "text": "Oitenta por cento de aproveitamento. Com o mínimo padrão de setenta por cento, você é aprovado, e a nota oito aparece no certificado.",
+     "perg": 2,
+     "resp": 2
+    }
+   ]
+  },
+  {
+   "id": "recursos",
+   "tipo": "lista",
+   "etapa": 4,
+   "titulo": "Na área do aluno, você também tem",
+   "itens": [
+    "Materiais de cada aula, na aba Materiais",
+    "Anotações e favoritos para revisar depois",
+    "Ajuda e suporte, no menu, para tirar dúvidas"
+   ],
+   "passos": [
+    {
+     "text": "Na área do aluno, você também tem alguns recursos que ajudam no caminho.",
+     "ate": 0
+    },
+    {
+     "text": "Os materiais de cada aula, como modelos e arquivos de prática, ficam na aba Materiais da própria aula.",
+     "ate": 1
+    },
+    {
+     "text": "Você pode fazer anotações e marcar aulas como favoritas, para revisar depois com calma.",
+     "ate": 2
+    },
+    {
+     "text": "E, se surgir uma dúvida, use Ajuda e suporte, no menu da área do aluno. A equipe da NeXo responde por ali.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "comecar",
+   "tipo": "lista",
+   "etapa": 4,
+   "titulo": "Antes da próxima aula",
+   "itens": [
+    "Localize módulos, atividades e questionários no menu do curso",
+    "Confira nome completo e CPF em Meus dados",
+    "Separe o que vai usar no curso"
+   ],
+   "passos": [
+    {
+     "text": "Antes da próxima aula, três passos rápidos.",
+     "ate": 0
+    },
+    {
+     "text": "Abra o menu do curso e localize os módulos, as aulas deste módulo de boas-vindas, a atividade e o questionário.",
+     "ate": 1
+    },
+    {
+     "text": "Confira, em Meus dados, se o seu nome completo e o CPF estão corretos. Eles vão para o certificado.",
+     "ate": 2
+    },
+    {
+     "text": "E tenha à mão o que vai usar neste curso: acesso a uma ferramenta de IA que permita instruções personalizadas, de preferência a aprovada pela sua empresa, e os documentos de referência da sua função que podem ser usados com IA.",
+     "say": "E tenha à mão o que vai usar neste curso: acesso a uma ferramenta de [I] [A] que permita instruções personalizadas, de preferência a aprovada pela sua empresa, e os documentos de referência da sua função que podem ser usados com [I] [A].",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "desafio",
+   "tipo": "frase",
+   "etapa": 4,
+   "frase": "Desafio: as três condições do certificado",
+   "apoio": "Escreva com as suas palavras e confira no resumo a seguir",
+   "passos": [
+    {
+     "text": "Um desafio rápido: escreva, com as suas palavras, as três condições para receber o certificado deste curso.",
+     "ate": 0
+    },
+    {
+     "text": "Pense um instante.",
+     "ate": 0,
+     "pense": 3
+    },
+    {
+     "text": "São elas: concluir as aulas, atividades e questionários de todos os módulos; ser aprovado na avaliação final; e ter nome completo e CPF corretos em Meus dados.",
+     "ate": 1
+    }
+   ]
+  },
+  {
+   "id": "resumo",
+   "tipo": "lista",
+   "etapa": 5,
+   "titulo": "Resumo da aula",
+   "itens": [
+    "40 horas em seis módulos, com aulas de 5 a 10 minutos",
+    "Atividade e questionário no fim de cada módulo",
+    "Avaliação final, aprovação e certificado automático"
+   ],
+   "passos": [
+    {
+     "text": "Vamos recapitular o que vimos.",
+     "ate": 0
+    },
+    {
+     "text": "O curso tem 40 horas em seis módulos, com aulas curtas, de cinco a dez minutos, que seguem sempre a mesma sequência.",
+     "ate": 1
+    },
+    {
+     "text": "Cada módulo termina com uma atividade prática e um questionário com respostas comentadas.",
+     "ate": 2
+    },
+    {
+     "text": "E a avaliação final tem dez questões, com até três tentativas a cada vinte e quatro horas. A nota aprovada vai para o certificado.",
+     "ate": 3
+    }
+   ]
+  },
+  {
+   "id": "encerramento",
+   "tipo": "encerramento",
+   "etapa": 5,
+   "materiais": "Modelo de plano de estudos (planilha): na aba Materiais deste módulo",
+   "passos": [
+    {
+     "text": "O modelo de plano de estudos, em planilha, está na aba Materiais deste módulo.",
+     "ate": 0
+    },
+    {
+     "text": "Na próxima aula: seu objetivo e seu plano de estudos. Você vai definir o que quer conseguir com o curso e reservar os horários na agenda.",
+     "ate": 1
+    },
+    {
+     "text": "Até lá. NeXo Cursos — Conhecimento que transforma vidas.",
+     "ate": 2
+    }
+   ]
+  }
+ ]
+}

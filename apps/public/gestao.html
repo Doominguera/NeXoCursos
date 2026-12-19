@@ -1,1 +1,736 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NeXo Cursos | Gestão</title><style>body{font:16px system-ui;background:#f4f8fc;color:#143b63;margin:24px auto;max-width:850px;padding:16px}section{background:white;padding:20px;margin:16px 0;border-radius:10px}input,button{font:inherit;padding:10px;margin:6px}button{background:#143b63;color:white;border:0;border-radius:5px}li{overflow-wrap:anywhere}</style><h1>NeXo Cursos — Gestão de homologação</h1><a href="/admin">Voltar ao painel</a><p id="status" role="status">Acesso restrito. Use apenas dados fictícios.</p><section><form id="login"><label>Convite descartável <input name="code" type="password" required pattern="[a-f0-9]{64}" autocomplete="off"></label><button>Entrar</button></form><button id="logout" hidden>Sair</button></section><section id="management" hidden><h2>Cursos</h2><form id="courses"><label>Título <input name="title" required maxlength="254"></label><button>Cadastrar rascunho</button></form><ul id="courseList"></ul><h2>Alunos</h2><form id="students"><label>E-mail <input name="email" type="email" required maxlength="254"></label><button>Cadastrar aluno</button></form><ul id="studentList"></ul></section><script src="/gestao.js" defer></script></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b12">
+<meta name="robots" content="noindex,nofollow">
+<title>Administração | NeXo Cursos</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/base.css?v=219925084a">
+<link rel="stylesheet" href="/atendimento.css?v=81046e1f52">
+<link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
+<link rel="stylesheet" href="/painel.css?v=c1919d1fdb">
+<link rel="stylesheet" href="/admin.css?v=6b76092199">
+<link rel="stylesheet" href="/gestao.css?v=534737fcc0">
+<link rel="stylesheet" href="/webbook.css?v=ebfa09a019">
+</head>
+<body class="admin-app adm" data-session="checking" data-sidebar="open" data-drawer="closed">
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<div class="admin-gate" id="gate" role="status"><p id="gateText">Conferindo seu acesso…</p><p class="gate-actions" id="gateActions" hidden><a class="btn btn-solid" href="/aluno">Ir para a Área do Aluno</a><button class="btn btn-line" type="button" id="gateLogout">Sair</button></p></div>
+<div class="admin-shell" id="management" hidden>
+<aside class="sidebar" id="sidebar" aria-label="Menu da Administração">
+<div class="sidebar-top">
+<a class="brand" href="#visao-geral" title="NeXo Cursos: Visão geral"><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x=".5" y=".5" width="33" height="33" rx="8" fill="#0e3354" stroke="#2fd3df" stroke-opacity=".55"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#2fd3df"/><circle cx="24" cy="24" r="3" fill="#2fd3df"/></svg><span class="label">NeXo Cursos</span></a>
+<button class="sidebar-close" id="sidebarClose" type="button" aria-label="Fechar menu"><svg class="icon"><use href="/assets/icons/app.svg#x"/></svg></button>
+</div>
+<div class="side-head"><span class="side-label label">Administração</span><button class="sidebar-collapse" id="sidebarCollapse" type="button" aria-expanded="true" aria-controls="sidebarNav" aria-label="Recolher menu"><svg class="icon"><use href="/assets/icons/app.svg#sidebar"/></svg></button></div>
+<nav class="sidebar-nav" id="sidebarNav" aria-label="Painéis da Administração">
+<ul class="nav-list">
+<li><a href="#visao-geral" data-route="visao-geral" title="Visão geral"><svg class="icon"><use href="/assets/icons/app.svg#grid"/></svg><span class="label">Visão geral</span></a></li>
+<li><a href="#alunos" data-route="alunos" title="Alunos"><svg class="icon"><use href="/assets/icons/app.svg#users"/></svg><span class="label">Alunos</span></a></li>
+</ul>
+<ul class="nav-list">
+<li><a href="#cursos" data-route="cursos" title="Cursos"><svg class="icon"><use href="/assets/icons/app.svg#library"/></svg><span class="label">Cursos</span></a></li>
+<li><a href="#aulas" data-route="aulas" title="Aulas"><svg class="icon"><use href="/assets/icons/app.svg#clapper"/></svg><span class="label">Aulas</span></a></li>
+<li><a href="#trilhas" data-route="trilhas" title="Trilhas"><svg class="icon"><use href="/assets/icons/app.svg#route"/></svg><span class="label">Trilhas</span></a></li>
+<li><a href="#avaliacoes" data-route="avaliacoes" title="Avaliações"><svg class="icon"><use href="/assets/icons/app.svg#checklist"/></svg><span class="label">Avaliações</span></a></li>
+</ul>
+<ul class="nav-list">
+<li><a href="#vendas" data-route="vendas" title="Vendas"><svg class="icon"><use href="/assets/icons/app.svg#wallet"/></svg><span class="label">Vendas</span></a></li>
+<li><a href="#certificados" data-route="certificados" title="Certificados"><svg class="icon"><use href="/assets/icons/app.svg#award"/></svg><span class="label">Certificados</span></a></li>
+<li><a href="#atendimento" data-route="atendimento" title="Atendimento"><svg class="icon"><use href="/assets/icons/app.svg#messages"/></svg><span class="label">Atendimento</span><span class="nav-count" id="navSupportCount" hidden></span></a></li>
+<li><a href="#relatorios" data-route="relatorios" title="Relatórios e exportações"><svg class="icon"><use href="/assets/icons/app.svg#spreadsheet"/></svg><span class="label">Relatórios e exportações</span></a></li>
+<li><a href="#equipe" data-route="equipe" title="Equipe e acessos"><svg class="icon"><use href="/assets/icons/app.svg#shield"/></svg><span class="label">Equipe e acessos</span></a></li>
+</ul>
+</nav>
+<div class="sidebar-foot">
+<a class="foot-link" href="#configuracoes" data-route="configuracoes" id="settingsLink" title="Configurações"><svg class="icon"><use href="/assets/icons/app.svg#settings"/></svg><span class="label">Configurações</span></a>
+<a class="foot-link" href="/" title="Voltar ao site"><svg class="icon"><use href="/assets/icons/app.svg#arrow-up-right"/></svg><span class="label">Voltar ao site</span></a>
+<div class="account">
+<button class="account-btn" id="accountBtn" type="button" aria-expanded="false" aria-controls="accountMenu"><span class="avatar" id="profileInitials" aria-hidden="true">NX</span><span class="label who"><strong id="profileName">Equipe NeXo</strong><small id="profileRole">Equipe</small></span><svg class="icon sm label"><use href="/assets/icons/app.svg#chevron-down"/></svg></button>
+<div class="account-menu" id="accountMenu" hidden>
+<p class="account-mail" id="profileEmail"></p>
+<a href="#configuracoes" id="accountSettings"><svg class="icon"><use href="/assets/icons/app.svg#settings"/></svg>Configurações</a>
+<button type="button" id="logout"><svg class="icon"><use href="/assets/icons/app.svg#logout"/></svg>Sair</button>
+</div>
+</div>
+</div>
+</aside>
+<div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+<div class="admin-main">
+<header class="admin-top">
+<button class="menu-open" id="menuOpen" type="button" aria-controls="sidebar" aria-expanded="false"><svg class="icon"><use href="/assets/icons/app.svg#menu"/></svg><span>Menu</span></button>
+<nav class="crumbs-nav" aria-label="Você está em"><ol class="crumbs" id="crumbs"><li><a href="#visao-geral"><svg class="icon sm"><use href="/assets/icons/app.svg#home"/></svg>Administração</a></li></ol></nav>
+<div class="top-tools">
+<div class="top-search" id="topSearch" role="search">
+<svg class="icon sm"><use href="/assets/icons/app.svg#search"/></svg>
+<label class="sr-only" for="adminSearch">Buscar no painel</label>
+<input id="adminSearch" type="search" placeholder="Buscar no painel" autocomplete="off" spellcheck="false" aria-controls="searchResults" aria-describedby="searchKeys" role="combobox" aria-expanded="false" aria-autocomplete="list">
+<kbd id="searchKeys" aria-label="Atalho: Ctrl K">Ctrl K</kbd>
+<div class="search-results" id="searchResults" role="listbox" aria-label="Resultados da busca" hidden></div>
+<p class="sr-only" id="searchStatus" role="status"></p>
+</div>
+<button class="icon-btn search-open" id="searchOpen" type="button" aria-controls="topSearch" aria-expanded="false" aria-label="Buscar no painel"><svg class="icon"><use href="/assets/icons/app.svg#search"/></svg></button>
+<div class="pop-wrap">
+<button class="icon-btn" id="bellBtn" type="button" aria-expanded="false" aria-controls="bellMenu" aria-label="Pendências"><svg class="icon"><use href="/assets/icons/app.svg#bell"/></svg><span class="dot" id="bellDot" hidden></span></button>
+<div class="pop" id="bellMenu" hidden><p class="pop-title">Pendências</p><div id="bellList"><p class="muted">Carregando…</p></div></div>
+</div>
+<button class="icon-btn" id="helpBtn" type="button" aria-haspopup="dialog" aria-label="Ajuda"><svg class="icon"><use href="/assets/icons/app.svg#help"/></svg></button>
+</div>
+</header>
+<main id="conteudo" class="admin-content" tabindex="-1">
+<header class="screen-head" id="screenHead">
+<div class="screen-art" id="screenArt" aria-hidden="true"></div>
+<div class="screen-text">
+<p class="kicker" id="panelKicker"></p>
+<div class="screen-title"><h1 id="panelTitle" tabindex="-1">Visão geral</h1><span id="panelBadge"></span></div>
+<p class="screen-lead" id="panelLead"></p>
+</div>
+<div class="panel-actions" id="panelActions"></div>
+</header>
+<nav class="subtabs" id="subtabs" aria-label="Seções da tela" hidden></nav>
+<p id="status" class="admin-status" role="status" aria-live="polite"></p>
+<section class="admin-panel denied-panel" data-panel="negado" aria-labelledby="panelTitle" hidden>
+<div class="state-box"><svg class="icon lg"><use href="/assets/icons/app.svg#lock"/></svg><h2>Acesso não liberado</h2><p id="deniedText">O seu perfil não inclui esta área. Peça a um administrador em Equipe e acessos.</p><a class="btn-link" href="#visao-geral">Ir para a Visão geral</a></div>
+</section>
+
+<!-- 01 Visão geral -->
+<section class="admin-panel" data-panel="visao-geral" aria-labelledby="panelTitle" hidden><div class="tela" id="telaVisao"></div></section>
+<section class="admin-panel" data-panel="visao-geral/crm" aria-labelledby="panelTitle" hidden>
+<section id="overview" hidden aria-label="Indicadores e CRM"></section>
+</section>
+
+<!-- 02 Alunos e matrículas -->
+<section class="admin-panel" data-panel="alunos" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAlunos"></div></section>
+<section class="admin-panel" data-panel="alunos/contas" aria-labelledby="panelTitle" hidden>
+<section id="alunos" class="panel">
+<h2>Contas e sessões</h2>
+<p class="lead">Cadastre o e-mail de um aluno e acompanhe a situação da conta. A senha é criada pelo próprio aluno em "Criar conta", com o mesmo e-mail, e cada entrada é confirmada por um código enviado a ele. "Encerrar sessões" obriga o aluno a entrar de novo em todos os aparelhos.</p>
+<form id="students"><label>E-mail <input name="email" type="email" required maxlength="254"></label><button>Cadastrar aluno</button></form>
+<p id="studentsStatus" class="lead" role="status"></p>
+<ul id="studentList"></ul>
+</section>
+</section>
+<section class="admin-panel" data-panel="alunos/matriculas" aria-labelledby="panelTitle" hidden>
+<section id="matriculas" class="panel">
+<h2>Matrículas liberadas</h2>
+<ul id="enrollmentList"></ul>
+<details class="sub"><summary>Validar atividade no formato anterior</summary>
+<form id="credit">
+<label>Matrícula do aluno <select name="enrollmentId" required></select></label>
+<label>Atividade pendente <select name="activityId" required></select></label>
+<label>Referência da evidência <input name="evidenceId" required maxlength="256" autocomplete="off"></label>
+<button>Validar atividade</button>
+</form>
+</details>
+</section>
+</section>
+
+<!-- 03 Catálogo de cursos -->
+<section class="admin-panel" data-panel="cursos" aria-labelledby="panelTitle" hidden><div class="tela" id="telaCursos"></div></section>
+<section class="admin-panel" data-panel="cursos/pagina" aria-labelledby="panelTitle" hidden>
+<section id="ofertas" class="panel">
+<div class="panel-head" data-actions><button id="catalogRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Página e oferta</h2>
+<p class="lead">Nome, capa, descrição, programa, preço, promoção, destaque, ordem e abertura das inscrições dos cursos do catálogo. Toda alteração fica em rascunho até a publicação; o histórico registra quem mudou o quê. Nenhum preço é publicado sem aprovação.</p>
+<p id="catalogStatus" class="lead" role="status"></p>
+<div class="table-wrap"><table><caption class="sr-only">Cursos do catálogo comercial</caption><thead><tr><th scope="col">Ordem</th><th scope="col">Curso</th><th scope="col">Área</th><th scope="col">Preço regular</th><th scope="col">Promoção</th><th scope="col">Valor final</th><th scope="col">Inscrições</th><th scope="col">Rascunho</th><th scope="col">Ação</th></tr></thead><tbody id="catalogRows"></tbody></table></div>
+<form id="catalogForm" class="offer-editor" hidden novalidate aria-labelledby="editorTitle">
+<div class="panel-head"><h3 id="editorTitle">Editar curso</h3><button id="editorClose" class="ghost small" type="button">Fechar</button></div>
+<p id="editorDraft" class="draft-note" hidden></p>
+<fieldset><legend>Apresentação</legend>
+<div class="editor-cover"><div id="coverPreview" class="cover-preview" aria-hidden="true"></div>
+<div class="grid-form">
+<label>Nome do curso <input name="title" required maxlength="140"></label>
+<label>Área <select name="category"><option>Inteligência artificial</option><option>Carreira</option><option>Excel</option></select></label>
+<label>Nível <select name="level"><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></label>
+<label>Conjunto de imagens <select name="cover" id="coverSelect"></select></label>
+<p class="cover-manage"><button id="coverManage" class="ghost small" type="button">Trocar capa e thumbnail</button></p>
+</div></div>
+<label class="block">Frase principal <input name="headline" required maxlength="160"></label>
+<label class="block">Descrição comercial <textarea name="summary" rows="3" maxlength="400" required></textarea></label>
+</fieldset>
+<fieldset><legend>Público e aprendizado</legend>
+<label class="block">Para quem é <textarea name="audience" rows="2" maxlength="600"></textarea></label>
+<label class="block">Pré-requisitos <textarea name="requirements" rows="2" maxlength="600"></textarea></label>
+<label class="block">Para quem não é <textarea name="notFor" rows="2" maxlength="600"></textarea></label>
+<label class="block">O que você vai aprender <span class="hint">(uma competência por linha)</span><textarea name="practice" rows="3"></textarea></label>
+</fieldset>
+<fieldset><legend>Conteúdo programático</legend>
+<p class="hint">Um módulo por linha: <code>Título | horas | aula; aula; aula</code>. A carga horária total precisa ser a soma dos módulos, com mínimo de 80 horas. Mudanças acadêmicas passam pela validação pedagógica e não alteram versões já compradas.</p>
+<label class="block">Módulos <textarea name="modules" rows="6" spellcheck="false"></textarea></label>
+<div class="grid-form"><label>Carga horária total (h) <input name="hours" type="number" min="1" step="1" inputmode="numeric" aria-describedby="hoursRule"></label><p class="hint" id="hoursSum"></p><p class="hint" id="hoursRule">Carga por nível: Iniciante 20 h, Intermediário 40 h e Avançado 60 h.</p></div>
+</fieldset>
+<fieldset><legend>Preço e promoção</legend>
+<div class="grid-form">
+<label>Preço regular (R$) <input name="price" inputmode="decimal" placeholder="Em definição" autocomplete="off"></label>
+<label>Preço promocional (R$) <input name="promo" inputmode="decimal" placeholder="Sem promoção" autocomplete="off"></label>
+<label>Desconto (%) <input name="percent" inputmode="decimal" placeholder="Calcula o promocional" autocomplete="off"></label>
+<label>Desconto (R$) <input name="off" inputmode="decimal" placeholder="Calcula o promocional" autocomplete="off"></label>
+<label>Início da promoção <input name="promoStarts" type="date"></label>
+<label>Término da promoção <input name="promoEnds" type="date"></label>
+</div>
+<p class="price-check" id="priceCheck" role="status"></p>
+<div class="grid-form">
+<label>Preço de referência (R$) <input name="reference" inputmode="decimal" placeholder="Sem preço de referência" autocomplete="off" aria-describedby="baseRule"></label><p class="hint" id="baseRule">Preço base por nível: o de um iniciante não pode passar o de um intermediário ou avançado, e o de um intermediário não pode passar o de um avançado.</p>
+<label class="inline"><input name="referenceValidated" type="checkbox"> Fundamento validado (permite exibir em produção)</label>
+</div>
+<label class="block">Fundamento do preço de referência <span class="hint">(ex.: período e canal em que o curso foi efetivamente vendido por esse valor)</span><textarea name="referenceBasis" rows="2" maxlength="600"></textarea></label>
+<p class="price-check" id="referenceCheck" role="status"></p>
+</fieldset>
+<fieldset><legend>Disponibilidade</legend>
+<div class="grid-form">
+<label>Versão vendável <select name="versionId" id="catalogVersion"></select></label>
+<label>Ordem no catálogo <input name="order" type="number" min="0" max="10000" step="10" inputmode="numeric"></label>
+<label class="inline"><input name="featured" type="checkbox"> Destaque no catálogo</label>
+<label class="inline"><input name="open" type="checkbox"> Inscrições abertas</label>
+<label class="inline"><input name="comboEligible" type="checkbox"> Participa de combos</label>
+<label>Situação pedagógica <select name="pedagogy"><option value="em_validacao">Em validação pedagógica</option><option value="validado">Validado</option></select></label>
+<label>Prazo de acesso (meses) <input name="accessMonths" type="number" min="1" max="120" step="1" inputmode="numeric" placeholder="A definir"></label>
+</div>
+<label class="block">Condições de acesso <textarea name="access" rows="2" maxlength="600"></textarea></label>
+</fieldset>
+<div class="editor-actions">
+<button type="submit" id="draftSave">Salvar rascunho</button>
+<a class="btn-link" id="previewLink" href="/cursos" target="_blank" rel="noopener">Pré-visualizar página</a>
+<button type="button" id="publishBtn">Publicar</button>
+<button type="button" id="discardBtn" class="ghost">Descartar rascunho</button>
+</div>
+<h4>Histórico de alterações</h4>
+<ol id="catalogHistory" class="history"></ol>
+</form>
+</section>
+</section>
+<section class="admin-panel" data-panel="cursos/imagens" aria-labelledby="panelTitle" hidden>
+<section id="imagens" class="panel">
+<div class="panel-head" data-actions><button id="imagesRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Imagens dos cursos</h2>
+<p class="lead">A capa aparece nos cartões, na vitrine, no comparador, nos combos e no carrinho; a thumbnail, no cartão de inscrição da página do curso. Envie JPG, PNG ou WebP com pelo menos 1280×720 pixels: a gestão recorta em 16:9, converte e comprime antes de salvar. Ao salvar, o site passa a usar a nova imagem na hora, sem publicação. Toda versão fica guardada e pode voltar a qualquer momento.</p>
+<label class="images-course">Curso <select id="imagesCourse"></select></label>
+<p id="imagesStatus" class="lead" role="status"></p>
+<div class="images-kinds" id="imagesKinds"></div>
+<h3>Histórico de alterações</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Histórico das imagens"><table><caption class="sr-only">Histórico das imagens do curso</caption><thead><tr><th scope="col">Quando</th><th scope="col">Imagem</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody id="imagesHistory"></tbody></table></div>
+</section>
+</section>
+<section class="admin-panel" data-panel="cursos/combos" aria-labelledby="panelTitle" hidden>
+<section id="combosAdmin" class="panel">
+<h2>Combos</h2>
+<p class="lead">Preço do combo duplo e do triplo, regra de cupom e combos recomendados. O preço individual fica em cada curso, em "Página e oferta". O servidor recalcula tudo em cada pedido.</p>
+<p id="comboStatus" class="lead" role="status"></p>
+<form id="comboTiers" class="grid-form" novalidate>
+<label>Combo Duplo (R$) <input name="price2" inputmode="decimal" autocomplete="off"></label>
+<label class="inline"><input name="enabled2" type="checkbox"> Combo Duplo ativo</label>
+<label>Combo Triplo (R$) <input name="price3" inputmode="decimal" autocomplete="off"></label>
+<label class="inline"><input name="enabled3" type="checkbox"> Combo Triplo ativo</label>
+<button type="submit">Salvar faixas</button>
+</form>
+<p class="price-check" id="tierCheck"></p>
+<label class="inline stack-toggle"><input id="couponStack" type="checkbox"> Permitir cupom junto com o desconto do combo <span class="hint">(desligado até aprovação específica)</span></label>
+<h3>Combos recomendados</h3>
+<div class="table-wrap"><table><caption class="sr-only">Combos recomendados</caption><thead><tr><th scope="col">Ordem</th><th scope="col">Combo</th><th scope="col">Cursos</th><th scope="col">Preço</th><th scope="col">Destaque</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead><tbody id="presetRows"></tbody></table></div>
+<form id="presetForm" class="offer-editor" hidden novalidate aria-labelledby="presetTitle">
+<div class="panel-head"><h3 id="presetTitle">Editar combo</h3><button id="presetClose" class="ghost small" type="button">Fechar</button></div>
+<div class="grid-form">
+<label>Nome <input name="title" maxlength="80" required></label>
+<label>Ordem <input name="order" type="number" min="0" max="10000" step="10" inputmode="numeric"></label>
+<label class="inline"><input name="featured" type="checkbox"> Destaque</label>
+<label class="inline"><input name="active" type="checkbox"> Ativo na vitrine</label>
+</div>
+<label class="block">Descrição <input name="summary" maxlength="240" required></label>
+<div class="grid-form"><label>Curso 1 <select name="c1"></select></label><label>Curso 2 <select name="c2"></select></label><label>Curso 3 <select name="c3"></select></label></div>
+<div class="editor-actions"><button type="submit">Salvar combo</button></div>
+</form>
+<h4>Histórico de alterações dos combos</h4>
+<ol id="comboHistory" class="history"></ol>
+</section>
+</section>
+<section class="admin-panel" data-panel="cursos/cupons" aria-labelledby="panelTitle" hidden>
+<section id="commerce" class="panel">
+<h2>Cupons e preços por versão</h2>
+<p class="lead">Preços, promoções e cupons valem sem mudar o código. O servidor recalcula tudo em cada pedido.</p>
+<p id="commerceStatus" class="lead" role="status"></p>
+<h3>Ofertas por versão de curso</h3>
+<div class="table-wrap"><table><thead><tr><th scope="col">Curso</th><th scope="col">Publicação</th><th scope="col">Preço</th><th scope="col">Promoção</th><th scope="col">Vendas</th><th scope="col">Receita</th><th scope="col">Situação</th></tr></thead><tbody id="offerRows"></tbody></table></div>
+<form id="offerForm" class="grid-form">
+<label>Versão do curso <select name="versionId" id="offerVersion" required></select></label>
+<label>Preço (R$) <input name="price" inputmode="decimal" required placeholder="197,00"></label>
+<label>Desconto promocional (R$) <input name="discount" inputmode="decimal" placeholder="0,00"></label>
+<label>Promoção até <input name="until" type="date"></label>
+<label class="inline"><input name="enabled" type="checkbox"> Vender agora (só versões publicadas)</label>
+<button type="submit">Salvar oferta</button>
+</form>
+<h3>Cupons</h3>
+<div class="table-wrap"><table><thead><tr><th scope="col">Código</th><th scope="col">Desconto</th><th scope="col">Curso</th><th scope="col">Validade</th><th scope="col">Uso</th><th scope="col">Desconto concedido</th><th scope="col">Ação</th></tr></thead><tbody id="couponRows"></tbody></table></div>
+<form id="couponForm" class="grid-form">
+<label>Código <input name="code" required maxlength="24" pattern="[A-Za-z0-9]{3,24}" placeholder="BOASVINDAS"></label>
+<label>Tipo <select name="kind"><option value="percent">Percentual (%)</option><option value="fixed">Valor fixo (R$)</option></select></label>
+<label>Valor <input name="value" required inputmode="decimal" placeholder="10"></label>
+<label>Curso <select name="versionId" id="couponVersion"></select></label>
+<label>Início <input name="starts" type="date" required></label>
+<label>Fim <input name="ends" type="date" required></label>
+<label>Limite total <input name="maxUses" type="number" min="1" placeholder="Sem limite"></label>
+<label>Limite por aluno <input name="maxPerUser" type="number" min="1" max="100" value="1"></label>
+<button type="submit">Criar cupom</button>
+</form>
+</section>
+</section>
+<section class="admin-panel" data-panel="cursos/opinioes" aria-labelledby="panelTitle" hidden>
+<section id="avaliacoes" class="panel">
+<div class="panel-head" data-actions><button id="reviewsRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Avaliações dos alunos</h2>
+<p class="lead">Só alunos matriculados avaliam, uma vez por curso, autorizando a publicação com o nome, a idade, a cidade e o estado (e a foto do perfil, se o aluno marcar). Nada aparece no site antes da moderação, e cada decisão vale uma única vez e fica na auditoria. A foto pode ser publicada junto ou deixada de fora; quando o aluno troca a foto do perfil, a nova volta para aprovação em "Fotos novas". Avaliações legítimas não são recusadas por terem nota baixa. A média e a distribuição do site são calculadas sozinhas a partir das avaliações publicadas, e o site só mostra o resumo a partir de 5 avaliações.</p>
+<label class="images-course">Situação <select id="reviewsFilter"><option value="pending">Aguardando moderação</option><option value="fotos">Fotos novas aguardando aprovação</option><option value="approved">Publicadas</option><option value="rejected">Recusadas</option></select></label>
+<p id="reviewsStatus" class="lead" role="status"></p>
+<div class="table-wrap"><table><caption class="sr-only">Avaliações recebidas</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Nota</th><th scope="col">Comentário</th><th scope="col">Denúncias</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead><tbody id="reviewsRows"></tbody></table></div>
+<section id="importadas" class="rv-import" aria-labelledby="impTitle">
+<h3 id="impTitle">Avaliações feitas em outra plataforma</h3>
+<p class="lead">Para as avaliações que os alunos fizeram na plataforma de ensino anterior. Registre cada uma com o texto, a nota e a data como estão no original, o curso correspondente, a origem e como a publicação foi autorizada. No site, elas aparecem nos cursos com a origem indicada no cartão e entram na média e na contagem do curso. Depois de registradas, não podem ser reescritas nem apagadas: só ocultadas, com motivo, ou mostradas de novo. Registrar a mesma avaliação de novo não cria outra.</p>
+<form id="impForm" class="grid-form av-form" novalidate>
+<label>Curso <select id="impCourse" required><option value="">Escolha o curso</option></select></label>
+<label>Nome como deve aparecer <input id="impName" maxlength="60" required autocomplete="off"></label>
+<label>Nota <select id="impRating" required><option value="">Escolha a nota</option><option value="5">5 estrelas</option><option value="4">4 estrelas</option><option value="3">3 estrelas</option><option value="2">2 estrelas</option><option value="1">1 estrela</option></select></label>
+<label>Data original da avaliação <input id="impDate" type="date" required></label>
+<label class="wide">Comentário original (deixe vazio se a avaliação tiver só a nota) <textarea id="impComment" rows="4" maxlength="1200"></textarea></label>
+<label>Plataforma de origem <input id="impSource" maxlength="80" required autocomplete="off" placeholder="Nome da plataforma anterior"></label>
+<label>Referência no registro de origem (opcional) <input id="impRef" maxlength="120" autocomplete="off" placeholder="Ex.: número da linha da planilha"></label>
+<label class="wide">Como a publicação foi autorizada <textarea id="impConsent" rows="2" maxlength="400" required placeholder="Ex.: o aluno autorizou por e-mail; a mensagem está guardada na pasta de autorizações"></textarea></label>
+<label>Data da autorização <input id="impConsentOn" type="date" required></label>
+<label class="wide rv-attest"><input type="checkbox" id="impAttest"> Confirmo que é uma avaliação real de aluno, com o texto, a nota e a data originais, e que há autorização para publicá-la.</label>
+<div class="wide av-actions"><button type="submit" class="btn-primary" id="impSave">Registrar avaliação</button><p id="impStatus" role="status"></p></div>
+</form>
+<details class="rv-csv"><summary>Registrar várias de uma vez (arquivo CSV)</summary>
+<p class="lead">Arquivo .csv com separador ponto e vírgula e a primeira linha com estas colunas: <code>curso;nome;nota;data;comentario;origem;referencia;autorizacao;autorizado_em</code>. Em "curso", use o endereço do curso no catálogo (por exemplo, excel-basico). Datas em AAAA-MM-DD ou DD/MM/AAAA. Textos com ponto e vírgula vão entre aspas.</p>
+<form id="impCsvForm" class="grid-form av-form" novalidate>
+<label class="wide">Arquivo CSV <input id="impFile" type="file" accept=".csv,text/csv"></label>
+<p class="wide" id="impPreview" role="status"></p>
+<label class="wide rv-attest"><input type="checkbox" id="impCsvAttest"> Confirmo que todas as linhas são avaliações reais de alunos, com o texto, a nota e a data originais, e que há autorização para publicá-las.</label>
+<div class="wide av-actions"><button type="submit" class="btn-primary" id="impCsvSave" disabled>Registrar as avaliações do arquivo</button><p id="impCsvStatus" role="status"></p></div>
+<ul class="wide gap-list" id="impCsvErrors"></ul>
+</form>
+</details>
+<div class="panel-head"><h3 class="mc-sub">Registradas</h3><label class="images-course">Mostrar <select id="impFilter"><option value="todas">Todas</option><option value="visiveis">Visíveis no site</option><option value="ocultas">Ocultas</option></select></label></div>
+<p id="impListStatus" class="lead" role="status"></p>
+<div class="table-wrap"><table class="data"><caption class="sr-only">Avaliações feitas em outra plataforma</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Nota</th><th scope="col">Comentário</th><th scope="col">Origem e autorização</th><th scope="col">Situação</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="impRows"></tbody></table></div>
+</section>
+<div id="samplesBox" hidden>
+<h3>Amostras sintéticas (somente homologação)</h3>
+<p class="lead">Conjuntos fictícios, numa tabela separada das avaliações reais, para testes internos da gestão. Não aparecem no site (a vitrine mostra só avaliações reais aprovadas), não entram nos dados estruturados nem nos relatórios e não existem em produção.</p>
+<p id="samplesStatus" class="lead" role="status"></p>
+<p class="editor-actions"><button id="samplesCreate" type="button">Gerar amostras</button><a class="btn-link" href="/avaliacoes" target="_blank" rel="noopener">Abrir a página de avaliações do site</a></p>
+</div>
+</section>
+</section>
+
+<section class="admin-panel" data-panel="cursos/previa" aria-labelledby="panelTitle" hidden>
+<section id="previaIa" class="panel">
+<div class="panel-head" data-actions><button id="iaRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Prévia de avaliações criadas por IA</h2>
+<p class="lead">Consulta dos registros importados para a prévia de 18/12/2026, 12 por curso, guardados numa tabela própria. Eles não aparecem em nenhuma página pública: cada curso tem uma única seção, a das avaliações dos alunos, só com avaliações reais. Também não entram nas médias, nos relatórios nem nos dados estruturados.</p>
+<p class="lead">As avaliações reais dos alunos são administradas à parte, em <a href="#cursos/opinioes">Avaliações dos alunos</a>.</p>
+<div class="ia-bar"><p id="iaState" class="ia-state" role="status"></p></div>
+<div class="table-wrap"><table><caption class="sr-only">Avaliações da prévia por curso</caption><thead><tr><th scope="col">Curso</th><th scope="col">Avaliações</th><th scope="col">Média</th></tr></thead><tbody id="iaCourses"></tbody></table></div>
+<div class="ia-filters"><div><label for="iaCurso">Curso</label><select id="iaCurso"><option value="">Todos os cursos</option></select></div><div><label for="iaNota">Nota</label><select id="iaNota"><option value="">Todas as notas</option><option value="5">5 estrelas</option><option value="4">4 estrelas</option><option value="3">3 estrelas</option><option value="2">2 estrelas</option><option value="1">1 estrela</option></select></div></div>
+<p id="iaStatus" class="lead" role="status"></p>
+<div id="iaGrid" class="ia-grid"></div>
+</section>
+</section>
+<!-- 04 Editor de aula -->
+<section class="admin-panel" data-panel="aulas" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAulas"></div></section>
+<section class="admin-panel" data-panel="aulas/situacao" aria-labelledby="panelTitle" hidden>
+<section id="conteudoCursos" class="panel">
+<div class="panel-head" data-actions><button id="contentRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Situação dos cursos</h2>
+<p class="lead">Situação de cada curso: módulos desenvolvidos e em preparação, aulas, atividades, questionários, materiais e avaliação final. A avaliação final e o certificado só ficam disponíveis quando todos os módulos de um curso estão desenvolvidos.</p>
+<p id="contentStatus" class="lead" role="status"></p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Conteúdo dos cursos"><table><caption class="sr-only">Conteúdo dos cursos</caption><thead><tr><th scope="col">Curso</th><th scope="col">Módulos desenvolvidos</th><th scope="col">Aulas desenvolvidas</th><th scope="col">Atividades e questionários</th><th scope="col">Materiais</th><th scope="col">Avaliação final</th><th scope="col">Alunos estudando</th><th scope="col">Certificado</th></tr></thead><tbody id="contentRows"></tbody></table></div>
+<form id="passForm" class="grid-form" novalidate><label>Aproveitamento mínimo da avaliação final (%) <input name="passPercent" type="number" min="50" max="100" step="10" inputmode="numeric" required aria-describedby="passHelp"></label><button type="submit">Salvar aproveitamento mínimo</button></form>
+<p id="passHelp" class="lead">Cada questão vale 10%, por isso o valor vai de 50% a 100%, em múltiplos de 10. O padrão é 70%. A regra vale para as próximas tentativas; as já registradas não mudam.</p>
+<p id="passStatus" class="lead" role="status"></p>
+</section>
+<details id="academic" class="panel">
+<summary>Planos acadêmicos no formato anterior</summary>
+<p class="lead">Rascunhos de cursos e planos em JSON vinculados a uma versão. Os cursos do catálogo usam o conteúdo publicado acima.</p>
+<h3>Novo rascunho de curso</h3>
+<form id="courses"><label>Título <input name="title" required maxlength="254"></label><button>Cadastrar rascunho</button></form>
+<ul id="courseList"></ul>
+<h3>Registrar plano revisado</h3>
+<p>Selecione a versão do curso e o arquivo JSON com atividades, questões e referências dos pareceres. O plano fica vinculado à versão e não poderá ser substituído.</p>
+<form id="plan">
+<label>Versão do curso <select name="versionId" required></select></label>
+<label>Plano de ensino <input type="file" accept=".json,application/json" name="document" required></label>
+<p id="planSummary"></p>
+<label><input type="checkbox" name="reviewed" required> Conferi o conteúdo, os direitos e os pareceres das avaliações.</label>
+<button>Registrar plano</button>
+</form>
+<p id="academicStatus" role="status"></p>
+</details>
+</section>
+
+<!-- 05 Trilhas -->
+<section class="admin-panel" data-panel="trilhas" aria-labelledby="panelTitle" hidden><div class="tela" id="telaTrilhas"></div></section>
+
+<!-- 06 Avaliações e exercícios -->
+<section class="admin-panel" data-panel="avaliacoes" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAvaliacoes"></div></section>
+<section class="admin-panel" data-panel="aulas/biblioteca" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="libraryAdmin" aria-labelledby="lb-title">
+<div class="panel-head"><h2 id="lb-title">Biblioteca de materiais</h2><button class="btn small" type="button" id="lbRefresh">Atualizar</button></div>
+<p class="lead">Materiais exclusivos para quem tem matrícula ativa no curso, conferida no servidor a cada download. Um material novo entra em revisão; publique depois de conferir o arquivo. Substituir cria uma nova versão e mantém as anteriores no histórico. Gabaritos da avaliação final não entram na biblioteca.</p>
+<p id="lbStatus" class="lead" role="status"></p>
+<details class="lb-new" id="lbNewBox"><summary>Cadastrar material</summary>
+<form id="lbForm" class="grid-form lb-form" novalidate>
+<div class="lb-field"><label for="lbCourse">Curso do material</label><select id="lbCourse" name="slug" required></select></div>
+<div class="lb-field"><label for="lbModule">Módulo do material</label><select id="lbModule" name="moduleId"><option value="">Curso inteiro</option></select></div>
+<div class="lb-field"><label for="lbLesson">Aula do material</label><select id="lbLesson" name="lessonId" disabled><option value="">Módulo inteiro</option></select></div>
+<div class="lb-field"><label for="lbKind">Tipo de material</label><select id="lbKind" name="kind" required></select></div>
+<div class="lb-field lb-wide"><label for="lbTitle">Nome do material</label><input id="lbTitle" name="title" type="text" minlength="3" maxlength="120" required></div>
+<div class="lb-field lb-wide"><label for="lbDescription">Descrição do material</label><textarea id="lbDescription" name="description" minlength="10" maxlength="600" rows="3" required></textarea></div>
+<div class="lb-field lb-wide"><label for="lbFile">Arquivo do material (XLSX, DOCX, PPTX, PDF, CSV ou TXT, até 4 MB)</label><input id="lbFile" name="file" type="file" accept=".xlsx,.docx,.pptx,.pdf,.csv,.txt" required></div>
+<div class="mt-actions lb-wide"><button type="submit" id="lbSave">Cadastrar em revisão</button></div>
+</form></details>
+<div class="grid-form lb-filters">
+<div class="lb-field"><label for="lbFilterCourse">Filtrar por curso</label><select id="lbFilterCourse"><option value="">Todos os cursos</option></select></div>
+<div class="lb-field"><label for="lbFilterStatus">Situação</label><select id="lbFilterStatus"><option value="">Todas</option><option value="publicado">Publicado</option><option value="revisao">Em revisão</option><option value="retirado">Retirado</option></select></div>
+</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Materiais da biblioteca"><table><caption class="sr-only">Materiais da biblioteca</caption><thead><tr><th scope="col">Material</th><th scope="col">Curso e módulo</th><th scope="col">Arquivo</th><th scope="col">Situação</th><th scope="col">Downloads</th><th scope="col">Ações</th></tr></thead><tbody id="lbRows"></tbody></table></div>
+</section>
+</section>
+<section class="admin-panel" data-panel="aulas/tutor" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="tutorAdmin" aria-labelledby="tu-title">
+<div class="panel-head"><h2 id="tu-title">NeXo Tutor</h2><button class="btn small" type="button" id="tuRefresh">Atualizar</button></div>
+<p class="lead">Assistente da sala de aula: explica conceitos, resume a aula, tira dúvidas, propõe exercícios, traz exemplos e recomenda revisões, sempre com o conteúdo publicado do curso e citando a aula. Não usa a avaliação final nem os gabaritos e fica pausado enquanto a avaliação final está aberta. Ative por curso e defina o limite diário de perguntas por aluno.</p>
+<p id="tuStatus" class="lead" role="status"></p>
+<div class="tu-cost" id="tuCost"></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Tutor por curso"><table><caption class="sr-only">Ativação, limite, modo de resposta e uso do Tutor nos últimos 30 dias, por curso</caption><thead><tr><th scope="col">Curso</th><th scope="col">Ativo</th><th scope="col">Limite diário por aluno</th><th scope="col">Modo de resposta</th><th scope="col">Uso em 30 dias</th><th scope="col">Ação</th></tr></thead><tbody id="tuRows"></tbody></table></div>
+<p class="hint">O registro de uso guarda só o modo, o resultado e o tamanho das perguntas e respostas: o texto das perguntas não é guardado.</p>
+</section>
+</section>
+<section class="admin-panel" data-panel="avaliacoes/evolucao" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="evolutionAdmin" aria-labelledby="ev-title">
+<div class="panel-head"><h2 id="ev-title">Pontos, níveis e conquistas</h2><button class="btn small" type="button" id="evRefresh">Atualizar</button></div>
+<p class="lead">Os pontos vêm só do estudo: aula concluída, atividade prática concluída, exercícios do módulo enviados (uma vez por módulo, qualquer resultado) e dia de estudo. Notas não dão pontos e os pontos não mudam certificados. Cada evento pontua uma única vez. Uma alteração vale para os próximos eventos; os pontos já registrados não mudam.</p>
+<p id="evStatus" class="lead" role="status"></p>
+<form id="evForm" class="ev-form" novalidate>
+<fieldset><legend>Pontos por ação</legend><div class="grid-form">
+<label for="evLesson">Aula concluída <input id="evLesson" name="lesson" type="number" min="0" max="500" step="1" inputmode="numeric" required></label>
+<label for="evActivity">Atividade prática concluída <input id="evActivity" name="activity" type="number" min="0" max="500" step="1" inputmode="numeric" required></label>
+<label for="evQuiz">Exercícios do módulo enviados <input id="evQuiz" name="quiz" type="number" min="0" max="500" step="1" inputmode="numeric" required></label>
+<label for="evDay">Dia de estudo <input id="evDay" name="day" type="number" min="0" max="500" step="1" inputmode="numeric" required></label>
+</div></fieldset>
+<fieldset><legend>Dia de estudo e conquista Consistência</legend><div class="grid-form">
+<label for="evDayMin">Tempo mínimo de estudo para contar o dia, em segundos <input id="evDayMin" name="dayMinSeconds" type="number" min="0" max="3600" step="1" inputmode="numeric" required aria-describedby="evDayHelp"></label>
+<label for="evDays">Consistência: dias distintos de estudo <input id="evDays" name="consistencyDays" type="number" min="2" max="60" step="1" inputmode="numeric" required></label>
+</div><p class="hint" id="evDayHelp">Também conta como dia de estudo concluir uma aula ou atividade, enviar exercícios ou fazer a avaliação final no dia (horário de Brasília).</p></fieldset>
+<fieldset><legend>Níveis</legend>
+<div class="table-wrap"><table><caption class="sr-only">Níveis e pontos mínimos</caption><thead><tr><th scope="col">Nível</th><th scope="col">Nome</th><th scope="col">A partir de (pontos)</th><th scope="col">Ação</th></tr></thead><tbody id="evLevels"></tbody></table></div>
+<p class="hint">O primeiro nível começa em 0 ponto e cada limite precisa ser maior que o anterior (de 2 a 12 níveis).</p>
+<button type="button" class="ghost small" id="evAddLevel">Adicionar nível</button>
+</fieldset>
+<div class="mt-actions"><button type="submit" id="evSave">Salvar regras</button></div>
+</form>
+<h3>Conquistas</h3>
+<div class="table-wrap"><table><caption class="sr-only">Conquistas e quantidade de alunos que já conquistaram</caption><thead><tr><th scope="col">Conquista</th><th scope="col">Regra</th><th scope="col">Alunos</th></tr></thead><tbody id="evAchievements"></tbody></table></div>
+<p class="hint" id="evTotals"></p>
+</section>
+</section>
+
+<!-- 07 Vendas e pedidos -->
+<section class="admin-panel" data-panel="vendas" aria-labelledby="panelTitle" hidden><div class="tela" id="telaVendas"></div></section>
+<section class="admin-panel" data-panel="vendas/painel" aria-labelledby="panelTitle" hidden>
+<section class="panel cm" id="commercialPanel" aria-labelledby="cm-title">
+<h2 id="cm-title">Painel comercial</h2>
+<p class="lead">Dez indicadores calculados na hora, a partir dos pedidos, do funil próprio (sem cookies), dos carrinhos, das matrículas e das avaliações. "Sem dados" quer dizer que não há base no período; zero é um resultado medido. Contas da equipe, de teste e de exemplo ficam de fora.</p>
+<form id="cmFilters" class="cm-filters" novalidate>
+<label for="cmFrom">De <input id="cmFrom" name="de" type="date" required></label>
+<label for="cmTo">Até <input id="cmTo" name="ate" type="date" required></label>
+<label for="cmCourse">Curso <select id="cmCourse" name="curso"><option value="">Todos os cursos</option></select></label>
+<label for="cmChannel">Canal de origem <select id="cmChannel" name="canal"><option value="">Todos os canais</option></select></label>
+<div class="cm-actions"><button type="submit" id="cmApply">Aplicar filtros</button><a class="btn-link" id="cmCsv" href="/api/v1/admin/comercial.csv" download>Exportar CSV (Excel)</a></div>
+</form>
+<p id="cmStatus" class="lead" role="status"></p>
+<p class="cm-meta" id="cmMeta"></p>
+<div class="cm-grid" id="cmGrid" aria-live="polite"></div>
+<p class="hint" id="cmExcluded"></p>
+</section>
+</section>
+<section class="admin-panel" data-panel="vendas/pix" aria-labelledby="panelTitle" hidden>
+<section id="pedidos" class="panel">
+<div class="panel-head" data-actions><button id="ordersRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Pagamentos Pix simulados aguardando aprovação</h2>
+<p class="lead" id="simIntro">Somente na homologação. Aprove aqui para testar a matrícula automática; o aluno não tem nenhum botão de confirmação.</p>
+<div class="table-wrap"><table><caption class="sr-only">Pedidos Pix simulados pendentes</caption><thead><tr><th scope="col">Curso</th><th scope="col">Aluno</th><th scope="col">Valor</th><th scope="col">Cupom</th><th scope="col">Vence às</th><th scope="col">Ação</th></tr></thead><tbody id="simRows"></tbody></table></div>
+<h3>Todos os pedidos</h3>
+<p class="lead">Todos os pedidos deste ambiente, com cursos, cupom, situação do Pix e matrículas liberadas. Pedidos vencidos ou cancelados são as inscrições abandonadas.</p>
+<form id="ordersFilter" class="grid-form" novalidate>
+<label>Situação <select name="situacao"><option value="todos">Todas</option><option value="pending">Pix pendente</option><option value="confirmed">Pago</option><option value="cancelled">Vencido ou cancelado (abandono)</option><option value="late">Pagamento após o vencimento</option></select></label>
+<label>Período <select name="dias"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label>
+<a id="ordersCsv" class="btn-link" href="/api/v1/admin/orders.csv?dias=30&amp;situacao=todos" download="nexo-pedidos.csv">Exportar pedidos em CSV (Excel)</a>
+</form>
+<p id="ordersStatus" class="lead" role="status"></p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Pedidos"><table><caption class="sr-only">Pedidos</caption><thead><tr><th scope="col">Criado em</th><th scope="col">Aluno</th><th scope="col">Cursos</th><th scope="col">Valor</th><th scope="col">Cupom</th><th scope="col">Situação</th><th scope="col">Matrículas</th><th scope="col">Ação</th></tr></thead><tbody id="orderRows"></tbody></table></div>
+<h3>Pagamentos recebidos depois do vencimento</h3>
+<p class="lead">O pedido continua cancelado e nenhuma matrícula é liberada sozinha. Registre aqui a decisão (estorno, matrícula ou outra), que fica no histórico com o responsável.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Pagamentos tardios"><table><caption class="sr-only">Pagamentos tardios</caption><thead><tr><th scope="col">Detectado em</th><th scope="col">Aluno</th><th scope="col">Cursos</th><th scope="col">Valor</th><th scope="col">Decisão</th></tr></thead><tbody id="lateRows"></tbody></table></div>
+</section>
+</section>
+<section class="admin-panel" data-panel="vendas/modalidades" aria-labelledby="panelTitle" hidden>
+<section id="vendas" class="panel"><div id="salesDesk">
+<div class="panel-head" data-actions><label class="period">Período <select id="salesDays"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label></div>
+<h2>Vendas por modalidade</h2>
+<p class="lead">Pedidos confirmados deste ambiente. A receita por curso já considera o rateio do desconto do combo, centavo a centavo.</p>
+<dl class="funnel-totals" id="salesTotals"></dl>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Vendas por modalidade"><table><caption class="sr-only">Vendas por modalidade</caption><thead><tr><th scope="col">Modalidade</th><th scope="col">Pedidos</th><th scope="col">Receita</th><th scope="col">Ticket médio</th></tr></thead><tbody id="salesModality"></tbody></table></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Cursos mais escolhidos"><table><caption class="sr-only">Cursos mais escolhidos</caption><thead><tr><th scope="col">Curso</th><th scope="col">Vendas</th><th scope="col">Em combos</th><th scope="col">Receita após rateio</th></tr></thead><tbody id="salesCourses"></tbody></table></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Combinações mais escolhidas"><table><caption class="sr-only">Combinações mais escolhidas</caption><thead><tr><th scope="col">Combinação</th><th scope="col">Pedidos</th><th scope="col">Receita</th></tr></thead><tbody id="salesCombos"></tbody></table></div>
+<a id="salesCsv" href="/api/v1/admin/sales.csv?dias=30" download="nexo-vendas-combos.csv">Exportar vendas em CSV (Excel)</a>
+</div></section>
+</section>
+<section class="admin-panel" data-panel="vendas/carrinhos" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="cartsAdmin" aria-labelledby="ca-title">
+<div class="panel-head"><h2 id="ca-title">Carrinhos e lembretes</h2><label class="period" for="caDays">Período <select id="caDays"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label><button class="btn small" type="button" id="caRefresh">Atualizar</button></div>
+<p class="lead">Carrinhos salvos nas contas de aluno. Abandonado é o carrinho que passou do prazo de inatividade sem compra; carrinho com Pix gerado e ainda válido aparece como Pix pendente e não recebe lembrete. O lembrete sai uma única vez por carrinho, só para quem aceitou receber ofertas e não se descadastrou, e é conferido de novo no instante do envio.</p>
+<p id="caStatus" class="lead" role="status"></p>
+<dl class="funnel-totals" id="caTotals"></dl>
+<form id="caForm" class="ev-form" novalidate>
+<fieldset><legend>Regras do lembrete</legend>
+<label class="inline" for="caReminders"><input id="caReminders" name="reminders" type="checkbox"> Enviar lembrete de carrinho por e-mail</label>
+<div class="grid-form">
+<label for="caHours">Prazo de inatividade, em horas <input id="caHours" name="inactivityHours" type="number" min="1" max="720" step="1" inputmode="numeric" required aria-describedby="caHoursHelp"></label>
+<label for="caLink">Validade do link de recuperação, em horas <input id="caLink" name="linkHours" type="number" min="1" max="336" step="1" inputmode="numeric" required></label>
+<label for="caCoupon">Oferta personalizada (cupom, opcional) <select id="caCoupon" name="offerCoupon" aria-describedby="caCouponHelp"><option value="">Sem oferta</option></select></label>
+</div>
+<p class="hint" id="caHoursHelp">O prazo conta a partir da última alteração do carrinho ou do último Pix gerado pela pessoa. No máximo um lembrete a cada 7 dias para a mesma pessoa.</p>
+<p class="hint" id="caCouponHelp">O cupom só entra no e-mail quando vale para a seleção: em combos, só se a acumulação com o desconto do combo estiver liberada (hoje ela está desligada). O texto do e-mail fica em Atendimento › Modelos de e-mail › Lembrete de carrinho.</p>
+<p class="hint" id="caScope"></p>
+</fieldset>
+<div class="mt-actions"><button type="submit" id="caSave">Salvar regras</button><button type="button" class="ghost" id="caRun">Processar agora</button></div>
+</form>
+<h3>Carrinhos recentes</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Carrinhos recentes"><table><caption class="sr-only">Carrinhos recentes, com a situação e o lembrete</caption><thead><tr><th scope="col">Aluno</th><th scope="col">Cursos</th><th scope="col">Valor</th><th scope="col">Última atividade</th><th scope="col">Situação</th><th scope="col">Lembrete</th></tr></thead><tbody id="caRows"></tbody></table></div>
+</section>
+</section>
+<section class="admin-panel" data-panel="vendas/funil" aria-labelledby="panelTitle" hidden>
+<section id="funil" class="panel">
+<div class="panel-head" data-actions><label class="period">Período <select id="funnelDays"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label></div>
+<h2>Funil de inscrição</h2>
+<p class="lead" id="funnelScope">Contagens agregadas por dia, sem cookies nem identificação de visitantes. Os números deste ambiente ficam separados dos de produção.</p>
+<dl class="funnel-totals" id="funnelTotals"></dl>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Funil por curso"><table><caption class="sr-only">Funil por curso</caption><thead><tr><th scope="col">Curso</th><th scope="col">Visualizações</th><th scope="col">Cliques em inscrever</th><th scope="col">Checkouts</th><th scope="col">Pedidos</th><th scope="col">Cupons</th><th scope="col">Pagos</th><th scope="col">Abandonados</th><th scope="col">Matrículas</th><th scope="col">Conversão</th><th scope="col">Receita</th></tr></thead><tbody id="funnelRows"></tbody></table></div>
+</section>
+</section>
+<section class="admin-panel" data-panel="vendas/financeiro" aria-labelledby="panelTitle" hidden>
+<section id="financeiro" class="panel"><h2>Conciliação financeira</h2><form id="financeFilters"><label>Status <select name="status"><option value="">Todos</option><option value="pending">Pendente</option><option value="confirmed">Confirmado</option><option value="cancelled">Cancelado</option></select></label><label>Provedor <input name="provider" maxlength="40" pattern="[A-Za-z0-9_\-]+"></label><button>Aplicar filtros</button></form><p id="financeStatus" role="status"></p><dl id="financeTotals"></dl><a id="financeExport" href="/api/v1/admin/finance.csv" download="nexo-financeiro.csv">Exportar resumo financeiro CSV</a></section>
+</section>
+<section class="admin-panel" data-panel="vendas/simulador" aria-labelledby="panelTitle" hidden>
+<section id="simulador" class="panel">
+<h2>Simulador comercial</h2>
+<p class="lead">Teste preços, campanhas, cupons e a mistura de vendas por modalidade antes de publicar. Nada aqui é salvo nem altera ofertas, pedidos ou registros financeiros.</p>
+<form id="simForm" class="grid-form" novalidate>
+<label>Preço individual (R$) <input name="single" inputmode="decimal" value="19,90"></label>
+<label>Combo Duplo (R$) <input name="duo" inputmode="decimal" value="34,90"></label>
+<label>Combo Triplo (R$) <input name="trio" inputmode="decimal" value="44,90"></label>
+<label>Campanha: individual por (R$) <input name="promo" inputmode="decimal" placeholder="Sem campanha"></label>
+<label>Tipo de cupom <select name="couponKind"><option value="">Sem cupom</option><option value="percent">Percentual (%)</option><option value="fixed">Valor fixo (R$)</option></select></label>
+<label>Valor do cupom <input name="coupon" inputmode="decimal" placeholder="0"></label>
+<label class="inline"><input name="stack" type="checkbox"> Cupom também nos combos</label>
+<label>Vendas individuais <input name="q1" type="number" min="0" step="1" value="60" inputmode="numeric"></label>
+<label>Vendas de Combo Duplo <input name="q2" type="number" min="0" step="1" value="25" inputmode="numeric"></label>
+<label>Vendas de Combo Triplo <input name="q3" type="number" min="0" step="1" value="15" inputmode="numeric"></label>
+</form>
+<dl class="sim-out" id="simOut"></dl>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Receita estimada por quantidade de pedidos"><table><caption>Receita bruta estimada por quantidade de pedidos, mantendo a mistura acima (valores ilustrativos)</caption><thead><tr><th scope="col">Pedidos</th><th scope="col">Cursos vendidos</th><th scope="col">Receita bruta</th><th scope="col">Ticket médio</th><th scope="col">Descontos concedidos</th></tr></thead><tbody id="simTable"></tbody></table></div>
+<p class="hint">Valores aprovados em 16/12/2026: R$ 19,90 por curso, R$ 34,90 por dois e R$ 44,90 por três. Simulações não representam aprovação de novas condições.</p>
+</section>
+</section>
+
+<!-- 08 Certificados -->
+<section class="admin-panel" data-panel="certificados" aria-labelledby="panelTitle" hidden><div class="tela" id="telaCertificados"></div></section>
+<section class="admin-panel" data-panel="certificados/emitidos" aria-labelledby="panelTitle" hidden>
+<section id="certificadosAdmin" class="panel">
+<div class="panel-head" data-actions><button id="certRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Emitidos e revogados</h2>
+<p class="lead">Certificados emitidos quando o aluno conclui o curso e é aprovado na avaliação final, automaticamente ou pela fila de emissão. A verificação pública mostra o CPF mascarado e nunca entrega o PDF. A revogação e a reemissão exigem justificativa e ficam registradas.</p>
+<p id="certStatus" class="lead" role="status"></p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Certificados emitidos"><table><caption class="sr-only">Certificados emitidos</caption><thead><tr><th scope="col">Emitido em</th><th scope="col">Aluno</th><th scope="col">Curso</th><th scope="col">Nota</th><th scope="col">Código</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead><tbody id="certRows"></tbody></table></div>
+</section>
+</section>
+<section class="admin-panel" data-panel="certificados/trilhas" aria-labelledby="panelTitle" hidden>
+<section id="trailCertsAdmin" class="panel">
+<div class="panel-head" data-actions><button id="trailCertRefresh" class="ghost" type="button">Atualizar</button></div>
+<h2>Certificados de trilha</h2>
+<p class="lead">Emitidos automaticamente, uma única vez, quando o aluno tem certificado de curso válido em todos os cursos da trilha. A carga horária soma as horas desses certificados, contando cada curso uma vez. Revogar ou reemitir exige justificativa e fica registrado; o certificado de cada curso continua valendo.</p>
+<p id="trailCertStatus" class="lead" role="status"></p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Certificados de trilha emitidos"><table><caption class="sr-only">Certificados de trilha emitidos</caption><thead><tr><th scope="col">Emitido em</th><th scope="col">Aluno</th><th scope="col">Trilha</th><th scope="col">Carga horária</th><th scope="col">Código</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead><tbody id="trailCertRows"></tbody></table></div>
+</section>
+</section>
+
+<!-- 09 Central de atendimento -->
+<section class="admin-panel" data-panel="atendimento" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAtendimento"></div></section>
+<section class="admin-panel" data-panel="atendimento/fila" aria-labelledby="panelTitle" hidden>
+<section id="atendimento" class="panel"><h2>Fila e prazos</h2><div id="supportDesk" hidden></div></section>
+</section>
+<section class="admin-panel" data-panel="atendimento/emails" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="mailTemplates" aria-labelledby="mt-title"><div class="panel-head"><h2 id="mt-title">Modelos de e-mail</h2><button class="btn small" type="button" id="mtRefresh">Atualizar</button></div>
+<p class="lead">Os oito e-mails da NeXo. Edite assunto e texto, use as variáveis, confira a prévia e envie um teste antes de salvar. O texto de segurança dos avisos de acesso fica fixo no rodapé.</p>
+<p class="lead" id="mtProvider" role="status"></p>
+<div class="mt-layout"><ul class="mt-list" id="mtList" aria-label="Modelos"></ul>
+<form class="mt-editor" id="mtEditor" hidden novalidate><h3 id="mtName"></h3><p class="muted small" id="mtGroup"></p>
+<div class="field"><label for="mtSubject">Assunto</label><input id="mtSubject" maxlength="160" required></div>
+<div class="field"><label for="mtBody">Texto</label><textarea id="mtBody" rows="10" maxlength="6000" required></textarea></div>
+<div class="mt-vars" id="mtVars" role="group" aria-label="Inserir variável"></div>
+<p class="mt-signer" id="mtSigner"></p>
+<div class="field"><span class="label">Texto fixo antes da assinatura (não editável)</span><pre class="mt-footer" id="mtFooter"></pre></div>
+<div class="field" id="mtLegalBox"><span class="label">Avisos depois da assinatura (não editáveis)</span><pre class="mt-footer" id="mtLegal"></pre></div>
+<div class="mt-actions"><button class="btn" type="button" id="mtPreview">Pré-visualizar</button>
+<span class="mt-to"><label for="mtTo">Enviar teste para</label><select id="mtTo"></select></span><button class="btn" type="button" id="mtTest">Enviar teste</button>
+<button class="btn btn-primary" type="submit">Salvar modelo</button></div>
+<p id="mtStatus" role="status"></p>
+<div class="mt-preview" id="mtPreviewBox" hidden><h4>Prévia com dados de exemplo</h4><p><strong>Assunto:</strong> <span id="mtPrevSubject"></span></p><p class="mt-signer" id="mtPrevSigner"></p>
+<div class="mt-views" role="group" aria-label="Formato da prévia"><button type="button" class="chip" data-view="computador" aria-pressed="true">Computador</button><button type="button" class="chip" data-view="celular" aria-pressed="false">Celular</button><button type="button" class="chip" data-view="texto" aria-pressed="false">Texto simples</button></div>
+<div class="mt-mail" data-view="computador"><iframe id="mtPrevHtml" title="Prévia do e-mail em HTML" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div><pre id="mtPrevText" hidden></pre></div>
+<details class="mt-history"><summary>Versões salvas</summary><ol id="mtHistory"></ol></details></form></div>
+</section></section>
+<section class="admin-panel" data-panel="atendimento/recados" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="mailCampaigns" aria-labelledby="mc-title"><div class="panel-head"><h2 id="mc-title">Recados e ofertas</h2><button class="btn small" type="button" id="mcRefresh">Atualizar</button></div>
+<p class="lead">Recados da equipe e ofertas por aluno, curso, turma ou para todos. A quantidade de destinatários aparece antes da confirmação. Ofertas só chegam a quem aceitou recebê-las; todas as campanhas levam o link de descadastro.</p>
+<form class="mc-form" id="mcForm" novalidate>
+<fieldset class="mc-kind"><legend>Tipo</legend><label><input type="radio" name="mcKind" value="recado" checked> Recado da equipe</label><label><input type="radio" name="mcKind" value="oferta"> Oferta ou promoção</label></fieldset>
+<div class="mc-grid"><div class="field"><label for="mcAudience">Público</label><select id="mcAudience"><option value="curso">Alunos de um curso</option><option value="turma">Uma turma (curso e mês da compra)</option><option value="aluno">Um aluno</option><option value="todos">Todos os alunos</option></select></div>
+<div class="field" id="mcTargetCourse"><label for="mcCourse">Curso</label><select id="mcCourse"></select></div>
+<div class="field" id="mcTargetTurma" hidden><label for="mcTurma">Turma</label><select id="mcTurma"></select></div>
+<div class="field" id="mcTargetAluno" hidden><label for="mcEmail">E-mail do aluno</label><input id="mcEmail" type="email" maxlength="254" autocomplete="off"></div></div>
+<div class="field"><label for="mcSubject">Assunto</label><input id="mcSubject" maxlength="160" required></div>
+<div class="field"><label for="mcBody">Mensagem</label><textarea id="mcBody" rows="8" maxlength="6000" required></textarea></div>
+<p class="muted small">Variáveis: {{nome}}, {{curso}}, {{site}} e, nas ofertas, {{link}} (página do curso).</p>
+<div class="mt-actions"><button class="btn" type="button" id="mcCount">Contar destinatários</button><button class="btn" type="button" id="mcPreview">Pré-visualizar</button>
+<span class="mt-to"><label for="mcTo">Enviar teste para</label><select id="mcTo"></select></span><button class="btn" type="button" id="mcTest">Enviar teste</button>
+<button class="btn btn-primary" type="submit">Revisar e enviar</button></div>
+<p id="mcStatus" role="status"></p>
+<div class="mt-preview" id="mcPreviewBox" hidden><h4>Prévia com dados de exemplo</h4><p><strong>Assunto:</strong> <span id="mcPrevSubject"></span></p><p class="mt-signer" id="mcPrevSigner"></p>
+<div class="mt-views" role="group" aria-label="Formato da prévia"><button type="button" class="chip" data-view="computador" aria-pressed="true">Computador</button><button type="button" class="chip" data-view="celular" aria-pressed="false">Celular</button><button type="button" class="chip" data-view="texto" aria-pressed="false">Texto simples</button></div>
+<div class="mt-mail" data-view="computador"><iframe id="mcPrevHtml" title="Prévia do e-mail em HTML" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div><pre id="mcPrevText" hidden></pre></div>
+</form>
+<dialog class="mc-confirm" id="mcConfirm" aria-labelledby="mcConfirmTitle"><form method="dialog"><h3 id="mcConfirmTitle">Confirmar envio</h3><p id="mcConfirmText"></p>
+<div class="field"><label for="mcWhen">Agendar para <span class="muted">(horário de Brasília, opcional)</span></label><input type="datetime-local" id="mcWhen"></div>
+<div class="mt-actions"><button class="btn" value="cancel">Voltar</button><button class="btn btn-primary" value="ok" id="mcConfirmOk">Enviar agora</button></div></form></dialog>
+<h3 class="mc-sub">Campanhas</h3><div class="table-wrap"><table class="data"><thead><tr><th scope="col">Campanha</th><th scope="col">Público</th><th scope="col">Situação</th><th scope="col">Aceitos</th><th scope="col">Pendentes</th><th scope="col">Fora</th><th scope="col">Falhas</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="mcRows"></tbody></table></div>
+<h3 class="mc-sub">Registro de envios</h3><p class="muted small">Sem conteúdo das mensagens: só modelo, destino mascarado e resultado. "Aceito" é aceito pelo provedor, não leitura confirmada.</p>
+<div class="mc-filters"><span class="mc-filter"><label for="mlStatus">Situação</label> <select id="mlStatus"><option value="">Todas</option><option value="pendente">Na fila</option><option value="enviando">Enviando</option><option value="aceito">Aceito pelo provedor</option><option value="entregue">Entregue</option><option value="devolvido">Devolvido</option><option value="reclamacao">Reclamação</option><option value="falhou">Falhou</option><option value="ignorado">Não enviado</option><option value="indisponivel">Sem provedor</option></select></span>
+<span class="mc-filter"><label for="mlTemplate">Modelo</label> <select id="mlTemplate"><option value="">Todos</option></select></span>
+<span class="mc-filter"><label for="mlFrom">De</label> <input type="date" id="mlFrom"></span>
+<span class="mc-filter"><label for="mlTo">Até</label> <input type="date" id="mlTo"></span></div>
+<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Quando</th><th scope="col">Modelo</th><th scope="col">Destino</th><th scope="col">Situação</th><th scope="col">Tentativas</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="mlRows"></tbody></table></div>
+</section></section>
+<section class="admin-panel" data-panel="atendimento/automacoes" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="mailAutomations" aria-labelledby="ma-title"><div class="panel-head"><h2 id="ma-title">Automações de e-mail</h2><button class="btn small" type="button" id="maRefresh">Atualizar</button></div>
+<p class="lead">Mensagens que saem sozinhas, pela rotina que roda a cada 15 minutos, quando a automação está ligada. Cada uma começa desligada e, ao ligar, só vale para o que acontecer dali em diante: ninguém recebe mensagem retroativa. Antes de cada envio, a situação do aluno é conferida de novo.</p>
+<p id="maProvider" class="muted small" role="status"></p>
+<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Automação</th><th scope="col">Quando sai</th><th scope="col">Assina</th><th scope="col">Últimos 30 dias</th><th scope="col">Situação</th></tr></thead><tbody id="maRows"></tbody></table></div>
+<p id="maStatus" role="status"></p>
+<h3 class="mc-sub">Endereços bloqueados</h3><p class="muted small">Endereços com devolução definitiva ou marcação como spam, informadas pelo retorno do provedor. Eles não recebem nenhuma mensagem até a equipe liberar. Libere só depois de confirmar o endereço com o aluno.</p>
+<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Destino</th><th scope="col">Motivo</th><th scope="col">Desde</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="maBlocked"></tbody></table></div>
+</section></section>
+<section class="admin-panel" data-panel="aulas/webbook" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="webbooks" aria-labelledby="wb-title"><div class="panel-head"><h2 id="wb-title">WebBooks dos cursos</h2><button class="btn small" type="button" id="wbRefresh">Atualizar</button></div>
+<p class="lead">O conteúdo das aulas de cada curso em formato de leitura, com uma figura por aula e por capítulo. Abra o livro, leia e registre o parecer: em produção, o aluno só vê o WebBook validado. Se o conteúdo do curso mudar depois da validação, o livro volta a aguardar.</p>
+<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Curso</th><th scope="col">Livro</th><th scope="col">Leitura</th><th scope="col">Situação</th><th scope="col">Último parecer</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="wbRows"></tbody></table></div>
+<div class="wb-admin" id="wbAdmin" hidden>
+<form class="wb-review-form" id="wbForm" novalidate><h3 id="wbFormTitle">Parecer</h3>
+<fieldset class="mc-kind"><legend>Decisão</legend><label><input type="radio" name="wbStatus" value="validado" checked> Validar o WebBook</label><label><input type="radio" name="wbStatus" value="ajustes"> Pedir ajustes</label></fieldset>
+<div class="field"><label for="wbNote">Observações <span class="muted">(obrigatório para pedir ajustes)</span></label><textarea id="wbNote" rows="3" maxlength="1000"></textarea></div>
+<div class="mt-actions"><button class="btn btn-primary" type="submit">Registrar parecer</button></div>
+<p id="wbFormStatus" role="status"></p></form>
+<div id="wbReader"></div>
+</div>
+</section></section>
+<section class="admin-panel" data-panel="atendimento/assinaturas" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="mailSigners" aria-labelledby="ms-title"><div class="panel-head"><h2 id="ms-title">Assinaturas de e-mail</h2><button class="btn small" type="button" id="msRefresh">Atualizar</button></div>
+<p class="lead">Selecione o setor de envio e confirme o nome e o e-mail que devem aparecer na assinatura.</p>
+<div class="ms-layout">
+<form class="ms-editor" id="msForm" novalidate>
+<div class="field"><label for="msSector">Setor de envio</label><select id="msSector"></select></div>
+<p class="hint" id="msPurpose"></p>
+<div class="field"><label for="msName">Nome da pessoa ou da equipe</label><input id="msName" maxlength="60" required autocomplete="off" placeholder="Digite o nome que vai assinar"></div>
+<div class="field"><label for="msEmail">E-mail do remetente</label><input id="msEmail" type="email" maxlength="120" required autocomplete="off" spellcheck="false" placeholder="nome@nexocursos.net.br" aria-describedby="msEmailHelp"><p class="hint" id="msEmailHelp">É também o endereço que recebe as respostas dos e-mails deste setor.</p></div>
+<div class="field"><label for="msRole">Cargo ou setor <span class="muted">(opcional)</span></label><input id="msRole" maxlength="55" autocomplete="off" placeholder="Ex.: Consultora comercial"></div>
+<label class="ms-check" id="msConfirmLine"><input type="checkbox" id="msConfirmed"> <span>Confirmo que esta caixa existe, recebe respostas e pode aparecer nos e-mails da NeXo</span></label>
+<p class="ms-state" id="msState" role="status"></p>
+<div class="mt-actions"><button class="btn btn-primary" type="submit" id="msSave">Salvar remetente</button></div>
+<p id="msStatus" role="status"></p>
+</form>
+<section class="ms-preview" aria-labelledby="ms-prev-title"><h3 id="ms-prev-title">Prévia da assinatura</h3>
+<div class="ms-canvas"><iframe id="msFrame" title="Prévia da assinatura" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+<label class="ms-check"><input type="checkbox" id="msGreeting" checked> <span>Incluir “Atenciosamente,” na versão do Outlook</span></label>
+<div class="mt-actions"><button class="btn btn-primary" type="button" id="msCopy">Copiar para o Outlook</button><button class="btn" type="button" id="msDownload">Baixar .htm</button><button class="btn" type="button" id="msLogo">Baixar o símbolo</button></div>
+<p id="msCopyStatus" role="status"></p>
+<details class="ms-help"><summary>Como usar no Outlook</summary>
+<p><strong>Novo Outlook e Outlook na Web:</strong> acesse Configurações › Contas › Assinaturas, escolha a conta que corresponde ao remetente e crie uma assinatura.</p>
+<p><strong>Outlook clássico para Windows:</strong> abra uma nova mensagem e selecione Mensagem › Assinatura › Assinaturas › Novo.</p>
+<p>Use o nome do setor para identificar a assinatura, cole com Ctrl + V mantendo a formatação de origem e salve. Se o símbolo não aparecer ao colar, baixe o símbolo e insira a imagem com 34 × 34 pixels. Esta tela altera só a assinatura: o campo De continua sob o controle do Outlook.</p></details>
+</section></div>
+<h3 class="mc-sub">Setores e modelos</h3>
+<p class="muted small">Cada modelo de e-mail é assinado pelo setor indicado. Enquanto um setor aguarda confirmação, os e-mails dele saem com a assinatura de Atendimento ao aluno, que já recebe as respostas.</p>
+<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Setor</th><th scope="col">Quem assina</th><th scope="col">E-mail</th><th scope="col">Situação</th><th scope="col">Modelos</th></tr></thead><tbody id="msRows"></tbody></table></div>
+</section></section>
+<section class="admin-panel" data-panel="atendimento/comunicacao" aria-labelledby="panelTitle" hidden>
+<section id="commDesk" hidden aria-label="Central de comunicação"></section>
+</section>
+<section class="admin-panel" data-panel="atendimento/avisos" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="avisosAdm" aria-labelledby="av-title">
+<div class="panel-head"><h2 id="av-title">Avisos na Área do Aluno</h2><button class="btn small" type="button" id="avRefresh">Atualizar</button></div>
+<p class="lead">Comunicados e avisos aparecem na caixa de entrada (Mensagens) da Área do Aluno e acendem o sino do topo até o aluno ler. Nada é enviado por e-mail.</p>
+<form id="avForm" class="grid-form av-form" novalidate>
+<fieldset class="av-kind"><legend>Tipo</legend>
+<label><input type="radio" name="kind" value="comunicado" checked> Comunicado</label>
+<label><input type="radio" name="kind" value="aviso"> Aviso importante</label>
+</fieldset>
+<label class="wide">Título <input name="title" id="avTitle" maxlength="120" required autocomplete="off"></label>
+<label class="wide">Mensagem <textarea name="body" id="avBody" rows="5" maxlength="4000" required></textarea></label>
+<label>Para quem <select name="audience" id="avAudience"><option value="todos">Todos os alunos</option><option value="curso">Alunos de um curso</option><option value="aluno">Um aluno (pelo e-mail)</option></select></label>
+<label id="avCourseField" hidden>Curso <select name="slug" id="avCourse"><option value="">Escolha o curso</option></select></label>
+<label id="avEmailField" hidden>E-mail do aluno <input name="email" id="avEmail" type="email" maxlength="254" autocomplete="off" spellcheck="false"></label>
+<div class="wide av-actions"><button type="submit" class="btn-primary" id="avSend">Publicar na Área do Aluno</button><p id="avStatus" role="status"></p></div>
+</form>
+<h3 class="mc-sub">Publicados</h3>
+<div class="table-wrap"><table class="data"><caption class="sr-only">Avisos publicados na Área do Aluno</caption><thead><tr><th scope="col">Data</th><th scope="col">Aviso</th><th scope="col">Para quem</th><th scope="col">Leituras</th><th scope="col">Situação</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="avRows"></tbody></table></div>
+</section>
+</section>
+
+<!-- 10 Equipe e acessos -->
+<section class="admin-panel" data-panel="relatorios" aria-labelledby="panelTitle" hidden><div class="tela" id="telaRelatorios"></div></section>
+<section class="admin-panel" data-panel="equipe" aria-labelledby="panelTitle" hidden><div class="tela" id="telaEquipe"></div></section>
+<section class="admin-panel" data-panel="equipe/perfis" aria-labelledby="panelTitle" hidden><div class="tela" id="telaPerfis"></div></section>
+<section class="admin-panel" data-panel="equipe/convites" aria-labelledby="panelTitle" hidden><div class="tela" id="telaConvites"></div></section>
+<section class="admin-panel" data-panel="equipe/auditoria" aria-labelledby="panelTitle" hidden><div class="tela" id="telaAuditoria"></div></section>
+
+<!-- Configurações -->
+<section class="admin-panel" data-panel="configuracoes" aria-labelledby="panelTitle" hidden>
+<section id="configuracoes" class="panel">
+<h2>Envio de e-mails</h2>
+<p class="lead">O código de acesso e o link de nova senha saem pelo serviço de envio configurado. Nenhum código, senha ou token fica registrado.</p>
+<dl class="kv" id="mailInfo"></dl>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Últimos envios"><table><caption class="sr-only">Últimos envios</caption><thead><tr><th scope="col">Quando</th><th scope="col">Tipo</th><th scope="col">Destino</th><th scope="col">Situação</th></tr></thead><tbody id="mailRows"></tbody></table></div>
+<h2>Sessões</h2>
+<p class="lead">Sua sessão continua ativa neste navegador até você sair, por até 7 dias, ou depois de 3 dias sem uso. Entrar em outro aparelho exige senha e código.</p>
+<p class="editor-actions"><button id="logoutAll" class="ghost" type="button">Sair de todos os aparelhos</button></p>
+<h2>Ambiente</h2>
+<dl class="kv" id="envInfo"></dl>
+</section>
+</section>
+</main>
+</div>
+</div>
+<dialog id="leaveDialog" aria-labelledby="leaveTitle"><h2 id="leaveTitle">Alterações não salvas</h2><p>Há alterações neste painel que ainda não foram salvas. Se sair agora, elas serão perdidas.</p><div class="editor-actions"><button type="button" id="leaveStay">Continuar editando</button><button type="button" class="ghost" id="leaveGo">Sair sem salvar</button></div></dialog>
+<dialog id="helpDialog" aria-labelledby="helpTitle"><h2 id="helpTitle">Ajuda da Administração</h2>
+<dl class="kv help-keys"><dt><kbd>Ctrl</kbd> + <kbd>K</kbd></dt><dd>Buscar alunos, cursos e telas</dd><dt><kbd>Esc</kbd></dt><dd>Fechar menus, busca e janelas</dd><dt><kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Mover a aula, a etapa ou a alternativa em foco nas listas que podem ser reordenadas</dd></dl>
+<p>Cada ação é conferida no servidor de acordo com o seu perfil em Equipe e acessos. Ações que dependem de um serviço ainda não configurado neste ambiente, como o envio de e-mail ou o estorno no provedor, mostram a dependência e não são dadas como concluídas.</p>
+<p>Dúvidas sobre a plataforma: suporteNeXo@outlook.com.</p>
+<div class="editor-actions"><button type="button" id="helpClose">Fechar</button></div></dialog>
+<dialog id="admDialog" class="adm-dialog" aria-labelledby="admDialogTitle"><form method="dialog" id="admDialogForm" novalidate><h2 id="admDialogTitle"></h2><div id="admDialogBody"></div><p class="form-status" id="admDialogStatus" role="status"></p><div class="editor-actions" id="admDialogActions"></div></form></dialog>
+<div class="toast" id="admToast" role="status" aria-live="polite" hidden></div>
+<script src="/sessao.js?v=760feba5da" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=692563c635" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=1f7635f604" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=3214b7820a" defer></script><script src="/avaliacoes-importadas-gestao.js?v=d290735875" defer></script><script src="/avaliacoes-ia-gestao.js?v=07598cce5b" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=32ccce75e5" defer></script><script src="/automacoes-gestao.js?v=66be140b2c" defer></script><script src="/avisos-gestao.js?v=c29b051192" defer></script><script src="/webbook-leitor.js?v=c27dd7f5f3" defer></script><script src="/webbook-gestao.js?v=a4367bbf13" defer></script><script src="/assinaturas-gestao.js?v=8bd866b1ff" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/tutor-gestao.js?v=104379858e" defer></script><script src="/painel-comercial.js?v=daf0a5e5ca" defer></script><script src="/carrinhos-gestao.js?v=1230b33d4c" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=fddaf448f8" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=881ed0acca" defer></script><script src="/adm-relatorios.js?v=58b328b928" defer></script><script src="/adm-telas.js?v=0c6072d6ec" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
+</body>
+</html>
