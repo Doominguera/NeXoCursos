@@ -1,18 +1,18 @@
 /* NeXo Cursos — Administração no estilo "NeXo Streaming Cinematográfico" (referência "NeXo Administrativo — 10 telas",
-   17/12/2026): grafite #0E0E10, cartões #19191C, destaque #FF5E30, títulos em Bebas Neue e textos em DM Sans.
+   17/12/2026): grafite #050b12, cartões #0c1a27, destaque #2fd3df, títulos em Bebas Neue e textos em DM Sans.
    Carregado depois de admin.css: redefine os tokens e a estrutura; os painéis do formato anterior herdam o tema. */
 @font-face { font-family: 'Bebas Neue'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/bebas-neue.woff2') format('woff2'); }
 @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 100 1000; font-display: swap; src: url('/fonts/dm-sans.woff2') format('woff2'); }
 @font-face { font-family: 'DM Sans'; font-style: italic; font-weight: 100 1000; font-display: swap; src: url('/fonts/dm-sans-italic.woff2') format('woff2'); }
 :root {
-  --bg: #0e0e10; --bg-2: #111114; --panel: #19191c; --panel-2: #1f1f23; --raise: #26262b; --side-bg: #111114;
-  --line: rgba(255, 255, 255, .07); --line-2: rgba(255, 255, 255, .14);
-  --text: #f4f4f5; --soft: #d4d4d8; --muted: #a1a1aa; --faint: #8b8b94;
-  --accent: #ff5e30; --accent-2: #ff7a52; --accent-ink: #1c0802; --accent-soft: rgba(255, 94, 48, .14); --accent-line: rgba(255, 94, 48, .45);
+  --bg: #050b12; --bg-2: #08131e; --panel: #0c1a27; --panel-2: #112335; --raise: #173049; --side-bg: #08131e;
+  --line: rgba(150, 196, 230, .14); --line-2: rgba(150, 196, 230, .28);
+  --text: #eef5fa; --soft: #c9d8e4; --muted: #9aaec0; --faint: #8aa0b3;
+  --accent: #2fd3df; --accent-2: #8beef5; --accent-ink: #02262b; --accent-soft: rgba(47, 211, 223, .14); --accent-line: rgba(47, 211, 223, .45);
   --ok: #3dd68c; --ok-soft: rgba(61, 214, 140, .13); --warn: #f5b942; --warn-soft: rgba(245, 185, 66, .14);
   --danger: #ff5a5f; --danger-soft: rgba(255, 90, 95, .13); --info: #6e9bff; --info-soft: rgba(110, 155, 255, .14);
   --teal: var(--accent); --teal-2: var(--accent-2); --teal-ink: var(--accent-ink); --ember: var(--accent);
-  --cat-ia: #ff7a52; --cat-carreira: #6e9bff; --cat-excel: #3dd68c;
+  --cat-ia: #2fd3df; --cat-carreira: #ffae4a; --cat-excel: #5ddaa3;
   --display: 'DM Sans', 'Segoe UI', system-ui, sans-serif; --body: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
   --poster: 'Bebas Neue', 'Oswald', 'Arial Narrow', 'Segoe UI', sans-serif;
   --r-s: 8px; --r-m: 12px; --r-l: 16px; --shadow: 0 18px 40px rgba(0, 0, 0, .45); --gut: clamp(16px, 2.4vw, 28px);
@@ -92,7 +92,7 @@ body.adm[data-sidebar="collapsed"] .admin-shell { --side: 76px; }
 .adm .account-btn strong { font-size: .86rem; color: #fff; overflow: hidden; text-overflow: ellipsis; }
 .adm .account-btn small { font-size: .76rem; color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .adm .avatar { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 700 .78rem var(--body); color: var(--accent-2);
-  background: radial-gradient(circle at 30% 25%, rgba(255, 122, 82, .25), rgba(255, 94, 48, .08)); border: 1px solid var(--accent-line); }
+  background: radial-gradient(circle at 30% 25%, rgba(139, 238, 245, .25), rgba(47, 211, 223, .08)); border: 1px solid var(--accent-line); }
 .adm .avatar.lg { width: 56px; height: 56px; font-size: 1.05rem; }
 .adm .avatar[data-tone="1"] { color: #8fb3ff; border-color: rgba(110, 155, 255, .45); background: rgba(110, 155, 255, .1); }
 .adm .avatar[data-tone="2"] { color: #7be3ac; border-color: rgba(61, 214, 140, .45); background: rgba(61, 214, 140, .1); }
@@ -251,7 +251,7 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .tbl thead th { position: sticky; top: 0; background: var(--panel); }
 .adm .tbl tbody tr { cursor: pointer; }
 .adm .tbl tbody tr:hover td { background: rgba(255, 255, 255, .025); }
-.adm .tbl tbody tr[aria-selected="true"] td { background: rgba(255, 94, 48, .07); }
+.adm .tbl tbody tr[aria-selected="true"] td { background: rgba(47, 211, 223, .07); }
 .adm .tbl tbody tr[aria-selected="true"] td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .adm .tbl tbody tr:last-child td { border-bottom: 0; }
 .adm .tbl td.num, .adm .tbl th.num { text-align: right; }
@@ -293,7 +293,7 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .progress { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; margin-top: 6px; }
 .adm .progress span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
 .adm .enroll { display: grid; gap: 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); }
-.adm .enroll.pending { border-color: var(--accent-line); background: rgba(255, 94, 48, .05); }
+.adm .enroll.pending { border-color: var(--accent-line); background: rgba(47, 211, 223, .05); }
 .adm .enroll.held { border-color: rgba(255, 90, 95, .35); }
 .adm .enroll-line { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--soft); }
 .adm .enroll-line .icon { color: var(--ok); }
@@ -325,7 +325,7 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .menu button, .adm .menu a { justify-content: flex-start; width: 100%; border: 0; background: transparent; min-height: 34px; font-weight: 600; font-size: .84rem; color: var(--soft); padding: 6px 10px; border-radius: 7px; text-decoration: none; display: flex; align-items: center; gap: 8px; }
 .adm .menu button:hover:not(:disabled), .adm .menu a:hover { background: rgba(255, 255, 255, .06); color: #fff; }
 .adm .menu .danger { color: #ff8f92; }
-.adm .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100; max-width: min(92vw, 560px); padding: 12px 18px; border-radius: 12px; background: #26262b; border: 1px solid var(--line-2); color: #fff; font-weight: 600; font-size: .9rem; box-shadow: var(--shadow); }
+.adm .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100; max-width: min(92vw, 560px); padding: 12px 18px; border-radius: 12px; background: #173049; border: 1px solid var(--line-2); color: #fff; font-weight: 600; font-size: .9rem; box-shadow: var(--shadow); }
 .adm .toast[data-kind="error"] { border-color: rgba(255, 90, 95, .5); }
 .adm .toast[data-kind="success"] { border-color: rgba(61, 214, 140, .5); }
 .adm .toast[hidden] { display: none; }
@@ -508,7 +508,7 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .ticket-list { list-style: none; margin: 0; padding: 0; max-height: 640px; overflow: auto; }
 .adm .ticket-list li button { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 12px 14px; border: 0; border-radius: 0; border-top: 1px solid var(--line); background: transparent; text-align: left; white-space: normal; min-height: 0; }
 .adm .ticket-list li button:hover:not(:disabled) { background: rgba(255, 255, 255, .03); }
-.adm .ticket-list li button[aria-current="true"] { background: rgba(255, 94, 48, .08); box-shadow: inset 3px 0 0 var(--accent); }
+.adm .ticket-list li button[aria-current="true"] { background: rgba(47, 211, 223, .08); box-shadow: inset 3px 0 0 var(--accent); }
 .adm .ticket-list strong { font-size: .84rem; color: #fff; }
 .adm .ticket-list time { font-size: .74rem; color: var(--muted); font-weight: 500; }
 .adm .ticket-list .subj { grid-column: 2 / 4; display: flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--soft); font-weight: 500; }
@@ -766,7 +766,7 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .mt-layout { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
 .adm .mt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .adm .mt-item { width: 100%; display: grid; gap: 4px; text-align: left; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: transparent; color: inherit; cursor: pointer; }
-.adm .mt-item[aria-pressed="true"] { border-color: var(--accent); background: rgba(255, 94, 48, .08); }
+.adm .mt-item[aria-pressed="true"] { border-color: var(--accent); background: rgba(47, 211, 223, .08); }
 .adm .mt-item .tag { justify-self: start; font-size: .75rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-2); }
 .adm .mt-editor { display: grid; gap: 14px; min-width: 0; }
 .adm .mt-editor textarea, .adm .mc-form textarea { width: 100%; min-height: 180px; font: inherit; line-height: 1.5; }
@@ -782,7 +782,7 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .mc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
 .adm .mc-sub { margin: 26px 0 10px; }
 .adm .mc-filters { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; }
-.adm .mc-confirm { max-width: min(520px, calc(100vw - 32px)); border: 1px solid var(--line-2); border-radius: 14px; background: var(--panel, #19191c); color: inherit; padding: 20px; }
+.adm .mc-confirm { max-width: min(520px, calc(100vw - 32px)); border: 1px solid var(--line-2); border-radius: 14px; background: var(--panel, #0c1a27); color: inherit; padding: 20px; }
 .adm .mc-confirm::backdrop { background: rgba(0, 0, 0, .6); }
 @media (max-width: 860px) { .adm .mt-layout { grid-template-columns: minmax(0, 1fr); } }
 .adm #mailTemplates .mt-list { padding: 0; grid-template-columns: minmax(0, 1fr); }
@@ -881,3 +881,13 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .wb-page { max-width: 820px; }
 .adm .wb-page table, .adm .wb-page td { white-space: normal; }
 .adm #mtProvider[data-kind="error"] { color: var(--warn); }
+
+/* Atendimento (pedido de 19/12/2026): botões, abas e campos maiores para responder com conforto (área de toque de 44 px). */
+.adm .desk .thread-col button, .adm .desk .desk-side button, .adm .desk .desk-side .btn { min-height: 44px; padding: 10px 18px; font-size: .92rem; border-radius: 10px; }
+.adm .desk .tabs-bar button { min-height: 42px; padding: 8px 18px; font-size: .9rem; }
+.adm .desk select, .adm .desk input[type="search"], .adm .desk textarea { min-height: 44px; font-size: .95rem; }
+.adm .desk .composer textarea { min-height: 120px; }
+.adm .ticket-list li button { padding: 14px 16px; }
+.adm .ticket-list strong { font-size: .92rem; }
+.adm .ticket-list .subj { font-size: .86rem; }
+.adm .desk .msg p { font-size: .95rem; line-height: 1.55; }

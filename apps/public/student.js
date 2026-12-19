@@ -459,7 +459,7 @@ globalThis.nexoCertificateActions = certificateActions;
 function certificatePreview(item) {
   const box = element('div', ''); box.className = 'cert-preview'; box.setAttribute('aria-hidden', 'true');
   const brand = element('p', ''); brand.className = 'cp-brand';
-  brand.innerHTML = '<svg viewBox="0 0 34 34"><rect width="34" height="34" rx="8" fill="#ff5e30"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  brand.innerHTML = '<svg viewBox="0 0 34 34"><rect x=".5" y=".5" width="33" height="33" rx="8" fill="#0e3354" stroke="#2fd3df" stroke-opacity=".55"/><path d="M10 24V10l14 14V10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#2fd3df"/><circle cx="24" cy="24" r="3" fill="#2fd3df"/></svg>';
   brand.append('NeXo Cursos');
   const seal = Object.assign(document.createElement('img'), { src: '/assets/icons/certificado.svg', alt: '', width: 74, height: 74, className: 'cp-seal' });
   box.append(brand, Object.assign(element('p', item.kind === 'trilha' ? 'Certificado de trilha' : 'Certificado de conclusão'), { className: 'cp-kind' }), Object.assign(element('p', item.title), { className: 'cp-title' }),

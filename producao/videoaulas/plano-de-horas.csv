@@ -41,7 +41,7 @@ de-clt-a-prestador-de-servicos;Intermediário;m2;Oferta de serviço;3;8;2,65;21;
 de-clt-a-prestador-de-servicos;Intermediário;m3;Preço e formalização;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
 de-clt-a-prestador-de-servicos;Intermediário;m4;Clientes e rotina;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
 de-clt-a-prestador-de-servicos;Intermediário;m5;Projeto: plano de transição;3;9;2,98;24;7,5;6,02;0;0;0;0;0,0
-excel-basico;Iniciante;m0;Boas-vindas e plano de estudos;2;1;0,28;2;8,5;0,72;2;2;0;0;638,7
+excel-basico;Iniciante;m0;Boas-vindas e plano de estudos;2;1;0,28;2;8,5;0,72;2;2;0;0;638,6
 excel-basico;Iniciante;m1;Primeiros passos;3;3;1,00;8;7,5;2,00;1;1;0;0;503,3
 excel-basico;Iniciante;m2;Tabelas bem feitas;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
 excel-basico;Iniciante;m3;Fórmulas essenciais;3;4;1,33;11;7,3;2,67;0;0;0;0;0,0
@@ -53,7 +53,7 @@ excel-intermediario;Intermediário;m2;Funções de busca e lógica;3;8;2,65;21;7
 excel-intermediario;Intermediário;m3;Tabelas dinâmicas;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
 excel-intermediario;Intermediário;m4;Gráficos que respondem;3;8;2,65;21;7,6;5,35;0;0;0;0;0,0
 excel-intermediario;Intermediário;m5;Projeto: relatório gerencial;3;9;2,98;24;7,5;6,02;0;0;0;0;0,0
-excel-avancado;Avançado;m0;Boas-vindas e plano de estudos;2;2;0,28;2;8,5;1,72;2;2;0;0;641,1
+excel-avancado;Avançado;m0;Boas-vindas e plano de estudos;2;2;0,28;2;8,5;1,72;2;2;0;0;641,0
 excel-avancado;Avançado;m1;Power Query;3;9;3,03;24;7,6;5,97;0;0;0;0;0,0
 excel-avancado;Avançado;m2;Modelagem de dados;3;12;4,03;32;7,6;7,97;0;0;0;0;0,0
 excel-avancado;Avançado;m3;Macros e VBA;3;12;4,03;32;7,6;7,97;0;0;0;0;0,0

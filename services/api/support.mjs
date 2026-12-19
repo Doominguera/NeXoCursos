@@ -87,6 +87,9 @@ async function write(req, db, user, id) {
     const state = await current(db, user, id);
     if (!state) return missing();
     if (state.status === 'closed' || state.revision !== body.revision) return await replay() || conflict();
+    // Depois de abrir ou responder, o aluno aguarda o retorno da equipe para escrever de novo (pedido de 19/12/2026).
+    if (user.role === 'student' && action === 'reply' && state.status === 'waiting_staff')
+      return json({ error: 'Aguarde a resposta da equipe para enviar uma nova mensagem neste chamado.', code: 'awaiting_staff' }, 409);
   }
   const event = crypto.randomUUID();
   try {

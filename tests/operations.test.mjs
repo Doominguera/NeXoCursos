@@ -154,19 +154,21 @@ test('Histórico de prioridade não pode ser adulterado nem atribuído ao aluno'
   assert.throws(() => sql.exec('DELETE FROM support_triage'),/keep triage/);
 });
 
-test('Complemento do aluno não posterga a primeira espera e nova interação após resposta zera a triagem',async t => {
-  const { open,student,respond,sort,details,advance,metrics } = await setup(t);
+test('Enquanto aguarda a equipe o aluno não envia complemento; a espera segue a mesma e a nova interação após a resposta zera a triagem',async t => {
+  const { open,student,respond,sort,details,advance,metrics,call } = await setup(t);
   const id = await open();
   await sort(id);
   const before = await details(id);
   advance(800);
-  await respond(id,1,student);
+  // Regra de 19/12/2026: o aluno volta a escrever só depois do retorno da equipe.
+  const early = await call('support/'+id,student,{ action:'reply',revision:1,requestId:crypto.randomUUID(),message:'Complemento antes da resposta' },409);
+  assert.equal(early.code,'awaiting_staff');
   assert.equal((await details(id)).due_at,before.due_at);
   assert.equal((await metrics()).longestWaitSeconds,800);
-  await respond(id,2);
-  await sort(id,{revision:3},409);
+  await respond(id,1);
+  await sort(id,{revision:2},409);
   advance(100);
-  await respond(id,3,student);
+  await respond(id,2,student);
   const next = await details(id);
   assert.equal(next.high,0);
   assert.equal(next.triage,0);

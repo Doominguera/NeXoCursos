@@ -1,26 +1,26 @@
 /* NeXo Cursos — áreas logadas (Área do Aluno e Administração), conforme as referências aprovadas em 17/12/2026.
-   Carregado depois de base.css: redefine os tokens para o grafite #0E0E10, cartões #19191C e destaque #FF5E30,
+   Carregado depois de base.css: redefine os tokens para o grafite #050b12, cartões #0c1a27 e destaque #2fd3df,
    com títulos em Bebas Neue e textos em DM Sans. Inclui o menu lateral, o topo e os componentes comuns. */
 @font-face { font-family: 'Bebas Neue'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/bebas-neue.woff2') format('woff2'); }
 @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 100 1000; font-display: swap; src: url('/fonts/dm-sans.woff2') format('woff2'); }
 @font-face { font-family: 'DM Sans'; font-style: italic; font-weight: 100 1000; font-display: swap; src: url('/fonts/dm-sans-italic.woff2') format('woff2'); }
 :root {
-  --bg: #0e0e10;
-  --bg-2: #111114;
-  --panel: #19191c;
-  --panel-2: #1f1f23;
-  --raise: #26262b;
-  --line: rgba(255, 255, 255, .07);
-  --line-2: rgba(255, 255, 255, .14);
-  --text: #f4f4f5;
-  --soft: #d4d4d8;
-  --muted: #a1a1aa;
-  --faint: #8b8b94;
-  --accent: #ff5e30;
-  --accent-2: #ff7a52;
-  --accent-ink: #1c0802;
-  --accent-soft: rgba(255, 94, 48, .13);
-  --accent-line: rgba(255, 94, 48, .45);
+  --bg: #050b12;
+  --bg-2: #08131e;
+  --panel: #0c1a27;
+  --panel-2: #112335;
+  --raise: #173049;
+  --line: rgba(150, 196, 230, .14);
+  --line-2: rgba(150, 196, 230, .28);
+  --text: #eef5fa;
+  --soft: #c9d8e4;
+  --muted: #9aaec0;
+  --faint: #8aa0b3;
+  --accent: #2fd3df;
+  --accent-2: #8beef5;
+  --accent-ink: #02262b;
+  --accent-soft: rgba(47, 211, 223, .13);
+  --accent-line: rgba(47, 211, 223, .45);
   --ok: #3dd68c;
   --ok-soft: rgba(61, 214, 140, .13);
   --warn: #f5b942;
@@ -30,7 +30,7 @@
   --info: #6e9bff;
   --info-soft: rgba(110, 155, 255, .14);
   --teal: var(--accent); --teal-2: var(--accent-2); --teal-ink: var(--accent-ink); --ember: var(--accent);
-  --cat-ia: #ff7a52; --cat-carreira: #f5b942; --cat-excel: #3dd68c;
+  --cat-ia: #2fd3df; --cat-carreira: #ffae4a; --cat-excel: #5ddaa3;
   --display: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
   --body: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
   --poster: 'Bebas Neue', 'Oswald', 'Arial Narrow', 'Segoe UI', sans-serif;
@@ -81,8 +81,8 @@ body[data-sidebar="collapsed"] .side-toggle .icon { transform: rotate(180deg); }
 .side-nav .side-icon { width: 20px; height: 20px; flex: none; }
 .side-nav img.side-icon { object-fit: contain; }
 .side-nav .count { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 6px; background: var(--raise); color: var(--soft); font-size: .74rem; font-weight: 700; text-align: center; }
-.side-nav a[aria-current="page"] .count { background: rgba(255, 94, 48, .22); color: #fff; }
-.side-nav .count.alert { background: rgba(255, 94, 48, .2); color: var(--accent-2); }
+.side-nav a[aria-current="page"] .count { background: rgba(47, 211, 223, .22); color: #fff; }
+.side-nav .count.alert { background: rgba(47, 211, 223, .2); color: var(--accent-2); }
 .side-foot { margin-top: auto; display: grid; gap: 2px; padding-top: 12px; border-top: 1px solid var(--line); }
 .side-foot > a, .side-foot > button.side-link { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: .9rem; text-decoration: none; cursor: pointer; text-align: left; }
 .side-foot > a:hover, .side-foot > button.side-link:hover { color: #fff; background: rgba(255, 255, 255, .04); }
@@ -98,7 +98,7 @@ body[data-sidebar="collapsed"] .side-toggle .icon { transform: rotate(180deg); }
 .account-menu a, .account-menu button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--soft); font: inherit; font-size: .9rem; text-decoration: none; text-align: left; cursor: pointer; }
 .account-menu a:hover, .account-menu button:hover { background: rgba(255, 255, 255, .06); color: #fff; }
 .account-menu .danger { color: #ff8a80; }
-.avatar { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; background: #3a1d12; border: 1px solid rgba(255, 94, 48, .45); color: var(--accent-2); font-weight: 700; font-size: .84rem; letter-spacing: .02em; }
+.avatar { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; background: #3a1d12; border: 1px solid rgba(47, 211, 223, .45); color: var(--accent-2); font-weight: 700; font-size: .84rem; letter-spacing: .02em; }
 .avatar.sm { width: 32px; height: 32px; font-size: .76rem; }
 .avatar.lg { width: 56px; height: 56px; font-size: 1.1rem; }
 .avatar[data-tone="1"] { background: #13263d; border-color: rgba(110, 155, 255, .45); color: #9db9ff; }
@@ -159,10 +159,10 @@ body[data-sidebar="collapsed"] .account-menu { left: 0; right: auto; width: 210p
 
 /* ---------- Botões, campos e estados ---------- */
 body.app .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 16px; border-radius: 9px; border: 1px solid transparent; font: inherit; font-size: .9rem; font-weight: 700; line-height: 1.2; text-decoration: none; cursor: pointer; white-space: nowrap; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
-/* Texto escuro sobre o laranja (#FF5E30): contraste AA, como nos botões do site. */
+/* Texto escuro sobre o laranja (#2fd3df): contraste AA, como nos botões do site. */
 body.app .btn-primary { background: var(--accent); color: var(--accent-ink); }
 body.app .btn-primary:hover { background: var(--accent-2); }
-body.app .btn-light { background: #fff; color: #0e0e10; }
+body.app .btn-light { background: #fff; color: #050b12; }
 body.app .btn-light:hover { background: #ececee; }
 body.app .btn-dark { background: var(--panel-2); color: #fff; border-color: var(--line-2); }
 body.app .btn-dark:hover { border-color: var(--muted); }
@@ -206,7 +206,7 @@ body.app label { font-size: .86rem; font-weight: 600; color: var(--soft); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 14px; border: 1px solid var(--line-2); border-radius: 999px; background: transparent; color: var(--soft); font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; text-decoration: none; }
 .chip:hover { color: #fff; border-color: var(--muted); }
-.chip[aria-pressed="true"], .chip[aria-current="true"] { background: #fff; color: #0e0e10; border-color: #fff; }
+.chip[aria-pressed="true"], .chip[aria-current="true"] { background: #fff; color: #050b12; border-color: #fff; }
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .76rem; font-weight: 700; background: var(--raise); color: var(--soft); white-space: nowrap; }
 .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .badge.plain::before { display: none; }
@@ -233,7 +233,7 @@ body.app label { font-size: .86rem; font-weight: 600; color: var(--soft); }
 .notice.err { border-color: rgba(255, 90, 95, .4); background: var(--danger-soft); color: #ffb3ad; }
 .notice.ok { border-color: rgba(61, 214, 140, .35); background: var(--ok-soft); color: #a6f0cb; }
 .notice.warn { border-color: rgba(245, 185, 66, .35); background: var(--warn-soft); color: #f9d58a; }
-.toast { position: fixed; left: 50%; bottom: 22px; z-index: 80; transform: translateX(-50%); max-width: min(520px, calc(100% - 32px)); padding: 12px 16px; border-radius: 12px; background: #fff; color: #0e0e10; font-weight: 700; font-size: .9rem; box-shadow: var(--shadow); }
+.toast { position: fixed; left: 50%; bottom: 22px; z-index: 80; transform: translateX(-50%); max-width: min(520px, calc(100% - 32px)); padding: 12px 16px; border-radius: 12px; background: #fff; color: #050b12; font-weight: 700; font-size: .9rem; box-shadow: var(--shadow); }
 
 /* ---------- Destaques com imagem (heróis) ---------- */
 .hero { position: relative; display: grid; align-content: end; min-height: 300px; margin: calc(-1 * clamp(18px, 3vw, 34px)) calc(-1 * clamp(18px, 3vw, 34px)) 24px; padding: clamp(24px, 4vw, 46px) clamp(18px, 3vw, 46px); overflow: hidden; isolation: isolate; }
@@ -257,7 +257,7 @@ body.app label { font-size: .86rem; font-weight: 600; color: var(--soft); }
 .poster .progress { margin-bottom: 12px; }
 .poster .actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .poster .go { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-weight: 700; font-size: .88rem; cursor: pointer; text-decoration: none; }
-.poster .go .ring-ico { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #0e0e10; }
+.poster .go .ring-ico { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #050b12; }
 .poster .go .ring-ico .icon { width: 12px; height: 12px; fill: currentColor; stroke: none; margin-left: 1px; }
 .heart { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: rgba(14, 14, 16, .72); color: #fff; cursor: pointer; }
 .heart .icon { width: 16px; height: 16px; }
@@ -277,7 +277,7 @@ body.app label { font-size: .86rem; font-weight: 600; color: var(--soft); }
 .data-table td { padding: 13px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .data-table tbody tr { cursor: pointer; }
 .data-table tbody tr:hover { background: rgba(255, 255, 255, .025); }
-.data-table tbody tr[aria-selected="true"] { background: rgba(255, 94, 48, .08); box-shadow: inset 3px 0 0 var(--accent); }
+.data-table tbody tr[aria-selected="true"] { background: rgba(47, 211, 223, .08); box-shadow: inset 3px 0 0 var(--accent); }
 .data-table .person { display: flex; align-items: center; gap: 12px; }
 .data-table .person small { display: block; color: var(--muted); font-size: .8rem; }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; font-size: .86rem; color: var(--muted); }

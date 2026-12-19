@@ -50,7 +50,7 @@ globalThis.nexoSupport = (() => {
         ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
       if (owner !== user) throw Error('Sessão alterada.');
       if (res.status === 401) { lock(); throw Error('Sessão encerrada.'); }
-      if (res.status === 409) throw Error('O chamado mudou. Consulte a lista e abra a conversa novamente.');
+      if (res.status === 409) { const out = await res.json().catch(() => ({})); throw Error(out.code === 'awaiting_staff' ? out.error : 'O chamado mudou. Consulte a lista e abra a conversa novamente.'); }
       if (res.status === 400) throw Error('Confira os campos e preencha a mensagem.');
       if (!res.ok) throw Error('Atendimento indisponível. Tente novamente.');
       return res.json();
@@ -133,7 +133,10 @@ globalThis.nexoSupport = (() => {
         if (admin && thread.status === 'waiting_staff') area.append(triage(thread));
         if (thread.status !== 'closed') {
           const requestId = crypto.randomUUID();
-          area.append(editor(thread), button('Encerrar chamado', async () => {
+          // O aluno escreve de novo só depois do retorno da equipe (pedido de 19/12/2026); a equipe responde sempre.
+          const waiting = !admin && thread.status === 'waiting_staff';
+          area.append(waiting ? Object.assign(node('p', 'Aguardando a resposta da equipe. Você poderá responder assim que o suporte retornar; o histórico fica salvo aqui.'), { className: 'support-wait' })
+            : editor(thread), button('Encerrar chamado', async () => {
             if (!confirm('Encerrar o chamado e manter o histórico para consulta?')) return;
             await api('support/' + id, { action: 'close', requestId, revision: thread.revision });
             await show(id);

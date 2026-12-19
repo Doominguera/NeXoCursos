@@ -86,7 +86,7 @@
       const NS = 'http://www.w3.org/2000/svg', el = (t, a) => { const e = document.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
       const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
       const defs = el('defs', {}), grad = el('linearGradient', { id: 'gArea', x1: 0, y1: 0, x2: 0, y2: 1 });
-      grad.append(el('stop', { offset: '0', 'stop-color': '#ff5e30', 'stop-opacity': '.45' }), el('stop', { offset: '1', 'stop-color': '#ff5e30', 'stop-opacity': '0' }));
+      grad.append(el('stop', { offset: '0', 'stop-color': '#2fd3df', 'stop-opacity': '.45' }), el('stop', { offset: '1', 'stop-color': '#2fd3df', 'stop-opacity': '0' }));
       defs.append(grad); svg.append(defs);
       const grid = el('g', { class: 'grid' });
       for (let i = 0; i <= 4; i++) {
@@ -104,9 +104,9 @@
       const pc = vals.map((v, i) => [x(i), y(v)]), pp = prev.map((v, i) => [x(i), y(v)]);
       svg.append(el('path', { d: line(pp), fill: 'none', stroke: '#8b8b94', 'stroke-width': 1.5, 'stroke-dasharray': '4 4', 'vector-effect': 'non-scaling-stroke' }));
       svg.append(el('path', { d: line(pc) + ` L${x(n - 1)} ${y(0)} L${x(0)} ${y(0)} Z`, fill: 'url(#gArea)', stroke: 'none' }));
-      svg.append(el('path', { d: line(pc), fill: 'none', stroke: '#ff5e30', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
+      svg.append(el('path', { d: line(pc), fill: 'none', stroke: '#2fd3df', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
       const cursor = el('line', { x1: 0, x2: 0, y1: T, y2: H - B, stroke: '#ff7a52', 'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke', visibility: 'hidden' });
-      const dot = el('circle', { r: 4.5, fill: '#fff', stroke: '#ff5e30', 'stroke-width': 2, visibility: 'hidden' });
+      const dot = el('circle', { r: 4.5, fill: '#fff', stroke: '#2fd3df', 'stroke-width': 2, visibility: 'hidden' });
       svg.append(cursor, dot);
       let focus = -1;
       const show = i => {
@@ -575,8 +575,15 @@
         h('div', { class: 'desk-side' })));
       void loadTickets(root);
     } else if (route.item) void ticketDetail(root);
+    // Chamados novos aparecem sem recarregar a página: a lista é conferida a cada 30 segundos enquanto a tela está
+    // aberta e ao voltar para a aba (a conversa aberta e o rascunho não são redesenhados).
+    if (!desk.timer) {
+      const tick = () => { const r = document.getElementById('telaAtendimento'); if (r?.querySelector('.desk') && !r.closest('[hidden]') && document.visibilityState === 'visible') void loadTickets(r, { quiet: true }); };
+      desk.timer = setInterval(tick, 30000);
+      addEventListener('focus', tick);
+    }
   }
-  async function loadTickets(root) {
+  async function loadTickets(root, { quiet = false } = {}) {
     const seq = ++desk.seq, col = root.querySelector('.ticket-col');
     const search = h('input', { type: 'search', placeholder: 'Buscar chamado', 'aria-label': 'Buscar chamado por assunto, aluno ou e-mail', value: desk.q });
     search.addEventListener('input', A.debounce(() => { desk.q = search.value.trim(); void loadTickets(root); }, 350));
@@ -593,6 +600,7 @@
       A.fill(list, ...(d.items.length ? d.items.map(t => h('li', {}, h('button', { type: 'button', 'aria-current': String(t.id === desk.selected), on: { click: () => go('atendimento/' + t.id) } },
         A.avatar(t.name || t.email), h('strong', {}, t.name || t.email), h('time', {}, when(t.updated)), h('span', { class: 'subj' }, h('span', { class: 'prio ' + t.priority, 'aria-label': PRIORITY[t.priority][0] }), t.subject))))
         : [h('li', {}, A.stateBox('empty', desk.fila === 'abertos' ? 'Nenhum chamado aberto.' : 'Nenhum chamado resolvido.'))]));
+      if (quiet && desk.selected) { list.querySelectorAll('li button').forEach((b, i) => b.setAttribute('aria-current', String(d.items[i]?.id === desk.selected))); return; }
       if (!desk.selected && d.items[0]) desk.selected = d.items[0].id;
       void ticketDetail(root);
     } catch (e) { if (seq === desk.seq) A.fill(col.querySelector('.ticket-list'), h('li', {}, A.failure(e, () => loadTickets(root)))); }

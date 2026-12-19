@@ -16,3 +16,5 @@
 #supportDesk article.overdue { border-color:#a34116; background:#fff3e7 }
 #supportDesk article.overdue small { color:#853615; font-weight:600 }
 #supportDesk details { padding:12px 0 }
+/* Chamado aguardando a equipe: o aluno vê o aviso no lugar da caixa de resposta (19/12/2026). */
+#supportDesk .support-wait { margin: 12px 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line-2, rgba(150, 196, 230, .28)); background: rgba(47, 211, 223, .08); }
