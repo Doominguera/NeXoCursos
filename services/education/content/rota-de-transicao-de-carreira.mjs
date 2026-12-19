@@ -6,7 +6,8 @@ export default {
   slug: 'rota-de-transicao-de-carreira',
   version: 2,
   title: 'Rota de Transição de Carreira',
-  hours: 80,
+  level: 'Iniciante',
+  hours: 20,
   presentation: 'Curso para planejar uma mudança de área com etapas, prazos e decisões que cabem na sua realidade. Você faz o inventário do que já sabe, identifica competências transferíveis, esclarece motivos e restrições, pesquisa o mercado, fecha lacunas com projetos, constrói o seu posicionamento e termina com um plano de 90 dias.',
   objectives: [
     'Levantar experiências e competências transferíveis com evidências',
@@ -26,15 +27,16 @@ export default {
       goalExample: 'em 90 dias, conversar com cinco profissionais da área de análise de dados e concluir um projeto que comprove a análise de planilhas.',
       project: 'o seu plano de 90 dias para a mudança de área, com metas, marcos e acompanhamento semanal',
       weekly: 6,
+      hours: 20, moduleHours: 1,
       path: 'Depois deste módulo de boas-vindas, você passa por ponto de partida, pesquisa de mercado, lacunas e aprendizado, posicionamento e, por fim, o projeto.',
       materials: [M.evg]
     }),
     {
-      id: 'm1', title: 'Ponto de partida', hours: 12, status: 'developed',
+      id: 'm1', title: 'Ponto de partida', hours: 3, status: 'developed',
       goal: 'Fazer o inventário das experiências, identificar competências transferíveis e esclarecer motivos e restrições da transição.',
       lessons: [
         {
-          id: 'm1-l1', title: 'Inventário de experiências', minutes: 90,
+          id: 'm1-l1', title: 'Inventário de experiências', minutes: 6,
           objective: 'Registrar de forma organizada as experiências profissionais e pessoais relevantes, com contexto, ações e resultados.',
           intro: 'Toda transição começa por um levantamento honesto do que você já fez. Sem ele, fica difícil enxergar o que levar para a nova área.',
           explanation: [
@@ -58,7 +60,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l2', title: 'Competências transferíveis', minutes: 90,
+          id: 'm1-l2', title: 'Competências transferíveis', minutes: 5,
           objective: 'Identificar no inventário as competências que podem ser aproveitadas em outra área e descrevê-las com evidências.',
           intro: 'Competências transferíveis são capacidades que funcionam em contextos diferentes. Elas formam a ponte entre a sua área atual e a próxima.',
           explanation: [
@@ -82,7 +84,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l3', title: 'Motivos e restrições', minutes: 90,
+          id: 'm1-l3', title: 'Motivos e restrições', minutes: 7,
           objective: 'Esclarecer os motivos da transição e as restrições reais de tempo, dinheiro e vida pessoal que o plano precisa respeitar.',
           intro: 'Planos de transição falham menos por falta de vontade e mais por ignorar restrições. Antes de escolher o destino, deixe claros o porquê e os limites.',
           explanation: [

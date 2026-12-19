@@ -31,7 +31,7 @@ async function setup(slugs = ['excel-basico']) {
 }
 const totalMinutes = slug => COURSES[slug].modules.reduce((s, m) => s + Math.max(m.hours * 60, m.lessons.reduce((a, l) => a + l.minutes, 0) + 60), 0);
 
-test('30 minutos por dia: sessões diárias de até 30 minutos, aulas longas em partes e previsão pela carga horária', async () => {
+test('30 minutos por dia: sessões diárias de até 30 minutos, itens longos em partes e previsão pela carga horária', async () => {
   const s = await setup();
   const r = await apply(s.env, s.student, { courses: ['excel-basico'], weekdays: [0, 1, 2, 3, 4, 5, 6], minutesPerDay: 30, startMinute: 19 * 60 }, MON);
   assert.equal(r.error, undefined);
@@ -41,13 +41,17 @@ test('30 minutos por dia: sessões diárias de até 30 minutos, aulas longas em 
   for (const x of b) perDay.set(x.day, (perDay.get(x.day) || 0) + x.minutes);
   assert.ok([...perDay.values()].every(m => m <= 39));
   assert.equal(b[0].day, MON);
-  assert.match(b[0].title, /Aula 01: .*\(parte 1 de \d\)/);
-  // Previsão: último dia com sessão; total coerente com a carga horária cadastrada do curso.
+  // As aulas têm de 5 a 10 minutos e cabem numa sessão; a atividade prática do módulo, mais longa, vai em partes.
+  assert.match(b[0].title, /Aula 01: Como este curso funciona$/);
+  assert.ok(b.some(x => /Atividade prática do módulo 2: .*\(parte 1 de \d+\)/.test(x.title)), 'atividade longa dividida em partes');
+  // Previsão: último dia com sessão; total coerente com a carga horária cadastrada do curso (20 h no iniciante).
+  const hours = COURSES['excel-basico'].hours;
+  assert.equal(hours, 20);
   assert.equal(r.forecastOn, b.at(-1).day);
-  assert.ok(r.totalMinutes >= 80 * 60 && r.totalMinutes <= totalMinutes('excel-basico'));
+  assert.ok(r.totalMinutes >= hours * 60 && r.totalMinutes <= totalMinutes('excel-basico'));
   assert.equal(r.estimated, true);
   const days = (Date.parse(r.forecastOn) - Date.parse(MON)) / 86400000 + 1;
-  assert.ok(days >= Math.ceil(80 * 60 / 39) && days <= Math.ceil(r.totalMinutes / 30) + 30, 'previsão de ' + days + ' dias');
+  assert.ok(days >= Math.ceil(hours * 60 / 39) && days <= Math.ceil(r.totalMinutes / 30) + 30, 'previsão de ' + days + ' dias');
 });
 
 test('Só fins de semana: todas as sessões no sábado ou no domingo', async () => {
@@ -67,11 +71,16 @@ test('Duas sessões perdidas: nova previsão calculada sem mudar a agenda; o aju
   // A aluna concluiu a aula 2 por conta própria; as sessões de segunda e terça (aula 1) ficaram sem fazer.
   s.lessonDone('excel-basico', 'm0-l2');
   const st = await status(s.env, s.student, addDays(MON, 2));
-  assert.equal(st.plan.missed.sessions, 2);
-  // Segunda e terça: a aula 1 (45 min) e o começo da aula 2; a aula 2 já concluída não conta como perdida.
-  const lost = s.blocks().filter(x => x.day < addDays(MON, 2) && !x.k.startsWith('aula:excel-basico:m0-l2#')).reduce((a, x) => a + x.minutes, 0);
+  // Segunda e terça: as sessões desses dois dias contam como perdidas, menos as da aula 2, que ela concluiu.
+  const early = s.blocks().filter(x => x.day < addDays(MON, 2));
+  const own = early.filter(x => x.k.startsWith('aula:excel-basico:m0-l2#'));
+  assert.ok(own.length > 0, 'a aula 2 estava numa das sessões perdidas');
+  const lostBlocks = early.filter(x => !x.k.startsWith('aula:excel-basico:m0-l2#'));
+  assert.ok(lostBlocks.length >= 2);
+  assert.equal(st.plan.missed.sessions, lostBlocks.length);
+  const lost = lostBlocks.reduce((a, x) => a + x.minutes, 0);
   assert.equal(st.plan.missed.minutes, lost);
-  assert.equal(lost, COURSES['excel-basico'].modules[0].lessons[0].minutes);
+  assert.equal(lost, early.reduce((a, x) => a + x.minutes, 0) - own.reduce((a, x) => a + x.minutes, 0));
   assert.ok(st.plan.suggestion.forecastOn > first.forecastOn || st.plan.suggestion.forecastOn === first.forecastOn);
   assert.equal(s.blocks().length, before, 'a agenda não muda antes da aprovação');
   const adj = await adjust(s.env, s.student, addDays(MON, 2));
@@ -94,10 +103,15 @@ test('Sessão feita conta parte do item; compromisso existente não é sobrepost
   await apply(s.env, s.student, { courses: ['excel-basico'], weekdays: [0, 1, 2, 3, 4, 5, 6], minutesPerDay: 60, startMinute: 19 * 60 }, MON);
   const monday = s.blocks().filter(x => x.day === MON && x.s);
   assert.ok(monday.every(x => x.start >= 19 * 60 + 30), 'nenhuma sessão no horário do compromisso');
-  assert.equal(monday.reduce((a, x) => a + x.minutes, 0), 30, 'o dia usa só o tempo que sobra');
-  // Marca a primeira sessão como feita: a aula 1 continua pendente, mas com menos minutos a cumprir.
+  // O dia usa só o tempo que sobra (30 minutos), com a folga de até 9 minutos para terminar um item.
+  const used = monday.reduce((a, x) => a + x.minutes, 0);
+  assert.ok(used >= 21 && used <= 39, 'o dia usa só o tempo que sobra: ' + used);
+  // Marca a primeira sessão como feita e também a primeira parte da atividade do módulo 1 (item longo): a atividade
+  // continua pendente, mas com menos minutos a cumprir.
   const firstId = s.sql.prepare('SELECT id FROM study_plans WHERE user_id=? AND schedule_id IS NOT NULL ORDER BY day, start_minute LIMIT 1').get(s.student.id).id;
   s.sql.prepare('UPDATE study_plans SET done_at=unixepoch() WHERE id=?').run(firstId);
+  const part = s.sql.prepare("SELECT id, minutes FROM study_plans WHERE user_id=? AND schedule_id IS NOT NULL AND plan_key LIKE 'atividade:excel-basico:m1#%' ORDER BY day, start_minute LIMIT 1").get(s.student.id);
+  s.sql.prepare('UPDATE study_plans SET done_at=unixepoch() WHERE id=?').run(part.id);
   // A aluna move outra sessão do plano para outro horário: ela passa a ser dela.
   const call = async (path, body) => {
     const r = await worker.fetch(new Request('https://nexo.example.test' + path, { method: body === undefined ? 'GET' : 'POST',
@@ -111,8 +125,10 @@ test('Sessão feita conta parte do item; compromisso existente não é sobrepost
   await adjust(s.env, s.student, addDays(MON, 1));
   assert.ok(s.sql.prepare('SELECT 1 FROM study_plans WHERE id=?').get(target.id), 'sessão editada à mão continua na agenda');
   assert.ok(s.sql.prepare('SELECT 1 FROM study_plans WHERE id=? AND done_at IS NOT NULL').get(firstId), 'sessão feita continua registrada');
-  const lesson1 = s.blocks().filter(x => x.k?.startsWith('aula:excel-basico:m0-l1#') && !x.done);
-  assert.equal(lesson1.reduce((a, x) => a + x.minutes, 0), COURSES['excel-basico'].modules[0].lessons[0].minutes - 30, 'restam só os minutos que faltavam da aula 1');
+  const m1 = COURSES['excel-basico'].modules[1];
+  const activity = Math.max(30, m1.hours * 60 - m1.lessons.reduce((a, l) => a + l.minutes, 0) - 15 - 15);
+  const rest = s.blocks().filter(x => x.k?.startsWith('atividade:excel-basico:m1#') && !x.done);
+  assert.equal(rest.reduce((a, x) => a + x.minutes, 0), activity - part.minutes, 'restam só os minutos que faltavam da atividade');
 });
 
 test('API: prévia sem mudar a agenda, confirmação obrigatória, cursos só com matrícula e encerramento', async () => {
@@ -156,9 +172,10 @@ test('Ordem e pré-requisitos: módulos e aulas na sequência do conteúdo; curs
   const all = { lessons: new Set(course.modules.flatMap(m => m.lessons.map(l => 'excel-basico:' + l.id))), activities: new Set(course.modules.map(m => 'excel-basico:' + m.id)),
     quizzes: new Set(course.modules.map(m => 'excel-basico:' + m.id)), minutes: new Map(course.modules.map(m => ['revisao:excel-basico:' + m.id, 15])) };
   assert.deepEqual(courseItems('excel-basico', course, all), []);
+  // Sem pedaços de poucos minutos: um bloco menor que 10 minutos só existe quando é a aula curta inteira.
   const plan = layout(items.slice(0, 3), { weekdays: [0], minutesPerDay: 20, startMinute: 600, from: MON });
-  assert.ok(plan.blocks.every(b => b.minutes >= 10));
-  assert.match(layout(items, { weekdays: [6], minutesPerDay: 15, startMinute: 600, from: MON }).error, /dois anos/);
+  assert.ok(plan.blocks.every(b => b.minutes >= 10 || (b.parts === 1 && b.minutes === items.find(i => i.key === b.key).minutes)));
+  assert.match(layout(items, { weekdays: [6], minutesPerDay: 10, startMinute: 600, from: MON }).error, /dois anos/);
 });
 
 test('Reversão da 0039: as sessões ficam na agenda como compromissos comuns; os planos ficam guardados', async () => {

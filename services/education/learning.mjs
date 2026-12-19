@@ -1,4 +1,4 @@
-import { POLICY, validHours, validRecovery, nextState } from './rules.mjs';
+import { POLICY, LEVEL_HOURS, validHours, validRecovery, nextState } from './rules.mjs';
 
 function requireAcademic(ok) {
   if (!ok) throw Error('Requisito acadêmico não atendido');
@@ -15,7 +15,10 @@ export async function approvePlan(db, reviewerId, versionId, plan) {
   requireAcademic(plan.language === 'pt-BR' && text(review?.content) && text(review?.rights) &&
     text(review?.assessments) && [minLevel, level, maxLevel].every(Number.isSafeInteger) &&
     minLevel < level && level < maxLevel);
-  requireAcademic(Array.isArray(activities) && unique(activities) && validHours(activities) &&
+  // Carga mínima: a do nível do curso ligado à versão no catálogo (20, 40 ou 60 horas); sem vínculo, a menor.
+  const courseLevel = (await db.prepare('SELECT level FROM catalog_courses WHERE version_id=?').bind(versionId).first())?.level;
+  const minMinutes = LEVEL_HOURS[courseLevel] ? LEVEL_HOURS[courseLevel] * 60 : POLICY.minMinutes;
+  requireAcademic(Array.isArray(activities) && unique(activities) && validHours(activities, minMinutes) &&
     activities.every(a => text(a.id, 100) && text(a.title) && text(a.body, 50000) && text(a.justification, 2000)));
   const minutes = activities.reduce((n, a) => n + a.minutes, 0);
   requireAcademic(Number.isSafeInteger(minutes) && Array.isArray(exams) &&

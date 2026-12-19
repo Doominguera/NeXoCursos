@@ -22,7 +22,14 @@ export function database() {
   const sql = new DatabaseSync(':memory:');
   const dir = new URL('../../database/migrations/', import.meta.url);
   const files = readdirSync(dir).filter(f => f.endsWith('.sql')).sort();
-  for (const name of files) sql.exec(readFileSync(new URL(name, dir), 'utf8'));
+  // Como no D1: chaves estrangeiras sempre ligadas e cada migração aplicada numa transação (é o que permite a
+  // recriação de tabelas com "PRAGMA defer_foreign_keys = on", conferida só no fim da transação).
+  sql.exec('PRAGMA foreign_keys=ON');
+  for (const name of files) {
+    sql.exec('BEGIN');
+    try { sql.exec(readFileSync(new URL(name, dir), 'utf8')); sql.exec('COMMIT'); }
+    catch (e) { sql.exec('ROLLBACK'); throw new Error(name + ': ' + e.message); }
+  }
   function prepare(query, args = []) {
     // O D1 aceita até 100 valores por consulta; o banco dos testes reproduz o limite para a falha aparecer aqui.
     if (args.length > 100) throw Error('D1: mais de 100 valores em uma consulta (' + args.length + ')');

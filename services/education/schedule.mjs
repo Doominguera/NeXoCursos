@@ -63,8 +63,10 @@ export function courseItems(slug, course, done) {
       const key = `aula:${slug}:${l.id}`;
       if (done.lessons.has(slug + ':' + l.id)) continue;
       const minutes = l.minutes || 30;
+      // Aulas curtas (de 5 a 10 minutos) entram com a duração cadastrada; só as partes de itens longos respeitam o
+      // bloco mínimo, para não sobrar um pedaço de poucos minutos.
       items.push({ key, slug, kind: 'lesson', itemId: l.id, title: `${title} · Aula ${String(n).padStart(2, '0')}: ${l.title}`, minutes,
-        left: Math.max(MIN_BLOCK, minutes - (done.minutes.get(key) || 0)), estimated: !l.minutes });
+        left: Math.max(Math.min(MIN_BLOCK, minutes), minutes - (done.minutes.get(key) || 0)), estimated: !l.minutes });
     }
     if (m.quiz?.length && !done.quizzes.has(slug + ':' + m.id)) {
       const key = `exercicios:${slug}:${m.id}`;

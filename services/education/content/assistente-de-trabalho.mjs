@@ -6,7 +6,8 @@ export default {
   slug: 'assistente-de-trabalho',
   version: 2,
   title: 'Criando seu Próprio Assistente de Trabalho',
-  hours: 80,
+  level: 'Intermediário',
+  hours: 40,
   presentation: 'Curso para quem já usa IA e quer respostas consistentes, alinhadas ao próprio trabalho. Você define escopo e limites, escreve instruções permanentes com exemplos, organiza documentos de referência com segurança, testa a qualidade com perguntas reais e entrega um assistente pronto, com manual de uso para a equipe.',
   objectives: [
     'Decidir quando um assistente configurado vale mais do que o uso avulso',
@@ -26,15 +27,16 @@ export default {
       goalExample: 'em dois meses, ter um assistente que redige respostas a clientes no padrão da empresa, com revisão humana antes de cada envio.',
       project: 'o seu assistente pronto: configuração final, manual de uso para a equipe e a medição do tempo economizado',
       weekly: 6,
+      hours: 40, moduleHours: 1,
       path: 'Depois deste módulo de boas-vindas, você passa por do uso avulso ao assistente, contexto e instruções, documentos de referência, qualidade e confiança e, por fim, o projeto.',
       materials: [M.genAI]
     }),
     {
-      id: 'm1', title: 'Do uso avulso ao assistente', hours: 12, status: 'developed',
+      id: 'm1', title: 'Do uso avulso ao assistente', hours: 6, status: 'developed',
       goal: 'Entender quando configurar um assistente, definir escopo e limites e escolher o primeiro caso de uso da sua função.',
       lessons: [
         {
-          id: 'm1-l1', title: 'Por que configurar um assistente', minutes: 90,
+          id: 'm1-l1', title: 'Por que configurar um assistente', minutes: 7,
           objective: 'Diferenciar o uso avulso da IA de um assistente configurado e reconhecer quando vale a pena configurar um.',
           intro: 'Quem já usa IA percebe que repete as mesmas explicações em cada conversa: quem é, como escreve, quais regras segue. Um assistente configurado guarda esse contexto.',
           explanation: [
@@ -58,7 +60,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l2', title: 'Escopo e limites', minutes: 90,
+          id: 'm1-l2', title: 'Escopo e limites', minutes: 7,
           objective: 'Definir o escopo de um assistente de trabalho e os limites de informação, de dados e de decisão.',
           intro: 'Um assistente que tenta fazer tudo faz tudo mal. Definir o que ele faz, e o que não faz, é o primeiro passo da configuração.',
           explanation: [
@@ -82,7 +84,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l3', title: 'Casos de uso da sua função', minutes: 90,
+          id: 'm1-l3', title: 'Casos de uso da sua função', minutes: 6,
           objective: 'Identificar e priorizar casos de uso de um assistente na sua função, com critérios de valor e de risco.',
           intro: 'O melhor primeiro assistente resolve um problema real e frequente da sua função, com risco controlado.',
           explanation: [

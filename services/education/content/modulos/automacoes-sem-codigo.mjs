@@ -3,11 +3,11 @@ import { MATERIALS as M } from '../materials.mjs';
 
 export default [
   {
-    id: 'm2', title: 'Gatilhos e ações', hours: 16, status: 'developed',
+    id: 'm2', title: 'Gatilhos e ações', hours: 8, status: 'developed',
     goal: 'Construir fluxos com eventos, gatilhos e passos, conectando formulários, planilhas, e-mail e chat.',
     lessons: [
       {
-        id: 'm2-l1', title: 'Eventos, gatilhos e passos', minutes: 90,
+        id: 'm2-l1', title: 'Eventos, gatilhos e passos', minutes: 8,
         objective: 'Reconhecer os elementos de um fluxo de automação e montar o primeiro fluxo com um gatilho e duas ações.',
         intro: 'Toda automação responde a uma mesma pergunta: quando isto acontecer, faça aquilo. Entender as peças dessa frase é o suficiente para montar o primeiro fluxo.',
         explanation: [
@@ -31,7 +31,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l2', title: 'Formulários e planilhas conectados', minutes: 90,
+        id: 'm2-l2', title: 'Formulários e planilhas conectados', minutes: 7,
         objective: 'Conectar um formulário a uma planilha estruturada, mapeando os campos e evitando registros duplicados.',
         intro: 'Formulário e planilha são a dupla mais comum das automações: um organiza a entrada, a outra guarda o registro. A qualidade do fluxo depende de como os dois se encaixam.',
         explanation: [
@@ -55,7 +55,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l3', title: 'Notificações por e-mail e chat', minutes: 90,
+        id: 'm2-l3', title: 'Notificações por e-mail e chat', minutes: 7,
         objective: 'Configurar notificações úteis por e-mail e por chat, com destinatário, conteúdo e frequência adequados.',
         intro: 'Avisar é fácil; avisar bem é raro. A notificação que chega a todo instante é ignorada, e a que chega sem contexto obriga a pessoa a procurar o resto.',
         explanation: [
@@ -99,11 +99,11 @@ export default [
     materials: [M.powerAutomate]
   },
   {
-    id: 'm3', title: 'Lógica e dados', hours: 16, status: 'developed',
+    id: 'm3', title: 'Lógica e dados', hours: 8, status: 'developed',
     goal: 'Usar condições e caminhos, transformar dados entre ferramentas e tratar falhas.',
     lessons: [
       {
-        id: 'm3-l1', title: 'Condições e caminhos', minutes: 90,
+        id: 'm3-l1', title: 'Condições e caminhos', minutes: 7,
         objective: 'Usar condições para direcionar o fluxo por caminhos diferentes, conforme os dados de cada execução.',
         intro: 'Nem todo pedido segue o mesmo caminho: os de valor alto pedem aprovação, e os urgentes pedem aviso imediato. As condições ensinam o fluxo a decidir.',
         explanation: [
@@ -127,7 +127,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l2', title: 'Transformando dados entre ferramentas', minutes: 90,
+        id: 'm3-l2', title: 'Transformando dados entre ferramentas', minutes: 8,
         objective: 'Converter formatos de data, número e texto para que os dados de uma ferramenta sirvam em outra.',
         intro: 'Cada ferramenta fala um dialeto: uma manda a data como 2026-12-17, a outra espera 17/12/2026. Boa parte dos erros de automação nasce nessas diferenças.',
         explanation: [
@@ -151,7 +151,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l3', title: 'Tratamento de falhas', minutes: 90,
+        id: 'm3-l3', title: 'Tratamento de falhas', minutes: 8,
         objective: 'Prever falhas em um fluxo e configurar registro, aviso e novas tentativas.',
         intro: 'Toda automação falha um dia: o serviço cai, a senha expira, um campo vem vazio. O fluxo bem feito não é o que nunca falha, e sim o que avisa quando falha.',
         explanation: [
@@ -195,11 +195,11 @@ export default [
     materials: [M.powerAutomate, M.excelClean]
   },
   {
-    id: 'm4', title: 'IA dentro dos fluxos', hours: 16, status: 'developed',
+    id: 'm4', title: 'IA dentro dos fluxos', hours: 8, status: 'developed',
     goal: 'Classificar e resumir com IA dentro de uma automação, com revisão humana e controle de limites e custos.',
     lessons: [
       {
-        id: 'm4-l1', title: 'Classificar e resumir com IA', minutes: 90,
+        id: 'm4-l1', title: 'Classificar e resumir com IA', minutes: 8,
         objective: 'Usar um passo de IA para classificar mensagens e resumir textos dentro de um fluxo, com instrução e saída padronizadas.',
         intro: 'Regras fixas funcionam para campos estruturados. Para texto livre, como e-mails e comentários, um passo de IA lê e organiza o que as condições não alcançam.',
         explanation: [
@@ -223,7 +223,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l2', title: 'Revisão humana no meio do fluxo', minutes: 90,
+        id: 'm4-l2', title: 'Revisão humana no meio do fluxo', minutes: 7,
         objective: 'Inserir pontos de revisão e aprovação humana em fluxos com IA, definindo o que é revisado e por quem.',
         intro: 'A IA acerta a maioria dos casos, e é justamente a minoria que causa os problemas. A revisão humana, colocada no ponto certo, pega esses casos sem travar o resto.',
         explanation: [
@@ -247,7 +247,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l3', title: 'Limites e custos', minutes: 90,
+        id: 'm4-l3', title: 'Limites e custos', minutes: 9,
         objective: 'Estimar o consumo de um fluxo com IA e controlar limites de execução e custos por uso.',
         intro: 'Um fluxo que roda a cada e-mail recebido pode rodar milhares de vezes por mês. Antes de ligar, é preciso saber quanto isso consome e quanto custa.',
         explanation: [
@@ -291,11 +291,11 @@ export default [
     materials: [M.genAI, M.lgpd]
   },
   {
-    id: 'm5', title: 'Projeto: automação em produção', hours: 18, status: 'developed',
+    id: 'm5', title: 'Projeto: automação em produção', hours: 9, status: 'developed',
     goal: 'Colocar uma automação em uso real, documentada e monitorada, e apresentar o projeto.',
     lessons: [
       {
-        id: 'm5-l1', title: 'Documentação do fluxo', minutes: 120,
+        id: 'm5-l1', title: 'Documentação do fluxo', minutes: 8,
         objective: 'Documentar uma automação com objetivo, gatilho, ferramentas, dono, permissões e procedimento em caso de erro.',
         intro: 'A automação que só o autor entende vira um problema no primeiro dia de férias dele. Documentar é o que transforma um experimento em processo da equipe.',
         explanation: [
@@ -319,7 +319,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l2', title: 'Monitoramento e ajustes', minutes: 90,
+        id: 'm5-l2', title: 'Monitoramento e ajustes', minutes: 7,
         objective: 'Acompanhar uma automação em produção com indicadores, alertas e uma rotina de revisão.',
         intro: 'Colocar no ar é o começo. O que mantém uma automação útil é alguém olhando para ela com regularidade.',
         explanation: [
@@ -343,7 +343,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l3', title: 'Apresentação do projeto e avaliação', minutes: 90,
+        id: 'm5-l3', title: 'Apresentação do projeto e avaliação', minutes: 7,
         objective: 'Apresentar a automação com resultados medidos e preparar-se para a avaliação final do curso.',
         intro: 'Uma automação se justifica pelo tempo que devolve e pelos erros que evita. A apresentação mostra essa conta.',
         explanation: [

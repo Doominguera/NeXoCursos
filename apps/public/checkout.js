@@ -299,7 +299,7 @@
       if (cartMode) { await startCart(catalog.data.items || []); return; }
       offer = (shop.data.items || []).find(item => item.versionId === versionId);
       course = (catalog.data.items || []).find(c => c.versionId === versionId) ||
-        (window.NEXO_CATALOG || []).map(c => ({ ...c, hours: 80, cover: c.slug })).find(c => c.slug === slugParam && !offer);
+        (window.NEXO_CATALOG || []).map(c => ({ ...c, hours: (window.NEXO_PROGRAMS?.[c.slug]?.modules || []).reduce((s, m) => s + m[1], 0) || null, cover: c.slug })).find(c => c.slug === slugParam && !offer);
       courseCard(course);
       if (!offer) {
         show('co-empty');

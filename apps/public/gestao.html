@@ -161,7 +161,7 @@
 <fieldset><legend>Conteúdo programático</legend>
 <p class="hint">Um módulo por linha: <code>Título | horas | aula; aula; aula</code>. A carga horária total precisa ser a soma dos módulos, com mínimo de 80 horas. Mudanças acadêmicas passam pela validação pedagógica e não alteram versões já compradas.</p>
 <label class="block">Módulos <textarea name="modules" rows="6" spellcheck="false"></textarea></label>
-<div class="grid-form"><label>Carga horária total (h) <input name="hours" type="number" min="80" step="1" inputmode="numeric"></label><p class="hint" id="hoursSum"></p></div>
+<div class="grid-form"><label>Carga horária total (h) <input name="hours" type="number" min="1" step="1" inputmode="numeric" aria-describedby="hoursRule"></label><p class="hint" id="hoursSum"></p><p class="hint" id="hoursRule">Carga por nível: Iniciante 20 h, Intermediário 40 h e Avançado 60 h.</p></div>
 </fieldset>
 <fieldset><legend>Preço e promoção</legend>
 <div class="grid-form">
@@ -174,7 +174,7 @@
 </div>
 <p class="price-check" id="priceCheck" role="status"></p>
 <div class="grid-form">
-<label>Preço de referência (R$) <input name="reference" inputmode="decimal" placeholder="Sem preço de referência" autocomplete="off"></label>
+<label>Preço de referência (R$) <input name="reference" inputmode="decimal" placeholder="Sem preço de referência" autocomplete="off" aria-describedby="baseRule"></label><p class="hint" id="baseRule">Preço base por nível: o de um iniciante não pode passar o de um intermediário ou avançado, e o de um intermediário não pode passar o de um avançado.</p>
 <label class="inline"><input name="referenceValidated" type="checkbox"> Fundamento validado (permite exibir em produção)</label>
 </div>
 <label class="block">Fundamento do preço de referência <span class="hint">(ex.: período e canal em que o curso foi efetivamente vendido por esse valor)</span><textarea name="referenceBasis" rows="2" maxlength="600"></textarea></label>

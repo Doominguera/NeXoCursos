@@ -50,7 +50,7 @@
   // Semente local: mesmo formato da API, com a carga horária somada dos módulos e inscrições fechadas até a API responder.
   const seed = (window.NEXO_CATALOG || []).map((c, i) => {
     const modules = (programs[c.slug]?.modules || []).map(([title, hours, lessons]) => ({ title, hours, lessons }));
-    return { ...c, headline: programs[c.slug]?.headline || c.summary, hours: modules.reduce((s, m) => s + m.hours, 0) || 80, cover: c.slug,
+    return { ...c, headline: programs[c.slug]?.headline || c.summary, hours: modules.reduce((s, m) => s + m.hours, 0) || null, cover: c.slug,
       featured: i < 3, order: (i + 1) * 10, modules, access: 'Acesso liberado automaticamente após a confirmação do Pix.', priceCents: 1990,
       finalCents: 1990, savingsCents: 0, discountPercent: 0, open: false, versionId: null, comboEligible: true, pedagogy: 'em_validacao' };
   });
@@ -62,10 +62,11 @@
   const cart = window.NEXO_CART;
   const tier3 = () => cart?.tiers().find(t => t.size === 3 && t.enabled);
 
-  // Preço: preço-base menor e riscado ("De"), preço final em destaque ("Por") e selo com a economia em reais.
-  // A economia vem pronta da API, em centavos: de uma promoção da gestão (que tem precedência) ou do preço de
-  // referência (em produção, só depois de validado na gestão). Sem nenhum dos dois, aparece só o preço final.
-  const priceBlock = (c, { hint = true, big = false, pay = true } = {}) => {
+  // Preço: preço-base menor e riscado ("De"), preço final em destaque ("Por") e selo com a economia: em reais na
+  // página do curso e no catálogo, em porcentagem nos cartões da página inicial (percent). A economia e o percentual
+  // vêm prontos da API: de uma promoção da gestão (que tem precedência) ou do preço de referência (em produção, só
+  // depois de validado na gestão). Sem nenhum dos dois, aparece só o preço final.
+  const priceBlock = (c, { hint = true, big = false, pay = true, percent = false } = {}) => {
     if (c.finalCents === null || c.finalCents === undefined)
       return el('p', { class: 'price tbd' }, el('strong', { text: 'Preço em definição' }), el('span', { class: 'pay', text: 'Pagamento via Pix' }));
     const promo = c.savingsCents > 0;
@@ -75,7 +76,8 @@
     return el('p', { class: 'price' + (big ? ' price-big' : '') },
       was ? el('span', { class: 'was' }, 'De ', el('s', { text: brl(was) })) : null,
       el('span', { class: 'now' }, was ? 'Por ' : null, el('strong', { text: brl(c.finalCents) })),
-      saved > 0 ? el('span', { class: 'save-badge', text: 'Economize ' + brl(saved) }) : null,
+      saved > 0 ? el('span', { class: 'save-badge' + (percent && c.offPercent > 0 ? ' save-pct' : ''),
+        text: percent && c.offPercent > 0 ? c.offPercent + '% de desconto' : 'Economize ' + brl(saved) }) : null,
       pay ? el('span', { class: 'pay', text: 'à vista no Pix' }) : null,
       hint && c.comboEligible && tier3() ? el('span', { class: 'combo-hint', text: 'ou 3 cursos por ' + brl(tier3().priceCents) + ' no combo' }) : null);
   };
@@ -198,7 +200,7 @@
 
   // Cartão de curso: capa e título clicáveis (levam à página do curso), nível, carga horária, certificado, preço e "Comprar".
   // full = catálogo (resumo, botão de carrinho e comparação); senão, cartão enxuto das fileiras.
-  const card = (c, { i = 0, full = false, tools = [], sizes } = {}) => el('article', { class: 'course', 'data-cat': c.category },
+  const card = (c, { i = 0, full = false, tools = [], sizes, percent = false } = {}) => el('article', { class: 'course', 'data-cat': c.category },
     el('div', { class: 'cover-wrap' }, coverLink(c, { eager: i < 4, sizes: sizes || '(max-width: 560px) 82vw, (max-width: 1100px) 32vw, 300px' })),
     el('div', { class: 'course-body' },
       el('div', { class: 'course-meta' },
@@ -210,7 +212,7 @@
       full ? el('p', { class: 'cat' }, c.category, c.featured ? el('span', { class: 'flag', text: 'Destaque' }) : null) : null,
       el('h3', {}, el('a', { href: courseUrl(c.slug), text: c.title })),
       full ? el('p', { class: 'sum', text: c.summary }) : null,
-      el('div', { class: 'course-foot' }, priceBlock(c, { hint: false, pay: false }), full ? null : buyAction(c, 'btn btn-solid btn-sm'))));
+      el('div', { class: 'course-foot' }, priceBlock(c, { hint: false, pay: false, percent }), full ? null : buyAction(c, 'btn btn-solid btn-sm'))));
 
   // Catálogo: pesquisa sem acentos, filtros, ordenação, favoritos e comparação
   const grid = byId('courses');
@@ -228,6 +230,8 @@
       return node;
     };
     const value = c => c.finalCents ?? Infinity;
+    // "Até R$ X" compara o preço base (o preço sem desconto, riscado no cartão), não o preço final.
+    const baseOf = c => c.baseCents ?? c.referenceCents ?? c.priceCents ?? c.finalCents ?? null;
     const render = () => {
       const q = norm(search.value.trim());
       const terms = q ? q.split(/\s+/) : [];
@@ -235,7 +239,7 @@
       const base = list.filter(c => (!category.value || c.category === category.value) &&
         (!level.value || c.level === level.value) &&
         (!price?.value || (price.value === 'abertas' ? c.open : price.value === 'favoritos' ? favorites.has(c.slug)
-          : c.finalCents !== null && c.finalCents <= Number(price.value))));
+          : baseOf(c) !== null && baseOf(c) <= Number(price.value))));
       // Pesquisa em duas camadas: nome, resumo e área primeiro; sem resultado, procura no conteúdo programático.
       let shown = base.filter(c => has(c.title + ' ' + c.summary + ' ' + c.category));
       let inProgram = false;
@@ -255,11 +259,15 @@
     };
     for (const control of [search, category, level, price, sort]) control?.addEventListener(control === search ? 'input' : 'change', render);
     render();
-    // Faixas de preço só aparecem quando a gestão publicou preços; sem preço, não há o que filtrar.
+    // Faixas de preço só aparecem quando a gestão publicou preços; sem preço, não há o que filtrar. As faixas vêm
+    // dos preços base publicados, de R$ 50 em R$ 50 (por exemplo, até R$ 200,00 e até R$ 250,00).
     const priceBands = () => {
-      if (!price || price.querySelector('[data-band]') || !list.some(c => c.finalCents !== null && c.finalCents !== undefined)) return;
+      if (!price || price.querySelector('[data-band]')) return;
+      const bases = list.map(baseOf).filter(v => Number.isFinite(v));
+      if (!bases.length) return;
       const anchor = price.querySelector('[value="favoritos"]');
-      for (const cents of [10000, 30000]) price.insertBefore(el('option', { value: String(cents), 'data-band': true, text: 'Até ' + brl(cents) }), anchor);
+      for (const cents of [...new Set(bases.map(v => Math.ceil(v / 5000) * 5000))].sort((a, b) => a - b))
+        price.insertBefore(el('option', { value: String(cents), 'data-band': true, text: 'Até ' + brl(cents) + ' (preço base)' }), anchor);
     };
     fetchCatalog('catalog').then(data => { if (data?.items?.length) { list = data.items; priceBands(); render(); } });
   }
@@ -270,7 +278,7 @@
     let list = seed;
     const row = (area, items, n) => {
       const track = el('div', { class: 'row-track', id: 'row-' + n, role: 'group', 'aria-label': 'Cursos de ' + areaName(area) },
-        ...items.map((c, i) => card(c, { i: n === 0 ? i : 9, tools: [favButton(c)] })));
+        ...items.map((c, i) => card(c, { i: n === 0 ? i : 9, tools: [favButton(c)], percent: true })));
       const prev = el('button', { type: 'button', 'aria-controls': track.id, 'aria-label': 'Cursos anteriores de ' + areaName(area) }, icon('prev'));
       const next = el('button', { type: 'button', 'aria-controls': track.id, 'aria-label': 'Próximos cursos de ' + areaName(area) }, icon('next'));
       const sync = () => {

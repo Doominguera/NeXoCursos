@@ -3,11 +3,11 @@ import { MATERIALS as M } from '../materials.mjs';
 
 export default [
   {
-    id: 'm2', title: 'Tabelas bem feitas', hours: 16, status: 'developed',
+    id: 'm2', title: 'Tabelas bem feitas', hours: 4, status: 'developed',
     goal: 'Estruturar tabelas, aplicar formatação condicional e validar os dados digitados.',
     lessons: [
       {
-        id: 'm2-l1', title: 'Estrutura de tabela', minutes: 90,
+        id: 'm2-l1', title: 'Estrutura de tabela', minutes: 8,
         objective: 'Transformar um intervalo de dados em Tabela do Excel e usar cabeçalhos, linha de totais e nome da tabela.',
         intro: 'Uma lista solta funciona até o dia em que alguém insere uma linha e a soma deixa de pegar tudo. A Tabela do Excel resolve isso: ela cresce junto com os dados.',
         explanation: [
@@ -31,7 +31,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l2', title: 'Formatação condicional', minutes: 90,
+        id: 'm2-l2', title: 'Formatação condicional', minutes: 7,
         objective: 'Destacar valores automaticamente com regras de formatação condicional e gerenciar as regras criadas.',
         intro: 'Pintar células à mão dá trabalho e fica desatualizado no primeiro valor que muda. A formatação condicional pinta sozinha, seguindo uma regra.',
         explanation: [
@@ -55,7 +55,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l3', title: 'Validação de dados', minutes: 90,
+        id: 'm2-l3', title: 'Validação de dados', minutes: 7,
         objective: 'Restringir o que pode ser digitado em uma coluna com listas, limites e mensagens de orientação.',
         intro: 'É mais fácil impedir um erro de digitação do que procurá-lo depois. A validação de dados faz a planilha recusar o que não serve.',
         explanation: [
@@ -99,11 +99,11 @@ export default [
     materials: [M.excelTables]
   },
   {
-    id: 'm3', title: 'Fórmulas essenciais', hours: 16, status: 'developed',
+    id: 'm3', title: 'Fórmulas essenciais', hours: 4, status: 'developed',
     goal: 'Usar operações e referências e as funções SOMA, MÉDIA, SE e CONT.SE, corrigindo os erros mais comuns.',
     lessons: [
       {
-        id: 'm3-l1', title: 'Operações e referências', minutes: 90,
+        id: 'm3-l1', title: 'Operações e referências', minutes: 7,
         objective: 'Escrever fórmulas com operadores e usar referências relativas e absolutas ao copiar.',
         intro: 'Fórmula boa é a que você escreve uma vez e copia para o resto da coluna. Para isso, é preciso entender o que muda e o que fica parado na cópia.',
         explanation: [
@@ -127,7 +127,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l2', title: 'SOMA, MÉDIA, SE e CONT.SE', minutes: 120,
+        id: 'm3-l2', title: 'SOMA, MÉDIA, SE e CONT.SE', minutes: 6,
         objective: 'Usar as funções SOMA, MÉDIA, SE e CONT.SE para totalizar, classificar e contar dados.',
         intro: 'Quatro funções resolvem a maior parte das contas do dia a dia: somar, tirar a média, decidir entre dois resultados e contar o que atende a um critério.',
         explanation: [
@@ -151,7 +151,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l3', title: 'Erros comuns e como corrigir', minutes: 90,
+        id: 'm3-l3', title: 'Erros comuns e como corrigir', minutes: 7,
         objective: 'Reconhecer as mensagens de erro do Excel e corrigir a causa de cada uma.',
         intro: 'As mensagens de erro assustam, mas cada uma diz exatamente o que aconteceu. Saber lê-las transforma o susto em correção de um minuto.',
         explanation: [
@@ -195,11 +195,11 @@ export default [
     materials: [M.excelFormulas]
   },
   {
-    id: 'm4', title: 'Organizar e apresentar', hours: 16, status: 'developed',
+    id: 'm4', title: 'Organizar e apresentar', hours: 4, status: 'developed',
     goal: 'Filtrar e classificar dados, criar gráficos simples e preparar a impressão e o PDF.',
     lessons: [
       {
-        id: 'm4-l1', title: 'Filtros e classificação', minutes: 90,
+        id: 'm4-l1', title: 'Filtros e classificação', minutes: 8,
         objective: 'Filtrar e classificar uma tabela para encontrar e ordenar as informações sem alterar os dados.',
         intro: 'A resposta para "quanto gastamos com transporte?" já está na planilha. Filtrar é a forma de mostrar só as linhas que respondem à pergunta.',
         explanation: [
@@ -223,7 +223,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l2', title: 'Gráficos simples', minutes: 90,
+        id: 'm4-l2', title: 'Gráficos simples', minutes: 7,
         objective: 'Criar gráficos de colunas, de linhas e de pizza a partir de um resumo e deixá-los fáceis de ler.',
         intro: 'Um gráfico não substitui a tabela: ele responde a uma pergunta de um jeito que o olho entende rápido. O primeiro passo é saber qual pergunta.',
         explanation: [
@@ -247,7 +247,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l3', title: 'Impressão e PDF', minutes: 90,
+        id: 'm4-l3', title: 'Impressão e PDF', minutes: 7,
         objective: 'Preparar a planilha para impressão e gerar um PDF legível, com área, orientação, títulos e escala corretos.',
         intro: 'O relatório está pronto na tela, mas sai cortado em quatro folhas. Alguns ajustes de página resolvem isso antes de imprimir ou enviar.',
         explanation: [
@@ -291,11 +291,11 @@ export default [
     materials: [M.excelTables, M.excelFormulas]
   },
   {
-    id: 'm5', title: 'Projeto: controle do dia a dia', hours: 18, status: 'developed',
+    id: 'm5', title: 'Projeto: controle do dia a dia', hours: 4, status: 'developed',
     goal: 'Construir uma planilha de controle completa, revisá-la com checklist e entregá-la.',
     lessons: [
       {
-        id: 'm5-l1', title: 'Planilha de controle completa', minutes: 120,
+        id: 'm5-l1', title: 'Planilha de controle completa', minutes: 7,
         objective: 'Planejar e construir uma planilha de controle do próprio dia a dia, reunindo tabela, validações, fórmulas e resumo.',
         intro: 'Chegou a hora de juntar tudo em uma planilha que você realmente vai usar. O segredo é decidir o que ela precisa responder antes de abrir o Excel.',
         explanation: [
@@ -319,7 +319,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l2', title: 'Revisão com checklist', minutes: 90,
+        id: 'm5-l2', title: 'Revisão com checklist', minutes: 8,
         objective: 'Revisar a planilha com um checklist de estrutura, dados, fórmulas e apresentação antes de entregá-la.',
         intro: 'Quem construiu a planilha enxerga o que quis fazer, e não o que fez. Um checklist obriga a olhar item por item, como se fosse o trabalho de outra pessoa.',
         explanation: [
@@ -343,7 +343,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l3', title: 'Entrega e avaliação', minutes: 90,
+        id: 'm5-l3', title: 'Entrega e avaliação', minutes: 7,
         objective: 'Entregar a planilha de controle com a documentação mínima e preparar-se para a avaliação final do curso.',
         intro: 'Entregar é mais do que salvar. É deixar o arquivo pronto para ser usado por outra pessoa e saber explicar as escolhas que você fez.',
         explanation: [

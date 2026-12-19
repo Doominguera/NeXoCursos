@@ -149,10 +149,10 @@ FOOTER = f'''</main>
 <div class="cols">
 <div class="foot-brand"><a class="brand" href="/">{LOGO}<span>NeXo Cursos</span></a><p><a class="mail" href="{MAILTO}">{EMAIL}</a></p></div>
 <div><h2>Cursos</h2><ul><li><a href="/cursos">Todos os cursos</a></li><li><a href="/cursos?area=Intelig%C3%AAncia%20artificial">Inteligência Artificial</a></li><li><a href="/cursos?area=Carreira">Carreira</a></li><li><a href="/cursos?area=Excel">Excel</a></li><li><a href="/combos">Monte seu combo</a></li></ul></div>
-<div class="foot-about"><h2>Institucional</h2><p class="slogan">{SLOGAN}</p><p class="about">{MANIFESTO}</p><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/como-funciona">Como Funciona</a></li><li><a href="/avaliacoes">Avaliações</a></li><li><a href="/duvidas">Dúvidas</a></li></ul></div>
+<div class="foot-about"><h2>Institucional</h2><ul><li><a href="/sobre">Sobre a NeXo</a></li><li><a href="/como-funciona">Como Funciona</a></li><li><a href="/avaliacoes">Avaliações</a></li><li><a href="/duvidas">Dúvidas</a></li></ul></div>
 <div><h2>Atendimento</h2><ul><li><a href="/aluno">Área do Aluno</a></li><li><a href="/contato">Contato</a></li><li><a href="/certificado">Verificar certificado</a></li><li><a href="/termos">Termos de Uso</a></li><li><a href="/privacidade">Aviso de Privacidade</a></li></ul></div>
 </div>
-<div class="legal"><p>© 2026 NeXo Cursos. Todos os direitos reservados.</p><p>Cursos online para desenvolver competências profissionais, com certificado de conclusão verificável.</p></div>
+<div class="legal"><p>© 2026 NeXo Cursos. Todos os direitos reservados.</p><p>Cursos online para desenvolver competências profissionais.</p></div>
 </div>
 </footer>
 '''
@@ -243,8 +243,9 @@ FAQ_GROUPS = [
         ('Por quanto tempo tenho acesso?', 'As condições de acesso de cada curso aparecem na página do curso, na seção "Investimento", antes da compra.'),
     ]),
     ('carga', 'Carga horária', [
-        ('Qual é a carga horária dos cursos?', 'Todos os cursos têm no mínimo 80 horas. A carga horária de cada curso é a soma das horas dos '
-         'seus módulos e aparece na página do curso, podendo ser maior que o mínimo.'),
+        ('Qual é a carga horária dos cursos?', 'A carga horária depende do nível: 20 horas nos cursos iniciantes, 40 horas nos intermediários e '
+         '60 horas nos avançados. Ela soma as aulas, que duram de 5 a 10 minutos cada, as atividades práticas, os questionários, a leitura '
+         'do WebBook, o projeto e a avaliação final, e aparece na página de cada curso.'),
         ('Como a carga horária é contada?', 'O progresso de cada módulo é registrado na área do aluno. A avaliação final é liberada quando toda a '
          'carga horária do curso é cumprida.'),
     ]),
@@ -294,7 +295,7 @@ ACCESS_CARD = (f'<li data-access="vitalicio">{icon("infinity")}<h3>Acesso vital�
                if LIFETIME_ACCESS else
                f'<li data-access="ritmo">{icon("resume")}<h3>Estude no seu ritmo</h3><p>Retome de onde parou e acompanhe seu progresso a cada aula.</p></li>')
 INCLUDES = f'''<ul class="feature-grid">
-<li>{icon('clock')}<h3>Carga horária mínima de 80 horas</h3><p>Cada curso informa a sua carga horária, que pode ser maior que o mínimo.</p></li>
+<li>{icon('clock')}<h3>Carga horária por nível</h3><p>20 horas no iniciante, 40 no intermediário e 60 no avançado, com aulas de 5 a 10 minutos.</p></li>
 <li>{icon('score')}<h3>Aprovação com 70%</h3><p>Avaliação final de dez questões, corrigida na hora, com novas tentativas quando precisar.</p></li>
 <li>{icon('cert')}<h3>Certificado digital</h3><p>Emitido na aprovação, com código único para consulta de autenticidade.</p></li>
 {ACCESS_CARD}
@@ -309,7 +310,7 @@ STEPS = [('Descubra novas possibilidades', 'Explore os cursos disponíveis e enc
 def how_block(heading_tag='h2', heading='Como funciona', lead='Da curiosidade ao certificado, em quatro passos.', hid='como-titulo'):
     steps = ''.join(f'<li><h3>{escape(t)}</h3><p>{escape(d)}</p></li>' for t, d in STEPS)
     return f'''<div class="how">
-<figure class="how-photo"><img src="/assets/images/site/como-funciona-notebook-960.webp" srcset="/assets/images/site/como-funciona-notebook-480.webp 480w, /assets/images/site/como-funciona-notebook-960.webp 960w" sizes="(max-width: 860px) 92vw, 500px" width="960" height="1200" alt="Homem adulto em uma biblioteca, sob luz azulada, olhando com atenção para a tela de um notebook, como quem escolhe um curso" loading="lazy" decoding="async"></figure>
+<figure class="how-photo"><img src="/assets/images/site/como-funciona-pessoa-960.webp" srcset="/assets/images/site/como-funciona-pessoa-480.webp 480w, /assets/images/site/como-funciona-pessoa-960.webp 960w" sizes="(max-width: 860px) 92vw, 520px" width="960" height="843" alt="Mulher de cabelos cacheados e suéter azul, com a mão no queixo e um leve sorriso, olhando para o lado como quem pensa no próximo passo" loading="lazy" decoding="async"></figure>
 <div><{heading_tag} id="{hid}">{heading}</{heading_tag}><p class="muted">{lead}</p><ol class="how-steps">{steps}</ol></div>
 </div>'''
 
@@ -338,7 +339,7 @@ def mod_card(scope, size, title, price, lines, badge=''):
 
 def builder(scope):
     """Montador de combo: modalidade (uma por vez) e, no mesmo fluxo, a escolha dos cursos e o resumo."""
-    cards = (mod_card(scope, 1, 'Individual', 'R$ 19,90', ['1 curso à sua escolha', 'Carga horária a partir de 80 horas'])
+    cards = (mod_card(scope, 1, 'Individual', 'R$ 19,90', ['1 curso à sua escolha', 'De 20 a 60 horas, conforme o nível'])
              + mod_card(scope, 2, 'Combo Duplo', 'R$ 34,90', ['2 cursos à sua escolha', '<span data-per>R$ 17,45 por curso</span>', '<span data-save>Economia de R$ 4,90</span>'])
              + mod_card(scope, 3, 'Combo Triplo', 'R$ 44,90', ['3 cursos à sua escolha', '<span data-per>Aproximadamente R$ 14,97 por curso</span>', '<span data-save>Economia de R$ 14,80</span>'],
                         'Melhor custo-benefício'))
@@ -377,7 +378,7 @@ def cert_lines(title, limit=44):
     return lines
 
 
-def cert_preview(title='Nome do curso', hours=80):
+def cert_preview(title='Nome do curso', hours=20):
     import math
     import random
     lines = cert_lines(title)
@@ -546,7 +547,7 @@ FILTERS = '''<div class="filters">
 
 page('cursos', 'Cursos online de IA, carreira e Excel | NeXo Cursos',
      'Pesquise os cursos online da NeXo por área e nível: inteligência artificial, carreira e Excel, com certificado digital.', '/cursos',
-     f'''<div class="page-head"><div class="wrap"><h1>Cursos</h1><p>Pesquise por tema ou filtre por área e nível. Todos os cursos têm carga horária mínima de 80 horas e certificado digital.</p></div></div>
+     f'''<div class="page-head"><div class="wrap"><h1>Cursos</h1><p>Pesquise por tema ou filtre por área e nível. A carga horária vai de 20 a 60 horas, conforme o nível, e todos os cursos têm certificado digital.</p></div></div>
 <section class="section tight" id="lista" aria-labelledby="lista-titulo"><div class="wrap"><h2 class="sr-only" id="lista-titulo">Lista de cursos</h2>{FILTERS}</div></section>
 ''', CATALOG_SCRIPTS)
 
@@ -561,7 +562,7 @@ page('combos', 'Monte seu combo | NeXo Cursos', 'Escolha 1, 2 ou 3 cursos online
 <section class="section flush combo-build" id="escolha" aria-labelledby="escolha-title"><div class="wrap">
 <h2 class="sr-only" id="escolha-title" tabindex="-1">Escolha a modalidade e os cursos</h2>
 {builder('combos')}
-<p class="hint">Cada curso informa a sua carga horária, sempre a partir de 80 horas. Pagamento único via Pix, com certificado digital incluído.</p>
+<p class="hint">Cada curso informa a sua carga horária: 20 horas no iniciante, 40 no intermediário e 60 no avançado. Pagamento único via Pix, com certificado digital incluído.</p>
 </div></section>
 <section class="section" aria-labelledby="t-presets"><div class="wrap">
 <div class="section-head"><div><h2 id="t-presets">Combos recomendados</h2><p>Sugestões prontas. Escolha uma e troque os cursos se quiser.</p></div></div>

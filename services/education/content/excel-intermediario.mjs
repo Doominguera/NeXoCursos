@@ -13,7 +13,8 @@ export default {
   slug: 'excel-intermediario',
   version: 2,
   title: 'Excel Intermediário — Análise de Dados e Produtividade Corporativa',
-  hours: 80,
+  level: 'Intermediário',
+  hours: 40,
   presentation: 'Curso para quem produz relatórios e controles no Excel e quer cruzar, resumir e apresentar dados como a empresa espera. Você prepara bases para análise, usa tabelas estruturadas, funções de texto e de data, PROCX, funções lógicas e de soma com critérios, tabelas dinâmicas e gráficos, e entrega um relatório gerencial de uma página.',
   objectives: [
     'Limpar e padronizar dados exportados de sistemas',
@@ -33,15 +34,16 @@ export default {
       goalExample: 'em dois meses, transformar a exportação mensal do sistema em um relatório de vendas por região, sem retrabalho manual.',
       project: 'um relatório gerencial de uma página, construído a partir de uma base fictícia de vendas, com análise e conclusões',
       weekly: 6,
+      hours: 40, moduleHours: 1,
       path: 'Depois deste módulo de boas-vindas, você passa por dados prontos para análise, funções de busca e lógica, tabelas dinâmicas, gráficos que respondem e, por fim, o projeto.',
       materials: [M.excelTables]
     }),
     {
-      id: 'm1', title: 'Dados prontos para análise', hours: 12, status: 'developed',
+      id: 'm1', title: 'Dados prontos para análise', hours: 6, status: 'developed',
       goal: 'Limpar e padronizar bases, convertê-las em tabelas estruturadas e tratar textos e datas para a análise.',
       lessons: [
         {
-          id: 'm1-l1', title: 'Limpeza e padronização', minutes: 90,
+          id: 'm1-l1', title: 'Limpeza e padronização', minutes: 6,
           objective: 'Identificar e corrigir os problemas mais comuns em dados exportados de sistemas antes de analisá-los.',
           intro: 'Dados que chegam de sistemas, formulários ou de outras pessoas quase nunca estão prontos. Uma limpeza bem feita evita análises erradas.',
           explanation: [
@@ -65,7 +67,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l2', title: 'Tabelas estruturadas', minutes: 90,
+          id: 'm1-l2', title: 'Tabelas estruturadas', minutes: 6,
           objective: 'Converter intervalos em tabelas do Excel e usar referências estruturadas, colunas calculadas e linha de totais.',
           intro: 'Transformar um intervalo em tabela é um dos hábitos que mais economizam tempo no Excel: fórmulas, filtros e gráficos passam a acompanhar os dados automaticamente.',
           explanation: [
@@ -89,7 +91,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l3', title: 'Texto e datas', minutes: 90,
+          id: 'm1-l3', title: 'Texto e datas', minutes: 7,
           objective: 'Extrair, combinar e converter textos e datas com as funções adequadas.',
           intro: 'Códigos, nomes e datas costumam chegar no formato errado para a análise. Funções de texto e de data resolvem isso sem retrabalho manual.',
           explanation: [

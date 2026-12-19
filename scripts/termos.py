@@ -8,8 +8,8 @@ Cada cláusula é (âncora, título, blocos). Blocos:
 Nada aqui inventa razão social, CNPJ, endereço, prazos contratuais ou políticas que a NeXo ainda não definiu.
 """
 
-VERSION = '1.0'
-DATE = '17 de dezembro de 2026'
+VERSION = '1.1'
+DATE = '19 de dezembro de 2026'
 EMAIL = 'suporteNeXo@outlook.com'
 
 CLAUSES = [
@@ -87,8 +87,8 @@ CLAUSES = [
                  'após o fim do acesso. Política não fornecida até esta versão.'),
     ]),
     ('carga-horaria', 'Carga horária', [
-        ('p', 'Todos os cursos têm carga horária mínima de 80 horas. A carga horária de cada curso é a soma das horas dos seus módulos e '
-              'aparece na página do curso, podendo ser superior ao mínimo.'),
+        ('p', 'A carga horária de cada curso depende do nível: 20 horas para os cursos iniciantes, 40 horas para os intermediários e '
+              '60 horas para os avançados. Ela é a soma das horas dos seus módulos e aparece na página do curso.'),
         ('p', 'A carga horária corresponde ao tempo estimado de dedicação às aulas, atividades práticas, materiais complementares e avaliações. '
               'A conclusão de toda a carga horária prevista é condição para liberar a avaliação final.'),
     ]),

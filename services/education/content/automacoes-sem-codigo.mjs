@@ -6,7 +6,8 @@ export default {
   slug: 'automacoes-sem-codigo',
   version: 2,
   title: 'Automações Sem Código (No-Code)',
-  hours: 80,
+  level: 'Intermediário',
+  hours: 40,
   presentation: 'Curso para tirar da rotina as tarefas que se repetem toda semana, sem escrever código. Você aprende a mapear processos, decidir o que vale automatizar, ligar formulários, planilhas, e-mail e chat, tratar dados e falhas, usar IA dentro dos fluxos e colocar uma automação documentada em uso real.',
   objectives: [
     'Mapear um processo e decidir com números o que vale automatizar',
@@ -26,15 +27,16 @@ export default {
       goalExample: 'em oito semanas, automatizar o envio do relatório semanal de pedidos, eliminando a cópia manual entre planilha e e-mail.',
       project: 'uma automação em produção: um fluxo real, documentado e monitorado, que elimina uma tarefa repetitiva da sua rotina',
       weekly: 6,
+      hours: 40, moduleHours: 1,
       path: 'Depois deste módulo de boas-vindas, você passa por pensar em processos, gatilhos e ações, lógica e dados, IA dentro dos fluxos e, por fim, o projeto.',
       materials: [M.powerAutomate]
     }),
     {
-      id: 'm1', title: 'Pensar em processos', hours: 12, status: 'developed',
+      id: 'm1', title: 'Pensar em processos', hours: 6, status: 'developed',
       goal: 'Enxergar o processo antes da ferramenta: mapear, decidir o que vale automatizar e planejar custos, riscos e manutenção.',
       lessons: [
         {
-          id: 'm1-l1', title: 'Mapeando um processo', minutes: 90,
+          id: 'm1-l1', title: 'Mapeando um processo', minutes: 7,
           objective: 'Descrever um processo de trabalho passo a passo, com gatilho, entradas, decisões e saídas, como base para uma automação.',
           intro: 'Antes de abrir qualquer ferramenta de automação, é preciso enxergar o processo com clareza. Automatizar um processo confuso só produz confusão mais rápida.',
           explanation: [
@@ -58,7 +60,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l2', title: 'O que vale automatizar', minutes: 90,
+          id: 'm1-l2', title: 'O que vale automatizar', minutes: 7,
           objective: 'Avaliar se um processo é bom candidato à automação, considerando frequência, tempo, regras, estabilidade e risco.',
           intro: 'Nem toda tarefa repetitiva compensa ser automatizada. Uma avaliação rápida evita gastar horas construindo um fluxo que economiza minutos.',
           explanation: [
@@ -82,7 +84,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l3', title: 'Custos, riscos e manutenção', minutes: 90,
+          id: 'm1-l3', title: 'Custos, riscos e manutenção', minutes: 7,
           objective: 'Planejar custos, riscos e manutenção de uma automação antes de colocá-la em uso.',
           intro: 'Uma automação é um pequeno sistema: tem custo, pode falhar e precisa de um responsável. Planejar isso desde o início evita surpresas.',
           explanation: [

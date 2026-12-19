@@ -2,12 +2,32 @@
 // publicação, histórico e sincronização com a oferta Pix da versão vendável.
 import { readBody } from './json-body.mjs';
 import { activeImages } from './course-images.mjs';
+import { LEVEL_HOURS } from '../education/rules.mjs';
+
+export { LEVEL_HOURS };
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const int = v => Number.isSafeInteger(v);
 const now = () => Math.floor(Date.now() / 1000);
 const CATEGORIES = ['Inteligência artificial', 'Carreira', 'Excel'];
 const LEVELS = ['Iniciante', 'Intermediário', 'Avançado'];
+const brl = cents => 'R$ ' + (cents / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+// Preço base de um curso (o "De", sem desconto): o preço de referência quando existe, senão o preço regular.
+const baseOf = r => r.reference_cents ?? r.price_cents ?? null;
+// Regra do preço base por nível: iniciante ≤ intermediário ≤ avançado. Devolve o primeiro conflito que envolve o
+// curso editado (v) com algum outro curso do catálogo (peers), ou null.
+export function baseOrderProblem(v, peers) {
+  const rank = LEVELS.indexOf(v.level), base = baseOf(v);
+  if (rank < 0 || base === null) return null;
+  for (const o of peers) {
+    const r = LEVELS.indexOf(o.level), b = baseOf(o);
+    if (r < 0 || b === null || r === rank) continue;
+    const [low, high] = r > rank ? [{ ...v, base }, { ...o, base: b }] : [{ ...o, base: b }, { ...v, base }];
+    if (low.base > high.base)
+      return `O preço base de um curso ${low.level.toLowerCase()} não pode passar o de um ${high.level.toLowerCase()}: ${low.title} (${brl(low.base)}) está acima de ${high.title} (${brl(high.base)}).`;
+  }
+  return null;
+}
 const COLUMNS = ['title', 'category', 'level', 'headline', 'summary', 'audience', 'requirements', 'not_for', 'practice_json',
   'modules_json', 'hours', 'cover', 'featured', 'sort_order', 'access_text', 'version_id', 'price_cents', 'promo_cents',
   'promo_starts', 'promo_ends', 'open', 'combo_eligible', 'pedagogy', 'access_months', 'reference_cents', 'reference_basis', 'reference_validated'];
@@ -30,13 +50,23 @@ export function reference(row, at = now(), env = 'test') {
   const saved = row.reference_cents - final;
   return { referenceCents: row.reference_cents, referenceSavingsCents: saved, referencePercent: Math.round(saved * 100 / row.reference_cents) };
 }
+// Preço base e selo em %: o preço base é o preço riscado que o visitante vê ("De"), ou o preço final quando não
+// há desconto; o filtro "Até R$ X" do catálogo usa esse valor. O percentual do selo é arredondado para baixo, para
+// nunca anunciar um desconto maior do que o real.
+export function shownDiscount(price, ref) {
+  const promo = price.savingsCents > 0;
+  const was = promo ? price.priceCents : ref.referenceCents ?? null;
+  const saved = promo ? price.savingsCents : ref.referenceSavingsCents ?? 0;
+  return { baseCents: was ?? price.finalCents ?? null, offPercent: was && saved > 0 ? Math.floor(saved * 100 / was) : 0 };
+}
 function present(row, extra = {}, env = 'test') {
+  const price = pricing(row), ref = reference(row, now(), env);
   return {
     slug: row.slug, title: row.title, category: row.category, level: row.level, headline: row.headline, summary: row.summary,
     audience: row.audience, requirements: row.requirements, notFor: row.not_for, practice: JSON.parse(row.practice_json),
     modules: JSON.parse(row.modules_json), hours: row.hours, cover: row.cover, featured: !!row.featured, order: row.sort_order,
     access: row.access_text, accessMonths: row.access_months ?? null, comboEligible: !!row.combo_eligible, pedagogy: row.pedagogy,
-    ...pricing(row), ...reference(row, now(), env), open: !!row.open_now, versionId: row.open_now ? row.version_id : null, ...extra
+    ...price, ...ref, ...shownDiscount(price, ref), open: !!row.open_now, versionId: row.open_now ? row.version_id : null, ...extra
   };
 }
 const OPEN_NOW = `(c.open=1 AND EXISTS(SELECT 1 FROM active_pix_offers a WHERE a.version_id=c.version_id)) AS open_now`;
@@ -55,7 +85,7 @@ export async function publicCatalog(req, env) {
   return reply({ items: results.map(withImages) });
 }
 
-function validate(d, current) {
+function validate(d, current, peers = []) {
   const v = { ...current, ...d };
   const text = (k, min, max) => typeof v[k] === 'string' && v[k].trim().length >= min && v[k].trim().length <= max;
   const problems = [];
@@ -71,7 +101,8 @@ function validate(d, current) {
       !int(m.hours) || m.hours < 1 || !Array.isArray(m.lessons) || m.lessons.some(l => typeof l !== 'string' || !l.trim())))
     problems.push(['modules_json', 'Conteúdo programático inválido.']);
   else if (modules.reduce((s, m) => s + m.hours, 0) !== v.hours) problems.push(['hours', 'A carga horária precisa ser a soma das horas dos módulos.']);
-  if (!int(v.hours) || v.hours < 80) problems.push(['hours', 'Mínimo de 80 horas por curso.']);
+  if (LEVELS.includes(v.level) && v.hours !== LEVEL_HOURS[v.level])
+    problems.push(['hours', `A carga horária de um curso ${v.level.toLowerCase()} é de ${LEVEL_HOURS[v.level]} horas.`]);
   let practice;
   try { practice = typeof v.practice_json === 'string' ? JSON.parse(v.practice_json) : v.practice_json; } catch { practice = null; }
   if (!Array.isArray(practice) || practice.length < 1 || practice.length > 10 || practice.some(t => typeof t !== 'string' || !t.trim() || t.length > 300))
@@ -96,6 +127,8 @@ function validate(d, current) {
   if (v.reference_basis !== null && v.reference_basis !== undefined && (typeof v.reference_basis !== 'string' || v.reference_basis.trim().length < 10 || v.reference_basis.length > 600))
     problems.push(['reference_basis', 'Descreva o fundamento do preço de referência (10 a 600 caracteres).']);
   if (![0, 1].includes(v.reference_validated ?? 0)) problems.push(['reference_validated', 'Valor inválido.']);
+  const order = baseOrderProblem(v, peers);
+  if (order) problems.push([v.reference_cents !== null && v.reference_cents !== undefined ? 'reference_cents' : 'price_cents', order]);
   if (v.reference_validated === 1 && (!ref || typeof v.reference_basis !== 'string' || v.reference_basis.trim().length < 30))
     problems.push(['reference_validated', 'Para validar o preço de referência, registre o fundamento (por exemplo, período em que o curso foi efetivamente vendido por esse valor).']);
   return { value: { ...v, modules_json: JSON.stringify(modules ?? []), practice_json: JSON.stringify(practice ?? []) }, problems };
@@ -105,6 +138,10 @@ const FIELD = { title: 'title', category: 'category', level: 'level', headline: 
   featured: 'featured', order: 'sort_order', access: 'access_text', versionId: 'version_id', priceCents: 'price_cents',
   promoCents: 'promo_cents', promoStarts: 'promo_starts', promoEnds: 'promo_ends', open: 'open', comboEligible: 'combo_eligible',
   pedagogy: 'pedagogy', accessMonths: 'access_months', referenceCents: 'reference_cents', referenceBasis: 'reference_basis', referenceValidated: 'reference_validated' };
+
+// Os demais cursos publicados, para a regra do preço base por nível.
+const peersOf = async (db, slug) => (await db.prepare('SELECT slug, title, level, reference_cents, price_cents FROM catalog_courses WHERE slug<>?')
+  .bind(slug).all()).results;
 
 export async function catalogAdmin(req, env, user) {
   const db = env.DB;
@@ -147,7 +184,7 @@ export async function catalogAdmin(req, env, user) {
   }
   if (action === 'publish') {
     if (!draft) return reply({ error: 'Não há alterações pendentes.' }, 409);
-    const { value, problems } = validate(draft, row);
+    const { value, problems } = validate(draft, row, await peersOf(db, slug));
     if (problems.length) return reply({ error: problems[0][1], field: problems[0][0], problems }, 400);
     if (value.version_id) {
       const version = await db.prepare('SELECT status FROM course_versions WHERE id=?').bind(value.version_id).first();
@@ -181,7 +218,7 @@ export async function catalogAdmin(req, env, user) {
     changes[column] = ['practice_json', 'modules_json'].includes(column) && typeof value !== 'string' ? JSON.stringify(value)
       : ['featured', 'open', 'combo_eligible', 'reference_validated'].includes(column) ? (value ? 1 : 0) : value === '' ? null : value;
   }
-  const { value, problems } = validate({ ...(draft ?? {}), ...changes }, row);
+  const { value, problems } = validate({ ...(draft ?? {}), ...changes }, row, await peersOf(db, slug));
   if (problems.length) return reply({ error: problems[0][1], field: problems[0][0], problems }, 400);
   const pending = Object.fromEntries(COLUMNS.filter(c => JSON.stringify(value[c] ?? null) !== JSON.stringify(row[c] ?? null)).map(c => [c, value[c] ?? null]));
   const empty = !Object.keys(pending).length;

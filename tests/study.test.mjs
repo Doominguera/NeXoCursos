@@ -57,7 +57,7 @@ function setup(extra = {}) {
 
 test('Conteúdo: dez cursos do catálogo com planejamento completo e módulos desenvolvidos no formato exigido', () => {
   const s = setup();
-  const catalog = s.sql.prepare('SELECT slug, title, hours, modules_json FROM catalog_courses').all();
+  const catalog = s.sql.prepare('SELECT slug, title, level, hours, modules_json FROM catalog_courses').all();
   assert.equal(catalog.length, 10);
   const allowed = new Set(Object.values(MATERIALS).map(m => m.url));
   for (const row of catalog) {
@@ -66,6 +66,9 @@ test('Conteúdo: dez cursos do catálogo com planejamento completo e módulos de
     assert.deepEqual(problems(course), [], row.slug);
     assert.equal(course.title, row.title, 'mesmo nome do catálogo');
     assert.equal(course.hours, row.hours);
+    // Carga do nível (pedido de 19/12/2026): 20 h no iniciante, 40 h no intermediário e 60 h no avançado.
+    assert.equal(course.level, row.level, 'mesmo nível do catálogo: ' + row.slug);
+    assert.equal(course.hours, { Iniciante: 20, 'Intermediário': 40, 'Avançado': 60 }[row.level], row.slug);
     // O conteúdo programático público (catálogo) é o mesmo do ambiente de estudo.
     const modules = JSON.parse(row.modules_json);
     assert.deepEqual(modules.map(m => [m.title, m.hours, m.lessons]), course.modules.map(m => [m.title, m.hours, m.lessons.map(l => l.title)]), row.slug);
@@ -82,7 +85,7 @@ test('Conteúdo: dez cursos do catálogo com planejamento completo e módulos de
       for (const l of m.lessons) {
         assert.ok(l.explanation.length >= 3 && l.examples.length >= 2 && l.summary.length >= 3, row.slug + ' ' + l.id);
         assert.ok(l.explanation.join(' ').length >= 600, 'explicação desenvolvida em ' + row.slug + ' ' + l.id);
-        assert.ok(l.minutes >= 30 && l.minutes <= 180);
+        assert.ok(l.minutes >= 5 && l.minutes <= 10, 'aula de 5 a 10 minutos: ' + row.slug + ' ' + l.id);
       }
       for (const material of m.materials) assert.ok(allowed.has(material.url), 'material verificado: ' + material.url);
     }
@@ -314,7 +317,7 @@ test('Esquema final respeita o limite do D1 de 50 bytes para padrões LIKE e GLO
   assert.deepEqual(long, []);
 });
 
-test('Os dez cursos do catálogo vão da primeira aula ao certificado: seis módulos, avaliação final liberada e 80 horas', async () => {
+test('Os dez cursos do catálogo vão da primeira aula ao certificado: seis módulos, avaliação final liberada e a carga do nível', async () => {
   const s = setup();
   const student = await s.identity('student', 'lia@example.invalid', 'Lia Souza Prado');
   assert.equal((await s.call('/api/v1/profile', { name: 'Lia Souza Prado', cpf: VALID_CPF }, student.cookie)).status, 200);
@@ -338,7 +341,7 @@ test('Os dez cursos do catálogo vão da primeira aula ao certificado: seis mód
     r = await s.call(`/api/v1/study/${slug}/exam`, { answers: s.answers(slug) }, student.cookie);
     assert.deepEqual([r.data.percent, r.data.passed], [100, true], slug);
     const check = (await s.call(`/api/v1/certificates/${r.data.certificate.id}/verify`)).data;
-    assert.deepEqual([check.status, check.hours, check.course], ['valid', 80, COURSES[slug].title], slug);
+    assert.deepEqual([check.status, check.hours, check.course], ['valid', COURSES[slug].hours, COURSES[slug].title], slug);
     assert.equal((await s.call(`/api/v1/certificates/${r.data.certificate.id}/pdf`, undefined, student.cookie)).status, 200, slug);
   }
   assert.equal(s.sql.prepare('SELECT count(*) n FROM course_certificates WHERE revoked_at IS NULL').get().n, 10);

@@ -3,11 +3,11 @@ import { MATERIALS as M } from '../materials.mjs';
 
 export default [
   {
-    id: 'm2', title: 'Instruções que funcionam', hours: 16, status: 'developed',
+    id: 'm2', title: 'Instruções que funcionam', hours: 4, status: 'developed',
     goal: 'Escrever instruções com contexto, papel, formato, exemplos e restrições, e melhorar a resposta por iteração.',
     lessons: [
       {
-        id: 'm2-l1', title: 'Contexto, papel e formato', minutes: 90,
+        id: 'm2-l1', title: 'Contexto, papel e formato', minutes: 9,
         objective: 'Escrever instruções que informam o contexto, o papel esperado, a tarefa e o formato da resposta.',
         intro: 'A IA responde ao que recebe. Um pedido de uma linha recebe uma resposta genérica; um pedido com contexto recebe uma resposta que serve para o seu trabalho.',
         explanation: [
@@ -31,7 +31,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l2', title: 'Exemplos e restrições', minutes: 90,
+        id: 'm2-l2', title: 'Exemplos e restrições', minutes: 7,
         objective: 'Usar exemplos e restrições para que as respostas sigam o padrão desejado.',
         intro: 'Descrever um estilo é difícil; mostrar é fácil. Um ou dois exemplos ensinam à IA o padrão da sua equipe melhor do que um parágrafo de adjetivos.',
         explanation: [
@@ -55,7 +55,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l3', title: 'Revisão e iteração', minutes: 90,
+        id: 'm2-l3', title: 'Revisão e iteração', minutes: 8,
         objective: 'Melhorar uma resposta em etapas, com pedidos de ajuste específicos e critérios de revisão.',
         intro: 'A primeira resposta é um rascunho. Quem para nela fica com o genérico; quem conversa chega ao que precisava.',
         explanation: [
@@ -99,11 +99,11 @@ export default [
     materials: [M.genAI, M.elementsAI]
   },
   {
-    id: 'm3', title: 'IA nas tarefas do dia a dia', hours: 16, status: 'developed',
+    id: 'm3', title: 'IA nas tarefas do dia a dia', hours: 4, status: 'developed',
     goal: 'Aplicar a IA em e-mails e textos, em resumos de reuniões e documentos e no apoio a planilhas e números.',
     lessons: [
       {
-        id: 'm3-l1', title: 'E-mails e textos', minutes: 90,
+        id: 'm3-l1', title: 'E-mails e textos', minutes: 7,
         objective: 'Usar a IA para rascunhar, reescrever e revisar e-mails e textos de trabalho, mantendo a autoria e a conferência.',
         intro: 'Escrever toma boa parte do dia de quase todo profissional. A IA não escreve por você, mas tira você da página em branco e encurta a revisão.',
         explanation: [
@@ -127,7 +127,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l2', title: 'Resumos de reuniões e documentos', minutes: 90,
+        id: 'm3-l2', title: 'Resumos de reuniões e documentos', minutes: 7,
         objective: 'Produzir resumos confiáveis de reuniões e documentos, com consentimento, estrutura definida e conferência.',
         intro: 'Um bom resumo economiza a leitura de vinte páginas. Um resumo errado espalha um erro por toda a equipe. A diferença está no método.',
         explanation: [
@@ -151,7 +151,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l3', title: 'Planilhas e números com apoio da IA', minutes: 90,
+        id: 'm3-l3', title: 'Planilhas e números com apoio da IA', minutes: 8,
         objective: 'Usar a IA para escrever e explicar fórmulas e para planejar análises, mantendo o cálculo na planilha.',
         intro: 'Modelos de linguagem escrevem bem e calculam mal. Com números, o melhor uso da IA é como professora de planilhas, e não como calculadora.',
         explanation: [
@@ -195,11 +195,11 @@ export default [
     materials: [M.genAI, M.excelFormulas]
   },
   {
-    id: 'm4', title: 'Conferência e uso responsável', hours: 16, status: 'developed',
+    id: 'm4', title: 'Conferência e uso responsável', hours: 4, status: 'developed',
     goal: 'Checar fatos e fontes, respeitar a privacidade e as políticas da empresa e reconhecer quando não usar IA.',
     lessons: [
       {
-        id: 'm4-l1', title: 'Checagem de fatos e fontes', minutes: 90,
+        id: 'm4-l1', title: 'Checagem de fatos e fontes', minutes: 8,
         objective: 'Verificar afirmações, números e fontes de uma resposta da IA antes de usá-la.',
         intro: 'A IA escreve com a mesma segurança quando acerta e quando erra. Como o tom não ajuda, a verificação precisa de método.',
         explanation: [
@@ -223,7 +223,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l2', title: 'Privacidade e políticas da empresa', minutes: 90,
+        id: 'm4-l2', title: 'Privacidade e políticas da empresa', minutes: 8,
         objective: 'Reconhecer dados pessoais, dados sensíveis e informações confidenciais e usar a IA de acordo com a LGPD e as regras da empresa.',
         intro: 'O que você cola em uma ferramenta de IA sai do seu computador. Saber o que pode e o que não pode sair é parte do uso profissional.',
         explanation: [
@@ -247,7 +247,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l3', title: 'Quando não usar IA', minutes: 90,
+        id: 'm4-l3', title: 'Quando não usar IA', minutes: 8,
         objective: 'Reconhecer situações em que a IA não deve ser usada ou não deve decidir, e manter a responsabilidade humana.',
         intro: 'Saber usar uma ferramenta inclui saber quando deixá-la de lado. Em algumas situações, o risco de um erro é alto demais ou a decisão simplesmente não é delegável.',
         explanation: [
@@ -291,11 +291,11 @@ export default [
     materials: [M.lgpd, M.anpd]
   },
   {
-    id: 'm5', title: 'Projeto: sua rotina com IA', hours: 18, status: 'developed',
+    id: 'm5', title: 'Projeto: sua rotina com IA', hours: 4, status: 'developed',
     goal: 'Montar o mapa das suas tarefas e uma biblioteca pessoal de instruções testadas, e apresentar o projeto.',
     lessons: [
       {
-        id: 'm5-l1', title: 'Mapa das suas tarefas', minutes: 120,
+        id: 'm5-l1', title: 'Mapa das suas tarefas', minutes: 7,
         objective: 'Mapear as tarefas da sua rotina e escolher aquelas em que a IA traz ganho com risco aceitável.',
         intro: 'Antes de sair usando IA em tudo, vale olhar para a sua semana e escolher onde ela ajuda de verdade.',
         explanation: [
@@ -319,7 +319,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l2', title: 'Biblioteca pessoal de instruções', minutes: 120,
+        id: 'm5-l2', title: 'Biblioteca pessoal de instruções', minutes: 7,
         objective: 'Organizar uma biblioteca de instruções testadas, com título, situação de uso, texto, exemplo e cuidados.',
         intro: 'A instrução que funcionou hoje vai ser necessária de novo daqui a duas semanas. Guardá-la bem é o que transforma tentativas em método.',
         explanation: [
@@ -343,7 +343,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l3', title: 'Apresentação do projeto e avaliação', minutes: 90,
+        id: 'm5-l3', title: 'Apresentação do projeto e avaliação', minutes: 7,
         objective: 'Apresentar o projeto com resultados medidos e preparar-se para a avaliação final do curso.',
         intro: 'O projeto termina com uma conta simples: o que mudou na sua rotina, medido em tempo e em qualidade.',
         explanation: [

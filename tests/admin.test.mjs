@@ -266,7 +266,8 @@ test('Trilhas: rascunho, publicação e validação de ciclos e de etapas inalca
   const visible = (await s.call(ana, 'paths')).data.items.find(p => p.slug === 'ia-no-trabalho');
   assert.deepEqual(visible.steps.map(x => [x.slug, x.blocked]), [['ia-do-zero-na-pratica', false], ['automacoes-sem-codigo', true], ['assistente-de-trabalho', true]]);
   const list = await s.call(admin, 'admin/paths');
-  assert.equal(list.data.items.find(p => p.slug === 'ia-no-trabalho').hours, 240);
+  // IA do Zero (iniciante, 20 h) + Automações (intermediário, 40 h) + Assistente (intermediário, 40 h).
+  assert.equal(list.data.items.find(p => p.slug === 'ia-no-trabalho').hours, 100);
 });
 
 test('Certificados: fila mostra quem falta conferir, emissão recusa inelegível e emite em lote; consulta por código e reemissão com justificativa', async () => {

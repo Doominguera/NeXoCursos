@@ -6,7 +6,8 @@ export default {
   slug: 'de-clt-a-prestador-de-servicos',
   version: 2,
   title: 'De CLT a Prestador de Serviços / Consultor',
-  hours: 80,
+  level: 'Intermediário',
+  hours: 40,
   presentation: 'Curso para avaliar, com números, a transição do emprego CLT para a prestação de serviços ou consultoria. Você compara a remuneração total, calcula reserva e ponto de equilíbrio, mapeia riscos, define a sua oferta, calcula preço, entende a formalização em visão geral, organiza propostas, clientes e rotina e termina com um plano de transição. O curso não substitui a orientação contábil ou jurídica individual.',
   objectives: [
     'Comparar a remuneração total da CLT com a renda líquida como prestador',
@@ -26,15 +27,16 @@ export default {
       goalExample: 'em seis meses, ter dois clientes recorrentes como consultor de processos financeiros, com uma reserva de nove meses de custos fixos antes de pedir demissão.',
       project: 'o seu plano de transição: oferta e preço definidos, proposta modelo e a apresentação do plano',
       weekly: 6,
+      hours: 40, moduleHours: 1,
       path: 'Depois deste módulo de boas-vindas, você passa por decisão com números, oferta de serviço, preço e formalização, clientes e rotina e, por fim, o projeto.',
       materials: [M.mei]
     }),
     {
-      id: 'm1', title: 'Decisão com números', hours: 12, status: 'developed',
+      id: 'm1', title: 'Decisão com números', hours: 6, status: 'developed',
       goal: 'Comparar CLT e prestação de serviços com números, calcular a reserva de transição e mapear riscos e proteções.',
       lessons: [
         {
-          id: 'm1-l1', title: 'CLT x prestação de serviços', minutes: 90,
+          id: 'm1-l1', title: 'CLT x prestação de serviços', minutes: 9,
           objective: 'Comparar, com números, o que muda na renda e nos direitos ao passar de empregado CLT a prestador de serviços.',
           intro: 'Comparar apenas o salário com o valor cobrado de um cliente leva a decisões erradas. A comparação justa considera tudo o que a CLT garante e tudo o que o prestador passa a custear.',
           explanation: [
@@ -58,7 +60,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l2', title: 'Reserva e custos fixos', minutes: 90,
+          id: 'm1-l2', title: 'Reserva e custos fixos', minutes: 7,
           objective: 'Calcular os custos fixos mensais e a reserva financeira necessária para fazer a transição com segurança.',
           intro: 'Na prestação de serviços, a renda varia. A reserva é o que permite atravessar meses fracos sem aceitar qualquer trabalho ou voltar atrás às pressas.',
           explanation: [
@@ -82,7 +84,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l3', title: 'Riscos e proteções', minutes: 90,
+          id: 'm1-l3', title: 'Riscos e proteções', minutes: 7,
           objective: 'Identificar os riscos da prestação de serviços e as proteções disponíveis para cada um.',
           intro: 'Trabalhar por conta própria traz autonomia e também riscos que, na CLT, ficavam com o empregador. Conhecê-los permite decidir com consciência e se proteger.',
           explanation: [

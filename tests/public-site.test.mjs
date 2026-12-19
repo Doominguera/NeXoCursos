@@ -110,8 +110,14 @@ test('Cabeçalho, rodapé e páginas institucionais seguem o conteúdo aprovado'
   assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(m => m[2]), ['Início', 'Cursos', 'Sobre a NeXo', 'Como Funciona', 'Avaliações', 'Dúvidas']);
   assert.match(home, /class="btn btn-solid" href="\/aluno">Área do Aluno</);
   const footer = home.match(/<footer[\s\S]*<\/footer>/)[0];
-  for (const item of ['Termos de Uso', 'Aviso de Privacidade', 'Conhecimento que transforma. Educação que conecta você ao futuro.', '© 2026 NeXo Cursos'])
+  for (const item of ['Termos de Uso', 'Aviso de Privacidade', '© 2026 NeXo Cursos'])
     assert.ok(footer.includes(item), item);
+  // Pedido de 19/12: o slogan, o texto "Acreditamos..." e "com certificado de conclusão verificável" saíram do rodapé.
+  for (const gone of ['Conhecimento que transforma.', 'Acreditamos que a educação', 'certificado de conclusão verificável'])
+    for (const name of publicPages) {
+      const foot = (read(name + '.html').match(/<footer[\s\S]*<\/footer>/) || [''])[0];
+      assert.ok(!foot.includes(gone), name + ': ' + gone);
+    }
   assert.match(footer, /href="mailto:suporteNeXo@outlook\.com"/);
   // "Cursos" substitui "Catálogo" em todos os rótulos visíveis.
   assert.match(footer, /<a href="\/cursos">Todos os cursos<\/a>/);

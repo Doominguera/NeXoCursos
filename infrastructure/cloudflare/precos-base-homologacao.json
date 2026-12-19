@@ -3,7 +3,7 @@
   "sorteado_em": "2026-12-17",
   "metodo": "secrets.SystemRandom: os 8 valores usados antes de repetir; 2 repetições em valores distintos",
   "preco_final_centavos": 1990,
-  "cursos": {
+  "sorteio": {
     "ia-do-zero-na-pratica": 20990,
     "automacoes-sem-codigo": 23990,
     "assistente-de-trabalho": 24990,
@@ -12,6 +12,34 @@
     "promocao-e-comunicacao-executiva": 22990,
     "de-clt-a-prestador-de-servicos": 18990,
     "excel-basico": 19990,
+    "excel-intermediario": 17990,
+    "excel-avancado": 23990
+  },
+  "ajuste_por_nivel": {
+    "aprovado_em": "2026-12-19",
+    "regra": "Nenhum preço-base de curso iniciante acima dos intermediários e avançados, nem de intermediário acima dos avançados. O valor acima do limite baixa até o menor preço-base do nível seguinte; nenhum valor sobe.",
+    "niveis": {
+      "ia-do-zero-na-pratica": "Iniciante",
+      "rota-de-transicao-de-carreira": "Iniciante",
+      "curriculo-linkedin-entrevistas-ia": "Iniciante",
+      "excel-basico": "Iniciante",
+      "automacoes-sem-codigo": "Intermediário",
+      "assistente-de-trabalho": "Intermediário",
+      "promocao-e-comunicacao-executiva": "Intermediário",
+      "de-clt-a-prestador-de-servicos": "Intermediário",
+      "excel-intermediario": "Intermediário",
+      "excel-avancado": "Avançado"
+    }
+  },
+  "cursos": {
+    "ia-do-zero-na-pratica": 17990,
+    "automacoes-sem-codigo": 23990,
+    "assistente-de-trabalho": 23990,
+    "rota-de-transicao-de-carreira": 17990,
+    "curriculo-linkedin-entrevistas-ia": 17990,
+    "promocao-e-comunicacao-executiva": 22990,
+    "de-clt-a-prestador-de-servicos": 18990,
+    "excel-basico": 17990,
     "excel-intermediario": 17990,
     "excel-avancado": 23990
   }

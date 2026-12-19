@@ -3,11 +3,11 @@ import { MATERIALS as M } from '../materials.mjs';
 
 export default [
   {
-    id: 'm2', title: 'Contexto e instruções', hours: 16, status: 'developed',
+    id: 'm2', title: 'Contexto e instruções', hours: 8, status: 'developed',
     goal: 'Escrever instruções permanentes com exemplos de boas respostas, tom de voz e formato.',
     lessons: [
       {
-        id: 'm2-l1', title: 'Instruções permanentes', minutes: 90,
+        id: 'm2-l1', title: 'Instruções permanentes', minutes: 8,
         objective: 'Escrever as instruções permanentes de um assistente: papel, público, tarefas, limites e comportamento diante de dúvidas.',
         intro: 'No uso avulso, você explica tudo de novo a cada conversa. No assistente, essa explicação é escrita uma vez e vale para todas as respostas.',
         explanation: [
@@ -31,7 +31,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l2', title: 'Exemplos de boas respostas', minutes: 90,
+        id: 'm2-l2', title: 'Exemplos de boas respostas', minutes: 7,
         objective: 'Selecionar e escrever exemplos de boas respostas que mostrem ao assistente o padrão esperado.',
         intro: 'Regras dizem o que fazer; exemplos mostram como fica. Dois ou três bons exemplos alinham o assistente mais depressa do que uma página de regras.',
         explanation: [
@@ -55,7 +55,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l3', title: 'Tom de voz e formato', minutes: 90,
+        id: 'm2-l3', title: 'Tom de voz e formato', minutes: 7,
         objective: 'Descrever o tom de voz e o formato das respostas com características concretas, exemplos aprovados e uma lista do que evitar.',
         intro: '"Tom profissional e próximo" significa coisas diferentes para cada pessoa, e para a IA também. Tom de voz se define com características concretas.',
         explanation: [
@@ -99,11 +99,11 @@ export default [
     materials: [M.genAI]
   },
   {
-    id: 'm3', title: 'Documentos de referência', hours: 16, status: 'developed',
+    id: 'm3', title: 'Documentos de referência', hours: 8, status: 'developed',
     goal: 'Organizar, atualizar e proteger os materiais que o assistente consulta.',
     lessons: [
       {
-        id: 'm3-l1', title: 'Organizando materiais', minutes: 90,
+        id: 'm3-l1', title: 'Organizando materiais', minutes: 7,
         objective: 'Selecionar e preparar os documentos de referência do assistente, com conteúdo vigente, claro e bem estruturado.',
         intro: 'O assistente responde com base no que você entrega a ele. Documentos confusos, repetidos ou vencidos produzem respostas confusas, contraditórias ou vencidas.',
         explanation: [
@@ -127,7 +127,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l2', title: 'Atualização e versões', minutes: 90,
+        id: 'm3-l2', title: 'Atualização e versões', minutes: 7,
         objective: 'Manter os documentos do assistente atualizados, com controle de versões e testes a cada mudança.',
         intro: 'O assistente não sabe que a política mudou ontem. Ele continua respondendo com o documento que tem, até alguém trocar.',
         explanation: [
@@ -151,7 +151,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l3', title: 'Proteção de informações', minutes: 90,
+        id: 'm3-l3', title: 'Proteção de informações', minutes: 8,
         objective: 'Decidir o que pode ser carregado no assistente, conforme a classificação da informação, a LGPD e as ferramentas aprovadas.',
         intro: 'Carregar um documento em uma ferramenta de IA é compartilhá-lo com um serviço externo. Antes de carregar, é preciso saber o que o documento contém e onde ele vai parar.',
         explanation: [
@@ -195,11 +195,11 @@ export default [
     materials: [M.lgpd, M.anpd]
   },
   {
-    id: 'm4', title: 'Qualidade e confiança', hours: 16, status: 'developed',
+    id: 'm4', title: 'Qualidade e confiança', hours: 8, status: 'developed',
     goal: 'Testar o assistente com perguntas reais, definir a revisão humana e medir o tempo economizado.',
     lessons: [
       {
-        id: 'm4-l1', title: 'Testes com perguntas reais', minutes: 90,
+        id: 'm4-l1', title: 'Testes com perguntas reais', minutes: 8,
         objective: 'Montar e aplicar uma bateria de testes com perguntas reais, respostas esperadas e casos fora do escopo.',
         intro: 'Testar com duas ou três perguntas e gostar do resultado não é testar. Antes de liberar o assistente para a equipe, ele precisa passar por uma prova planejada.',
         explanation: [
@@ -223,7 +223,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l2', title: 'Revisão humana', minutes: 90,
+        id: 'm4-l2', title: 'Revisão humana', minutes: 8,
         objective: 'Definir em que pontos a revisão humana é obrigatória e como a equipe deve revisar as respostas do assistente.',
         intro: 'O assistente produz rascunhos. Decidir quais rascunhos podem seguir direto e quais exigem o olhar de uma pessoa é uma regra da equipe, e não da ferramenta.',
         explanation: [
@@ -247,7 +247,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l3', title: 'Medindo tempo economizado', minutes: 90,
+        id: 'm4-l3', title: 'Medindo tempo economizado', minutes: 7,
         objective: 'Medir o resultado do assistente com indicadores verificáveis de qualidade e de tempo.',
         intro: '"O assistente ajuda muito" é uma impressão. Para decidir se vale manter, ampliar ou rever, é preciso de números simples e honestos.',
         explanation: [
@@ -291,11 +291,11 @@ export default [
     materials: [M.genAI, M.elementsAI]
   },
   {
-    id: 'm5', title: 'Projeto: seu assistente pronto', hours: 18, status: 'developed',
+    id: 'm5', title: 'Projeto: seu assistente pronto', hours: 9, status: 'developed',
     goal: 'Finalizar a configuração, escrever o manual de uso para a equipe e apresentar o projeto.',
     lessons: [
       {
-        id: 'm5-l1', title: 'Configuração final', minutes: 120,
+        id: 'm5-l1', title: 'Configuração final', minutes: 7,
         objective: 'Consolidar instruções, exemplos e documentos na versão final do assistente e validá-la com a bateria de testes.',
         intro: 'Depois de semanas de ajustes, as instruções acumulam remendos. A configuração final é o momento de arrumar a casa antes de entregar as chaves.',
         explanation: [
@@ -319,7 +319,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l2', title: 'Manual de uso para a equipe', minutes: 90,
+        id: 'm5-l2', title: 'Manual de uso para a equipe', minutes: 8,
         objective: 'Escrever o manual de uso do assistente: para que serve, o que não faz, como pedir, quando revisar e a quem relatar erros.',
         intro: 'Um assistente bem configurado e mal explicado é usado para o que não devia e deixado de lado no que faria bem. O manual alinha as expectativas da equipe.',
         explanation: [
@@ -343,7 +343,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l3', title: 'Apresentação do projeto e avaliação', minutes: 90,
+        id: 'm5-l3', title: 'Apresentação do projeto e avaliação', minutes: 7,
         objective: 'Apresentar o assistente com evidências de qualidade e de resultado e preparar-se para a avaliação final do curso.',
         intro: 'A apresentação responde à pergunta de qualquer gestor: por que confiar neste assistente e o que ele devolve à equipe?',
         explanation: [

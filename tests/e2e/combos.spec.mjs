@@ -169,7 +169,8 @@ test.describe('Monte seu combo', () => {
     await expect(page).toHaveURL(/\/checkout\?itens=excel-basico,excel-intermediario,excel-avancado&combo=excel-completo$/);
     await expect(page.locator('#step-pay')).toHaveAttribute('aria-current', 'step');
     await expect(page.locator('#sum-course')).toHaveText('Combo Triplo · 3 cursos');
-    await expect(page.locator('#sum-meta')).toContainText('240 horas no total');
+    // Excel Básico (20 h) + Intermediário (40 h) + Avançado (60 h).
+    await expect(page.locator('#sum-meta')).toContainText('120 horas no total');
     await expect(page.locator('#sum-items li')).toHaveCount(3);
     await expect(page.locator('#sum-lines')).toContainText('Soma dos valores individuais (3 cursos)');
     await expect(page.locator('#sum-lines')).toContainText('Desconto do Combo Triplo');

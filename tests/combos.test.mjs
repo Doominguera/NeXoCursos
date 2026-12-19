@@ -67,10 +67,11 @@ test('Preços aprovados: R$ 19,90 avulso, R$ 34,90 por dois e R$ 44,90 por três
   const one = await s.quote(['excel-basico']);
   assert.deepEqual([one.status, one.data.amountCents, one.data.savingsCents, one.data.label], [200, 1990, 0, 'Individual']);
   const two = await s.quote(['excel-basico', 'ia-do-zero-na-pratica']);
-  assert.deepEqual([two.data.amountCents, two.data.comboDiscountCents, two.data.savingsPercent, two.data.hours], [3490, 490, 12.31, 160]);
+  // Carga somada pelo nível: dois iniciantes, 20 h + 20 h.
+  assert.deepEqual([two.data.amountCents, two.data.comboDiscountCents, two.data.savingsPercent, two.data.hours], [3490, 490, 12.31, 40]);
   const three = await s.quote(['excel-basico', 'excel-intermediario', 'excel-avancado']);
   assert.deepEqual([three.data.amountCents, three.data.savingsCents, three.data.savingsPercent, three.data.hours, three.data.label],
-    [4490, 1480, 24.79, 240, 'Combo Triplo']);
+    [4490, 1480, 24.79, 120, 'Combo Triplo']); // 20 h + 40 h + 60 h
   assert.deepEqual(three.data.items.map(i => i.paidCents), [1496, 1497, 1497]);
   assert.equal((await s.quote(['excel-basico', 'excel-basico'])).status, 400, 'curso duplicado');
   assert.equal((await s.quote([...SLUGS])).status, 400, 'mais de três cursos');

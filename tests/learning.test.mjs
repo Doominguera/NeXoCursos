@@ -35,10 +35,10 @@ async function setup(t, approve = true) {
   return { DB, sql, student, version, id, review, credit, complete, read, attempt };
 }
 
-test('Plano exige 80 horas justificadas, PT-BR, revisão e distribuição 5/4/1 nas duas recuperações', async t => {
+test('Plano exige a carga do nível justificada, PT-BR, revisão e distribuição 5/4/1 nas duas recuperações', async t => {
   const { DB, sql, student, version, review } = await setup(t, false);
   for (const change of [
-    p => p.activities[1].minutes--, p => p.activities[0].justification = ' ',
+    p => { p.activities[0].minutes = 600; p.activities[1].minutes = 599; }, p => p.activities[0].justification = ' ',
     p => p.language = 'en', p => p.review.rights = '', p => p.review.assessments = '',
     p => p.exams[3].pop(), p => p.exams[4][0].level = 3, p => p.exams[3][1].id = p.exams[3][0].id,
     p => p.exams[0][0].level = 5, p => p.exams[0][0].correct = 10

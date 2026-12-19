@@ -3,11 +3,11 @@ import { MATERIALS as M } from '../materials.mjs';
 
 export default [
   {
-    id: 'm2', title: 'Funções de busca e lógica', hours: 16, status: 'developed',
+    id: 'm2', title: 'Funções de busca e lógica', hours: 8, status: 'developed',
     goal: 'Cruzar bases com PROCX e PROCV, combinar condições com SE, E, OU e SEERRO e somar e contar com critérios.',
     lessons: [
       {
-        id: 'm2-l1', title: 'PROCX e PROCV', minutes: 120,
+        id: 'm2-l1', title: 'PROCX e PROCV', minutes: 7,
         objective: 'Trazer informações de uma tabela para outra com PROCX e reconhecer quando ainda usar PROCV.',
         intro: 'Quase todo relatório junta duas bases: as vendas com os preços, os pedidos com os clientes. As funções de busca fazem esse cruzamento por você.',
         explanation: [
@@ -31,7 +31,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l2', title: 'SE, E, OU e SEERRO', minutes: 90,
+        id: 'm2-l2', title: 'SE, E, OU e SEERRO', minutes: 6,
         objective: 'Combinar condições com E e OU dentro da função SE e tratar erros esperados com SEERRO.',
         intro: 'As regras do trabalho raramente dependem de uma condição só: "bônus para quem bateu a meta e não teve devoluções". É aí que entram E e OU.',
         explanation: [
@@ -55,7 +55,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l3', title: 'SOMASES e CONT.SES', minutes: 90,
+        id: 'm2-l3', title: 'SOMASES e CONT.SES', minutes: 6,
         objective: 'Somar, contar e calcular médias com um ou mais critérios usando SOMASES, CONT.SES e MÉDIASES.',
         intro: 'Quanto vendemos no Sul em 2026? Quantos pedidos acima de mil reais ficaram pendentes? Perguntas com "e" pedem as funções com critérios.',
         explanation: [
@@ -99,11 +99,11 @@ export default [
     materials: [M.excelProcx, M.excelFormulas]
   },
   {
-    id: 'm3', title: 'Tabelas dinâmicas', hours: 16, status: 'developed',
+    id: 'm3', title: 'Tabelas dinâmicas', hours: 8, status: 'developed',
     goal: 'Montar tabelas dinâmicas, agrupar e filtrar dados e usar a segmentação de dados.',
     lessons: [
       {
-        id: 'm3-l1', title: 'Montagem e campos', minutes: 120,
+        id: 'm3-l1', title: 'Montagem e campos', minutes: 7,
         objective: 'Criar uma tabela dinâmica a partir de uma tabela estruturada e organizar os campos em linhas, colunas, valores e filtros.',
         intro: 'A tabela dinâmica responde em segundos ao que levaria uma tarde de fórmulas: total por produto, por mês, por região, em qualquer combinação.',
         explanation: [
@@ -127,7 +127,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l2', title: 'Agrupamentos e filtros', minutes: 90,
+        id: 'm3-l2', title: 'Agrupamentos e filtros', minutes: 7,
         objective: 'Agrupar datas e números, ordenar, filtrar e mostrar valores como percentual em uma tabela dinâmica.',
         intro: 'O primeiro resumo quase nunca é a resposta final. Agrupar, ordenar e filtrar transforma o resumo na análise que a pergunta pede.',
         explanation: [
@@ -151,7 +151,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l3', title: 'Segmentação de dados', minutes: 90,
+        id: 'm3-l3', title: 'Segmentação de dados', minutes: 7,
         objective: 'Filtrar tabelas dinâmicas com segmentações de dados e linhas do tempo conectadas a mais de um relatório.',
         intro: 'Filtros escondidos em setas não ajudam quem só quer clicar e ver. A segmentação de dados põe o filtro na tela, em forma de botões.',
         explanation: [
@@ -195,11 +195,11 @@ export default [
     materials: [M.excelPivot]
   },
   {
-    id: 'm4', title: 'Gráficos que respondem', hours: 16, status: 'developed',
+    id: 'm4', title: 'Gráficos que respondem', hours: 8, status: 'developed',
     goal: 'Escolher o gráfico certo, formatá-lo para a leitura e montar um relatório de uma página.',
     lessons: [
       {
-        id: 'm4-l1', title: 'Escolhendo o gráfico', minutes: 90,
+        id: 'm4-l1', title: 'Escolhendo o gráfico', minutes: 6,
         objective: 'Escolher o tipo de gráfico de acordo com a pergunta: comparação, evolução, composição ou relação.',
         intro: 'O gráfico errado obriga o leitor a decifrar. O gráfico certo deixa a resposta evidente antes de qualquer explicação.',
         explanation: [
@@ -223,7 +223,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l2', title: 'Formatação para leitura', minutes: 90,
+        id: 'm4-l2', title: 'Formatação para leitura', minutes: 7,
         objective: 'Formatar gráficos para que a mensagem principal seja lida em poucos segundos.',
         intro: 'Formatar um gráfico não é enfeitar. É tirar o que distrai e destacar o que importa.',
         explanation: [
@@ -247,7 +247,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l3', title: 'Relatório de uma página', minutes: 120,
+        id: 'm4-l3', title: 'Relatório de uma página', minutes: 7,
         objective: 'Montar um relatório de uma página com indicadores, gráficos e conclusões, pronto para a tela e para o PDF.',
         intro: 'Quem decide tem poucos minutos. Um relatório de uma página bem organizada vale mais do que dez abas de tabelas.',
         explanation: [
@@ -291,11 +291,11 @@ export default [
     materials: [M.excelPivot, M.excelTables]
   },
   {
-    id: 'm5', title: 'Projeto: relatório gerencial', hours: 18, status: 'developed',
+    id: 'm5', title: 'Projeto: relatório gerencial', hours: 9, status: 'developed',
     goal: 'Analisar uma base fictícia de vendas, tirar conclusões e entregar um relatório gerencial.',
     lessons: [
       {
-        id: 'm5-l1', title: 'Base real fictícia de vendas', minutes: 120,
+        id: 'm5-l1', title: 'Base real fictícia de vendas', minutes: 7,
         objective: 'Preparar a base do projeto: limpar, estruturar, cruzar com tabelas de apoio e validar os totais.',
         intro: 'Toda análise começa por uma pergunta sem graça: posso confiar nesta base? O projeto começa garantindo que sim.',
         explanation: [
@@ -319,7 +319,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l2', title: 'Análise e conclusões', minutes: 120,
+        id: 'm5-l2', title: 'Análise e conclusões', minutes: 7,
         objective: 'Formular perguntas de negócio, respondê-las com tabelas dinâmicas e fórmulas e redigir conclusões apoiadas em números.',
         intro: 'Números não falam sozinhos. A análise começa com boas perguntas e termina com frases que alguém consegue usar para decidir.',
         explanation: [
@@ -343,7 +343,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l3', title: 'Entrega e avaliação', minutes: 90,
+        id: 'm5-l3', title: 'Entrega e avaliação', minutes: 6,
         objective: 'Entregar o relatório gerencial revisado e preparar-se para a avaliação final do curso.',
         intro: 'O relatório fica pronto quando outra pessoa consegue entendê-lo, conferi-lo e atualizá-lo sem você por perto.',
         explanation: [

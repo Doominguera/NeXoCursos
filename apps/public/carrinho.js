@@ -64,7 +64,9 @@
       text: 'São três cursos por aproximadamente ' + brl(Math.round(p.perCourse)) + ' cada.' };
     return null;
   }
-  const catalogList = () => catalog ? [...catalog.values()] : (window.NEXO_CATALOG || []).map(c => ({ ...c, priceCents: 1990, hours: 80 }));
+  // Sem a API, a carga vem do conteúdo programático publicado com o site (20, 40 ou 60 h, conforme o nível).
+  const seedHours = slug => (window.NEXO_PROGRAMS?.[slug]?.modules || []).reduce((s, m) => s + m[1], 0) || null;
+  const catalogList = () => catalog ? [...catalog.values()] : (window.NEXO_CATALOG || []).map(c => ({ ...c, priceCents: 1990, hours: seedHours(c.slug) }));
   const statusOf = slug => {
     const c = catalog?.get(slug);
     if (!c?.versionId) return c && !c.open ? 'closed' : null;

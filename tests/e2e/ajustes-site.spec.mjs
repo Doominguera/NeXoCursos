@@ -34,18 +34,21 @@ test('Página inicial: catálogo sem atalho redundante, benefícios, inclusões,
   expect(await why.locator('.why-list li').first().evaluate(n => getComputedStyle(n).borderTopWidth + getComputedStyle(n).backgroundImage)).toBe('0pxnone');
   // 12: o cartão de Pix deu lugar ao de estudo no próprio ritmo; "Acesso vitalício" só entra depois de confirmado.
   const includes = page.locator('section:has(#inclui-titulo) .feature-grid h3');
-  await expect(includes).toHaveText(['Carga horária mínima de 80 horas', 'Aprovação com 70%', 'Certificado digital', 'Estude no seu ritmo']);
+  await expect(includes).toHaveText(['Carga horária por nível', 'Aprovação com 70%', 'Certificado digital', 'Estude no seu ritmo']);
   await expect(page.locator('[data-access="ritmo"] p')).toHaveText('Retome de onde parou e acompanhe seu progresso a cada aula.');
   await expect(page.getByText('Acesso vitalício')).toHaveCount(0);
   await expect(page.locator('.hero-price')).toContainText('Pagamento via Pix');
-  // 13: imagem nova de "Como funciona", com dimensões declaradas, WebP e texto alternativo da cena; quatro passos.
+  // 13 (foto nova de 19/12): "Como funciona" com a foto enviada, recortada para a pessoa caber inteira; WebP com
+  // dimensões declaradas, texto alternativo da cena e moldura na mesma proporção da foto (nada é cortado na tela).
   const photo = page.locator('#como-funciona .how-photo img');
-  await expect(photo).toHaveAttribute('src', '/assets/images/site/como-funciona-notebook-960.webp');
+  await expect(photo).toHaveAttribute('src', '/assets/images/site/como-funciona-pessoa-960.webp');
   await expect(photo).toHaveAttribute('width', '960');
-  await expect(photo).toHaveAttribute('height', '1200');
-  await expect(photo).toHaveAttribute('alt', /notebook.*escolhe um curso/);
+  await expect(photo).toHaveAttribute('height', '843');
+  await expect(photo).toHaveAttribute('alt', /Mulher de cabelos cacheados.*mão no queixo/);
   await photo.scrollIntoViewIfNeeded();
   await expect.poll(() => photo.evaluate(n => n.complete && n.naturalWidth)).toBeGreaterThan(400);
+  const frame = await page.locator('#como-funciona .how-photo').boundingBox();
+  expect(Math.abs(frame.width / frame.height - 960 / 843)).toBeLessThan(0.02);
   await expect(page.locator('#como-funciona .how-steps li')).toHaveCount(4);
   // 15: encerramento em duas áreas, com três capas (uma de cada área) e duas ações de mesma altura que não iniciam compra.
   const closing = page.locator('.closing');
@@ -60,22 +63,21 @@ test('Página inicial: catálogo sem atalho redundante, benefícios, inclusões,
   expect(await closing.locator('.closing-covers a').evaluateAll(list => list.map(a => a.getAttribute('href')))).toEqual(['/cursos/excel-intermediario', '/cursos/automacoes-sem-codigo', '/cursos/curriculo-linkedin-entrevistas-ia']);
   for (const img of await closing.locator('.closing-covers img').all()) expect((await img.boundingBox()).width).toBeGreaterThan(200);
   await expect(closing.locator('[data-buy], button')).toHaveCount(0);
-  // 16: o bloco "A NeXo Cursos" saiu da página; os dois textos estão em "Institucional", no rodapé, uma única vez.
+  // 16 (pedido de 19/12): o bloco "A NeXo Cursos" saiu da página, e o slogan, o texto "Acreditamos..." e o trecho
+  // "com certificado de conclusão verificável" saíram do rodapé. "Institucional" fica só com os links.
   await expect(page.locator('.manifest, #nexo-titulo')).toHaveCount(0);
   const slogan = 'Conhecimento que transforma. Educação que conecta você ao futuro.';
   const about = 'Acreditamos que a educação é uma das ferramentas mais poderosas para transformar vidas, ampliar oportunidades e construir novos caminhos.';
-  await expect(page.locator('main').getByText(slogan)).toHaveCount(0);
-  await expect(page.locator('main').getByText(about)).toHaveCount(0);
+  await expect(page.getByText(slogan)).toHaveCount(0);
+  await expect(page.getByText(about)).toHaveCount(0);
   const footer = page.locator('.site-footer');
-  await expect(footer.getByText(slogan)).toHaveCount(1);
   await expect(footer.locator('.foot-about h2')).toHaveText('Institucional');
-  await expect(footer.locator('.foot-about .slogan')).toHaveText(slogan);
-  await expect(footer.locator('.foot-about .about')).toHaveText(about);
-  await expect(footer.locator('.foot-brand .slogan')).toHaveCount(0);
+  await expect(footer.locator('.slogan, .about')).toHaveCount(0);
+  await expect(footer.locator('.legal')).toContainText('Cursos online para desenvolver competências profissionais.');
+  await expect(footer.locator('.legal')).not.toContainText('certificado de conclusão verificável');
   await expect(footer.locator('.foot-about').getByRole('link')).toHaveText(['Sobre a NeXo', 'Como Funciona', 'Avaliações', 'Dúvidas']);
   await expect(footer.getByRole('link', { name: 'suporteNeXo@outlook.com' })).toHaveAttribute('href', 'mailto:suporteNeXo@outlook.com');
   await expect(footer.locator('.brand svg')).toBeVisible();
-  expect(parseFloat(await rgb(page, '.site-footer .foot-about .slogan', 'fontSize'))).toBeGreaterThan(parseFloat(await rgb(page, '.site-footer .foot-about .about', 'fontSize')));
   // 17: links do rodapé mudam só a cor, em cerca de 180 ms, sem sublinhado nem deslocamento; foco visível.
   const link = footer.getByRole('link', { name: 'Todos os cursos' });
   const place = () => link.evaluate(n => [n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight, getComputedStyle(n).fontSize, getComputedStyle(n).fontWeight, getComputedStyle(n).transform]);
@@ -192,7 +194,8 @@ test('Monte seu combo e combos recomendados: alinhamento, caixa de seleção, li
 
 test('Prévia do certificado: desenho do documento emitido, marca "Exemplo" proporcional e dados do curso da página', async ({ page, app }) => {
   openCatalog(app);
-  for (const [path, course, hours] of [['/', 'IA do Zero na Prática', 80], ['/cursos/curriculo-linkedin-entrevistas-ia', 'Currículo, LinkedIn e Entrevistas com IA', 80], ['/sobre', 'IA do Zero na Prática', 80]]) {
+  // Os dois cursos são iniciantes: 20 horas (carga por nível desde 19/12/2026).
+  for (const [path, course, hours] of [['/', 'IA do Zero na Prática', 20], ['/cursos/curriculo-linkedin-entrevistas-ia', 'Currículo, LinkedIn e Entrevistas com IA', 20], ['/sobre', 'IA do Zero na Prática', 20]]) {
     for (const width of [360, 1366]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(app.origin + path);

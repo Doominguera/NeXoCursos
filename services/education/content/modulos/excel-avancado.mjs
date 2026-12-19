@@ -3,11 +3,11 @@ import { MATERIALS as M } from '../materials.mjs';
 
 export default [
   {
-    id: 'm2', title: 'Modelagem de dados', hours: 16, status: 'developed',
+    id: 'm2', title: 'Modelagem de dados', hours: 12, status: 'developed',
     goal: 'Relacionar tabelas no Modelo de Dados, criar medidas e cálculos e construir cenários e projeções.',
     lessons: [
       {
-        id: 'm2-l1', title: 'Relacionamentos', minutes: 120,
+        id: 'm2-l1', title: 'Relacionamentos', minutes: 8,
         objective: 'Relacionar tabelas de fatos e de cadastros no Modelo de Dados e analisá-las juntas em uma tabela dinâmica.',
         intro: 'Trazer a região do cliente para cada venda com função de busca funciona, mas pesa e se repete. No Modelo de Dados, as tabelas ficam separadas e conversam por relacionamentos.',
         explanation: [
@@ -31,7 +31,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l2', title: 'Medidas e cálculos', minutes: 120,
+        id: 'm2-l2', title: 'Medidas e cálculos', minutes: 7,
         objective: 'Criar medidas no Modelo de Dados para totais, médias, participações e comparações que respeitam os filtros.',
         intro: 'Somar uma coluna a tabela dinâmica faz sozinha. Margem, ticket médio e participação pedem medidas: cálculos escritos uma vez e válidos em qualquer recorte.',
         explanation: [
@@ -55,7 +55,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l3', title: 'Cenários e projeções', minutes: 90,
+        id: 'm2-l3', title: 'Cenários e projeções', minutes: 7,
         objective: 'Comparar cenários e projetar valores com as ferramentas de Teste de Hipóteses e a Planilha de Previsão.',
         intro: 'Modelar não é só explicar o passado. É responder a "e se o preço subir 5%?" sem refazer a planilha a cada pergunta.',
         explanation: [
@@ -99,11 +99,11 @@ export default [
     materials: [M.excelPivot, M.powerQueryDocs]
   },
   {
-    id: 'm3', title: 'Macros e VBA', hours: 16, status: 'developed',
+    id: 'm3', title: 'Macros e VBA', hours: 12, status: 'developed',
     goal: 'Gravar macros, escrever lógica simples em VBA e usar botões com segurança de macros.',
     lessons: [
       {
-        id: 'm3-l1', title: 'Gravador de macros', minutes: 90,
+        id: 'm3-l1', title: 'Gravador de macros', minutes: 8,
         objective: 'Gravar, executar e revisar uma macro que automatiza uma sequência repetitiva de comandos.',
         intro: 'Formatar o mesmo relatório toda segunda-feira é trabalho para o Excel, e não para você. O gravador transforma seus cliques em um procedimento que se repete.',
         explanation: [
@@ -127,7 +127,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l2', title: 'Lógica em VBA', minutes: 120,
+        id: 'm3-l2', title: 'Lógica em VBA', minutes: 7,
         objective: 'Ler e ajustar o código gravado e escrever procedimentos simples com variáveis, condições e repetições.',
         intro: 'O gravador não sabe decidir nem repetir. Com poucas linhas de VBA, a macro passa a tratar tabelas de qualquer tamanho e a escolher o que fazer.',
         explanation: [
@@ -151,7 +151,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l3', title: 'Botões e segurança de macros', minutes: 90,
+        id: 'm3-l3', title: 'Botões e segurança de macros', minutes: 7,
         objective: 'Disponibilizar macros por botões e distribuir arquivos com macros de forma segura.',
         intro: 'Uma macro útil precisa ser fácil de acionar e segura de abrir. As duas coisas dependem de alguns cuidados simples.',
         explanation: [
@@ -195,11 +195,11 @@ export default [
     materials: [M.excelFormulas, M.powerQuery]
   },
   {
-    id: 'm4', title: 'Dashboards executivos', hours: 16, status: 'developed',
+    id: 'm4', title: 'Dashboards executivos', hours: 12, status: 'developed',
     goal: 'Definir indicadores e layout, criar interatividade com segmentações e garantir desempenho e manutenção.',
     lessons: [
       {
-        id: 'm4-l1', title: 'Indicadores e layout', minutes: 120,
+        id: 'm4-l1', title: 'Indicadores e layout', minutes: 8,
         objective: 'Escolher os indicadores de um dashboard a partir das decisões que ele apoia e organizar o layout para leitura rápida.',
         intro: 'Dashboard não é uma coleção de gráficos. É uma tela que ajuda alguém a decidir, e por isso começa pelas decisões, e não pelos dados.',
         explanation: [
@@ -223,7 +223,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l2', title: 'Interatividade com segmentações', minutes: 90,
+        id: 'm4-l2', title: 'Interatividade com segmentações', minutes: 7,
         objective: 'Criar filtros interativos com segmentações e linhas do tempo conectadas a todos os elementos do dashboard.',
         intro: 'Um bom painel responde à segunda pergunta sem que ninguém peça outro relatório: "e só no Sul?", "e no último trimestre?".',
         explanation: [
@@ -247,7 +247,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l3', title: 'Desempenho e manutenção', minutes: 90,
+        id: 'm4-l3', title: 'Desempenho e manutenção', minutes: 8,
         objective: 'Manter o dashboard rápido, confiável e fácil de atualizar por outra pessoa.',
         intro: 'O painel que demora dois minutos para abrir ou que só o autor sabe atualizar deixa de ser usado. Desempenho e manutenção fazem parte do projeto.',
         explanation: [
@@ -291,11 +291,11 @@ export default [
     materials: [M.excelPivot, M.powerQuery]
   },
   {
-    id: 'm5', title: 'Projeto: painel de ponta a ponta', hours: 18, status: 'developed',
+    id: 'm5', title: 'Projeto: painel de ponta a ponta', hours: 13, status: 'developed',
     goal: 'Construir um painel da fonte ao dashboard, documentá-lo e apresentá-lo.',
     lessons: [
       {
-        id: 'm5-l1', title: 'Da fonte ao painel', minutes: 120,
+        id: 'm5-l1', title: 'Da fonte ao painel', minutes: 7,
         objective: 'Planejar e construir o fluxo completo do projeto: fontes, consultas, modelo, medidas e dashboard.',
         intro: 'O projeto final percorre o caminho inteiro de um painel profissional: dos arquivos que chegam todo mês até a tela que a diretoria lê.',
         explanation: [
@@ -319,7 +319,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l2', title: 'Documentação', minutes: 90,
+        id: 'm5-l2', title: 'Documentação', minutes: 7,
         objective: 'Documentar o painel para que outra pessoa consiga entender, atualizar e manter o arquivo.',
         intro: 'O painel só está pronto quando deixa de depender de você. A documentação é o que permite isso.',
         explanation: [
@@ -343,7 +343,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l3', title: 'Apresentação e avaliação', minutes: 90,
+        id: 'm5-l3', title: 'Apresentação e avaliação', minutes: 6,
         objective: 'Apresentar o painel com foco em decisões e preparar-se para a avaliação final do curso.',
         intro: 'Apresentar um painel não é passear pelos gráficos. É mostrar o que os números dizem e o que se recomenda fazer.',
         explanation: [

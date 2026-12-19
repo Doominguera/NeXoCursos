@@ -586,8 +586,9 @@ class GuardTests(unittest.TestCase):
 
 class BasePriceTests(unittest.TestCase):
     def test_single_draw_rules(self):
+        # O sorteio original continua registrado como foi feito; os valores aplicados vêm dele (teste abaixo).
         data = staging.json.loads(staging.BASE_PRICES.read_text(encoding='utf8'))
-        values = list(data['cursos'].values())
+        values = list(data['sorteio'].values())
         allowed = [17990, 18990, 19990, 20990, 21990, 22990, 23990, 24990]
         self.assertEqual(len(values), 10)
         self.assertEqual(set(values), set(allowed), 'os 8 valores aparecem antes de qualquer repetição')
@@ -595,6 +596,26 @@ class BasePriceTests(unittest.TestCase):
         self.assertEqual(len(repeated), 2, 'duas repetições, em valores distintos')
         self.assertTrue(all(values.count(v) == 2 for v in repeated))
         self.assertTrue(all(16000 <= v - data['preco_final_centavos'] <= 23000 for v in values), 'economia entre R$ 160 e R$ 230')
+
+    def test_applied_prices_follow_the_level_order(self):
+        """Decisão de 19/12/2026: o preço-base de um iniciante não passa o de intermediários e avançados, nem o de um
+        intermediário passa o de um avançado. O que passa baixa até o menor preço-base do nível seguinte; nada sobe."""
+        data = staging.json.loads(staging.BASE_PRICES.read_text(encoding='utf8'))
+        draw, applied, levels = data['sorteio'], data['cursos'], data['ajuste_por_nivel']['niveis']
+        self.assertEqual(set(draw), set(applied))
+        self.assertEqual(set(levels), set(applied))
+        self.assertEqual(set(levels.values()), set(staging.LEVEL_HOURS))
+        top = min(v for s, v in draw.items() if levels[s] == 'Avançado')
+        expected = {s: min(v, top) if levels[s] == 'Intermediário' else v for s, v in draw.items()}
+        middle = min(v for s, v in expected.items() if levels[s] == 'Intermediário')
+        expected = {s: min(v, middle, top) if levels[s] == 'Iniciante' else v for s, v in expected.items()}
+        self.assertEqual(applied, expected)
+        self.assertTrue(all(applied[s] <= draw[s] for s in draw), 'nenhum preço-base sobe')
+        by = lambda level: [v for s, v in applied.items() if levels[s] == level]
+        self.assertLessEqual(max(by('Iniciante')), min(by('Intermediário') + by('Avançado')))
+        self.assertLessEqual(max(by('Intermediário')), min(by('Avançado')))
+        self.assertEqual(sum(1 for v in applied.values() if v <= 20000), 6, 'até R$ 200,00 de preço-base: seis cursos')
+        self.assertTrue(all(16000 <= v - data['preco_final_centavos'] <= 23000 for v in applied.values()))
 
     def test_apply_is_idempotent_and_respects_management(self):
         db = sqlite3.connect(':memory:')

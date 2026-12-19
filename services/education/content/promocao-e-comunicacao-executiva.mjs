@@ -6,7 +6,8 @@ export default {
   slug: 'promocao-e-comunicacao-executiva',
   version: 2,
   title: 'Plano de Promoção e Comunicação Executiva',
-  hours: 80,
+  level: 'Intermediário',
+  hours: 40,
   presentation: 'Curso para crescer na empresa onde você já trabalha. Você entende como as promoções acontecem, torna os seus resultados visíveis, aprende a comunicar com objetividade para a liderança, fortalece relações e termina com um dossiê de resultados e o roteiro ensaiado da conversa de promoção.',
   objectives: [
     'Identificar os critérios explícitos e implícitos de promoção na sua empresa',
@@ -26,15 +27,16 @@ export default {
       goalExample: 'até o próximo ciclo de avaliação, apresentar ao meu gestor um dossiê com três resultados mensuráveis e pedir uma conversa sobre promoção.',
       project: 'a conversa de promoção: um dossiê de resultados e o roteiro da conversa, ensaiado em simulação',
       weekly: 6,
+      hours: 40, moduleHours: 1,
       path: 'Depois deste módulo de boas-vindas, você passa por como promoções acontecem, resultados que contam, comunicação executiva, relações e influência e, por fim, o projeto.',
       materials: [M.evg]
     }),
     {
-      id: 'm1', title: 'Como promoções acontecem', hours: 12, status: 'developed',
+      id: 'm1', title: 'Como promoções acontecem', hours: 6, status: 'developed',
       goal: 'Entender os critérios de promoção, o papel de patrocinadores e da visibilidade e avaliar o seu momento atual.',
       lessons: [
         {
-          id: 'm1-l1', title: 'Critérios explícitos e implícitos', minutes: 90,
+          id: 'm1-l1', title: 'Critérios explícitos e implícitos', minutes: 6,
           objective: 'Identificar os critérios formais e informais usados na sua empresa para decidir promoções.',
           intro: 'Promoções raramente dependem só de "trabalhar bem". Elas seguem critérios, alguns escritos e outros implícitos, que vale conhecer cedo.',
           explanation: [
@@ -58,7 +60,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l2', title: 'Patrocinadores e visibilidade', minutes: 90,
+          id: 'm1-l2', title: 'Patrocinadores e visibilidade', minutes: 7,
           objective: 'Diferenciar mentores e patrocinadores e planejar formas éticas de tornar o seu trabalho visível.',
           intro: 'Em muitas empresas, a decisão de promoção acontece em reuniões das quais você não participa. Alguém precisa conhecer e defender o seu trabalho nessas conversas.',
           explanation: [
@@ -82,7 +84,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l3', title: 'Seu momento atual', minutes: 90,
+          id: 'm1-l3', title: 'Seu momento atual', minutes: 6,
           objective: 'Avaliar com honestidade o seu momento em relação ao próximo nível e definir prioridades para os próximos meses.',
           intro: 'Antes de pedir uma promoção, é preciso saber onde você está. Uma autoavaliação com evidências evita frustração e torna a conversa com o gestor mais produtiva.',
           explanation: [

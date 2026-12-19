@@ -624,7 +624,7 @@ def verify_frozen_domain():
 
 def verify_pages(revision):
     links = {'/': ['id="catalogo"', 'id="vitrine"', 'src="/capas-imagens.js"', 'href="/aluno"', 'href="/certificado"', 'hero-1920.webp', 'src="/avaliacoes.js"',
-                   'id="cart-link"', 'id="cart-live"', 'data-cert-doc', 'Comece a aprender hoje', 'como-funciona-notebook-960.webp'],
+                   'id="cart-link"', 'id="cart-live"', 'data-cert-doc', 'Comece a aprender hoje', 'como-funciona-pessoa-960.webp'],
              '/aluno': ['src="/student.js"', 'src="/capas.js"', 'src="/sessao.js"', 'src="/estudo.js"', 'id="player"', 'id="profileForm"', 'Central de Suporte',
                         'href="#evolucao"', 'id="evolutionView"', 'href="#materiais"', 'id="libraryView"'], '/gestao': ['src="/gestao.js"', 'src="/painel.js"', 'src="/ofertas.js"', 'id="ofertas"', 'id="pedidos"', 'src="/pedidos.js"', 'id="imagens"', 'src="/imagens.js"', 'id="avaliacoes"', 'id="sidebar"', 'src="/gestao-academico.js"',
                         'src="/adm-base.js"', 'src="/adm-telas.js"', 'src="/adm-conteudo.js"', 'src="/adm-equipe.js"', 'id="telaVisao"', 'id="telaEquipe"', 'href="/gestao.css"',
@@ -636,7 +636,7 @@ def verify_pages(revision):
              '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
              '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"', 'data-ia-reviews', 'src="/avaliacoes-ia.js"'],
-             '/sobre': ['href="/nexo.css"', 'mailto:suporteNeXo@outlook.com', 'sobre-proposito-1080.webp', 'sobre-missao-1080.webp', 'sobre-visao-1080.webp'], '/como-funciona': ['como-funciona-notebook-960.webp'],
+             '/sobre': ['href="/nexo.css"', 'mailto:suporteNeXo@outlook.com', 'sobre-proposito-1080.webp', 'sobre-missao-1080.webp', 'sobre-visao-1080.webp'], '/como-funciona': ['como-funciona-pessoa-960.webp'],
              '/avaliacoes': ['data-reviews="page"'], '/duvidas': ['<details>', 'mailto:suporteNeXo@outlook.com'], '/contato': ['mailto:suporteNeXo@outlook.com'],
              '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Direito de arrependimento', 'Lei nº 8.078/1990'],
              '/entrar': ['id="login-form"', 'src="/conta.js"', 'id="code-step"', 'src="/sessao.js"'], '/cadastro': ['id="register-form"', 'id="code-step"'],
@@ -860,7 +860,8 @@ def smoke(db_id):
         api('admin/pix/simulated', 403, cookie=pupil)
         require('items' in api('admin/pix/simulated', cookie=admin), 'Aprovação simulada da gestão indisponível')
         catalog = api('catalog')['items']
-        require(len(catalog) == 10 and all(c['hours'] >= 80 and len(c['modules']) >= 1 for c in catalog), 'Catálogo comercial incompleto')
+        require(len(catalog) == 10 and all(c['hours'] == LEVEL_HOURS.get(c.get('level')) and len(c['modules']) >= 1 for c in catalog),
+                'Catálogo comercial incompleto ou fora da carga do nível (20, 40 ou 60 horas)')
         require(all(c['priceCents'] == 1990 for c in catalog), 'Preço aprovado ausente')
         combos = api('combos')
         require([t['priceCents'] for t in combos['tiers']] == [3490, 4490] and not combos['couponStack'] and len(combos['presets']) == 6,
@@ -1061,6 +1062,8 @@ COMBO_PERSONA = 'aluno.combo@homologacao.invalid'
 
 
 BASE_PRICES = Path('infrastructure/cloudflare/precos-base-homologacao.json')
+# Carga horária por nível (decisão de 19/12/2026): 20 h iniciante, 40 h intermediário e 60 h avançado.
+LEVEL_HOURS = {'Iniciante': 20, 'Intermediário': 40, 'Avançado': 60}
 BASE_MARK = 'Sorteio único de homologação'
 
 

@@ -6,7 +6,8 @@ export default {
   slug: 'curriculo-linkedin-entrevistas-ia',
   version: 2,
   title: 'Currículo, LinkedIn e Entrevistas com IA',
-  hours: 80,
+  level: 'Iniciante',
+  hours: 20,
   presentation: 'Curso para preparar currículo, perfil profissional e entrevistas para a vaga que você quer, usando IA sem perder a própria voz. Você entende a triagem, lê vagas com método, escreve conquistas com números, cria versões por vaga, fortalece o perfil, treina entrevistas com o método STAR e termina com uma candidatura completa.',
   objectives: [
     'Entender a triagem de candidaturas e ler anúncios de vaga com método',
@@ -26,15 +27,16 @@ export default {
       goalExample: 'em 30 dias, enviar candidaturas adaptadas para cinco vagas de analista financeiro, com currículo e perfil revisados.',
       project: 'uma candidatura completa para três vagas reais, com materiais adaptados e simulação de entrevista',
       weekly: 8,
+      hours: 20, moduleHours: 1,
       path: 'Depois deste módulo de boas-vindas, você passa por o que os recrutadores procuram, currículo com IA do seu jeito, perfil profissional, entrevistas e, por fim, o projeto.',
       materials: [M.curriculo]
     }),
     {
-      id: 'm1', title: 'O que os recrutadores procuram', hours: 12, status: 'developed',
+      id: 'm1', title: 'O que os recrutadores procuram', hours: 3, status: 'developed',
       goal: 'Entender a triagem de candidaturas, ler vagas com método e eliminar os erros mais comuns do currículo.',
       lessons: [
         {
-          id: 'm1-l1', title: 'Triagem e palavras-chave', minutes: 90,
+          id: 'm1-l1', title: 'Triagem e palavras-chave', minutes: 7,
           objective: 'Entender como funciona a triagem de candidaturas e usar, com honestidade, as palavras-chave da vaga no currículo.',
           intro: 'Antes de uma entrevista, o seu currículo passa por uma triagem, muitas vezes rápida e apoiada por sistemas. Entender esse filtro aumenta as chances de chegar à conversa.',
           explanation: [
@@ -58,7 +60,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l2', title: 'Leitura de uma vaga', minutes: 90,
+          id: 'm1-l2', title: 'Leitura de uma vaga', minutes: 6,
           objective: 'Analisar um anúncio de vaga para separar requisitos obrigatórios, desejáveis e sinais sobre a cultura e o dia a dia.',
           intro: 'Um anúncio de vaga diz mais do que parece. Ler com método ajuda a decidir se vale a candidatura e como adaptar o currículo.',
           explanation: [
@@ -82,7 +84,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l3', title: 'Erros comuns', minutes: 90,
+          id: 'm1-l3', title: 'Erros comuns', minutes: 6,
           objective: 'Reconhecer os erros mais comuns em currículos e candidaturas e corrigi-los antes do envio.',
           intro: 'Bons profissionais perdem oportunidades por erros evitáveis. Uma revisão com checklist resolve a maior parte deles.',
           explanation: [

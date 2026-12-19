@@ -39,7 +39,8 @@ test('Plano de estudos: previsão antes de aplicar, sessões na agenda, lembrete
   await expect(card.getByRole('heading', { name: 'Seu plano de estudos' })).toBeVisible();
   await expect(card.locator('.plan-stats')).toContainText('30 min por dia, a partir das 06:00');
   const total = app.sql.prepare('SELECT count(*) AS n FROM study_plans WHERE user_id=? AND schedule_id IS NOT NULL').get(who.id).n;
-  expect(total).toBeGreaterThan(100);
+  // Excel Básico tem 20 horas: a 30 minutos por dia, o plano cobre o curso inteiro em pelo menos 40 sessões.
+  expect(total).toBeGreaterThanOrEqual(40);
   await expect(card.locator('.plan-stats')).toContainText('0 de ' + total);
   // Lembrete no Início.
   await page.goto(app.origin + '/aluno#inicio');

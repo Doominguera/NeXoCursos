@@ -142,7 +142,7 @@ test('Trilhas publicadas: sequência, etapa atual, próxima etapa bloqueada e pr
   const excel = paths.find(p => p.slug === 'excel-completo');
   assert.ok(excel && excel.relevant);
   assert.deepEqual(excel.steps.map(x => x.slug), ['excel-basico', 'excel-intermediario', 'excel-avancado']);
-  assert.equal(excel.hours, 240);
+  assert.equal(excel.hours, 120); // Excel Básico 20 h + Intermediário 40 h + Avançado 60 h
   assert.deepEqual(excel.steps.map(x => [x.enrolled, x.blocked]), [[true, false], [true, true], [false, true]]);
   assert.equal(excel.steps[0].upcoming.length, 3);
   assert.ok(!JSON.stringify(excel).includes('explanation'), 'sem conteúdo das aulas na trilha');

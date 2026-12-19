@@ -11,7 +11,8 @@ export default {
   slug: 'excel-basico',
   version: 2,
   title: 'Excel Básico — Domínio da Rotina sem Medo de Errar',
-  hours: 80,
+  level: 'Iniciante',
+  hours: 20,
   presentation: 'Curso para quem usa pouco o Excel ou aprendeu sozinho e quer segurança. Do primeiro arquivo às fórmulas essenciais, você aprende a navegar, digitar e formatar dados corretamente, organizar arquivos, montar tabelas bem feitas, usar SOMA, MÉDIA, SE e CONT.SE, filtrar, criar gráficos simples e entregar uma planilha de controle completa.',
   objectives: [
     'Navegar no Excel e reconhecer os elementos da tela',
@@ -31,15 +32,16 @@ export default {
       goalExample: 'em oito semanas, montar sozinho a planilha de controle de despesas da equipe, com fórmulas conferidas e relatório em PDF.',
       project: 'uma planilha de controle do dia a dia completa, revisada com checklist e entregue em PDF',
       weekly: 6,
+      hours: 20, moduleHours: 1,
       path: 'Depois deste módulo de boas-vindas, você passa por primeiros passos, tabelas bem feitas, fórmulas essenciais, organizar e apresentar e, por fim, o projeto.',
       materials: [M.excelFormulas]
     }),
     {
-      id: 'm1', title: 'Primeiros passos', hours: 12, status: 'developed',
+      id: 'm1', title: 'Primeiros passos', hours: 3, status: 'developed',
       goal: 'Conhecer a tela do Excel, digitar e formatar dados corretamente e salvar e organizar arquivos sem perdas.',
       lessons: [
         {
-          id: 'm1-l1', title: 'Interface e navegação', minutes: 90,
+          id: 'm1-l1', title: 'Interface e navegação', minutes: 7,
           objective: 'Reconhecer os elementos da tela do Excel e navegar com segurança entre células, planilhas e pastas de trabalho.',
           intro: 'Quem conhece a tela trabalha com menos medo: sabe onde está, o que está selecionado e como voltar atrás.',
           explanation: [
@@ -63,7 +65,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l2', title: 'Digitação e formatação de dados', minutes: 90,
+          id: 'm1-l2', title: 'Digitação e formatação de dados', minutes: 7,
           objective: 'Digitar textos, números e datas corretamente e aplicar formatos sem alterar os valores.',
           intro: 'A maioria dos erros em planilhas começa na digitação: números que viram texto, datas que não são datas. Aprender o jeito certo evita retrabalho.',
           explanation: [
@@ -87,7 +89,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l3', title: 'Salvar, abrir e organizar arquivos', minutes: 90,
+          id: 'm1-l3', title: 'Salvar, abrir e organizar arquivos', minutes: 7,
           objective: 'Salvar, abrir e organizar arquivos do Excel com nomes, formatos e versões que evitam perdas e confusão.',
           intro: 'Uma planilha perfeita não adianta se ninguém encontra a versão certa. Organizar arquivos é parte do trabalho bem feito.',
           explanation: [

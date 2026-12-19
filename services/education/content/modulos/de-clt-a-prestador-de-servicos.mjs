@@ -4,11 +4,11 @@ import { MATERIALS as M } from '../materials.mjs';
 
 export default [
   {
-    id: 'm2', title: 'Oferta de serviço', hours: 16, status: 'developed',
+    id: 'm2', title: 'Oferta de serviço', hours: 8, status: 'developed',
     goal: 'Definir o problema que você resolve, o formato e os entregáveis do serviço e o cliente ideal.',
     lessons: [
       {
-        id: 'm2-l1', title: 'Problema que você resolve', minutes: 90,
+        id: 'm2-l1', title: 'Problema que você resolve', minutes: 8,
         objective: 'Formular a oferta a partir de um problema concreto do cliente e do resultado que você entrega.',
         intro: 'Cliente não compra horas nem currículo: compra a solução de um problema. A oferta começa pelo problema, e não pela lista do que você sabe fazer.',
         explanation: [
@@ -32,7 +32,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l2', title: 'Formato e entregáveis', minutes: 90,
+        id: 'm2-l2', title: 'Formato e entregáveis', minutes: 8,
         objective: 'Definir o formato do serviço, os entregáveis, o que está incluído e o que fica de fora.',
         intro: 'Serviço mal definido vira trabalho sem fim. Deixar claro o que será entregue protege o cliente de surpresas e você do escopo que só cresce.',
         explanation: [
@@ -56,7 +56,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l3', title: 'Cliente ideal', minutes: 90,
+        id: 'm2-l3', title: 'Cliente ideal', minutes: 8,
         objective: 'Descrever o cliente ideal da oferta e os critérios para qualificar oportunidades.',
         intro: '"Qualquer empresa pode ser meu cliente" parece amplo e, na prática, não leva a ninguém. Quem define o cliente ideal sabe onde procurar e o que dizer.',
         explanation: [
@@ -100,11 +100,11 @@ export default [
     materials: [M.mei]
   },
   {
-    id: 'm3', title: 'Preço e formalização', hours: 16, status: 'developed',
+    id: 'm3', title: 'Preço e formalização', hours: 8, status: 'developed',
     goal: 'Calcular preço por hora e por projeto, entender a formalização em visão geral e montar propostas e contratos.',
     lessons: [
       {
-        id: 'm3-l1', title: 'Cálculo de preço por hora e por projeto', minutes: 120,
+        id: 'm3-l1', title: 'Cálculo de preço por hora e por projeto', minutes: 9,
         objective: 'Calcular o preço mínimo por hora, a partir de renda, custos, impostos e horas faturáveis, e transformar esse valor em preço de projeto.',
         intro: 'Dividir o antigo salário por 160 horas é o erro mais comum de quem começa. O prestador não fatura todas as horas que trabalha e paga contas que antes eram do empregador.',
         explanation: [
@@ -128,7 +128,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l2', title: 'Impostos e formalização: visão geral', minutes: 90,
+        id: 'm3-l2', title: 'Impostos e formalização: visão geral', minutes: 9,
         objective: 'Conhecer, em visão geral, as formas de atuação e as obrigações do prestador de serviços e saber onde conferir as regras vigentes.',
         intro: 'Formalizar-se permite emitir nota, contratar com empresas e contribuir para a Previdência. As regras mudam com frequência: o objetivo desta aula é saber o que perguntar e onde conferir.',
         explanation: [
@@ -152,7 +152,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l3', title: 'Contratos e propostas', minutes: 90,
+        id: 'm3-l3', title: 'Contratos e propostas', minutes: 8,
         objective: 'Montar propostas e contratos com escopo, prazos, preço, pagamento e tratamento de mudanças, preservando a autonomia da prestação.',
         intro: 'Combinado por mensagem, com tudo "mais ou menos" entendido, é a origem da maior parte dos conflitos. Proposta e contrato são a memória do que foi acertado.',
         explanation: [
@@ -196,11 +196,11 @@ export default [
     materials: [M.mei, M.simples]
   },
   {
-    id: 'm4', title: 'Clientes e rotina', hours: 16, status: 'developed',
+    id: 'm4', title: 'Clientes e rotina', hours: 8, status: 'developed',
     goal: 'Prospectar clientes, organizar agenda e finanças e cultivar relacionamento e indicações.',
     lessons: [
       {
-        id: 'm4-l1', title: 'Prospecção', minutes: 90,
+        id: 'm4-l1', title: 'Prospecção', minutes: 8,
         objective: 'Montar uma rotina de prospecção a partir da rede profissional e conduzir conversas de venda consultiva.',
         intro: 'Na CLT, o trabalho chega até você. Como prestador, buscar clientes passa a ser parte do trabalho, toda semana, inclusive quando a agenda está cheia.',
         explanation: [
@@ -224,7 +224,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l2', title: 'Agenda e organização financeira', minutes: 90,
+        id: 'm4-l2', title: 'Agenda e organização financeira', minutes: 8,
         objective: 'Organizar a semana entre entregas, prospecção e administração e controlar o fluxo de caixa da atividade.',
         intro: 'Sem chefe e sem folha de pagamento, a disciplina é sua. Agenda e caixa organizados são o que permite cumprir prazos e dormir tranquilo.',
         explanation: [
@@ -248,7 +248,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l3', title: 'Relacionamento e indicações', minutes: 90,
+        id: 'm4-l3', title: 'Relacionamento e indicações', minutes: 8,
         objective: 'Cuidar da experiência do cliente, pedir retorno e indicações e manter o relacionamento depois da entrega.',
         intro: 'Conquistar um cliente novo custa muito mais do que manter um atual. O prestador que entrega bem e pede indicação cresce sem depender só de prospecção.',
         explanation: [
@@ -292,11 +292,11 @@ export default [
     materials: [M.mei]
   },
   {
-    id: 'm5', title: 'Projeto: plano de transição', hours: 18, status: 'developed',
+    id: 'm5', title: 'Projeto: plano de transição', hours: 9, status: 'developed',
     goal: 'Definir oferta e preço, preparar uma proposta modelo e apresentar o plano de transição.',
     lessons: [
       {
-        id: 'm5-l1', title: 'Oferta e preço definidos', minutes: 120,
+        id: 'm5-l1', title: 'Oferta e preço definidos', minutes: 8,
         objective: 'Consolidar a oferta, o preço e as metas de clientes em um plano que feche com o ponto de equilíbrio e com a reserva.',
         intro: 'Chegou a hora de juntar as peças: a decisão com números, a oferta e o preço. O plano mostra se a conta fecha e em quanto tempo.',
         explanation: [
@@ -320,7 +320,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l2', title: 'Proposta modelo', minutes: 90,
+        id: 'm5-l2', title: 'Proposta modelo', minutes: 8,
         objective: 'Finalizar a proposta modelo da oferta principal, pronta para ser adaptada a cada cliente.',
         intro: 'Uma proposta modelo bem feita reduz de horas para minutos o tempo entre a conversa e o envio, e isso, muitas vezes, decide o fechamento.',
         explanation: [
@@ -344,7 +344,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l3', title: 'Apresentação do plano e avaliação', minutes: 90,
+        id: 'm5-l3', title: 'Apresentação do plano e avaliação', minutes: 8,
         objective: 'Apresentar o plano de transição e preparar-se para a avaliação final do curso.',
         intro: 'O plano de transição é uma decisão de vida apoiada em números. Apresentá-lo a alguém de confiança é o último teste antes de agir.',
         explanation: [

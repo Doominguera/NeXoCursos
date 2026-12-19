@@ -3,11 +3,11 @@ import { MATERIALS as M } from '../materials.mjs';
 
 export default [
   {
-    id: 'm2', title: 'Pesquisa de mercado', hours: 16, status: 'developed',
+    id: 'm2', title: 'Pesquisa de mercado', hours: 4, status: 'developed',
     goal: 'Pesquisar funções e requisitos, conversar com profissionais da área e entender faixas salariais e caminhos de entrada.',
     lessons: [
       {
-        id: 'm2-l1', title: 'Funções e requisitos', minutes: 90,
+        id: 'm2-l1', title: 'Funções e requisitos', minutes: 8,
         objective: 'Pesquisar funções-alvo em fontes confiáveis e organizar os requisitos mais pedidos em uma tabela comparativa.',
         intro: 'Mudar de área sem pesquisar é escolher pelo nome do cargo. A pesquisa mostra o que as pessoas daquela função fazem de verdade e o que o mercado exige para entrar.',
         explanation: [
@@ -31,7 +31,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l2', title: 'Conversas com profissionais da área', minutes: 90,
+        id: 'm2-l2', title: 'Conversas com profissionais da área', minutes: 8,
         objective: 'Preparar e conduzir conversas informativas com profissionais da função-alvo e registrar o que aprendeu.',
         intro: 'Anúncios dizem o que a empresa quer. Só quem trabalha na função conta como é a segunda-feira de manhã. Vinte minutos de conversa valem por horas de leitura.',
         explanation: [
@@ -55,7 +55,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l3', title: 'Faixas salariais e caminhos', minutes: 90,
+        id: 'm2-l3', title: 'Faixas salariais e caminhos', minutes: 8,
         objective: 'Estimar faixas salariais com fontes cruzadas e mapear caminhos de entrada compatíveis com as suas restrições.',
         intro: 'Transição de carreira também é conta. Saber quanto a nova função paga na entrada, e por quais portas se entra, evita planos que não fecham.',
         explanation: [
@@ -99,11 +99,11 @@ export default [
     materials: [M.evg]
   },
   {
-    id: 'm3', title: 'Lacunas e aprendizado', hours: 16, status: 'developed',
+    id: 'm3', title: 'Lacunas e aprendizado', hours: 4, status: 'developed',
     goal: 'Identificar o que falta aprender, criar projetos que comprovem competências e ampliar a rede de contatos.',
     lessons: [
       {
-        id: 'm3-l1', title: 'O que falta aprender', minutes: 90,
+        id: 'm3-l1', title: 'O que falta aprender', minutes: 8,
         objective: 'Comparar o seu repertório com os requisitos da função-alvo, priorizar as lacunas e montar um plano de aprendizado realista.',
         intro: 'A lista do que falta costuma parecer maior do que é. Separar o essencial do desejável e pôr prazos transforma a ansiedade em plano.',
         explanation: [
@@ -127,7 +127,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l2', title: 'Projetos para comprovar competências', minutes: 120,
+        id: 'm3-l2', title: 'Projetos para comprovar competências', minutes: 8,
         objective: 'Planejar e realizar um projeto prático que comprove uma competência da nova área, com resultado que possa ser mostrado.',
         intro: 'Certificados dizem que você estudou. Um projeto mostra que você sabe fazer. Para quem não tem experiência formal na área, o projeto é a prova mais forte.',
         explanation: [
@@ -151,7 +151,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l3', title: 'Rede de contatos', minutes: 90,
+        id: 'm3-l3', title: 'Rede de contatos', minutes: 7,
         objective: 'Ampliar a rede de contatos na nova área com uma rotina de aproximação baseada em interesse e contribuição.',
         intro: 'Muitas oportunidades circulam por indicação antes de virar anúncio. Rede de contatos não é pedir favores: é ser conhecido por pessoas da área pelo que você faz.',
         explanation: [
@@ -195,11 +195,11 @@ export default [
     materials: [M.evg, M.curriculo]
   },
   {
-    id: 'm4', title: 'Posicionamento', hours: 16, status: 'developed',
+    id: 'm4', title: 'Posicionamento', hours: 4, status: 'developed',
     goal: 'Construir a narrativa da transição, adaptar currículo e perfil e preparar as entrevistas de transição.',
     lessons: [
       {
-        id: 'm4-l1', title: 'Narrativa da transição', minutes: 90,
+        id: 'm4-l1', title: 'Narrativa da transição', minutes: 8,
         objective: 'Construir uma narrativa breve e honesta que conecte a sua trajetória, as competências transferíveis e o objetivo na nova área.',
         intro: '"Por que você quer mudar de área?" é a primeira pergunta de toda conversa. Quem não tem a resposta pronta parece perdido; quem tem parece decidido.',
         explanation: [
@@ -223,7 +223,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l2', title: 'Currículo e perfil para a nova área', minutes: 90,
+        id: 'm4-l2', title: 'Currículo e perfil para a nova área', minutes: 8,
         objective: 'Adaptar o currículo e o perfil profissional à nova área, destacando competências transferíveis, projetos e resultados.',
         intro: 'O seu currículo conta a história da área que você quer deixar. Adaptar não é inventar: é reordenar e traduzir o que você fez para a língua da nova área.',
         explanation: [
@@ -247,7 +247,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l3', title: 'Entrevistas de transição', minutes: 90,
+        id: 'm4-l3', title: 'Entrevistas de transição', minutes: 7,
         objective: 'Preparar respostas para as perguntas típicas de quem muda de área e conduzir a entrevista com exemplos e perguntas próprias.',
         intro: 'Na entrevista de transição, a dúvida do entrevistador é uma só: essa pessoa vai dar conta e vai ficar? As suas respostas existem para resolver essa dúvida.',
         explanation: [
@@ -291,11 +291,11 @@ export default [
     materials: [M.curriculo, M.entrevista]
   },
   {
-    id: 'm5', title: 'Projeto: plano de 90 dias', hours: 18, status: 'developed',
+    id: 'm5', title: 'Projeto: plano de 90 dias', hours: 4, status: 'developed',
     goal: 'Definir metas e marcos, montar o acompanhamento semanal e apresentar o plano.',
     lessons: [
       {
-        id: 'm5-l1', title: 'Metas e marcos', minutes: 120,
+        id: 'm5-l1', title: 'Metas e marcos', minutes: 8,
         objective: 'Transformar a transição em um plano de 90 dias, com metas verificáveis, marcos mensais e ações semanais.',
         intro: 'Tudo o que você pesquisou e preparou vira resultado quando ganha data. Noventa dias é tempo suficiente para avançar e curto o bastante para manter o foco.',
         explanation: [
@@ -319,7 +319,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l2', title: 'Acompanhamento semanal', minutes: 90,
+        id: 'm5-l2', title: 'Acompanhamento semanal', minutes: 8,
         objective: 'Montar uma rotina de acompanhamento semanal para comparar o planejado com o realizado e ajustar as ações seguintes.',
         intro: 'Planos não falham de uma vez: falham uma semana de cada vez, sem ninguém notar. O acompanhamento semanal é o que faz o plano sobreviver à rotina.',
         explanation: [
@@ -343,7 +343,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l3', title: 'Apresentação do plano e avaliação', minutes: 90,
+        id: 'm5-l3', title: 'Apresentação do plano e avaliação', minutes: 7,
         objective: 'Apresentar o plano de 90 dias de forma clara e preparar-se para a avaliação final do curso.',
         intro: 'Apresentar o plano a outra pessoa é o último teste: se ele faz sentido para quem ouve, faz sentido para seguir.',
         explanation: [

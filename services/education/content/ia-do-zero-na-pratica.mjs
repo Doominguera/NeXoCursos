@@ -6,7 +6,8 @@ export default {
   slug: 'ia-do-zero-na-pratica',
   version: 2,
   title: 'IA do Zero na Prática',
-  hours: 80,
+  level: 'Iniciante',
+  hours: 20,
   presentation: 'Curso para quem quer começar a usar inteligência artificial generativa no trabalho com método e segurança. Você entende como os modelos funcionam, aprende a escrever instruções claras, aplica a IA em e-mails, resumos e planilhas, confere fatos e protege dados, e termina com uma rotina semanal apoiada por IA.',
   objectives: [
     'Explicar como a IA generativa produz respostas e onde ela costuma errar',
@@ -26,15 +27,16 @@ export default {
       goalExample: 'em seis semanas, usar IA para preparar o primeiro rascunho do relatório semanal da equipe, conferindo fatos e números antes de enviar.',
       project: 'a sua rotina com IA: um mapa das suas tarefas e uma biblioteca pessoal de instruções testadas',
       weekly: 6,
+      hours: 20, moduleHours: 1,
       path: 'Depois deste módulo de boas-vindas, você passa por como a IA generativa funciona, instruções que funcionam, IA nas tarefas do dia a dia, conferência e uso responsável e, por fim, o projeto.',
       materials: [M.elementsAI]
     }),
     {
-      id: 'm1', title: 'Como a IA generativa funciona', hours: 12, status: 'developed',
+      id: 'm1', title: 'Como a IA generativa funciona', hours: 3, status: 'developed',
       goal: 'Entender como os modelos de linguagem produzem respostas, quais riscos trazem e como escolher a ferramenta adequada para cada tarefa.',
       lessons: [
         {
-          id: 'm1-l1', title: 'O que os modelos fazem e o que não fazem', minutes: 90,
+          id: 'm1-l1', title: 'O que os modelos fazem e o que não fazem', minutes: 8,
           objective: 'Explicar, em linguagem simples, como um modelo de linguagem gera respostas e reconhecer o que ele faz bem e onde falha.',
           intro: 'Assistentes de IA escrevem textos, resumem documentos e sugerem ideias em segundos. Para usá-los bem, é preciso entender o que acontece por trás de cada resposta.',
           explanation: [
@@ -58,7 +60,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l2', title: 'Riscos: erros, vieses e dados sensíveis', minutes: 90,
+          id: 'm1-l2', title: 'Riscos: erros, vieses e dados sensíveis', minutes: 8,
           objective: 'Identificar os principais riscos do uso de IA generativa no trabalho e aplicar cuidados básicos para evitá-los.',
           intro: 'O tempo economizado com IA só vale se o resultado for confiável e seguro. Três riscos aparecem com mais frequência: erros, vieses e exposição de dados.',
           explanation: [
@@ -82,7 +84,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l3', title: 'Escolhendo a ferramenta certa', minutes: 90,
+          id: 'm1-l3', title: 'Escolhendo a ferramenta certa', minutes: 7,
           objective: 'Comparar tipos de ferramentas de IA generativa e escolher a mais adequada para cada tarefa, considerando dados, contrato e custo.',
           intro: 'Existem muitas ferramentas de IA, e elas não são equivalentes. A escolha certa depende da tarefa, dos dados envolvidos e das regras da sua empresa.',
           explanation: [

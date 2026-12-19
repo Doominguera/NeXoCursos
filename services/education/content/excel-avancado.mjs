@@ -11,7 +11,8 @@ export default {
   slug: 'excel-avancado',
   version: 2,
   title: 'Excel Avançado — Automação, Modelagem e Dashboards Executivos',
-  hours: 80,
+  level: 'Avançado',
+  hours: 60,
   presentation: 'Curso para quem já domina o intermediário e quer automatizar rotinas e construir modelos e painéis confiáveis para a tomada de decisão. Você trata dados com o Power Query, modela tabelas relacionadas, cria medidas e cenários, automatiza tarefas com macros e VBA e entrega um dashboard executivo de ponta a ponta.',
   objectives: [
     'Importar, combinar e transformar dados com o Power Query',
@@ -31,15 +32,16 @@ export default {
       goalExample: 'em três meses, substituir o fechamento manual mensal por uma consulta que atualiza o painel de vendas com um clique.',
       project: 'um painel executivo de ponta a ponta, da fonte de dados ao dashboard documentado',
       weekly: 7,
+      hours: 60, moduleHours: 2,
       path: 'Depois deste módulo de boas-vindas, você passa por Power Query, modelagem de dados, macros e VBA, dashboards executivos e, por fim, o projeto.',
       materials: [M.powerQueryDocs]
     }),
     {
-      id: 'm1', title: 'Power Query', hours: 12, status: 'developed',
+      id: 'm1', title: 'Power Query', hours: 9, status: 'developed',
       goal: 'Importar e combinar fontes, aplicar transformações repetíveis e configurar a atualização dos dados.',
       lessons: [
         {
-          id: 'm1-l1', title: 'Importar e combinar fontes', minutes: 90,
+          id: 'm1-l1', title: 'Importar e combinar fontes', minutes: 8,
           objective: 'Importar dados de arquivos e pastas com o Power Query e combinar fontes por empilhamento ou por chave.',
           intro: 'Copiar e colar dados de vários arquivos todo mês é lento e arriscado. O Power Query importa e combina fontes com passos que podem ser repetidos.',
           explanation: [
@@ -63,7 +65,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l2', title: 'Transformações repetíveis', minutes: 90,
+          id: 'm1-l2', title: 'Transformações repetíveis', minutes: 7,
           objective: 'Aplicar transformações no Editor do Power Query e entender como as Etapas Aplicadas tornam o tratamento repetível.',
           intro: 'A grande vantagem do Power Query é que cada transformação vira uma etapa gravada. O tratamento que levava uma hora passa a ser repetido em segundos.',
           explanation: [
@@ -87,7 +89,7 @@ export default {
           ]
         },
         {
-          id: 'm1-l3', title: 'Atualização automática', minutes: 90,
+          id: 'm1-l3', title: 'Atualização automática', minutes: 7,
           objective: 'Carregar consultas no destino adequado e configurar a atualização dos dados com segurança.',
           intro: 'Uma consulta bem construída só entrega valor se for atualizada de forma confiável. Esta aula fecha o ciclo: carregar, atualizar e manter.',
           explanation: [

@@ -3,11 +3,11 @@ import { MATERIALS as M } from '../materials.mjs';
 
 export default [
   {
-    id: 'm2', title: 'Resultados que contam', hours: 16, status: 'developed',
+    id: 'm2', title: 'Resultados que contam', hours: 8, status: 'developed',
     goal: 'Definir indicadores do seu trabalho, registrar conquistas e mostrar o impacto para a área.',
     lessons: [
       {
-        id: 'm2-l1', title: 'Indicadores do seu trabalho', minutes: 90,
+        id: 'm2-l1', title: 'Indicadores do seu trabalho', minutes: 8,
         objective: 'Escolher de três a cinco indicadores que mostrem o valor do seu trabalho e medir o ponto de partida de cada um.',
         intro: 'Quem decide promoções compara resultados, e não esforço. Para o seu trabalho entrar nessa conversa, ele precisa de medidas que a liderança reconheça.',
         explanation: [
@@ -31,7 +31,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l2', title: 'Registro de conquistas', minutes: 90,
+        id: 'm2-l2', title: 'Registro de conquistas', minutes: 7,
         objective: 'Manter um registro contínuo de entregas e resultados, com data, contexto, ação e resultado.',
         intro: 'Na hora da avaliação, a memória lembra das últimas três semanas. O registro de conquistas guarda o ano inteiro.',
         explanation: [
@@ -55,7 +55,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l3', title: 'Impacto para a área', minutes: 90,
+        id: 'm2-l3', title: 'Impacto para a área', minutes: 8,
         objective: 'Descrever resultados em termos do impacto para a área e para a empresa, com comparação entre o antes e o depois.',
         intro: 'Dizer "fiz o relatório" informa uma tarefa. Dizer "o prazo de aprovação caiu de 9 para 5 dias" informa um impacto. A liderança promove quem gera impacto.',
         explanation: [
@@ -99,11 +99,11 @@ export default [
     materials: [M.evg]
   },
   {
-    id: 'm3', title: 'Comunicação executiva', hours: 16, status: 'developed',
+    id: 'm3', title: 'Comunicação executiva', hours: 8, status: 'developed',
     goal: 'Resumir a mensagem principal em uma frase, fazer apresentações curtas e responder sob pressão.',
     lessons: [
       {
-        id: 'm3-l1', title: 'Mensagem em uma frase', minutes: 90,
+        id: 'm3-l1', title: 'Mensagem em uma frase', minutes: 8,
         objective: 'Formular a mensagem principal em uma frase e iniciar a comunicação com a liderança pela conclusão e pelo pedido.',
         intro: 'Executivos decidem muito e têm pouco tempo. Quem começa pelo histórico perde a atenção antes de chegar ao ponto; quem começa pela conclusão conduz a conversa.',
         explanation: [
@@ -127,7 +127,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l2', title: 'Apresentações curtas', minutes: 90,
+        id: 'm3-l2', title: 'Apresentações curtas', minutes: 8,
         objective: 'Estruturar e conduzir uma apresentação curta para a liderança, com contexto, resultado, recomendação e próximos passos.',
         intro: 'Cinco minutos diante da diretoria podem valer mais do que meses de trabalho bem feito e mal contado. A estrutura certa cabe em quatro partes.',
         explanation: [
@@ -151,7 +151,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l3', title: 'Respostas sob pressão', minutes: 90,
+        id: 'm3-l3', title: 'Respostas sob pressão', minutes: 7,
         objective: 'Responder a perguntas difíceis e a objeções com clareza e calma, inclusive quando não souber a resposta.',
         intro: 'Perguntas duras não são ataques: são a liderança testando a solidez da proposta. A forma como você responde pesa tanto quanto a apresentação.',
         explanation: [
@@ -195,11 +195,11 @@ export default [
     materials: [M.evg]
   },
   {
-    id: 'm4', title: 'Relações e influência', hours: 16, status: 'developed',
+    id: 'm4', title: 'Relações e influência', hours: 8, status: 'developed',
     goal: 'Mapear as pessoas-chave, conduzir reuniões individuais e pedir e receber feedback.',
     lessons: [
       {
-        id: 'm4-l1', title: 'Mapa de pessoas-chave', minutes: 90,
+        id: 'm4-l1', title: 'Mapa de pessoas-chave', minutes: 8,
         objective: 'Mapear as pessoas que influenciam a sua promoção e planejar, com ética, como fortalecer cada relação.',
         intro: 'Promoções são decididas por pessoas, muitas vezes em salas em que você não está. Saber quem são elas, e o que sabem do seu trabalho, é parte do plano.',
         explanation: [
@@ -223,7 +223,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l2', title: 'Reuniões individuais', minutes: 90,
+        id: 'm4-l2', title: 'Reuniões individuais', minutes: 8,
         objective: 'Conduzir reuniões individuais produtivas com o gestor, com pauta, registro de combinados e conversa sobre desenvolvimento.',
         intro: 'A reunião individual com o gestor é o espaço mais valioso do seu plano de promoção, e muita gente a desperdiça com a lista de tarefas da semana.',
         explanation: [
@@ -247,7 +247,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l3', title: 'Pedir e receber feedback', minutes: 90,
+        id: 'm4-l3', title: 'Pedir e receber feedback', minutes: 8,
         objective: 'Pedir feedback específico com regularidade e reagir a ele, inclusive ao negativo, com escuta e ação.',
         intro: 'Feedback é a informação mais barata sobre como os outros veem o seu trabalho. Quem não pede descobre na avaliação anual, tarde demais para mudar.',
         explanation: [
@@ -291,11 +291,11 @@ export default [
     materials: [M.evg]
   },
   {
-    id: 'm5', title: 'Projeto: conversa de promoção', hours: 18, status: 'developed',
+    id: 'm5', title: 'Projeto: conversa de promoção', hours: 9, status: 'developed',
     goal: 'Montar o dossiê de resultados, escrever o roteiro da conversa e ensaiar em simulação.',
     lessons: [
       {
-        id: 'm5-l1', title: 'Dossiê de resultados', minutes: 120,
+        id: 'm5-l1', title: 'Dossiê de resultados', minutes: 8,
         objective: 'Montar um dossiê de uma a duas páginas, com evidências ligadas às expectativas do próximo nível.',
         intro: 'O dossiê é o seu caso por escrito. Ele ajuda o gestor a defender a sua promoção nas salas em que você não estará.',
         explanation: [
@@ -319,7 +319,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l2', title: 'Roteiro da conversa', minutes: 90,
+        id: 'm5-l2', title: 'Roteiro da conversa', minutes: 8,
         objective: 'Preparar o roteiro da conversa de promoção: abertura, apresentação das evidências, pergunta sobre o que falta e combinados.',
         intro: 'A conversa de promoção não é um ultimato nem um desabafo. É uma conversa de negócios sobre a sua contribuição e o seu próximo passo.',
         explanation: [
@@ -343,7 +343,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l3', title: 'Simulação e avaliação', minutes: 90,
+        id: 'm5-l3', title: 'Simulação e avaliação', minutes: 7,
         objective: 'Ensaiar a conversa de promoção em simulação, ajustar o roteiro e preparar-se para a avaliação final do curso.',
         intro: 'Conversas importantes melhoram muito na segunda vez. A simulação permite que a segunda vez seja a de verdade.',
         explanation: [

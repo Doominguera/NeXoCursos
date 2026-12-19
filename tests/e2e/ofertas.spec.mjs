@@ -17,7 +17,7 @@ test.describe('Gestão de Ofertas e Inscrições', () => {
     // Prévia com a capa e a thumbnail do curso (arquivos independentes).
     await expect(page.locator('#coverPreview img.cover')).toHaveCount(2);
     await expect(page.locator('#coverPreview img.cover').first()).toBeVisible();
-    await expect(page.locator('#hoursSum')).toHaveText('6 módulos somam 80 h');
+    await expect(page.locator('#hoursSum')).toHaveText('6 módulos somam 20 h'); // Excel Básico: iniciante, 20 h
     await editor.getByLabel('Preço regular (R$)').fill('199,90');
     await editor.getByLabel('Preço promocional (R$)').fill('29,90');
     await expect(page.locator('#priceCheck')).toContainText('economia de R$ 170,00 (85,04%)');
@@ -123,7 +123,8 @@ test.describe('Catálogo comercial', () => {
     for (const id of ['aprender', 'programa', 'publico', 'certificado', 'investimento', 'avaliacoes', 'duvidas'])
       await expect(page.locator('#' + id)).toBeVisible();
     await expect(page.locator('#course-modules details')).toHaveCount(6);
-    await expect(page.locator('#course-modules-total')).toHaveText('6 módulos · 80 horas · avaliação final com aproveitamento mínimo de 70%');
+    // Excel Intermediário: carga do nível intermediário (40 h).
+    await expect(page.locator('#course-modules-total')).toHaveText('6 módulos · 40 horas · avaliação final com aproveitamento mínimo de 70%');
     await expect(page.locator('#duvidas details')).toHaveCount(8);
     await expect(page.locator('#duvidas')).toContainText('suporteNeXo@outlook.com');
     // Trilha da área em cartões ordenados: etapa atual, próximo passo e o benefício de cada curso.
@@ -140,7 +141,7 @@ test.describe('Catálogo comercial', () => {
     const cert = page.locator('#certificado svg[data-cert-doc]');
     await expect(cert.locator('.cert-mark')).toHaveText('Exemplo');
     await expect(cert).toContainText('CERTIFICADO DE CONCLUSÃO');
-    await expect(cert).toContainText('com carga horária de 80 horas');
+    await expect(cert).toContainText('com carga horária de 40 horas');
     await expect(cert.locator('[data-cert-course]')).toHaveText('Excel Intermediário — Análise de Dados e');
     await expect(cert.locator('[data-cert-course2]')).toHaveText('Produtividade Corporativa');
     await expect(cert).toContainText('NX-0000-0000');

@@ -3,11 +3,11 @@ import { MATERIALS as M } from '../materials.mjs';
 
 export default [
   {
-    id: 'm2', title: 'Currículo com IA, do seu jeito', hours: 16, status: 'developed',
+    id: 'm2', title: 'Currículo com IA, do seu jeito', hours: 4, status: 'developed',
     goal: 'Escrever conquistas com números, criar versões por vaga e revisar com IA sem perder a sua voz.',
     lessons: [
       {
-        id: 'm2-l1', title: 'Conquistas com números', minutes: 90,
+        id: 'm2-l1', title: 'Conquistas com números', minutes: 7,
         objective: 'Transformar descrições de tarefas em conquistas, com ação, contexto e resultado medido.',
         intro: 'A maioria dos currículos lista o que a pessoa fazia. Os que chamam a atenção mostram o que mudou por causa dela.',
         explanation: [
@@ -31,7 +31,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l2', title: 'Versões por vaga', minutes: 90,
+        id: 'm2-l2', title: 'Versões por vaga', minutes: 7,
         objective: 'Criar um currículo-base e adaptá-lo a cada vaga, ajustando ordem, destaque e palavras-chave, sem alterar os fatos.',
         intro: 'Um currículo único para todas as vagas fala um pouco com todas e bem com nenhuma. Adaptar leva quinze minutos e muda o resultado da triagem.',
         explanation: [
@@ -55,7 +55,7 @@ export default [
         ]
       },
       {
-        id: 'm2-l3', title: 'Revisão final sem perder a sua voz', minutes: 90,
+        id: 'm2-l3', title: 'Revisão final sem perder a sua voz', minutes: 8,
         objective: 'Usar a IA para revisar clareza e estrutura do currículo, conferindo cada linha e preservando a autoria.',
         intro: 'A IA é uma boa revisora e uma péssima biógrafa. Usada com critério, deixa o texto mais claro; usada sem conferência, enche o currículo de frases que não são suas.',
         explanation: [
@@ -99,11 +99,11 @@ export default [
     materials: [M.curriculo]
   },
   {
-    id: 'm3', title: 'Perfil profissional', hours: 16, status: 'developed',
+    id: 'm3', title: 'Perfil profissional', hours: 4, status: 'developed',
     goal: 'Construir título, resumo, experiências e recomendações do perfil profissional e manter presença com conteúdo.',
     lessons: [
       {
-        id: 'm3-l1', title: 'Título e resumo', minutes: 90,
+        id: 'm3-l1', title: 'Título e resumo', minutes: 7,
         objective: 'Escrever o título e o resumo do perfil profissional, de modo que informem a função, a especialidade e a área de atuação.',
         intro: 'O título é o que aparece ao lado do seu nome em toda busca. Em poucos segundos, ele decide se o recrutador abre ou não o seu perfil.',
         explanation: [
@@ -127,7 +127,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l2', title: 'Experiências e recomendações', minutes: 90,
+        id: 'm3-l2', title: 'Experiências e recomendações', minutes: 7,
         objective: 'Preencher as experiências com conquistas, organizar as competências e pedir recomendações de forma adequada.',
         intro: 'Experiência sem descrição é só um cargo e duas datas. As seções do perfil são o espaço para mostrar o que você fez e o que outras pessoas dizem do seu trabalho.',
         explanation: [
@@ -151,7 +151,7 @@ export default [
         ]
       },
       {
-        id: 'm3-l3', title: 'Presença e conteúdo', minutes: 90,
+        id: 'm3-l3', title: 'Presença e conteúdo', minutes: 8,
         objective: 'Manter uma presença profissional constante, com interações e publicações simples ligadas à sua área.',
         intro: 'Perfil pronto e parado é um currículo em uma gaveta. Um pouco de presença, com regularidade, faz você aparecer para quem contrata e para quem indica.',
         explanation: [
@@ -195,11 +195,11 @@ export default [
     materials: [M.curriculo, M.evg]
   },
   {
-    id: 'm4', title: 'Entrevistas', hours: 16, status: 'developed',
+    id: 'm4', title: 'Entrevistas', hours: 4, status: 'developed',
     goal: 'Responder com o método STAR, treinar com perguntas e devolutivas e conduzir a negociação e os próximos passos.',
     lessons: [
       {
-        id: 'm4-l1', title: 'Método STAR', minutes: 90,
+        id: 'm4-l1', title: 'Método STAR', minutes: 8,
         objective: 'Estruturar respostas de entrevista com o método STAR: situação, tarefa, ação e resultado.',
         intro: '"Conte sobre uma vez em que..." é o tipo de pergunta mais comum em entrevistas. Quem responde sem estrutura se perde; quem usa o STAR conta uma história completa em dois minutos.',
         explanation: [
@@ -223,7 +223,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l2', title: 'Treino com perguntas e devolutivas', minutes: 120,
+        id: 'm4-l2', title: 'Treino com perguntas e devolutivas', minutes: 8,
         objective: 'Treinar respostas às perguntas mais comuns, inclusive as difíceis, com simulações e devolutivas, usando a IA como apoio.',
         intro: 'Entrevista é desempenho, e desempenho melhora com treino. Responder em voz alta, ouvir uma devolutiva e repetir vale mais do que reler anotações.',
         explanation: [
@@ -247,7 +247,7 @@ export default [
         ]
       },
       {
-        id: 'm4-l3', title: 'Negociação e próximos passos', minutes: 90,
+        id: 'm4-l3', title: 'Negociação e próximos passos', minutes: 8,
         objective: 'Conduzir o encerramento da entrevista, o acompanhamento do processo e a análise de uma proposta.',
         intro: 'O processo não termina na última pergunta. O que você faz no fim da entrevista, nos dias seguintes e diante de uma proposta também conta.',
         explanation: [
@@ -291,11 +291,11 @@ export default [
     materials: [M.entrevista]
   },
   {
-    id: 'm5', title: 'Projeto: candidatura completa', hours: 18, status: 'developed',
+    id: 'm5', title: 'Projeto: candidatura completa', hours: 4, status: 'developed',
     goal: 'Escolher três vagas, adaptar todos os materiais e realizar uma simulação de entrevista.',
     lessons: [
       {
-        id: 'm5-l1', title: 'Escolha de três vagas', minutes: 90,
+        id: 'm5-l1', title: 'Escolha de três vagas', minutes: 7,
         objective: 'Selecionar três vagas reais com critérios claros e analisar os requisitos de cada uma.',
         intro: 'Candidatar-se a tudo cansa e rende pouco. Três vagas bem escolhidas, com materiais sob medida, ensinam mais do que trinta envios idênticos.',
         explanation: [
@@ -319,7 +319,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l2', title: 'Materiais adaptados', minutes: 120,
+        id: 'm5-l2', title: 'Materiais adaptados', minutes: 8,
         objective: 'Adaptar currículo, mensagem de apresentação e perfil profissional a cada uma das três vagas e revisar o conjunto.',
         intro: 'Com as vagas escolhidas, cada material ganha um destinatário. É a hora de aplicar, em três casos reais, tudo o que foi construído no curso.',
         explanation: [
@@ -343,7 +343,7 @@ export default [
         ]
       },
       {
-        id: 'm5-l3', title: 'Simulação de entrevista e avaliação', minutes: 120,
+        id: 'm5-l3', title: 'Simulação de entrevista e avaliação', minutes: 7,
         objective: 'Realizar uma simulação completa de entrevista para uma das vagas e preparar-se para a avaliação final do curso.',
         intro: 'A simulação é o ensaio geral: a vaga é real, as perguntas são prováveis, e os erros ainda não custam nada.',
         explanation: [
