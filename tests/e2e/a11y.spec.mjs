@@ -84,6 +84,8 @@ test('Acessibilidade sem falhas graves com sessão do aluno e da gestão', async
 });
 
 test('Acessibilidade da Área do Aluno: as nove telas, sala de aula, exercícios, avaliação, Meus dados e celular', async ({ page, app }) => {
+  // Dezoito auditorias completas em sequência: no Firefox da CI passa dos 30 s padrão.
+  test.setTimeout(90_000);
   const { randomUUID } = await import('node:crypto');
   const course = randomUUID(), version = randomUUID();
   app.sql.prepare('INSERT INTO courses VALUES (?,?)').run(course, 'Excel (teste)');

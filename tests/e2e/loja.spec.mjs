@@ -44,7 +44,15 @@ test.describe('Comprar cursos na Área do Aluno', () => {
     await expect(order.locator('.badge')).toHaveText('Pago');
     await expect(order.locator('.order-cover img')).toHaveCount(1);
     await expect(order.locator('.order-title')).toContainText('Excel Básico');
-    await expect(order.getByRole('link', { name: 'Abrir curso' })).toHaveAttribute('href', '#curso/excel-basico');
+    // Diagnóstico de CI (só dados de teste: títulos, situação e ações dos pedidos, sem e-mail nem CPF).
+    try { await expect(order.getByRole('link', { name: 'Abrir curso' })).toHaveAttribute('href', '#curso/excel-basico'); }
+    catch (error) {
+      console.log('Minhas compras (diagnóstico):', new URL(page.url()).hash, JSON.stringify(await page.locator('#purchaseList').evaluate(list => [...list.children].map(li => ({
+        status: li.dataset.status, text: li.innerText.replace(/\s+/g, ' ').slice(0, 160),
+        actions: [...li.querySelectorAll('a, button')].map(a => a.textContent.trim() + ' ' + (a.getAttribute('href') || '')) }))),
+      JSON.stringify({ dialogs: await page.locator('dialog[open]').evaluateAll(d => d.map(x => x.id)), inert: await page.locator('[inert]').count() })));
+      throw error;
+    }
     await expect(page.locator('#compras')).not.toContainText('CPF');
     await expect(page.locator('#compras')).not.toContainText(app.student.email);
     await expect(page.locator('#compras #profileForm')).toHaveCount(0);
