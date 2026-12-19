@@ -898,3 +898,13 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .adm .gap-list { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--soft); font-size: .88rem; }
 .adm .enroll .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .adm .btn.danger, .adm button.danger { color: #ff8a80; }
+
+/* Avisos na Área do Aluno (19/12/2026) */
+.av-form { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.av-form .wide { grid-column: 1 / -1; }
+.av-form textarea { width: 100%; min-height: 120px; }
+.av-form .av-kind { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; border: 0; grid-column: 1 / -1; }
+.av-form .av-kind legend { margin-bottom: 6px; font-weight: 700; }
+.av-form .av-kind label { flex-direction: row; align-items: center; gap: 8px; }
+.av-form .av-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.av-form .av-actions p { margin: 0; }

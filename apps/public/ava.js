@@ -802,7 +802,7 @@
           : el('a', { class: 'btn btn-primary wide', href: s.next ? lessonHref(s.slug, s.next.lessonId) : '#curso/' + s.slug }, icon('play', 'icon sm fill'), s.lessonsDone ? 'Continuar curso' : 'Iniciar curso');
       } else {
         // Curso da trilha que o aluno ainda não tem: a compra acontece aqui mesmo, em Comprar cursos.
-        line = [el('a', { class: 'link-more', href: '/cursos/' + s.slug, target: '_blank', rel: 'noopener', 'aria-label': 'Ver o programa de ' + shortTitle(s.title) + ' (abre em nova aba)' }, 'Ver programa', icon('arrow-up-right', 'icon sm'))];
+        line = [el('a', { class: 'link-more', href: '/cursos/' + s.slug, target: '_blank', rel: 'noopener', 'aria-label': 'Ver programa: ' + shortTitle(s.title) + ' (abre em nova aba)' }, 'Ver programa', icon('arrow-up-right', 'icon sm'))];
         action = el('a', { class: 'btn btn-dark wide', href: '#loja/' + s.slug }, icon('cart', 'icon sm'), 'Comprar curso');
       }
       // Capa 16:9 inteira (a arte do curso com o título impresso), sem recorte do rosto; a carga horária fica no texto
@@ -2080,11 +2080,20 @@
   });
 
   // ---------- Mensagens não lidas (sino do topo) ----------
-  addEventListener('nexo:nao-lidas', event => {
-    const n = Number(event.detail) || 0;
+  // Soma as mensagens da central e os avisos da equipe. Com algo não lido, o sino fica vermelho e pisca por alguns
+  // segundos quando a contagem aumenta (pedido de 19/12/2026); com movimento reduzido no sistema, só fica vermelho.
+  const unread = { mail: 0, notices: 0, shown: 0 };
+  function bell() {
+    const n = unread.mail + unread.notices, link = $('bellLink');
     $('bellDot').hidden = n <= 0;
-    $('bellLink').setAttribute('aria-label', n > 0 ? 'Mensagens: ' + n + (n === 1 ? ' não lida' : ' não lidas') : 'Mensagens');
-  });
+    link.classList.toggle('alert', n > 0);
+    link.setAttribute('aria-label', n > 0 ? 'Mensagens: ' + n + (n === 1 ? ' não lida' : ' não lidas') : 'Mensagens');
+    if (n > unread.shown) { link.classList.remove('blink'); void link.offsetWidth; link.classList.add('blink'); }
+    unread.shown = n;
+  }
+  $('bellLink').addEventListener('animationend', () => $('bellLink').classList.remove('blink'));
+  addEventListener('nexo:nao-lidas', event => { unread.mail = Number(event.detail) || 0; bell(); });
+  addEventListener('nexo:avisos', event => { unread.notices = Number(event.detail) || 0; bell(); });
 
   // ---------- Tempo de estudo ----------
   // Conta o tempo com a página visível na sala de aula, nos exercícios ou nas anotações, com interação recente

@@ -159,7 +159,7 @@
         c.headline ? el('p', { class: 'shop-headline', text: c.headline }) : null,
         priceBlock(c),
         el('div', { class: 'shop-card-actions' }, action,
-          el('a', { class: 'link-more', href: '/cursos/' + encodeURIComponent(c.slug), target: '_blank', rel: 'noopener', 'aria-label': 'Ver o programa de ' + c.title + ' (abre em nova aba)' }, 'Ver programa', icon('arrow-up-right')))));
+          el('a', { class: 'link-more', href: '/cursos/' + encodeURIComponent(c.slug), target: '_blank', rel: 'noopener', 'aria-label': 'Ver programa: ' + c.title + ' (abre em nova aba)' }, 'Ver programa', icon('arrow-up-right')))));
   }
   function comboCard(p, mine, pending) {
     const items = p.courses.map(bySlug).filter(Boolean);

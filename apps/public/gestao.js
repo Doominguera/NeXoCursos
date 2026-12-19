@@ -34,7 +34,7 @@ const SCREENS = {
     tabs: [['', 'Pedidos'], ['painel', 'Painel comercial'], ['pix', 'Pix e conciliação'], ['modalidades', 'Modalidades'], ['funil', 'Funil'], ['carrinhos', 'Carrinhos e lembretes'], ['financeiro', 'Financeiro'], ['simulador', 'Simulador']] },
   certificados: { title: 'Certificados', kicker: 'Emissão e validação', res: 'certificados', art: 'conquistas', tabs: [['', 'Fila de emissão'], ['emitidos', 'Emitidos e revogados'], ['trilhas', 'Certificados de trilha']] },
   atendimento: { title: 'Central de atendimento', kicker: 'Suporte ao aluno', res: 'atendimento', crumb: 'Atendimento',
-    tabs: [['', 'Chamados'], ['fila', 'Fila e prazos'], ['comunicacao', 'Comunicação'], ['emails', 'Modelos de e-mail'], ['assinaturas', 'Assinaturas de e-mail'], ['recados', 'Recados e ofertas'], ['automacoes', 'Automações de e-mail']] },
+    tabs: [['', 'Chamados'], ['fila', 'Fila e prazos'], ['comunicacao', 'Comunicação'], ['avisos', 'Avisos no AVA'], ['emails', 'Modelos de e-mail'], ['assinaturas', 'Assinaturas de e-mail'], ['recados', 'Recados e ofertas'], ['automacoes', 'Automações de e-mail']] },
   // Central de Relatórios: aberta a quem tem perfil; cada relatório confere a permissão no servidor.
   relatorios: { title: 'Relatórios e exportações', kicker: 'Análise de dados', res: null, crumb: 'Relatórios', tabs: [['', 'Central de relatórios']] },
   equipe: { title: 'Equipe e acessos', kicker: 'Administração da plataforma', res: 'equipe',

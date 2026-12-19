@@ -92,7 +92,9 @@ test('Acessibilidade da Área do Aluno: as nove telas, sala de aula, exercícios
   app.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(randomUUID(), app.student.id, version);
   await enter(page, app, 'aluno', app.student);
   for (const [hash, title] of [['inicio', /^Olá/], ['cursos', 'Cursos'], ['favoritos', 'Favoritos'], ['trilhas', 'Excel Corporativo Completo'], ['agenda', 'Minha semana'],
-    ['anotacoes', 'Anotações'], ['anotacoes/excel-basico/m1-l1', 'Interface e navegação'], ['exercicios', 'Exercícios'], ['certificados', 'Minhas conquistas'], ['evolucao', /Nível 1/]]) {
+    ['anotacoes', 'Anotações'], ['anotacoes/excel-basico/m1-l1', 'Interface e navegação'], ['exercicios', 'Exercícios'], ['certificados', 'Minhas conquistas'], ['evolucao', /Nível 1/],
+    // Telas de 19/12/2026: compra na própria área, Minhas compras e a caixa de entrada com os avisos da equipe.
+    ['loja', 'Comprar cursos'], ['compras', 'Minhas compras'], ['mensagens', 'Mensagens']]) {
     await page.goto(app.origin + '/aluno#' + hash);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await page.waitForTimeout(300);

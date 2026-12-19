@@ -55,6 +55,7 @@ function lock() {
   clearCheckout();
   $('myCertificates').replaceChildren();
   globalThis.nexoShop?.clear();
+  globalThis.nexoNotices?.clear();
   $('certificateStatus').textContent = 'Entre para consultar os seus certificados.';
   $('myEnrollments').replaceChildren();
   $('lesson').replaceChildren();
@@ -523,6 +524,7 @@ async function refresh() {
   void certificates(epoch);
   // Minhas compras e Comprar cursos ficam em loja.js.
   void globalThis.nexoShop?.start();
+  globalThis.nexoNotices?.start();
   void profile(epoch);
   globalThis.nexoAva?.start(me);
   globalThis.nexoStudy?.start();

@@ -961,3 +961,26 @@ dialog.pix-dialog { width: min(660px, calc(100% - 32px)); }
 .study-exercise .exercise-status { margin: 6px 0 0; min-height: 1.2em; font-size: .84rem; color: var(--soft); }
 .study-exercise .exercise-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .study-exercise .exercise-guide { margin-top: 12px; }
+
+/* ---------- Avisos da NeXo na caixa de entrada (19/12/2026) ---------- */
+.notices { display: grid; gap: 12px; margin-bottom: 20px; padding: 18px 20px; }
+.notices-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; }
+.notices-head h2 { margin: 0; font-size: 1.2rem; }
+.notices-head .muted { margin: 4px 0 0; font-size: .86rem; }
+.notices-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.notice-item { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--panel-2); }
+.notice-item[data-unread="true"] { border-color: var(--accent-line, rgba(47, 211, 223, .45)); box-shadow: inset 3px 0 0 var(--accent); }
+.notice-item[data-kind="aviso"][data-unread="true"] { border-color: rgba(255, 107, 107, .5); box-shadow: inset 3px 0 0 #ff6b6b; }
+.notice-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; color: var(--muted); font-size: .8rem; }
+.notice-item h3 { margin: 0; font-size: 1rem; }
+.notice-body { margin: 0; color: var(--soft); line-height: 1.55; white-space: pre-line; }
+.notice-item .btn { justify-self: start; }
+.notice-item[data-unread="true"] .notice-state { color: #ff8a80; font-weight: 700; }
+
+/* Sino do topo: vermelho com algo não lido; pisca cinco vezes quando chega mensagem ou aviso novo. */
+#bellLink.alert { color: #ff6b6b; }
+#bellLink.alert .dot { background: #ff4d4f; }
+@media (prefers-reduced-motion: no-preference) {
+  #bellLink.alert.blink .icon { animation: bell-blink 1s ease-in-out 5; transform-origin: 50% 10%; }
+  @keyframes bell-blink { 0%, 100% { color: #ff6b6b; transform: rotate(0); } 25% { transform: rotate(-14deg); } 50% { color: #ffd2d2; transform: rotate(10deg); } 75% { transform: rotate(-6deg); } }
+}

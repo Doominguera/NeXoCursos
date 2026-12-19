@@ -35,6 +35,7 @@ import { reportsAdmin } from './reports.mjs';
 import { cartRoute, redeem, adminCarts, scanCarts } from '../finance/carts.mjs';
 import { commercialAdmin } from './commercial.mjs';
 import { tutorRoute, tutorAdmin } from '../education/tutor.mjs';
+import { studentAnnouncements, adminAnnouncements } from './announcements.mjs';
 export { digest };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: {
@@ -128,6 +129,9 @@ async function route(req, env, user, token, pathname) {
       if (pathname === '/api/v1/admin/settings') return await settingsAdmin(req, env, user);
       if (pathname.startsWith('/api/v1/admin/pix/simulated')) return await simulatedApprovals(req, env, user);
       if (pathname === '/api/v1/profile') return await profileRoute(req, env, user);
+      // Avisos e comunicados da equipe na caixa de entrada da Área do Aluno (19/12/2026).
+      if (pathname === '/api/v1/avisos' || pathname.startsWith('/api/v1/avisos/')) return await studentAnnouncements(req, env, user);
+      if (pathname === '/api/v1/admin/avisos' || pathname.startsWith('/api/v1/admin/avisos/')) return await adminAnnouncements(req, env, user);
       // WebBook (19/12/2026): livros de leitura dos cursos, para o aluno matriculado e para a validação da equipe.
       if (pathname === '/api/v1/webbook' || /^\/api\/v1\/webbook\/[a-z0-9-]{3,80}$/.test(pathname)) return await webbookRoute(req, env, user);
       if (pathname === '/api/v1/admin/webbook' || /^\/api\/v1\/admin\/webbook\/[a-z0-9-]{3,80}$/.test(pathname)) return await webbookAdmin(req, env, user);

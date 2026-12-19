@@ -102,6 +102,10 @@ const RULES = [
   ['POST', r('(?:support|queue|communications)(?:\\/.*)?'), 'atendimento', 'editar'],
   // Assinaturas por setor (19/12/2026): montar a assinatura para a prévia e o Outlook é consulta; alterar ou confirmar
   // o remetente de um setor muda o que todos os e-mails mostram e exige Equipe › editar.
+  // Avisos na Área do Aluno: consultar, publicar (criar) e retirar (editar).
+  ['GET', r('avisos'), 'atendimento', 'consultar'],
+  ['POST', r('avisos'), 'atendimento', 'criar'],
+  ['POST', r('avisos\\/[0-9a-f-]{36}\\/retirar'), 'atendimento', 'editar'],
   ['POST', r('mail\\/assinatura'), 'atendimento', 'consultar'],
   ['POST', r('mail\\/remetentes\\/[a-z]{5,12}'), 'equipe', 'editar'],
   ['GET', r('mail(?:\\/.*)?'), 'atendimento', 'consultar'],

@@ -269,7 +269,7 @@ test('Trilha: etapas, "Começar a trilha" abre a próxima aula permitida e curso
   await expect(cards.nth(0)).toHaveAttribute('data-state', 'current');
   // Curso da trilha sem matrícula: a compra é feita na própria área (Comprar cursos) e o programa abre no site.
   await expect(cards.nth(1).getByRole('link', { name: 'Comprar curso' })).toHaveAttribute('href', '#loja/excel-intermediario');
-  await expect(cards.nth(1).getByRole('link', { name: /^Ver o programa de/ })).toHaveAttribute('href', '/cursos/excel-intermediario');
+  await expect(cards.nth(1).getByRole('link', { name: /^Ver programa: /, exact: false })).toHaveAttribute('href', '/cursos/excel-intermediario');
   await page.getByRole('link', { name: 'Começar a trilha' }).click();
   await expect(page).toHaveURL(/#curso\/excel-basico\/m0-l1$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Como este curso funciona' })).toBeVisible();

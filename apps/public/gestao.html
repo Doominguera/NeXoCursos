@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
 <link rel="stylesheet" href="/painel.css?v=c1919d1fdb">
 <link rel="stylesheet" href="/admin.css?v=6b76092199">
-<link rel="stylesheet" href="/gestao.css?v=17f4a92e01">
+<link rel="stylesheet" href="/gestao.css?v=c689db9341">
 <link rel="stylesheet" href="/webbook.css?v=ebfa09a019">
 </head>
 <body class="admin-app adm" data-session="checking" data-sidebar="open" data-drawer="closed">
@@ -648,6 +648,26 @@
 <section class="admin-panel" data-panel="atendimento/comunicacao" aria-labelledby="panelTitle" hidden>
 <section id="commDesk" hidden aria-label="Central de comunicação"></section>
 </section>
+<section class="admin-panel" data-panel="atendimento/avisos" aria-labelledby="panelTitle" hidden>
+<section class="panel" id="avisosAdm" aria-labelledby="av-title">
+<div class="panel-head"><h2 id="av-title">Avisos na Área do Aluno</h2><button class="btn small" type="button" id="avRefresh">Atualizar</button></div>
+<p class="lead">Comunicados e avisos aparecem na caixa de entrada (Mensagens) da Área do Aluno e acendem o sino do topo até o aluno ler. Nada é enviado por e-mail.</p>
+<form id="avForm" class="grid-form av-form" novalidate>
+<fieldset class="av-kind"><legend>Tipo</legend>
+<label><input type="radio" name="kind" value="comunicado" checked> Comunicado</label>
+<label><input type="radio" name="kind" value="aviso"> Aviso importante</label>
+</fieldset>
+<label class="wide">Título <input name="title" id="avTitle" maxlength="120" required autocomplete="off"></label>
+<label class="wide">Mensagem <textarea name="body" id="avBody" rows="5" maxlength="4000" required></textarea></label>
+<label>Para quem <select name="audience" id="avAudience"><option value="todos">Todos os alunos</option><option value="curso">Alunos de um curso</option><option value="aluno">Um aluno (pelo e-mail)</option></select></label>
+<label id="avCourseField" hidden>Curso <select name="slug" id="avCourse"><option value="">Escolha o curso</option></select></label>
+<label id="avEmailField" hidden>E-mail do aluno <input name="email" id="avEmail" type="email" maxlength="254" autocomplete="off" spellcheck="false"></label>
+<div class="wide av-actions"><button type="submit" class="btn-primary" id="avSend">Publicar na Área do Aluno</button><p id="avStatus" role="status"></p></div>
+</form>
+<h3 class="mc-sub">Publicados</h3>
+<div class="table-wrap"><table class="data"><caption class="sr-only">Avisos publicados na Área do Aluno</caption><thead><tr><th scope="col">Data</th><th scope="col">Aviso</th><th scope="col">Para quem</th><th scope="col">Leituras</th><th scope="col">Situação</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="avRows"></tbody></table></div>
+</section>
+</section>
 
 <!-- 10 Equipe e acessos -->
 <section class="admin-panel" data-panel="relatorios" aria-labelledby="panelTitle" hidden><div class="tela" id="telaRelatorios"></div></section>
@@ -681,6 +701,6 @@
 <div class="editor-actions"><button type="button" id="helpClose">Fechar</button></div></dialog>
 <dialog id="admDialog" class="adm-dialog" aria-labelledby="admDialogTitle"><form method="dialog" id="admDialogForm" novalidate><h2 id="admDialogTitle"></h2><div id="admDialogBody"></div><p class="form-status" id="admDialogStatus" role="status"></p><div class="editor-actions" id="admDialogActions"></div></form></dialog>
 <div class="toast" id="admToast" role="status" aria-live="polite" hidden></div>
-<script src="/sessao.js?v=760feba5da" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=d74bca0042" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=89766879aa" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=32ccce75e5" defer></script><script src="/automacoes-gestao.js?v=66be140b2c" defer></script><script src="/webbook-leitor.js?v=c27dd7f5f3" defer></script><script src="/webbook-gestao.js?v=a4367bbf13" defer></script><script src="/assinaturas-gestao.js?v=8bd866b1ff" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/tutor-gestao.js?v=104379858e" defer></script><script src="/painel-comercial.js?v=daf0a5e5ca" defer></script><script src="/carrinhos-gestao.js?v=1230b33d4c" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=fddaf448f8" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=881ed0acca" defer></script><script src="/adm-relatorios.js?v=58b328b928" defer></script><script src="/adm-telas.js?v=0c6072d6ec" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
+<script src="/sessao.js?v=760feba5da" defer></script><script src="/comunicacao.js?v=6bd1f606a2" defer></script><script src="/atendimento.js?v=d74bca0042" defer></script><script src="/painel.js?v=9d1b65a441" defer></script><script src="/gestao.js?v=1f7635f604" defer></script><script src="/comercial.js?v=9f274944a4" defer></script><script src="/capas-imagens.js?v=ea50703308" defer></script><script src="/capas.js?v=ace611ee9d" defer></script><script src="/ofertas.js?v=7f64eb2c07" defer></script><script src="/imagens.js?v=85d2441c92" defer></script><script src="/avaliacoes-gestao.js?v=5f44c52e36" defer></script><script src="/avaliacoes-ia-gestao.js?v=f75d6ae669" defer></script><script src="/biblioteca-gestao.js?v=f7933dc973" defer></script><script src="/evolucao-gestao.js?v=567974b905" defer></script><script src="/emails-gestao.js?v=32ccce75e5" defer></script><script src="/automacoes-gestao.js?v=66be140b2c" defer></script><script src="/avisos-gestao.js?v=c29b051192" defer></script><script src="/webbook-leitor.js?v=c27dd7f5f3" defer></script><script src="/webbook-gestao.js?v=a4367bbf13" defer></script><script src="/assinaturas-gestao.js?v=8bd866b1ff" defer></script><script src="/combos-gestao.js?v=5cde14cd75" defer></script><script src="/tutor-gestao.js?v=104379858e" defer></script><script src="/painel-comercial.js?v=daf0a5e5ca" defer></script><script src="/carrinhos-gestao.js?v=1230b33d4c" defer></script><script src="/pedidos.js?v=67eee46c51" defer></script><script src="/gestao-academico.js?v=fddaf448f8" defer></script><script src="/adm-base.js?v=cfda214377" defer></script><script src="/planilha.js?v=881ed0acca" defer></script><script src="/adm-relatorios.js?v=58b328b928" defer></script><script src="/adm-telas.js?v=0c6072d6ec" defer></script><script src="/adm-conteudo.js?v=3b5a0aef8a" defer></script><script src="/adm-equipe.js?v=51c3c8deb9" defer></script>
 </body>
 </html>
