@@ -669,7 +669,9 @@ body.app .transcript-tools input { padding-left: 36px !important; }
 @media (max-width: 420px) { .app-top .top-actions > a[href="#conta"] { display: none; } .app-top .top-actions { gap: 4px; } }
 .day-tile, .week-days { position: relative; }
 @media (max-width: 760px) { .day-tile .today-tag { display: none; } }
-@media (max-width: 560px) { .crumbs li.back { display: flex; } .crumbs li.back + li:not(:last-child) { display: none; } }
+/* Celular: com um item de voltar, o caminho mostra só ele (o título da tela já aparece abaixo); o restante não cabe
+   ao lado do progresso e se sobrepunha a ele em 360 px. */
+@media (max-width: 560px) { .crumbs li.back { display: flex; flex: none; } .crumbs li.back ~ li { display: none; } }
 
 /* Cursos recém-liberados por uma compra (#cursos/novos/...): primeiro na lista, contorno e selo. */
 .lib-fresh { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--accent); border-radius: 8px; background: rgba(255, 94, 48, .08); color: var(--text, #fff); }

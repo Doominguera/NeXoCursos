@@ -51,6 +51,15 @@ test('Tutor na aula: pergunta com trecho e link da aula, modos por teclado, recu
   // Celular: sem rolagem lateral.
   await page.setViewportSize({ width: 360, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  // Topo da sala de aula no celular: só o "voltar para Cursos", inteiro e antes do progresso (sem sobreposição).
+  const top = await page.evaluate(() => {
+    const shown = [...document.querySelectorAll('#crumbs li')].filter(li => getComputedStyle(li).display !== 'none');
+    const li = shown[0], box = li.getBoundingClientRect();
+    return { texts: shown.map(n => n.textContent.trim()), clipped: li.scrollWidth > li.clientWidth + 1, right: box.right, progress: document.querySelector('#topExtra').getBoundingClientRect().left };
+  });
+  expect(top.texts).toEqual(['Cursos']);
+  expect(top.clipped).toBe(false);
+  expect(top.right).toBeLessThanOrEqual(top.progress);
   await shot(page, 'aluno-tutor-celular');
   // Avaliação final aberta neste curso: o painel avisa a pausa e o botão fica desativado.
   app.sql.prepare("INSERT INTO tutor_exam_locks(user_id, slug) VALUES (?, 'excel-basico')").run(app.student.id);
