@@ -411,6 +411,12 @@ def session_for(db_id, user_id, seconds=300):
     return '__Host-nexo=' + token
 
 
+def end_session(db_id, cookie):
+    """Revoga só a sessão efêmera criada pela esteira (as sessões abertas pelo titular continuam valendo)."""
+    token = cookie.split('=', 1)[1]
+    query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE token_hash=? AND revoked_at IS NULL', hashlib.sha256(token.encode()).hexdigest())
+
+
 def pbkdf2(password, salt):
     return hashlib.pbkdf2_hmac('sha256', password.encode(), bytes.fromhex(salt), PBKDF2_ITERATIONS, 32).hex()
 
@@ -1465,6 +1471,53 @@ def verify_tutor(db_id):
         query(db_id, 'UPDATE sessions SET revoked_at=unixepoch() WHERE user_id=? AND revoked_at IS NULL', uid)
 
 
+def verify_webbook_and_senders(db_id):
+    """WebBook e assinaturas por setor (pedido de 19/12/2026) no ambiente publicado, só em leitura: o aluno de teste vê
+    o livro dos seus cursos (6 capítulos, 17 seções e 23 figuras) e não vê o de curso sem matrícula; a equipe vê a
+    situação dos dez livros, os sete remetentes (Atendimento ao aluno confirmado, que recebe as respostas) e a prévia do
+    lembrete de carrinho assinada pelo Comercial. Nenhum parecer, remetente ou envio é feito aqui."""
+    student = query(db_id, 'SELECT id FROM users WHERE email=?', TEST_STUDENT)
+    staff = query(db_id, "SELECT id FROM users WHERE email=? AND role='admin'", ADMIN_EMAIL)
+    if not student or not staff:
+        print('Aviso: aluno de teste ou conta administrativa ausente; WebBook e assinaturas não conferidos')
+        return
+    pupil = session_for(db_id, student[0]['id'])
+    try:
+        books = api('webbook', cookie=pupil)
+        mine = {b['slug']: b for b in books['items']}
+        require(set(TEST_COURSES) <= set(mine) and all(mine[s]['chapters'] == 6 and mine[s]['sections'] == 17 and mine[s]['figures'] == 23 for s in TEST_COURSES),
+                'WebBook do aluno de teste divergente')
+        book = api('webbook/' + TEST_COURSES[0], cookie=pupil)
+        figures = [x['figure']['svg'] for c in book['chapters'] for x in c['sections']] + [c['figure']['svg'] for c in book['chapters']]
+        require(len(book['chapters']) == 6 and len(figures) == 23 and all(f.startswith('<svg xmlns=') and '<script' not in f for f in figures),
+                'WebBook sem as figuras de cada aula e capítulo')
+        other = next(c['slug'] for c in api('catalog')['items'] if c['slug'] not in mine)
+        api('webbook/' + other, 404, cookie=pupil)
+    finally:
+        end_session(db_id, pupil)
+    admin = session_for(db_id, staff[0]['id'])
+    try:
+        listing = api('admin/webbook', cookie=admin)['items']
+        require(len(listing) == 10 and all(i['sections'] == 17 and i['figures'] == 23 for i in listing), 'Situação dos WebBooks divergente')
+        senders = api('admin/mail/remetentes', cookie=admin)['profiles']
+        keys = [p['key'] for p in senders]
+        require(keys == ['atendimento', 'comercial', 'financeiro', 'suporte', 'contato', 'certificados', 'acesso'] and senders[0]['confirmed'],
+                'Remetentes por setor divergentes')
+        cart = api('admin/mail/previa', body={'key': 'carrinho'}, cookie=admin)
+        require(cart['sender']['key'] == 'comercial' and 'Educação que conecta você ao futuro.' in cart['text'] and 'data:image/png;base64,' in cart['html']
+                and cart['text'].index('NeXo Cursos\nConhecimento que transforma.') < cart['text'].index('Para cancelar a qualquer momento'),
+                'Prévia do lembrete de carrinho sem a assinatura do Comercial antes do descadastro')
+        states = {}
+        for i in listing:
+            states[i['state']] = states.get(i['state'], 0) + 1
+        confirmed = [p['sector'] for p in senders if p['confirmed']]
+        print('WebBook: livros do aluno de teste com 6 capítulos, 17 seções e 23 figuras; curso sem matrícula negado (404); situação dos dez livros:',
+              ', '.join(f'{n} {k}' for k, n in sorted(states.items())) + '. Assinaturas: 7 remetentes, confirmados: ' + ', '.join(confirmed) +
+              '; prévia do carrinho assinada pelo Comercial, antes do descadastro')
+    finally:
+        end_session(db_id, admin)
+
+
 PREVIEW_DIR = Path('data/avaliacoes-ia')
 
 
@@ -1549,6 +1602,7 @@ def main():
         seed_materials(db_id)
         verify_cart(db_id)
         verify_tutor(db_id)
+        verify_webbook_and_senders(db_id)
     elif mode in ('verify', 'verify-upgrade', 'verify-communications'):
         require(applied == MIGRATIONS, 'Migrações incompletas')
         require(not query(db_id, 'PRAGMA foreign_key_check'), 'Falha de integridade referencial')

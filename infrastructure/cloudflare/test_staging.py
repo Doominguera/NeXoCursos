@@ -699,5 +699,43 @@ class LearningJourneyTests(unittest.TestCase):
         self.assertTrue(all('00000000191' not in line and '000.000.001-91' not in line for line in out), 'CPF nunca impresso')
 
 
+
+class WebbookSendersTests(unittest.TestCase):
+    """Conferência só de leitura do WebBook e das assinaturas na homologação publicada (19/12/2026)."""
+
+    def responses(self, figure='<svg xmlns="http://www.w3.org/2000/svg"></svg>'):
+        section = {'figure': {'svg': figure}}
+        chapter = {'figure': {'svg': figure}, 'sections': [section] * 3}
+        chapters = [dict(chapter, sections=[section] * 2)] + [chapter] * 5
+        books = {'items': [{'slug': s, 'chapters': 6, 'sections': 17, 'figures': 23} for s in staging.TEST_COURSES], 'preview': True}
+        cart = {'sender': {'key': 'comercial'}, 'html': '<img src="data:image/png;base64,AAAA">',
+                'text': 'Olá.\n\nNeXo Cursos\nConhecimento que transforma. Educação que conecta você ao futuro.\n\nVocê recebe...\nPara cancelar a qualquer momento: x'}
+        senders = {'profiles': [{'key': k, 'sector': k, 'confirmed': k == 'atendimento'} for k in
+                                ('atendimento', 'comercial', 'financeiro', 'suporte', 'contato', 'certificados', 'acesso')]}
+        def api(path, status=200, body=None, cookie=None, method=None):
+            return {'webbook': books, 'webbook/' + staging.TEST_COURSES[0]: {'chapters': chapters},
+                    'catalog': {'items': [{'slug': s} for s in staging.TEST_COURSES] + [{'slug': 'excel-avancado'}]},
+                    'webbook/excel-avancado': None, 'admin/webbook': {'items': [{'sections': 17, 'figures': 23, 'state': 'pendente'}] * 10},
+                    'admin/mail/remetentes': senders, 'admin/mail/previa': cart}[path]
+        return api
+
+    def test_read_only_check_and_own_sessions(self):
+        calls = []
+        local = lambda _, sql, *args: calls.append(sql) or ([{'id': 'u'}] if sql.startswith('SELECT') else [])
+        with patch.object(staging, 'query', side_effect=local), patch.object(staging, 'api', side_effect=self.responses()), patch('builtins.print') as out:
+            staging.verify_webbook_and_senders('local')
+        self.assertIn('23 figuras', out.call_args[0][0])
+        revoked = [c for c in calls if c.startswith('UPDATE sessions')]
+        self.assertEqual(len(revoked), 2)
+        self.assertTrue(all('token_hash=?' in c for c in revoked), 'só as sessões criadas pela esteira são revogadas')
+        self.assertFalse(any(c.startswith(('INSERT INTO webbook', 'UPDATE mail_senders', 'INSERT INTO mail_senders')) for c in calls), 'nada é alterado')
+
+    def test_missing_figures_fail(self):
+        local = lambda _, sql, *args: [{'id': 'u'}] if sql.startswith('SELECT') else []
+        with patch.object(staging, 'query', side_effect=local), patch.object(staging, 'api', side_effect=self.responses(figure='<img>')), patch('builtins.print'):
+            with self.assertRaisesRegex(RuntimeError, 'WebBook sem as figuras'):
+                staging.verify_webbook_and_senders('local')
+
+
 if __name__ == '__main__':
     unittest.main()
