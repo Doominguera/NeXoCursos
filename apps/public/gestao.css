@@ -915,3 +915,7 @@ body.adm[data-sidebar="collapsed"] .sidebar-top { flex-direction: row; justify-c
 .rv-csv { margin: 14px 0 20px; }
 .rv-csv summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 .rv-csv code { font-size: .82rem; overflow-wrap: anywhere; }
+
+/* Moderação das avaliações: foto do perfil enviada pelo aluno ao lado do nome, da idade e da cidade (19/12/2026). */
+.adm .rv-mod-who { display: flex; gap: 12px; align-items: flex-start; }
+.adm .rv-mod-who img { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--panel-2, #13263d); }

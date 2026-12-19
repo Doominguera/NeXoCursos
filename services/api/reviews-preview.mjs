@@ -1,7 +1,9 @@
 // Prévia de avaliações criadas por IA (pedido do titular em 18/12/2026). Os registros ficam em review_previews,
 // separados das avaliações reais (course_reviews): não entram nas médias reais, nos dados estruturados, nos relatórios
-// nem nas estatísticas comerciais. A vitrine só os mostra com a prévia ligada pela gestão, sempre com o aviso de
-// origem no cabeçalho da seção, e nunca em produção (o Worker responde como prévia desligada).
+// nem nas estatísticas comerciais. Desde 19/12/2026 a prévia não aparece em nenhuma página pública, em nenhum
+// ambiente: cada curso tem uma única seção, "Avaliações dos alunos", só com avaliações reais (pedido do titular de
+// 19/12/2026). A vitrine responde sempre como prévia desligada e não serve as fotos; a gestão só consulta os registros
+// guardados e não consegue mais ligá-la.
 import { readBody } from './json-body.mjs';
 
 const reply = (body, status = 200, headers = {}) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
@@ -9,9 +11,10 @@ const SLUG = /^[a-z0-9-]{3,80}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SOURCE = /^ia-(\d{2})-(\d{2})$/;
 export const PER_COURSE = 12;
-// Aviso exibido no cabeçalho da seção (a única identificação; os cartões não repetem o aviso).
+// Aviso de origem dos registros, mostrado na consulta da gestão.
 export const NOTICE = 'Avaliações criadas por inteligência artificial (IA) para a prévia do site. Nomes, fotos e comentários não são de alunos da NeXo.';
 const internal = env => ['test', 'homologacao'].includes(env.NEXO_ENV);
+export const OFF_SITE = 'A prévia não aparece mais nas páginas públicas: cada curso tem uma única seção, a das avaliações dos alunos.';
 const round2 = n => Math.round(n * 100) / 100;
 const text = (v, min, max) => typeof v === 'string' && v.trim() === v && v.length >= min && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v);
 
@@ -24,38 +27,27 @@ function summary(rows) {
   return { count, average: count ? round2(sum / count) : null };
 }
 const photoUrl = (prefix, r) => `${prefix}${r.id}?v=${r.photoSha.slice(0, 12)}`;
-const publicItem = r => ({ id: r.id, name: r.name, age: r.age, city: r.city, uf: r.uf, rating: r.rating, comment: r.comment, photo: photoUrl('/api/v1/reviews/previa/foto/', r) });
 const bytesOf = v => v instanceof Uint8Array ? v : v instanceof ArrayBuffer ? new Uint8Array(v) : Array.isArray(v) ? Uint8Array.from(v) : new Uint8Array(v?.buffer ?? []);
 
-async function photo(db, id, cacheable) {
+// Foto de um registro, só para a gestão (sem cache compartilhado).
+async function photo(db, id) {
   if (!UUID.test(id)) return reply({ error: 'Não encontrado' }, 404);
   const row = await db.prepare('SELECT photo, photo_type AS type FROM review_previews WHERE id=?').bind(id).first();
   if (!row) return reply({ error: 'Não encontrado' }, 404);
   return new Response(bytesOf(row.photo), { headers: { 'Content-Type': row.type, 'X-Content-Type-Options': 'nosniff',
-    'Cache-Control': cacheable ? 'public, max-age=3600' : 'private, no-store' } });
+    'Cache-Control': 'private, no-store' } });
 }
 
-// Vitrine: GET /api/v1/reviews/previa?curso=slug e GET /api/v1/reviews/previa/foto/:id
-export async function publicPreview(req, env) {
+// Vitrine: GET /api/v1/reviews/previa?curso=slug e GET /api/v1/reviews/previa/foto/:id. Fora do site desde 19/12/2026:
+// a lista responde desligada (páginas antigas em cache continuam sem mostrar a seção) e as fotos não são servidas.
+export async function publicPreview(req) {
   if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
-  const url = new URL(req.url), db = env.DB;
-  const off = () => reply({ active: false });
-  const foto = url.pathname.match(/^\/api\/v1\/reviews\/previa\/foto\/([^/]+)$/)?.[1];
-  if (foto !== undefined) {
-    if (!internal(env) || !(await state(db)).active) return reply({ error: 'Não encontrado' }, 404);
-    return photo(db, foto, true);
-  }
+  const url = new URL(req.url);
+  if (/^\/api\/v1\/reviews\/previa\/foto\/[^/]+$/.test(url.pathname)) return reply({ error: 'Não encontrado' }, 404);
   if (url.pathname !== '/api/v1/reviews/previa') return reply({ error: 'Não encontrado' }, 404);
   const slug = url.searchParams.get('curso');
   if (slug !== null && !SLUG.test(slug)) return reply({ error: 'Curso inválido' }, 400);
-  if (!internal(env) || !(await state(db)).active) return off();
-  const { results } = await db.prepare(`SELECT p.id, p.slug, c.title AS course, p.position, p.name, p.age, p.city, p.uf, p.rating, p.comment, p.photo_sha AS photoSha
-    FROM review_previews p JOIN catalog_courses c ON c.slug=p.slug ${slug ? 'WHERE p.slug=?' : ''} ORDER BY c.sort_order, p.position`).bind(...(slug ? [slug] : [])).all();
-  if (!results.length) return off();
-  const base = { active: true, origin: 'ia', notice: NOTICE };
-  if (slug) return reply({ ...base, slug, course: results[0].course, ...summary(results), items: results.map(publicItem) });
-  const courses = [...new Set(results.map(r => r.slug))].map(s => { const rows = results.filter(r => r.slug === s); return { slug: s, course: rows[0].course, ...summary(rows) }; });
-  return reply({ ...base, ...summary(results), courses });
+  return reply({ active: false });
 }
 
 function validItem(it) {
@@ -81,7 +73,7 @@ export async function previewAdmin(req, env, user) {
   const url = new URL(req.url), path = url.pathname, db = env.DB;
   if (!internal(env)) return reply({ error: 'Indisponível neste ambiente' }, 404);
   const foto = path.match(/^\/api\/v1\/admin\/reviews\/previa\/foto\/([^/]+)$/)?.[1];
-  if (foto !== undefined) return req.method === 'GET' ? photo(db, foto, false) : reply({ error: 'Método não permitido' }, 405);
+  if (foto !== undefined) return req.method === 'GET' ? photo(db, foto) : reply({ error: 'Método não permitido' }, 405);
   if (path === '/api/v1/admin/reviews/previa') {
     if (req.method !== 'GET') return reply({ error: 'Método não permitido' }, 405);
     const slug = url.searchParams.get('curso') || null, nota = url.searchParams.get('nota') || null;
@@ -102,8 +94,9 @@ export async function previewAdmin(req, env, user) {
   if (path === '/api/v1/admin/reviews/previa/ativar') {
     let b; try { b = JSON.parse(await readBody(req, 1024) ?? ''); } catch { b = null; }
     if (!b || typeof b.ativa !== 'boolean' || Object.keys(b).length !== 1) return reply({ error: 'Dados inválidos.' }, 400);
+    // Só desligar: a prévia não volta às páginas públicas (uma única seção de avaliações por curso).
+    if (b.ativa) return reply({ error: OFF_SITE }, 410);
     const total = await db.prepare('SELECT count(*) AS n FROM review_previews').first();
-    if (b.ativa && !total.n) return reply({ error: 'Importe as avaliações antes de ligar a prévia.' }, 409);
     await db.batch([
       db.prepare('UPDATE review_preview_state SET active=?, changed_by=?, changed_at=unixepoch() WHERE id=1').bind(b.ativa ? 1 : 0, user.id),
       db.prepare('INSERT INTO audit_events(id,actor_id,action,entity_id) VALUES (?,?,?,?)').bind(crypto.randomUUID(), user.id, b.ativa ? 'review.preview.on' : 'review.preview.off', String(total.n))]);

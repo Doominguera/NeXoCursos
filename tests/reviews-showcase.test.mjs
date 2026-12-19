@@ -124,8 +124,10 @@ test('Vitrine: só avaliações reais aprovadas; os relatos aparecem desde a pri
   assert.equal(few.average, null, 'sem o mínimo, a média não é publicada');
   assert.deepEqual(few.distribution, []);
   assert.deepEqual(few.items.map(r => r.id).sort(), [uid('c', 1), uid('c', 2), uid('c', 4)], 'relatos aprovados aparecem; pendente e sem relato ficam fora');
-  // Só a identificação pública autorizada, mais a origem (feita na NeXo ou em outra plataforma, migração 0052).
-  assert.deepEqual(Object.keys(few.items[0]).sort(), ['comment', 'course', 'createdAt', 'id', 'name', 'origin', 'platform', 'rating', 'slug'], 'só a identificação pública autorizada');
+  // Só a identificação pública autorizada, mais a origem (feita na NeXo ou em outra plataforma, migração 0052) e, nas
+  // feitas na NeXo, a idade, a cidade, o estado e a foto aprovada (migração 0053; nulos nas avaliações antigas).
+  assert.deepEqual(Object.keys(few.items[0]).sort(), ['age', 'city', 'comment', 'course', 'createdAt', 'id', 'name', 'origin', 'photo', 'platform', 'rating', 'slug', 'uf'], 'só a identificação pública autorizada');
+  assert.ok(few.items.every(r => !('email' in r) && !('user_id' in r) && !('enrollment_id' in r)), 'sem contatos nem identificadores internos');
   assert.ok(few.items.every(r => r.origin === 'nexo' && r.platform === null), 'avaliações feitas na NeXo, sem plataforma de origem');
   assert.equal(few.imported, 0);
   const course = await get('?curso=ia-do-zero-na-pratica');
@@ -167,13 +169,10 @@ test('O site público não traz perfis, retratos, relatos, médias nem rótulos 
     assert.doesNotMatch(html, /AggregateRating|"@type": ?"Review"|ratingValue/, page);
   }
   assert.match(readFileSync(pub('cursos/excel-basico.html'), 'utf8'), /<section id="avaliacoes"/, 'âncora #avaliacoes preservada');
-  // Na homologação, cada curso tem também a seção da prévia de avaliações criadas por IA, vazia na página estática:
-  // nome, foto, nota e aviso de origem vêm só da API, com a prévia ligada pela gestão.
-  for (const page of ['curso.html', 'cursos/excel-basico.html', 'cursos/ia-do-zero-na-pratica.html']) {
-    const html = readFileSync(pub(page), 'utf8');
-    assert.equal(html.split('data-ia-reviews').length, 2, page);
-    assert.match(html, /<section class="ia-prev" id="avaliacoes-ia" data-ia-reviews aria-labelledby="t-ia" hidden><\/section>/, page);
-  }
+  // A prévia de avaliações criadas por IA saiu de todas as páginas (19/12/2026): nem a seção nem o script.
+  assert.ok(!existsSync(pub('avaliacoes-ia.js')), 'avaliacoes-ia.js fora da pasta publicada');
+  for (const page of ['curso.html', 'cursos/excel-basico.html', 'cursos/ia-do-zero-na-pratica.html'])
+    assert.doesNotMatch(readFileSync(pub(page), 'utf8'), /data-ia-reviews|avaliacoes-ia\.js|id="avaliacoes-ia"/, page);
   for (const page of ['index.html', 'avaliacoes.html', 'cursos.html']) assert.doesNotMatch(readFileSync(pub(page), 'utf8'), /data-ia-reviews|avaliacoes-ia\.js/, page);
 });
 

@@ -159,7 +159,7 @@ FOOTER = f'''</main>
 
 
 # Arquivos que só existem na homologação e ficam fora da versão de produção.
-STAGING_ONLY = ('acesso-homologacao.html', 'avaliacoes-ia.js')
+STAGING_ONLY = ('acesso-homologacao.html',)
 
 
 def page(name, title, description, path, body, scripts=('nexo.js',), extra_head='', og_image=None, canonical=None):
@@ -286,9 +286,8 @@ HOME_FAQ = [FAQ_GROUPS[1][2][1], FAQ_GROUPS[2][2][0], FAQ_GROUPS[4][2][0], FAQ_G
 
 CATALOG_SCRIPTS = ('catalogo-data.js', 'capas.js', 'nexo.js')
 REVIEW_SCRIPTS = CATALOG_SCRIPTS + ('avaliacoes.js',)
-# Prévia de avaliações criadas por IA: só na homologação (a produção sai sem a seção e sem o script).
-COURSE_SCRIPTS = REVIEW_SCRIPTS + (() if PRODUCTION else ('avaliacoes-ia.js',))
-IA_PREVIEW = '' if PRODUCTION else '<section class="ia-prev" id="avaliacoes-ia" data-ia-reviews aria-labelledby="t-ia" hidden></section>\n'
+# Uma única seção de avaliações por curso, só com avaliações reais: a prévia de 18/12/2026 saiu das páginas (19/12/2026).
+COURSE_SCRIPTS = REVIEW_SCRIPTS
 
 # ---------- blocos reutilizados ----------
 ACCESS_CARD = (f'<li data-access="vitalicio">{icon("infinity")}<h3>Acesso vitalício</h3><p>Acesse o curso por toda a vida e reveja as aulas sempre que quiser.</p></li>'
@@ -497,7 +496,7 @@ page('index', 'NeXo Cursos | Cursos online de IA, carreira e Excel',
 {CERT_PAPER}
 </div></section>
 <section class="section" id="como-funciona" aria-labelledby="como-titulo"><div class="wrap">{how_block()}</div></section>
-<section class="section soft" id="avaliacoes-home" aria-labelledby="rev-titulo"><div class="wrap">
+<section class="section soft" id="avaliacoes-home" aria-labelledby="rev-titulo" hidden><div class="wrap">
 <div class="section-head solo"><h2 id="rev-titulo">Avaliações dos alunos</h2><p data-reviews-lead>Relatos de alunos matriculados, publicados com autorização e após moderação.</p></div>
 <div data-reviews="home"></div>
 </div></section>
@@ -649,7 +648,7 @@ def course_body(c=None):
 <div><h3>Condições de acesso</h3><p id="invest-access" class="muted"></p><ul class="checklist"><li>Pagamento único via Pix, sem mensalidade</li><li>Certificado digital incluído, sem taxa de emissão</li><li>Matrícula liberada automaticamente, sem envio de comprovante</li><li>Comece a estudar logo após a confirmação</li></ul></div>
 </section>
 <section id="avaliacoes" aria-labelledby="t-aval"><h2 id="t-aval">Avaliações dos alunos</h2><div data-reviews="course"></div></section>
-{IA_PREVIEW}<section id="duvidas" aria-labelledby="t-duvidas" class="faq"><h2 id="t-duvidas">Dúvidas sobre este curso</h2>
+<section id="duvidas" aria-labelledby="t-duvidas" class="faq"><h2 id="t-duvidas">Dúvidas sobre este curso</h2>
 <details><summary>Como faço a inscrição?</summary><p>Use "Comprar": o curso entra no carrinho e você continua na página. Quando quiser, abra o carrinho no topo, use "Finalizar compra", entre ou crie a sua conta e pague com o Pix gerado só para você.</p></details>
 <details><summary>Quais são as formas de pagamento?</summary><p>Pagamento único via Pix, à vista, sem mensalidade e sem taxas adicionais. Cupons válidos podem ser aplicados no pedido antes de gerar o Pix.</p></details>
 <details><summary>Quanto tempo leva para liberar o acesso?</summary><p>A matrícula é liberada automaticamente assim que o banco confirma o Pix, normalmente em poucos instantes. A página do pedido se atualiza sozinha e mostra o botão para começar.</p></details>

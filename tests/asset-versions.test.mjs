@@ -31,7 +31,9 @@ test('homologação: toda página referencia estilos e scripts com a versão do 
   const refs = check(join(root, 'apps/public'));
   assert.ok(refs > 200, 'referências conferidas: ' + refs);
   const course = readFileSync(join(root, 'apps/public/cursos/excel-basico.html'), 'utf8');
-  for (const asset of ['nexo.css', 'nexo.js', 'catalogo-data.js', 'avaliacoes-ia.js']) assert.match(course, new RegExp(`"/${asset.replace('.', '\\.')}\\?v=[0-9a-f]{10}"`));
+  for (const asset of ['nexo.css', 'nexo.js', 'catalogo-data.js', 'avaliacoes.js']) assert.match(course, new RegExp(`"/${asset.replace('.', '\\.')}\\?v=[0-9a-f]{10}"`));
+  // A prévia de avaliações criadas por IA saiu das páginas dos cursos (19/12/2026).
+  assert.ok(!course.includes('avaliacoes-ia.js') && !course.includes('data-ia-reviews'));
 });
 
 test('produção: o build próprio também versiona estilos e scripts', () => {

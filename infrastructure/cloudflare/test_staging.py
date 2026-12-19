@@ -271,7 +271,15 @@ class GuardTests(unittest.TestCase):
             with patch.object(staging, 'api', return_value=public), patch.object(staging, 'http', side_effect=site), patch('builtins.print'):
                 staging.verify_reviews('a' * 40)
         run()
-        run({**empty, 'count': 2, 'items': [{'id': 'x'}]})
+        run({**empty, 'count': 2, 'items': [{'id': 'x', 'age': 34, 'city': 'Blumenau', 'uf': 'SC', 'photo': None}]})
+        # Avaliação sem os campos da migração 0053 (idade, cidade, estado e foto) reprova a publicação.
+        with self.assertRaisesRegex(RuntimeError, 'formato da 0053'):
+            run({**empty, 'count': 2, 'items': [{'id': 'x'}]})
+        # A rota de foto respondendo sem avaliação aprovada, ou o script da prévia ainda publicado, reprova.
+        with self.assertRaisesRegex(RuntimeError, 'Rota de foto'):
+            run(site=lambda url, headers: (200, {}, b'') if '/api/v1/reviews/' in url and url.split('?')[0].endswith('/foto') else local_site(url, headers))
+        with self.assertRaisesRegex(RuntimeError, 'script da prévia'):
+            run(site=lambda url, headers: (200, {}, b'') if '/avaliacoes-ia.js' in url else local_site(url, headers))
         # Página que ainda carrega a prévia antiga reprova a publicação.
         def old_script(url, headers):
             code, h, data = local_site(url, headers)

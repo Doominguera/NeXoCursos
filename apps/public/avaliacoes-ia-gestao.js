@@ -1,6 +1,7 @@
-// Gestão da prévia de avaliações criadas por IA (Catálogo › Prévia de avaliações): situação da prévia (ligar ou
-// desligar, com registro na auditoria), quantidade e média por curso, filtros por curso e nota e as fotografias.
-// As avaliações reais continuam na aba "Avaliações dos alunos". Em produção a API responde 404 e o painel informa.
+// Gestão da prévia de avaliações criadas por IA (Catálogo › Prévia de avaliações): só consulta dos registros guardados
+// (quantidade e média por curso, filtros por curso e nota e as fotografias). Desde 19/12/2026 a prévia não aparece em
+// nenhuma página pública e não pode ser ligada: cada curso tem uma única seção, a das avaliações reais dos alunos, que
+// continuam na aba "Avaliações dos alunos". Em produção a API responde 404 e o painel informa.
 (() => {
   const $ = id => document.getElementById(id);
   const panel = document.querySelector('.admin-panel[data-panel="cursos/previa"]');
@@ -31,14 +32,8 @@
     return art;
   }
   function paint() {
-    const on = data.active;
-    $('iaToggle').hidden = false;
-    $('iaToggle').textContent = on ? 'Desligar a prévia' : 'Ligar a prévia';
-    $('iaToggle').className = on ? 'ghost' : '';
-    $('iaToggle').disabled = !data.total;
-    say('iaState', (on ? 'Prévia ligada: as páginas dos cursos mostram a seção.' : 'Prévia desligada: as páginas dos cursos não mostram a seção.') +
-      ' ' + data.total + ' avaliações importadas' + (data.changedAt ? ' · última alteração em ' + stamp(data.changedAt) : '') +
-      '. Avaliações reais publicadas: ' + data.realApproved + ' (contadas à parte).', on ? 'success' : '');
+    say('iaState', 'Fora do site: nenhuma página pública mostra estes registros. ' + data.total + ' registros guardados' +
+      (data.changedAt ? ' · última alteração em ' + stamp(data.changedAt) : '') + '. Avaliações reais publicadas: ' + data.realApproved + ' (contadas à parte).');
     $('iaCourses').replaceChildren(...data.courses.map(c => {
       const tr = el('tr');
       tr.append(el('td', c.title), el('td', String(c.count), 'num'), el('td', two(c.average), 'num'));
@@ -57,16 +52,9 @@
     if ($('iaNota').value) q.set('nota', $('iaNota').value);
     try { data = await api('reviews/previa' + (q.size ? '?' + q : '')); loaded = true; paint(); }
     catch (e) {
-      $('iaToggle').hidden = true;
       say('iaState', e.status === 404 ? 'A prévia de avaliações não existe neste ambiente.' : e.message, e.status === 404 ? '' : 'error');
     }
   }
-  $('iaToggle').addEventListener('click', async () => {
-    const want = !data.active;
-    $('iaToggle').disabled = true;
-    try { await api('reviews/previa/ativar', { ativa: want }); await load(); say('iaStatus', want ? 'Prévia ligada. Registro na auditoria.' : 'Prévia desligada. Registro na auditoria.', 'success'); }
-    catch (e) { say('iaStatus', e.message, 'error'); $('iaToggle').disabled = false; }
-  });
   $('iaCurso').addEventListener('change', load);
   $('iaNota').addEventListener('change', load);
   $('iaRefresh').addEventListener('click', load);

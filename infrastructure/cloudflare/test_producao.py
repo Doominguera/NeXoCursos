@@ -50,11 +50,16 @@ class ConfigTests(unittest.TestCase):
     def test_pages_must_show_the_new_version(self):
         aluno = b'<script src="/questoes.js?v=0123456789" defer></script><script src="/loja.js?v=0123456789"></script>' \
                 b'<script src="/avisos.js?v=abcdefabcd"></script><script src="/ava-imagens.js?v=abcdefabcd"></script>' \
-                b'<section id="loja"></section><section id="compras"></section><aside id="homeTip"></aside>'
+                b'<section id="loja"></section><section id="compras"></section><aside id="homeTip"></aside>' \
+                b'<script src="/perfil-foto.js?v=abcdefabcd" defer></script><div id="photoField"></div>' \
+                b'<input id="reviewWithPhoto"><select id="reviewUf"></select>'
         self.assertTrue(producao.page_ok('/aluno', aluno))
         self.assertFalse(producao.page_ok('/aluno', aluno.replace(b'questoes', b'quest')), 'página da versão anterior reprova')
-        home = 'Avaliações dos alunos <script src="/avaliacoes.js?v=0123456789"></script>'.encode()
+        home = ('<section class="section soft" id="avaliacoes-home" aria-labelledby="rev-titulo" hidden>Avaliações dos alunos</section>'
+                '<script src="/avaliacoes.js?v=0123456789"></script>').encode()
         self.assertTrue(producao.page_ok('/', home))
+        # Página inicial da versão anterior (seção de avaliações sempre visível, mesmo vazia) reprova.
+        self.assertFalse(producao.page_ok('/', home.replace(b' hidden>', b'>')))
 
     def test_revision_and_origin(self):
         env = {'PROD_REVISION': TARGET, 'GITHUB_REPOSITORY': 'Doominguera/NeXoCursos', 'GITHUB_REF': 'refs/heads/dev/qa-invites-revocation'}

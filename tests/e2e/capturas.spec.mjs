@@ -141,6 +141,9 @@ test.describe('Capturas da jornada de inscrição', () => {
       await page.locator('#myEnrollments li.course-card').first().getByRole('button', { name: 'Avaliar curso' }).click();
       await page.getByLabel('5 estrelas').check();
       await page.getByLabel(/Comentário/).fill('Gostei da organização dos módulos e dos exercícios com planilhas reais.');
+      await page.getByLabel('Idade', { exact: true }).fill('34');
+      await page.getByLabel('Cidade', { exact: true }).fill('Blumenau');
+      await page.getByLabel('Estado', { exact: true }).selectOption('SC');
       await page.getByLabel(/Autorizo a publicação/).check();
       await shot('avaliar-curso', false);
       await page.getByRole('button', { name: 'Enviar avaliação' }).click();

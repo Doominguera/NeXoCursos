@@ -643,7 +643,7 @@ def verify_pages(revision):
                         'src="/painel-comercial.js"', 'data-panel="vendas/painel"', 'src="/tutor-gestao.js"', 'data-panel="aulas/tutor"'],
              '/certificado': ['id="lookup"', 'src="/certificado.js"', 'id="result"', 'name="codigo"'],
              '/cursos': ['id="courses"', 'src="/catalogo-data.js"'], '/curso': ['id="course-root"', 'src="/nexo.js"', 'src="/capas.js"', 'id="investimento"'],
-             '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"', 'data-ia-reviews', 'src="/avaliacoes-ia.js"'],
+             '/cursos/excel-basico': ['id="course-root"', '"@type": "Course"', 'data-reviews="course"', 'data-cert-doc', 'class="trail-steps"'],
              '/sobre': ['href="/nexo.css"', 'mailto:suporteNeXo@outlook.com', 'sobre-proposito-1080.webp', 'sobre-missao-1080.webp', 'sobre-visao-1080.webp'], '/como-funciona': ['como-funciona-pessoa-960.webp'],
              '/avaliacoes': ['data-reviews="page"'], '/duvidas': ['<details>', 'mailto:suporteNeXo@outlook.com'], '/contato': ['mailto:suporteNeXo@outlook.com'],
              '/privacidade': ['LGPD', 'Lei nº 13.709/2018'], '/termos': ['Direito de arrependimento', 'Lei nº 8.078/1990'],
@@ -654,8 +654,10 @@ def verify_pages(revision):
              '/combos': ['id="mod-3"', 'Melhor custo-benefício', 'src="/combos.js"', 'src="/carrinho.js"'],
              '/carrinho': ['id="cart-summary"', 'src="/combos.js"', 'id="cart-restore"']}
     # Páginas públicas: nenhum atalho administrativo e nenhuma menção ao ambiente de teste.
+    # Páginas públicas também sem a prévia de avaliações criadas por IA (fora do site desde 19/12/2026).
     forbidden = [b'href="/gestao"', b'href="/admin"', b'Ambiente de homologa', b'curso livre', b'Cursos livres', b'Painel demonstrativo',
-                 b'Convite descart', b'com convite', 'validação pedagógica'.encode(), b'Ver cat\xc3\xa1logo completo']
+                 b'Convite descart', b'com convite', 'validação pedagógica'.encode(), b'Ver cat\xc3\xa1logo completo',
+                 b'data-ia-reviews', b'/avaliacoes-ia.js']
     for route, markers in links.items():
         code, headers, data = http(SITE + route + '?qa=' + revision, {'Cache-Control': 'no-cache'})
         data = unversioned(data)
@@ -805,7 +807,14 @@ def verify_reviews(revision):
     public = api('reviews')
     require(isinstance(public.get('count'), int) and isinstance(public.get('items'), list) and len(public['items']) <= public['count'] and
             (public['average'] is None) == (not public['enough']), 'Avaliações públicas fora do formato esperado')
-    print('Avaliações dos alunos: ' + str(public['count']) + ' publicada(s) de alunos matriculados; arquivos de exemplo fora do site')
+    require(all({'age', 'city', 'uf', 'photo'} <= set(item) for item in public['items']), 'Avaliações sem idade, cidade, estado e foto no formato da 0053')
+    # Foto de avaliação: só a aprovada de avaliação aprovada; um identificador qualquer não responde.
+    code, _, _ = http(SITE + '/api/v1/reviews/' + str(uuid.uuid4()) + '/foto', {'Cache-Control': 'no-cache'})
+    require(code == 404, 'Rota de foto de avaliação respondendo sem avaliação aprovada')
+    code, _, _ = http(SITE + '/avaliacoes-ia.js?qa=' + revision, {'Cache-Control': 'no-cache'})
+    require(code == 404, 'O script da prévia de avaliações criadas por IA ainda está publicado')
+    print('Avaliações dos alunos: ' + str(public['count']) + ' publicada(s) de alunos matriculados; arquivos de exemplo e prévia fora do site;',
+          'foto só de avaliação aprovada')
 
 
 def check_version(revision):
@@ -886,6 +895,7 @@ def smoke(db_id):
         filters = '?status=confirmed&provider=pix_test'
         require('totals' in api('admin/finance' + filters, cookie=admin), 'Indicador indisponível')
         api('admin/finance.csv' + filters, cookie=admin)
+        check_profile_photo(pupil)
         check_reports(admin, pupil)
         for cookie in (pupil, admin):
             api('logout', body={}, cookie=cookie)
@@ -932,6 +942,24 @@ def verify_upgrade(db_id):
             'Existem certificados ou chaves inesperados no preview')
     query(db_id, 'SELECT 1 FROM certificate_eligibility LIMIT 1')
     print('Consulta pública de UUID ausente HTTP 404, lista e PDF sem sessão HTTP 401. Sem chaves ou emissões')
+
+
+def check_profile_photo(pupil):
+    """Foto do perfil do aluno (migração 0053) com a sessão do aluno de QA: envio, leitura da própria foto e remoção;
+    a avaliação sem idade válida é recusada antes de qualquer gravação. Nada fica guardado."""
+    size = 2400
+    image = b'RIFF' + (size - 8).to_bytes(4, 'little') + b'WEBP' + b'\x00' * (size - 12)
+    saved = api('perfil/foto', body={'foto': base64.b64encode(image).decode()}, cookie=pupil)
+    require(saved['photo'] and saved['photo']['v'] == hashlib.sha256(image).hexdigest()[:12] and saved['reviewsPending'] == 0, 'Foto do perfil não salva')
+    code, headers, raw = http(SITE + '/api/v1/perfil/foto', {'Cookie': pupil, 'Cache-Control': 'no-cache'})
+    require(code == 200 and headers.get('content-type') == 'image/webp' and raw == image and 'no-store' in (headers.get('cache-control') or ''),
+            'Foto do perfil não devolvida ao próprio aluno')
+    require(api('perfil/foto/remover', body={}, cookie=pupil) == {'photo': None, 'reviewsWithdrawn': 0}, 'Foto do perfil não removida')
+    code, _, _ = http(SITE + '/api/v1/perfil/foto', {'Cookie': pupil, 'Cache-Control': 'no-cache'})
+    require(code == 404, 'Foto do perfil ainda disponível depois de removida')
+    refused = api('reviews', 400, {'curso': 'excel-basico', 'nota': 5, 'nome': 'Aluno QA', 'idade': 17, 'cidade': 'Blumenau', 'uf': 'SC', 'autorizo': True}, pupil)
+    require(refused.get('field') == 'idade', 'Avaliação sem idade válida deveria ser recusada')
+    print('Foto do perfil: envio, leitura pelo próprio aluno e remoção conferidos; avaliação sem idade válida recusada')
 
 
 def check_reports(admin, student):
@@ -1557,8 +1585,10 @@ PREVIEW_DIR = Path('data/avaliacoes-ia')
 
 def seed_review_preview(db_id, admin):
     """Prévia de avaliações criadas por IA (pedido do titular em 18/12/2026): importação única dos 120 registros de
-    data/avaliacoes-ia (12 por curso, tabela própria, separada das avaliações reais), prévia ligada e conferência pela
-    vitrine de cada curso: aviso de origem, 12 avaliações, média igual à informada e fotos servidas."""
+    data/avaliacoes-ia (12 por curso, tabela própria, separada das avaliações reais), só para consulta na gestão.
+    Desde 19/12/2026 a prévia não aparece em nenhuma página pública: cada curso tem uma única seção de avaliações,
+    só com as reais. A esteira desliga a prévia que estiver ligada, confere que ela não pode ser ligada de novo e que
+    a vitrine responde desligada, sem servir fotos."""
     data = json.loads((PREVIEW_DIR / 'avaliacoes.json').read_text(encoding='utf8'))
     courses = data['cursos']
     require(data.get('criadas_por_ia') is True and len(courses) == 10 and all(len(c['avaliacoes']) == 12 for c in courses),
@@ -1578,24 +1608,19 @@ def seed_review_preview(db_id, admin):
             created += result['created']
     counts = {r['slug']: r['n'] for r in query(db_id, 'SELECT slug, count(*) AS n FROM review_previews GROUP BY slug')}
     require(len(counts) == 10 and all(n == 12 for n in counts.values()), 'Prévia sem 12 avaliações em cada curso')
-    state = api('admin/reviews/previa/ativar', 200, {'ativa': True}, admin)
-    require(state['active'] is True and state['total'] == 120, 'Prévia não ligada')
-    averages = []
+    state = api('admin/reviews/previa/ativar', 200, {'ativa': False}, admin)
+    require(state['active'] is False and state['total'] == 120, 'Prévia não desligada')
+    api('admin/reviews/previa/ativar', 410, {'ativa': True}, admin)
     for c in courses:
         r = api('reviews/previa?curso=' + c['slug'])
-        shown = f"{r.get('average', 0):.2f}".replace('.', ',')
-        require(r.get('active') is True and r.get('origin') == 'ia' and 'inteligência artificial' in r.get('notice', '') and r.get('count') == 12 and
-                shown == c['media_informada'] and [i['name'] for i in r['items']] == [a['nome'] for a in c['avaliacoes']] and
-                [i['comment'] for i in r['items']] == [a['comentario'] for a in c['avaliacoes']], 'Prévia divergente na vitrine de ' + c['slug'])
-        first = r['items'][0]
-        code, headers, raw = http(SITE + first['photo'], {'Cache-Control': 'no-cache'})
-        require(code == 200 and headers.get('content-type') == 'image/webp' and hashlib.sha256(raw).hexdigest() == c['avaliacoes'][0]['foto_sha256'],
-                'Foto da prévia não servida em ' + c['slug'])
-        averages.append(c['slug'] + ' ' + shown)
+        require(r == {'active': False}, 'A vitrine ainda responde a prévia em ' + c['slug'])
+    first = query(db_id, 'SELECT id FROM review_previews LIMIT 1')[0]['id']
+    code, _, _ = http(SITE + '/api/v1/reviews/previa/foto/' + first, {'Cache-Control': 'no-cache'})
+    require(code == 404, 'Foto da prévia ainda servida ao público')
     real = api('reviews')
     require(real['count'] == query(db_id, "SELECT count(*) AS n FROM course_reviews WHERE status='approved'")[0]['n'], 'Avaliações reais alteradas pela prévia')
-    print('Prévia de avaliações criadas por IA: 120 registros (12 por curso; ' + str(created) + ' importado(s) nesta publicação, sem duplicar),',
-          'prévia ligada; médias conferidas na vitrine: ' + '; '.join(averages) + '; fotos servidas; avaliações reais:', real['count'])
+    print('Prévia de avaliações criadas por IA: 120 registros guardados só para consulta na gestão (' + str(created) + ' importado(s) nesta publicação, sem duplicar);',
+          'desligada, sem poder ser ligada de novo; vitrine desligada nos 10 cursos e fotos fora do ar; avaliações reais:', real['count'])
 
 
 def main():

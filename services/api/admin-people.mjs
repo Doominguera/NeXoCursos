@@ -152,6 +152,10 @@ export async function deletePerson(env, user, id, body) {
   const statements = [
     db.prepare('UPDATE users SET email=? WHERE id=?').bind(placeholder, id),
     db.prepare('DELETE FROM student_profiles WHERE user_id=?').bind(id),
+    // Foto do perfil e fotos das avaliações saem junto (migração 0053).
+    db.prepare('DELETE FROM student_photos WHERE user_id=?').bind(id),
+    db.prepare(`UPDATE course_review_details SET photo=NULL, photo_type=NULL, photo_sha=NULL, photo_status='withdrawn', photo_changed_at=unixepoch(), photo_changed_by=?
+      WHERE photo_status IN ('pending','approved') AND review_id IN (SELECT id FROM course_reviews WHERE user_id=?)`).bind(user.id, id),
     db.prepare(`INSERT INTO account_blocks(user_id,kind,reason,blocked_by) VALUES (?,'exclusao',?,?)
       ON CONFLICT(user_id) DO UPDATE SET kind='exclusao', reason=excluded.reason, blocked_by=excluded.blocked_by, blocked_at=unixepoch()`).bind(id, reason, user.id),
     revokeAll(db, id), endChallenges(db, id),

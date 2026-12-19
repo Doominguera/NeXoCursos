@@ -20,6 +20,7 @@ import { ordersAdmin } from './orders-admin.mjs';
 import { courseMedia, courseImagesAdmin } from './course-images.mjs';
 import { publicReviews, studentReviews, reviewsAdmin } from './reviews.mjs';
 import { publicPreview, previewAdmin } from './reviews-preview.mjs';
+import { profilePhotoRoute, publicReviewPhoto } from './review-photos.mjs';
 import { mailAdmin, unsubscribe, dispatch, finishCampaigns } from './mail-center.mjs';
 import { scanJourneys } from './mail-journeys.mjs';
 import { mailEvents } from './mail-events.mjs';
@@ -78,6 +79,8 @@ export default {
       if (pathname.startsWith('/api/v1/media/')) return await courseMedia(req, env);
       if (pathname === '/api/v1/reviews' && req.method === 'GET') return await publicReviews(req, env);
       if (pathname === '/api/v1/reviews/previa' || pathname.startsWith('/api/v1/reviews/previa/')) return await publicPreview(req, env);
+      // Foto aprovada de uma avaliação feita na NeXo (migração 0053).
+      if (/^\/api\/v1\/reviews\/[0-9a-f-]{36}\/foto$/.test(pathname)) return await publicReviewPhoto(req, env);
       if (pathname === '/api/v1/combos') return await publicCombos(req, env);
       if (pathname === '/api/v1/pix/webhook/pix') return await pixWebhook(req, env);
       if (pathname === '/api/v1/mail/descadastro') return await unsubscribe(req, env);
@@ -129,6 +132,8 @@ async function route(req, env, user, token, pathname) {
       if (pathname === '/api/v1/admin/settings') return await settingsAdmin(req, env, user);
       if (pathname.startsWith('/api/v1/admin/pix/simulated')) return await simulatedApprovals(req, env, user);
       if (pathname === '/api/v1/profile') return await profileRoute(req, env, user);
+      // Foto do perfil do aluno, usada também nas avaliações que ele publicar (19/12/2026).
+      if (pathname === '/api/v1/perfil/foto' || pathname === '/api/v1/perfil/foto/remover') return await profilePhotoRoute(req, env, user);
       // Avisos e comunicados da equipe na caixa de entrada da Área do Aluno (19/12/2026).
       if (pathname === '/api/v1/avisos' || pathname.startsWith('/api/v1/avisos/')) return await studentAnnouncements(req, env, user);
       if (pathname === '/api/v1/admin/avisos' || pathname.startsWith('/api/v1/admin/avisos/')) return await adminAnnouncements(req, env, user);

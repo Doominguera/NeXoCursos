@@ -99,47 +99,36 @@ test('Importação recusa lote inválido: curso fora da posição do catálogo, 
   assert.equal(s.sql.prepare('SELECT count(*) AS n FROM review_previews').get().n, 0);
 });
 
-test('Vitrine: desligada não mostra nada; ligada mostra 12 por curso com aviso de origem, média, quantidade e fotos; as avaliações reais não mudam', async () => {
+test('Vitrine: a prévia não aparece em nenhuma página pública desde 19/12/2026, mesmo importada e ligada no banco; a gestão continua consultando e as avaliações reais não mudam', async () => {
   const s = await setup();
   assert.deepEqual((await s.open('reviews/previa?curso=excel-basico')).data, { active: false });
-  assert.equal((await s.admin('admin/reviews/previa/ativar', { ativa: true })).status, 409, 'sem importação, não liga');
   await importAll(s);
-  assert.deepEqual((await s.open('reviews/previa?curso=excel-basico')).data, { active: false }, 'importada, mas ainda desligada');
+  // Ligar é recusado: uma única seção de avaliações por curso, só com as reais.
   const on = await s.admin('admin/reviews/previa/ativar', { ativa: true });
-  assert.deepEqual([on.status, on.data.active, on.data.total], [200, true, 120]);
-  for (const c of previewData.cursos) {
-    const r = (await s.open('reviews/previa?curso=' + c.slug)).data;
-    assert.equal(r.active, true);
-    assert.equal(r.origin, 'ia');
-    assert.match(r.notice, /criadas por inteligência artificial \(IA\)/);
-    assert.equal(r.count, 12);
-    assert.equal(two(r.average), HEADER[c.slug], c.slug);
-    assert.deepEqual(r.items.map(i => [i.name, i.age, i.city, i.uf, i.rating, i.comment]), c.avaliacoes.map(a => [a.nome, a.idade, a.cidade, a.uf, a.nota, a.comentario]));
-    assert.deepEqual(Object.keys(r.items[0]).sort(), ['age', 'city', 'comment', 'id', 'name', 'photo', 'rating', 'uf']);
-  }
-  const first = (await s.open('reviews/previa?curso=ia-do-zero-na-pratica')).data.items[0];
-  const pic = await s.open(first.photo.replace('/api/v1/', ''));
-  assert.equal(pic.status, 200);
-  assert.equal(pic.headers.get('content-type'), 'image/webp');
-  assert.ok(Buffer.from(pic.data).equals(photoBytes(all[0])));
-  const overall = (await s.open('reviews/previa')).data;
-  assert.equal(overall.count, 120);
-  assert.equal(overall.courses.length, 10);
+  assert.deepEqual([on.status, on.data.error], [410, 'A prévia não aparece mais nas páginas públicas: cada curso tem uma única seção, a das avaliações dos alunos.']);
+  // Mesmo com o banco marcado como ligado (estado antigo do domínio), a vitrine responde desligada e não serve fotos.
+  s.sql.prepare('UPDATE review_preview_state SET active=1 WHERE id=1').run();
+  for (const c of previewData.cursos) assert.deepEqual((await s.open('reviews/previa?curso=' + c.slug)).data, { active: false }, c.slug);
+  assert.deepEqual((await s.open('reviews/previa')).data, { active: false });
+  assert.equal((await s.open('reviews/previa?curso=Curso Inválido')).status, 400);
+  const id = s.sql.prepare('SELECT id FROM review_previews LIMIT 1').get().id;
+  assert.equal((await s.open('reviews/previa/foto/' + id)).status, 404);
   // Separação: a vitrine das avaliações reais continua vazia e sem média.
   const real = (await s.open('reviews')).data;
   assert.deepEqual([real.count, real.average, real.items.length], [0, null, 0]);
   assert.equal(s.sql.prepare('SELECT count(*) AS n FROM course_reviews').get().n, 0);
-  // Desligar: some da vitrine e as fotos deixam de ser servidas publicamente; a gestão continua vendo tudo.
-  await s.admin('admin/reviews/previa/ativar', { ativa: false });
-  assert.deepEqual((await s.open('reviews/previa?curso=excel-basico')).data, { active: false });
-  assert.equal((await s.open(first.photo.replace('/api/v1/', ''))).status, 404);
+  // Desligar continua possível (registro na auditoria) e a gestão vê tudo, inclusive as fotos.
+  const off = await s.admin('admin/reviews/previa/ativar', { ativa: false });
+  assert.deepEqual([off.status, off.data.active, off.data.total], [200, false, 120]);
   const adm = await s.admin('admin/reviews/previa');
   assert.deepEqual([adm.data.active, adm.data.total, adm.data.items.length, adm.data.realApproved], [false, 120, 120, 0]);
-  assert.equal((await s.admin(adm.data.items[0].photo.replace('/api/v1/', ''))).status, 200, 'a gestão vê as fotos com a prévia desligada');
-  assert.deepEqual(s.sql.prepare("SELECT action FROM audit_events WHERE action LIKE 'review.preview.o%' ORDER BY rowid").all().map(r => r.action), ['review.preview.on', 'review.preview.off']);
+  const pic = await s.admin(adm.data.items[0].photo.replace('/api/v1/', ''));
+  assert.deepEqual([pic.status, pic.headers.get('content-type'), pic.headers.get('cache-control')], [200, 'image/webp', 'private, no-store']);
+  assert.ok(Buffer.from(pic.data).equals(photoBytes(all.find(r => r.id === adm.data.items[0].source))));
+  assert.deepEqual(s.sql.prepare("SELECT action FROM audit_events WHERE action LIKE 'review.preview.o%' ORDER BY rowid").all().map(r => r.action), ['review.preview.off']);
 });
 
-test('Gestão: filtros por curso e nota, quantidade e média por curso; perfil sem edição não liga a prévia', async () => {
+test('Gestão: filtros por curso e nota, quantidade e média por curso; perfil sem edição não mexe na prévia', async () => {
   const s = await setup();
   await importAll(s);
   const all4 = await s.admin('admin/reviews/previa?nota=4');
@@ -151,13 +140,13 @@ test('Gestão: filtros por curso e nota, quantidade e média por curso; perfil s
   assert.deepEqual(one.data.courses.map(c => [c.slug, c.count, two(c.average)]), previewData.cursos.map(c => [c.slug, 12, HEADER[c.slug]]));
   assert.equal((await s.admin('admin/reviews/previa?nota=9')).status, 400);
   const editor = s.as(await s.identity('admin', 'editor@example.invalid', 'Editor', 'editor-aulas'));
-  assert.equal((await editor('admin/reviews/previa/ativar', { ativa: true })).status, 403);
+  assert.equal((await editor('admin/reviews/previa/ativar', { ativa: false })).status, 403);
 });
 
 test('Produção: nenhuma leitura, gravação ou foto da prévia, mesmo com registros e a prévia ligada no banco', async () => {
   const s = await setup('homologacao');
   await importAll(s);
-  await s.admin('admin/reviews/previa/ativar', { ativa: true });
+  s.sql.prepare('UPDATE review_preview_state SET active=1 WHERE id=1').run();
   const prod = { DB: s.DB, NEXO_ENV: 'production' };
   const get = async path => worker.fetch(new Request('https://example.test/api/v1/' + path), prod);
   assert.deepEqual(await (await get('reviews/previa?curso=excel-basico')).json(), { active: false });

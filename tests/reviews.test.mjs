@@ -33,7 +33,7 @@ async function setup(envName = 'test') {
   return { ...db, env, raw, open, admin: await session(await db.identity('admin')), student, versionOf };
 }
 const enroll = (s, user, version) => s.sql.prepare('INSERT INTO enrollments VALUES (?,?,?)').run(crypto.randomUUID(), user.id, version);
-const review = (over = {}) => ({ curso: 'excel-basico', nota: 5, comentario: 'Curso muito bem organizado e prático.', nome: 'Ana S.', autorizo: true, ...over });
+const review = (over = {}) => ({ curso: 'excel-basico', nota: 5, comentario: 'Curso muito bem organizado e prático.', nome: 'Ana S.', idade: 34, cidade: 'Blumenau', uf: 'SC', autorizo: true, ...over });
 
 test('Vitrine sem avaliações reais suficientes não mostra notas nem depoimentos', async () => {
   const s = await setup();

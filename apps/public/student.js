@@ -266,6 +266,7 @@ function cpfInput(value) {
 let profileState = null;
 function showProfile(p) {
   profileState = p;
+  window.NexoFoto?.set(p.photo);
   $('profileName').value = p.name || '';
   $('profileCpf').value = '';
   $('profileCpf').placeholder = p.cpfMasked || '000.000.000-00';
@@ -300,7 +301,9 @@ function greet(name) {
   const first = typeof name === 'string' && name.trim() ? name.trim().split(' ')[0] : '';
   $('greeting').textContent = first ? 'Olá, ' + first + '!' : 'Olá!';
   const initials = typeof name === 'string' && name.trim() ? name.trim().split(/\s+/).filter(Boolean) : [];
-  $('accountAvatar').textContent = initials.length ? (initials[0][0] + (initials.length > 1 ? initials[initials.length - 1][0] : '')).toUpperCase() : 'NX';
+  const letters = initials.length ? (initials[0][0] + (initials.length > 1 ? initials[initials.length - 1][0] : '')).toUpperCase() : 'NX';
+  // Avatar da conta: a foto do perfil quando houver (perfil-foto.js), senão as iniciais.
+  if (window.NexoFoto) window.NexoFoto.avatar(letters); else $('accountAvatar').textContent = letters;
   $('accountName').textContent = first || 'Minha conta';
 }
 
@@ -557,7 +560,8 @@ $('copy').onclick = async () => {
   } catch { $('copyPaste').select(); }
 };
 $('studentLogout').onclick = () => window.NEXO_SESSION.logout({ to: '/' });
-// Envio de avaliação: nota, comentário opcional, nome de exibição e autorização. Vai para a moderação.
+// Envio de avaliação: nota, comentário opcional, nome de exibição, idade, cidade, estado, foto do perfil (se o aluno
+// autorizar) e autorização. Vai para a aprovação da equipe antes de aparecer no site.
 let reviewing = null;
 function openReview(slug, name, button) {
   reviewing = { slug, button };
@@ -568,24 +572,44 @@ function openReview(slug, name, button) {
   $('reviewCourse').textContent = name;
   const first = ($('greeting').textContent.match(/^Olá, ([^!]+)!/) || [])[1] || '';
   $('reviewName').value = first;
+  reviewPhoto(window.NexoFoto?.get());
   $('reviewDialog').showModal();
 }
+// Foto da avaliação: a do perfil. Sem foto, o aluno pode adicionar uma aqui mesmo (vale também para a conta).
+function reviewPhoto(photo) {
+  const box = $('reviewWithPhoto');
+  window.NexoFoto?.paint($('reviewPhotoPreview'), photo ? 'Sua foto do perfil' : '');
+  box.disabled = !photo;
+  if (!photo) box.checked = false;
+  $('reviewPhotoPick').textContent = photo ? 'Trocar foto' : 'Adicionar foto';
+  $('reviewPhotoHint').textContent = photo ? 'A foto passa pela aprovação da equipe junto com a avaliação. Sem marcar, a avaliação aparece com as suas iniciais.'
+    : 'Sem foto, a avaliação aparece com as suas iniciais. Para publicar com foto, adicione uma ao seu perfil.';
+}
+window.NexoFoto?.onChange(photo => { if ($('reviewDialog').open) { reviewPhoto(photo); if (photo) $('reviewWithPhoto').checked = true; } });
+$('reviewPhotoPick').onclick = () => {
+  window.NexoFoto?.choose().catch(error => { $('reviewStatus').textContent = error.message; });
+};
 $('reviewCancel').onclick = () => $('reviewDialog').close();
 $('reviewForm').onsubmit = async event => {
   event.preventDefault();
   const f = event.target.elements, say = text => { $('reviewStatus').textContent = text; };
   const nota = Number(f.nota.value);
   if (!nota) return say('Escolha uma nota de 1 a 5 estrelas.');
+  const idade = Number(f.idade.value);
+  if (f.nome.value.trim().length < 2) { f.nome.focus(); return say('Informe como seu nome deve aparecer.'); }
+  if (!Number.isInteger(idade) || idade < 18 || idade > 100) { f.idade.focus(); return say('Informe a sua idade. A publicação é para quem tem 18 anos ou mais.'); }
+  if (f.cidade.value.trim().length < 2) { f.cidade.focus(); return say('Informe a sua cidade.'); }
+  if (!f.uf.value) { f.uf.focus(); return say('Escolha o seu estado.'); }
   if (!f.autorizo.checked) return say('Para enviar, autorize a publicação da avaliação.');
-  const body = { curso: reviewing.slug, nota, nome: f.nome.value.trim(), autorizo: true };
+  const body = { curso: reviewing.slug, nota, nome: f.nome.value.trim(), idade, cidade: f.cidade.value.trim(), uf: f.uf.value, comFoto: f.comFoto.checked, autorizo: true };
   if (f.comentario.value.trim()) body.comentario = f.comentario.value.trim();
   $('reviewSend').disabled = true;
   try {
     const r = await fetch('/api/v1/reviews', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await r.json().catch(() => ({}));
     if (r.status === 401) { $('reviewDialog').close(); lock(); return; }
-    if (!r.ok) return say(data.error || 'Não foi possível enviar agora. Tente de novo.');
-    say('Avaliação enviada. Ela aparece no site depois da moderação. Obrigado!');
+    if (!r.ok) { if (data.field && f[data.field]) f[data.field].focus?.(); return say(data.error || 'Não foi possível enviar agora. Tente de novo.'); }
+    say('Avaliação enviada. Ela aparece no site depois da aprovação da equipe' + (body.comFoto ? ', junto com a sua foto' : '') + '. Obrigado!');
     $('reviewSend').hidden = true;
     reviewing.button.textContent = 'Avaliação enviada';
     reviewing.button.disabled = true;

@@ -1,8 +1,9 @@
 // NeXo Cursos — "Avaliações dos alunos": uma única seção, ligada só às avaliações autênticas (GET /api/v1/reviews):
 // as de alunos matriculados, aprovadas na moderação e com autorização de publicação, e as que os alunos fizeram em outra
 // plataforma, registradas pela equipe com o texto, a nota e a data originais e a autorização (com a origem indicada no
-// cartão). Não há perfis, retratos, relatos, médias ou contagens de teste: sem avaliações publicadas, a seção mostra
-// apenas uma mensagem curta. A média e a distribuição aparecem a partir do mínimo de avaliações informado pela API.
+// cartão). Não há perfis, retratos, relatos, médias ou contagens de teste: sem avaliações publicadas, a página inicial
+// esconde a seção e as páginas dos cursos e de avaliações mostram apenas uma mensagem curta. A média e a distribuição
+// aparecem a partir do mínimo de avaliações informado pela API.
 (() => {
   const roots = [...document.querySelectorAll('[data-reviews]')];
   if (!roots.length) return;
@@ -39,8 +40,8 @@
   const when = r => r.createdAt ? new Date(r.createdAt * 1000) : null;
   const initials = name => { const p = String(name).trim().split(/\s+/); return ((p[0]?.[0] || '') + (p.length > 1 ? p.at(-1)[0] : '')).toUpperCase(); };
 
-  // Cartão: identificação pública autorizada pelo aluno (o nome que ele escolheu), nota em estrelas, relato e,
-  // quando a tela reúne vários cursos, o curso correspondente.
+  // Cartão: identificação pública autorizada pelo aluno (o nome que ele escolheu, a idade, a cidade, o estado e a foto
+  // do perfil aprovada pela equipe), nota em estrelas, relato e, quando a tela reúne vários cursos, o curso.
   const card = (r, withCourse) => {
     const text = el('p', { class: 'rv-text clamp', id: 'rv-texto-' + r.id, text: r.comment });
     const more = el('button', { type: 'button', class: 'rv-read', 'aria-expanded': 'false', 'aria-controls': text.id, hidden: true, text: 'Ler mais' });
@@ -51,10 +52,16 @@
       more.textContent = open ? 'Mostrar menos' : 'Ler mais';
     });
     const date = when(r);
+    // Foto do perfil aprovada pela equipe (ou as iniciais) e, nas avaliações feitas na NeXo, idade, cidade e estado.
+    const avatar = el('span', { class: 'rv-avatar' + (r.photo ? ' has-photo' : ''), 'aria-hidden': 'true' });
+    if (r.photo) avatar.append(el('img', { src: r.photo, alt: '', width: '96', height: '96', loading: 'lazy', decoding: 'async' }));
+    else avatar.textContent = initials(r.name);
+    const place = Number.isInteger(r.age) && r.city && r.uf ? r.age + ' anos · ' + r.city + '/' + r.uf : null;
     return el('article', { class: 'rv-card', 'data-id': r.id, 'data-curso': r.slug, 'aria-label': 'Avaliação de ' + r.name },
       el('header', { class: 'rv-head' },
-        el('span', { class: 'rv-avatar', 'aria-hidden': 'true', text: initials(r.name) }),
+        avatar,
         el('div', { class: 'rv-who' }, el('strong', { text: r.name }),
+          place ? el('span', { class: 'rv-place', text: place }) : null,
           el('span', { text: (r.origin === 'importada' ? 'Aluno' : 'Aluno matriculado') + (date ? ' · ' + date.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }) : '') })),
         stars(r.rating)),
       text, more,
@@ -87,9 +94,12 @@
   const lead = document.querySelector('[data-reviews-lead]');
   const has = data => Boolean(data && Array.isArray(data.items) && data.items.length);
 
-  // Página inicial: até três relatos, de cursos diferentes quando houver.
+  // Página inicial: até três relatos, de cursos diferentes quando houver. Sem avaliação publicada, a seção inteira fica
+  // oculta (ela já vem oculta na página e só aparece quando há relatos para mostrar).
   function home(root, data) {
-    if (!has(data)) { root.replaceChildren(empty('Os cursos ainda não receberam avaliações publicadas.')); return; }
+    const section = root.closest('section');
+    if (!has(data)) { root.replaceChildren(); if (section) section.hidden = true; return; }
+    if (section) section.hidden = false;
     const picks = [], seen = new Set();
     for (const r of data.items) { if (picks.length < 3 && !seen.has(r.slug)) { picks.push(r); seen.add(r.slug); } }
     for (const r of data.items) { if (picks.length < 3 && !picks.includes(r)) picks.push(r); }

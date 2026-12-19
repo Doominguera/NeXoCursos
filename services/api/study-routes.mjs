@@ -1,5 +1,6 @@
 // Rotas do percurso de estudo (aluno), do perfil para o certificado, dos certificados de conclusão
 // (consulta pública, arquivos do titular) e da gestão acadêmica (conteúdo, regra de aprovação e certificados).
+import { profilePhotoOf } from './review-photos.mjs';
 import { readBody } from './json-body.mjs';
 import { COURSES, contentFor, complete, problems } from '../education/content/index.mjs';
 import { courseContent } from '../education/content/store.mjs';
@@ -67,7 +68,8 @@ export async function profileRoute(req, env, user) {
   const show = async () => {
     const p = await profileOf(db, user.id);
     const locked = !!await db.prepare('SELECT 1 FROM course_certificates WHERE user_id=?').bind(user.id).first();
-    return { name: p.name, email: p.email, cpfMasked: p.cpf ? cpfMask(p.cpf) : null, nameReady: p.nameReady, cpfReady: p.cpfReady, cpfLocked: locked && !!p.cpf };
+    return { name: p.name, email: p.email, cpfMasked: p.cpf ? cpfMask(p.cpf) : null, nameReady: p.nameReady, cpfReady: p.cpfReady, cpfLocked: locked && !!p.cpf,
+      photo: await profilePhotoOf(db, user.id) };
   };
   if (req.method === 'GET') return reply(await show());
   if (req.method !== 'POST') return reply({ error: 'Método não permitido' }, 405);

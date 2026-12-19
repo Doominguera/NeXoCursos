@@ -50,6 +50,7 @@ const RULES = [
   // Prévia de avaliações criadas por IA (só homologação): importar e ligar ou desligar a prévia.
   ['POST', r('reviews\\/previa\\/(?:ativar|importar)'), 'cursos', 'editar'],
   ['POST', r('reviews\\/[0-9a-f-]{36}\\/moderar'), 'cursos', 'editar'],
+  ['POST', r('reviews\\/[0-9a-f-]{36}\\/foto'), 'cursos', 'editar'],
   // Avaliações feitas em outra plataforma (19/12/2026): registrar, ocultar e voltar a mostrar.
   ['POST', r('reviews\\/importadas(?:\\/[0-9a-f-]{36}\\/(?:ocultar|mostrar))?'), 'cursos', 'editar'],
   ['POST', r('paths\\/[a-z0-9-]{3,80}\\/publish'), 'cursos', 'publicar'],

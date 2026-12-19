@@ -28,10 +28,12 @@ test('Sem avaliações publicadas: mensagem curta, sem média, estrelas, control
   await expect(page.getByRole('link', { name: 'Avaliações', exact: true }).first()).toBeVisible();
   await expect(page.locator('.course-tabs a[href="#avaliacoes"]')).toHaveCount(1);
 
+  // Página inicial sem avaliação publicada: a seção inteira fica oculta, sem bloco vazio na vitrine.
   await page.goto(app.origin + '/');
-  await ready(page, 'home');
-  await expect(page.locator('#avaliacoes-home .rv-empty')).toHaveText('Os cursos ainda não receberam avaliações publicadas.');
-  await expect(page.locator('#avaliacoes-home .stars, #avaliacoes-home .rv-all')).toHaveCount(0);
+  await expect(page.locator('[data-reviews="home"][data-ready="1"]')).toHaveCount(1);
+  await expect(page.locator('#avaliacoes-home')).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Avaliações dos alunos' })).toHaveCount(0);
+  await expect(page.locator('#avaliacoes-home .rv-card, #avaliacoes-home .stars, #avaliacoes-home .rv-all, #avaliacoes-home .rv-empty')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Ver todas as avaliações' })).toHaveCount(0);
 
   await page.goto(app.origin + '/avaliacoes');

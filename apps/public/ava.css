@@ -1237,3 +1237,29 @@ dialog.pix-dialog { width: min(660px, calc(100% - 32px)); }
 /* Questões no celular: a arte do curso sai da frente das alternativas (o apoio da planilha continua). */
 @container (max-width: 640px) { .qz-ask .qv-art { display: none; } }
 .view-head > div:first-child { flex: 1 1 380px; min-width: 0; }
+
+/* ---------- Foto do perfil (Minha conta) e dados públicos da avaliação (19/12/2026) ---------- */
+.avatar.has-photo { padding: 0; overflow: hidden; background: var(--panel-2); }
+.avatar.has-photo img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.photo-field { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-m, 12px); }
+.photo-preview { width: 88px; height: 88px; font-size: 1.5rem; }
+.photo-side { display: grid; gap: 8px; min-width: 0; }
+.photo-side h3 { margin: 0; font-size: 1rem; }
+.photo-side .muted { margin: 0; }
+.photo-side .actions-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.photo-side .form-status:empty { display: none; }
+.photo-side .form-status[data-kind="error"] { color: var(--danger, #ff8a80); }
+.review-dialog .review-place { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1.1fr); gap: 10px; }
+.review-dialog .review-place > div { display: grid; gap: 6px; min-width: 0; }
+.review-dialog .review-place input, .review-dialog .review-place select { width: 100%; }
+.review-dialog .hint { margin: -4px 0 0; color: var(--muted); font-size: .86rem; }
+.review-dialog .review-photo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.review-dialog .review-photo .photo-preview { width: 64px; height: 64px; font-size: 1.1rem; }
+.review-dialog .review-photo > div { display: grid; gap: 6px; justify-items: start; }
+.review-dialog .review-photo .hint { margin: 0; }
+.review-dialog .check:has(input:disabled) { opacity: .6; }
+@media (max-width: 520px) {
+  .photo-field { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .review-dialog .review-place { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .review-dialog .review-place > div:first-child { grid-column: 1 / -1; max-width: 120px; }
+}

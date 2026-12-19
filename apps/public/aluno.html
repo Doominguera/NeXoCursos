@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/app.css?v=09555b67d0">
 <link rel="stylesheet" href="/atendimento.css?v=81046e1f52">
 <link rel="stylesheet" href="/comunicacao.css?v=268ab4b886">
-<link rel="stylesheet" href="/ava.css?v=6312b5d512">
+<link rel="stylesheet" href="/ava.css?v=595ddfd127">
 <link rel="stylesheet" href="/webbook.css?v=ebfa09a019">
 </head>
 <body class="app aluno" data-session="off" data-sidebar="open" data-drawer="closed">
@@ -183,6 +183,16 @@
         <div class="account-grid">
           <section id="dados" class="card" aria-labelledby="dadosTitulo">
             <h2 id="dadosTitulo">Meus dados</h2>
+            <div class="photo-field" id="photoField">
+              <span class="avatar photo-preview" id="photoPreview" aria-hidden="true">NX</span>
+              <div class="photo-side">
+                <h3 id="photoTitle">Foto do perfil</h3>
+                <p class="muted" id="photoHint">Aparece na sua conta e, se você autorizar, nas avaliações dos cursos, depois da aprovação da equipe. Use uma foto sua, de rosto.</p>
+                <div class="actions-row"><button type="button" class="btn btn-dark" id="photoPick" aria-describedby="photoHint">Escolher foto</button><button type="button" class="btn btn-ghost" id="photoRemove" hidden>Remover foto</button></div>
+                <p id="photoStatus" class="form-status" role="status"></p>
+              </div>
+              <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp,image/*" hidden>
+            </div>
             <p class="muted">O nome completo e o CPF aparecem no seu certificado. Na verificação pública, o CPF aparece mascarado.</p>
             <form id="profileForm" class="profile-form" novalidate>
               <div class="field"><label for="profileName">Nome completo</label><input id="profileName" name="name" autocomplete="name" maxlength="80" required aria-describedby="nameHint"><p class="hint" id="nameHint">Como deve aparecer no certificado, com nome e sobrenome.</p></div>
@@ -303,8 +313,22 @@
     <label for="reviewComment">Comentário <span class="muted">(opcional, 10 a 1200 caracteres)</span></label>
     <textarea id="reviewComment" name="comentario" rows="4" maxlength="1200"></textarea>
     <label for="reviewName">Como seu nome deve aparecer</label>
-    <input id="reviewName" name="nome" maxlength="60" autocomplete="off" required>
-    <label class="check"><input type="checkbox" name="autorizo" required> Autorizo a publicação desta avaliação, com o nome acima, depois da moderação da NeXo.</label>
+    <input id="reviewName" name="nome" maxlength="60" autocomplete="name" required>
+    <div class="review-place">
+      <div><label for="reviewAge">Idade</label><input id="reviewAge" name="idade" type="number" inputmode="numeric" min="18" max="100" required aria-describedby="reviewAgeHint"></div>
+      <div><label for="reviewCity">Cidade</label><input id="reviewCity" name="cidade" maxlength="60" autocomplete="address-level2" required></div>
+      <div><label for="reviewUf">Estado</label><select id="reviewUf" name="uf" required><option value="">Escolha</option><option value="AC">Acre</option><option value="AL">Alagoas</option><option value="AP">Amapá</option><option value="AM">Amazonas</option><option value="BA">Bahia</option><option value="CE">Ceará</option><option value="DF">Distrito Federal</option><option value="ES">Espírito Santo</option><option value="GO">Goiás</option><option value="MA">Maranhão</option><option value="MT">Mato Grosso</option><option value="MS">Mato Grosso do Sul</option><option value="MG">Minas Gerais</option><option value="PR">Paraná</option><option value="PB">Paraíba</option><option value="PA">Pará</option><option value="PE">Pernambuco</option><option value="PI">Piauí</option><option value="RN">Rio Grande do Norte</option><option value="RS">Rio Grande do Sul</option><option value="RJ">Rio de Janeiro</option><option value="RO">Rondônia</option><option value="RR">Roraima</option><option value="SC">Santa Catarina</option><option value="SE">Sergipe</option><option value="SP">São Paulo</option><option value="TO">Tocantins</option></select></div>
+    </div>
+    <p class="hint" id="reviewAgeHint">A publicação com idade, cidade e foto é para quem tem 18 anos ou mais.</p>
+    <div class="review-photo">
+      <span class="avatar photo-preview" id="reviewPhotoPreview" aria-hidden="true">NX</span>
+      <div>
+        <label class="check"><input type="checkbox" name="comFoto" id="reviewWithPhoto"> Publicar com a foto do meu perfil</label>
+        <p class="hint" id="reviewPhotoHint">Sem foto, a avaliação aparece com as suas iniciais.</p>
+        <button type="button" class="btn btn-ghost" id="reviewPhotoPick">Adicionar foto</button>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" name="autorizo" required> Autorizo a publicação desta avaliação, com o nome, a idade, a cidade e o estado acima (e a foto, se marcada), depois da aprovação da NeXo.</label>
     <p id="reviewStatus" class="form-msg" role="status"></p>
     <div class="dialog-actions"><button type="submit" class="btn btn-primary" value="send" id="reviewSend">Enviar avaliação</button><button type="button" class="btn btn-ghost" id="reviewCancel">Cancelar</button></div>
   </form>
@@ -376,6 +400,7 @@
 <script src="/atendimento.js?v=692563c635" defer></script>
 <script src="/avisos.js?v=84b767de34" defer></script>
 <script src="/loja.js?v=530006eb4c" defer></script>
-<script src="/student.js?v=cf4c637ffc" defer></script>
+<script src="/perfil-foto.js?v=b8ca2bed70" defer></script>
+<script src="/student.js?v=681ad90c22" defer></script>
 </body>
 </html>

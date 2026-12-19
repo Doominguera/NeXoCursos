@@ -38,10 +38,11 @@ MIGRATIONS = staging.MIGRATIONS
 AGENT = {'Cache-Control': 'no-cache', 'User-Agent': 'NeXoCursos-Producao/1.0 (+https://github.com/Doominguera/NeXoCursos)'}
 # Páginas do domínio que precisam mostrar a versão nova (marcadores fixos, sem a versão ?v= dos arquivos).
 PAGES = {
-    '/': ['Avaliações dos alunos', 'src="/avaliacoes.js"'],
+    '/': ['Avaliações dos alunos', 'src="/avaliacoes.js"', 'id="avaliacoes-home" aria-labelledby="rev-titulo" hidden'],
     '/cursos/excel-basico': ['data-reviews="course"', 'src="/avaliacoes.js"'],
-    '/aluno': ['src="/questoes.js"', 'src="/loja.js"', 'src="/avisos.js"', 'src="/ava-imagens.js"', 'id="loja"', 'id="compras"', 'id="homeTip"'],
-    '/gestao': ['src="/avaliacoes-importadas-gestao.js"', 'id="importadas"', 'src="/avisos-gestao.js"', 'data-panel="atendimento/avisos"'],
+    '/aluno': ['src="/questoes.js"', 'src="/loja.js"', 'src="/avisos.js"', 'src="/ava-imagens.js"', 'id="loja"', 'id="compras"', 'id="homeTip"',
+               'src="/perfil-foto.js"', 'id="photoField"', 'id="reviewWithPhoto"', 'id="reviewUf"'],
+    '/gestao': ['src="/avaliacoes-importadas-gestao.js"', 'id="importadas"', 'src="/avisos-gestao.js"', 'data-panel="atendimento/avisos"', '<option value="fotos">'],
     '/entrar': ['id="login-form"', 'src="/conta.js"'],
 }
 
@@ -196,8 +197,16 @@ def verify():
             raise RuntimeError('O domínio entregou estilos ou scripts de outra publicação em ' + route)
     print('Domínio nexocursos.net.br servindo a versão', target[:7], '(API e páginas), com', total, 'estilos e scripts iguais aos publicados')
     reviews = json.loads(staging.http(SITE + '/api/v1/reviews?curso=excel-basico', dict(AGENT))[2])
-    staging.require(isinstance(reviews.get('imported'), int) and 'structured' in reviews and isinstance(reviews.get('items'), list),
-                    'Avaliações do domínio fora do formato da versão publicada')
+    staging.require(isinstance(reviews.get('imported'), int) and 'structured' in reviews and isinstance(reviews.get('items'), list) and
+                    all({'age', 'city', 'uf', 'photo'} <= set(item) for item in reviews['items']), 'Avaliações do domínio fora do formato da versão publicada')
+    # Uma única seção de avaliações por curso: a prévia de avaliações criadas por IA não aparece mais no domínio.
+    course = staging.unversioned(pages['/cursos/excel-basico'][2])
+    staging.require(b'data-ia-reviews' not in course and b'/avaliacoes-ia.js' not in course, 'A página do curso ainda traz a prévia de avaliações criadas por IA')
+    previa = json.loads(staging.http(SITE + '/api/v1/reviews/previa?curso=excel-basico', dict(AGENT))[2])
+    staging.require(previa == {'active': False}, 'A prévia de avaliações criadas por IA ainda responde no domínio')
+    for path in ('/avaliacoes-ia.js', '/api/v1/reviews/' + str(uuid.uuid4()) + '/foto'):
+        staging.require(staging.http(SITE + path, dict(AGENT))[0] == 404, 'Resposta inesperada no domínio em ' + path.split('?')[0])
+    print('Prévia de avaliações criadas por IA fora das páginas e da API do domínio; foto de avaliação só depois da aprovação')
     for path, want in (('/api/v1/admin/students', 401), ('/api/v1/admin/reviews/importadas', 401), ('/admin', 404)):
         code = staging.http(SITE + path, dict(AGENT))[0]
         staging.require(code == want, 'Resposta inesperada no domínio em ' + path + ' (HTTP ' + str(code) + ')')
